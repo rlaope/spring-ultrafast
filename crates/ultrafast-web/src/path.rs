@@ -166,7 +166,12 @@ impl PathContainer {
 
     /// Spring: `PathContainer#subPath(from, to)`.
     pub fn sub_path_range(&self, from: usize, to: usize) -> PathContainer {
-        if from == 0 && to == self.elements.len() {
+        // Java's `subList` throws for an index past the end; a request path must never panic
+        // here (a regex segment that also matches the empty text can report a remaining index
+        // one past the last element), so out-of-range bounds are clamped.
+        let len = self.elements.len();
+        let (from, to) = (from.min(len), to.min(len));
+        if from == 0 && to == len {
             return self.clone();
         }
         if from >= to {
