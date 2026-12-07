@@ -47,6 +47,21 @@ rust = "ultrafast-expression::literal_and_parser_tests::boolean_expression_tests
 status = "ported"
 
 [[test]]
+spring = "org.springframework.expression.spel.LiteralExpressionTests#getValue"
+rust = "ultrafast-expression::template_expression_tests::literal_expression_tests__get_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.LiteralExpressionTests#setValue"
+rust = "ultrafast-expression::template_expression_tests::literal_expression_tests__set_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.LiteralExpressionTests#getValueType"
+rust = "ultrafast-expression::template_expression_tests::literal_expression_tests__get_value_type"
+status = "ported"
+
+[[test]]
 spring = "org.springframework.expression.spel.LiteralTests#booleans"
 rust = "ultrafast-expression::literal_and_parser_tests::literal_tests__booleans"
 status = "ported"
@@ -709,6 +724,141 @@ status = "ported"
 [[test]]
 spring = "org.springframework.expression.spel.ParsingTests$TypeReferences#typeReferences02"
 rust = "ultrafast-expression::parsing_tests::parsing_tests__type_references__type_references02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#nullTemplateExpressionIsRejected"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__null_template_expression_is_rejected"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#parsingSimpleTemplateExpression01"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__parsing_simple_template_expression01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#parsingSimpleTemplateExpression02"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__parsing_simple_template_expression02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#parsingSimpleTemplateExpression03"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__parsing_simple_template_expression03"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#parsingSimpleTemplateExpression04"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__parsing_simple_template_expression04"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#compositeStringExpression"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__composite_string_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#nestedExpressions"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__nested_expressions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#clashingWithSuffixes"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__clashing_with_suffixes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#parsingNormalExpressionThroughTemplateParser"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__parsing_normal_expression_through_template_parser"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#errorCases"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__error_cases"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#templateParserContext"
+rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__template_parser_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#variableAccess"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__variable_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#variableAccessWithWellKnownVariables"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__variable_access_with_well_known_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionInvocationWithIncorrectNumberOfArguments"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_invocation_with_incorrect_number_of_arguments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionInvocationWithPrimitiveArguments"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_invocation_with_primitive_arguments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionInvocationWithStringArgument"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_invocation_with_string_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionWithVarargs"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_with_varargs"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionWithVarargsViaMethodHandle"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_with_varargs_via_method_handle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionWithPrimitiveVarargsViaMethodHandle"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_with_primitive_varargs_via_method_handle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionFromMethodWithVarargsAndPrimitiveArrayToObjectArrayConversion"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_from_method_with_varargs_and_primitive_array_to_object_array_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionFromMethodHandleWithVarargsAndPrimitiveArrayToObjectArrayConversion"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_from_method_handle_with_varargs_and_primitive_array_to_object_array_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionFromMethodWithListConvertedToVarargsArray"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_from_method_with_list_converted_to_varargs_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionFromMethodHandleWithListConvertedToVarargsArray"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_from_method_handle_with_list_converted_to_varargs_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionViaMethodHandleForStaticMethodThatAcceptsOnlyVarargs"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_via_method_handle_for_static_method_that_accepts_only_varargs"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests#functionMethodMustBeStatic"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__function_method_must_be_static"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests$VarargsAndPojoToArrayConversionTests#functionWithVarargsAndPojoToArrayConversion"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__varargs_and_pojo_to_array_conversion_tests__function_with_varargs_and_pojo_to_array_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.VariableAndFunctionTests$VarargsAndPojoToArrayConversionTests#functionWithVarargsAndPojoToArrayConversionViaMethodHandle"
+rust = "ultrafast-expression::variable_and_function_tests::variable_and_function_tests__varargs_and_pojo_to_array_conversion_tests__function_with_varargs_and_pojo_to_array_conversion_via_method_handle"
 status = "ported"
 
 [[test]]
