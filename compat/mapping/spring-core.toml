@@ -464,3 +464,785 @@ status = "ported"
 spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesWithComplexPlaceholderReplacementWithAliasAndNameSwitching"
 rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__resolve_aliases_with_complex_placeholder_replacement_with_alias_and_name_switching"
 status = "ported"
+
+# T3: environment, profiles and placeholders.
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#placeholderIsReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__placeholder_is_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#nestedPlaceholdersAreReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__nested_placeholders_are_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#parseWithSinglePlaceholder"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__parse_with_single_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#parseWithPlaceholderAndPrefixText"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__parse_with_placeholder_and_prefix_text"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#parseWithMultiplePlaceholdersAndText"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__parse_with_multiple_placeholders_and_text"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#parseWithNestedPlaceholderInKey"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__parse_with_nested_placeholder_in_key"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#parseWithMultipleNestedPlaceholdersInKey"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__parse_with_multiple_nested_placeholders_in_key"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#placeholderValueContainingSeparatorIsHandledAsIs"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__placeholder_value_containing_separator_is_handled_as_is"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#placeholdersWithoutEscapeCharAreNotEscaped"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__placeholders_without_escape_char_are_not_escaped"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$OnlyPlaceholderTests#textWithInvalidPlaceholderSyntaxIsMerged"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__only_placeholder_tests__text_with_invalid_placeholder_syntax_is_merged"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#placeholderIsReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__placeholder_is_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#nestedPlaceholdersAreReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__nested_placeholders_are_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#placeholdersWithExactMatchAreConsidered"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__placeholders_with_exact_match_are_considered"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#parseWithKeyEqualsToText"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__parse_with_key_equals_to_text"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#parseWithHardcodedFallback"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__parse_with_hardcoded_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#parseWithNestedPlaceholderInKeyUsingFallback"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__parse_with_nested_placeholder_in_key_using_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$DefaultValueTests#parseWithFallbackUsingPlaceholder"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__default_value_tests__parse_with_fallback_using_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$EscapedTests#escapedPlaceholderIsNotReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__escaped_tests__escaped_placeholder_is_not_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$EscapedTests#escapedSeparatorIsNotReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__escaped_tests__escaped_separator_is_not_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$EscapedTests#escapedSeparatorInNestedPlaceholderIsNotReplaced"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__escaped_tests__escaped_separator_in_nested_placeholder_is_not_replaced"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$ExceptionTests#textWithCircularReference"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__exception_tests__text_with_circular_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$ExceptionTests#unresolvablePlaceholderIsReported"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__exception_tests__unresolvable_placeholder_is_reported"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PlaceholderParserTests$ExceptionTests#unresolvablePlaceholderInNestedPlaceholderIsReportedWithChain"
+rust = "ultrafast-core::placeholder_parser_tests::placeholder_parser_tests__exception_tests__unresolvable_placeholder_in_nested_placeholder_is_reported_with_chain"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#withProperties"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__with_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#withMultipleProperties"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__with_multiple_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#recurseInProperty"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__recurse_in_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#recurseInPlaceholder"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__recurse_in_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#withResolver"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__with_resolver"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#unresolvedPlaceholderIsIgnored"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__unresolved_placeholder_is_ignored"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests#unresolvedPlaceholderAsError"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__unresolved_placeholder_as_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests$DefaultValueTests#defaultValueIsApplied"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__default_value_tests__default_value_is_applied"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests$DefaultValueTests#defaultValueIsNotEvaluatedEarly"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__default_value_tests__default_value_is_not_evaluated_early"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.PropertyPlaceholderHelperTests$DefaultValueTests#placeholdersWithExactMatchAreConsidered"
+rust = "ultrafast-core::placeholder_parser_tests::property_placeholder_helper_tests__default_value_tests__placeholders_with_exact_match_are_considered"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofWhenEmptyThrowsException"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_when_empty_throws_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofEmptyElement"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_empty_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofSingleElement"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_single_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofSingleInvertedElement"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_single_inverted_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofMultipleElements"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_multiple_elements"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofMultipleElementsWithInverted"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_multiple_elements_with_inverted"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofMultipleElementsAllInverted"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_multiple_elements_all_inverted"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofSingleExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_single_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofSingleExpressionInverted"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_single_expression_inverted"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofSingleInvertedExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_single_inverted_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofOrExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_or_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofOrExpressionWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_or_expression_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithoutParentheses"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_without_parentheses"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofNotAndExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_not_and_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofNotAndExpressionWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_not_and_expression_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithInvertedSingleElement"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_with_inverted_single_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithInBracketsInvertedSingleElement"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_with_in_brackets_inverted_single_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithInvertedSingleElementInBrackets"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_with_inverted_single_element_in_brackets"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithInvertedSingleElementInBracketsWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_with_inverted_single_element_in_brackets_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofAndExpressionWithInvertedSingleElementWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_and_expression_with_inverted_single_element_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofOrExpressionWithInvertedSingleElementWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_or_expression_with_inverted_single_element_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofNotOrExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_not_or_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofNotOrExpressionWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_not_or_expression_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofComplexExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_complex_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofComplexExpressionWithoutSpaces"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_complex_expression_without_spaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofComplexExpressionEnclosedInParentheses"
+rust = "ultrafast-core::profiles_tests::profiles_tests__of_complex_expression_enclosed_in_parentheses"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#malformedExpressions"
+rust = "ultrafast-core::profiles_tests::profiles_tests__malformed_expressions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#sensibleToString"
+rust = "ultrafast-core::profiles_tests::profiles_tests__sensible_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#toStringGeneratesValidCompositeProfileExpression"
+rust = "ultrafast-core::profiles_tests::profiles_tests__to_string_generates_valid_composite_profile_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#sensibleEquals"
+rust = "ultrafast-core::profiles_tests::profiles_tests__sensible_equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#sensibleHashCode"
+rust = "ultrafast-core::profiles_tests::profiles_tests__sensible_hash_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#equalsAndHashCodeAreNotBasedOnLogicalStructureOfNodesWithinExpressionTree"
+rust = "ultrafast-core::profiles_tests::profiles_tests__equals_and_hash_code_are_not_based_on_logical_structure_of_nodes_within_expression_tree"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#merge"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__merge"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#propertySourceOrder"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__property_source_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#activeProfilesIsEmptyByDefault"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__active_profiles_is_empty_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#defaultProfilesContainsDefaultProfileByDefault"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__default_profiles_contains_default_profile_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setActiveProfiles"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__set_active_profiles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setActiveProfiles_withEmptyProfile"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__set_active_profiles_with_empty_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setActiveProfiles_withNotOperator"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__set_active_profiles_with_not_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setDefaultProfiles_withEmptyProfile"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__set_default_profiles_with_empty_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setDefaultProfiles_withNotOperator"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__set_default_profiles_with_not_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#addActiveProfile"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__add_active_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#addActiveProfile_whenActiveProfilesPropertyIsAlreadySet"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__add_active_profile_when_active_profiles_property_is_already_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#reservedDefaultProfile"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__reserved_default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#defaultProfileWithCircularPlaceholder"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__default_profile_with_circular_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#getDefaultProfiles"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__get_default_profiles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setDefaultProfiles"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__set_default_profiles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#environmentSubclass_withCustomProfileValidation"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__environment_subclass_with_custom_profile_validation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$GetActiveProfiles#systemPropertiesEmpty"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__get_active_profiles__system_properties_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$GetActiveProfiles#fromSystemProperties"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__get_active_profiles__from_system_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$GetActiveProfiles#fromSystemProperties_withMultipleProfiles"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__get_active_profiles__from_system_properties_with_multiple_profiles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$GetActiveProfiles#fromSystemProperties_withMultipleProfiles_withWhitespace"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__get_active_profiles__from_system_properties_with_multiple_profiles_with_whitespace"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withProfileExpression"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__accepts_profiles_tests__with_profile_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withEmptyArgumentList"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__with_empty_argument_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withEmptyArgument"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__with_empty_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withInvalidNotOperator"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__with_invalid_not_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withInvalidCompoundExpressionGrouping"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__with_invalid_compound_expression_grouping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#activeProfileSetProgrammatically"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__active_profile_set_programmatically"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#activeProfileSetViaProperty"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__active_profile_set_via_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#defaultProfile"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withNotOperator"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__with_not_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withProfileExpressions"
+rust = "ultrafast-core::standard_environment_tests::standard_environment_tests__matches_profiles_tests__with_profile_expressions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#containsProperty"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__contains_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_withDefaultValue"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_with_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_propertySourceSearchOrderIsFIFO"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_property_source_search_order_is_fifo"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_withTargetType_andDefaultValue"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_with_target_type_and_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_withStringArrayConversion"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_with_string_array_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_withNonConvertibleTargetType"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_with_non_convertible_target_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_doesNotCache_replaceExistingKeyPostConstruction"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_does_not_cache_replace_existing_key_post_construction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_doesNotCache_addNewKeyPostConstruction"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_does_not_cache_add_new_key_post_construction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getPropertySources_replacePropertySource"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_property_sources_replace_property_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getRequiredProperty"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_required_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getRequiredProperty_withStringArrayConversion"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__get_required_property_with_string_array_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolvePlaceholders"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_placeholders"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolvePlaceholders_withUnresolvable"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_placeholders_with_unresolvable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolvePlaceholders_withDefaultValue"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_placeholders_with_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveRequiredPlaceholders"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_required_placeholders"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveRequiredPlaceholders_withUnresolvable"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_required_placeholders_with_unresolvable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveRequiredPlaceholders_withDefaultValue"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_required_placeholders_with_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#setRequiredProperties_andValidateRequiredProperties"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__set_required_properties_and_validate_required_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveNestedPropertyPlaceholders"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_nested_property_placeholders"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveNestedPlaceHolderIfValueShouldConvertToOtherTypes"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__resolve_nested_place_holder_if_value_should_convert_to_other_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#ignoreUnresolvableNestedPlaceholdersIsConfigurable"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__ignore_unresolvable_nested_placeholders_is_configurable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests$EscapedPlaceholderTests#escapedPlaceholdersAreNotEvaluated"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__escaped_placeholder_tests__escaped_placeholders_are_not_evaluated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests$EscapedPlaceholderTests#multipleEscapedPlaceholdersArePreserved"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__escaped_placeholder_tests__multiple_escaped_placeholders_are_preserved"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests$EscapedPlaceholderTests#doubleBackslashesAreProcessedCorrectly"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__escaped_placeholder_tests__double_backslashes_are_processed_correctly"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests$EscapedPlaceholderTests#escapedPlaceholdersInNestedPropertiesAreNotEvaluated"
+rust = "ultrafast-core::standard_environment_tests::property_sources_property_resolver_tests__escaped_placeholder_tests__escaped_placeholders_in_nested_properties_are_not_evaluated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.MutablePropertySourcesTests#test"
+rust = "ultrafast-core::standard_environment_tests::mutable_property_sources_tests__test"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.MutablePropertySourcesTests#getNonExistentPropertySourceReturnsNull"
+rust = "ultrafast-core::standard_environment_tests::mutable_property_sources_tests__get_non_existent_property_source_returns_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.MutablePropertySourcesTests#iteratorContainsPropertySource"
+rust = "ultrafast-core::standard_environment_tests::mutable_property_sources_tests__iterator_contains_property_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.MutablePropertySourcesTests#iteratorIsEmptyForEmptySources"
+rust = "ultrafast-core::standard_environment_tests::mutable_property_sources_tests__iterator_is_empty_for_empty_sources"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.MutablePropertySourcesTests#streamContainsPropertySource"
+rust = "ultrafast-core::standard_environment_tests::mutable_property_sources_tests__stream_contains_property_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.MutablePropertySourcesTests#streamIsEmptyForEmptySources"
+rust = "ultrafast-core::standard_environment_tests::mutable_property_sources_tests__stream_is_empty_for_empty_sources"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withNoOptions"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_no_options"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withSingleOptionAndNoValue"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_single_option_and_no_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withSingleOptionAndValue"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_single_option_and_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withRepeatedOptionAndSameValues"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_repeated_option_and_same_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withRepeatedOptionAndDifferentValues"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_repeated_option_and_different_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withMixOfOptionsHavingValueAndOptionsHavingNoValue"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_mix_of_options_having_value_and_options_having_no_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withEmptyOptionName"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_empty_option_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withEmptyOptionValue"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_empty_option_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withEmptyOptionNameAndEmptyOptionValue"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_empty_option_name_and_empty_option_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#withNonOptionArguments"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__with_non_option_arguments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#supportsEndOfOptionsDelimiter"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_args_parser_tests__supports_end_of_options_delimiter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withDefaultName"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_default_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withCustomName"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_custom_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withNoArgs"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_no_args"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withOptionArgsOnly"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_option_args_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withRepeatedOptionArgs"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_repeated_option_args"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withOptionalArg_andArgIsEmpty"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_optional_arg_and_arg_is_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withDefaultNonOptionArgsNameAndNoNonOptionArgsPresent"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_default_non_option_args_name_and_no_non_option_args_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withDefaultNonOptionArgsNameAndNonOptionArgsPresent"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_default_non_option_args_name_and_non_option_args_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#withCustomNonOptionArgsNameAndNoNonOptionArgsPresent"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__with_custom_non_option_args_name_and_no_non_option_args_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLinePropertySourceTests#covertNonOptionArgsToStringArrayAndList"
+rust = "ultrafast-core::standard_environment_tests::simple_command_line_property_source_tests__covert_non_option_args_to_string_array_and_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#none"
+rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__none"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#normalWithoutPeriod"
+rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__normal_without_period"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#normalWithPeriod"
+rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__normal_with_period"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#withUnderscore"
+rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__with_underscore"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#withBothPeriodAndUnderscore"
+rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__with_both_period_and_underscore"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#withUppercase"
+rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__with_uppercase"
+status = "ported"

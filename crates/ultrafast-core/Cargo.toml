@@ -11,3 +11,5 @@ authors.workspace = true
 
 [dependencies]
 thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+yaml-rust2 = "0.10"
