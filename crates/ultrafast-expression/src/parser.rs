@@ -73,7 +73,7 @@ impl<'a> Parser<'a> {
 
     fn eat_expression(&mut self) -> PResult {
         self.enter()?;
-        let r = self.eat_expression_inner();
+        let r = stacker::maybe_grow(64 * 1024, 1024 * 1024, || self.eat_expression_inner());
         self.depth -= 1;
         r
     }
@@ -290,7 +290,7 @@ impl<'a> Parser<'a> {
 
     fn eat_unary(&mut self) -> PResult {
         self.enter()?;
-        let r = self.eat_unary_inner();
+        let r = stacker::maybe_grow(64 * 1024, 1024 * 1024, || self.eat_unary_inner());
         self.depth -= 1;
         r
     }
