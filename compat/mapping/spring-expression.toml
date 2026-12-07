@@ -727,6 +727,176 @@ rust = "ultrafast-expression::parsing_tests::parsing_tests__type_references__typ
 status = "ported"
 
 [[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionOnUnsupportedType"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_on_unsupported_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithNonBooleanSelectionCriteria"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_non_boolean_selection_criteria"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithSafeNavigation"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_safe_navigation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionAST"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_a_s_t"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithList"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstItemInList"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_item_in_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectLastItemInList"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_last_item_in_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithSetAndRegex"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_set_and_regex"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithSet"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstItemInSet"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_item_in_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectLastItemInSet"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_last_item_in_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithIterable"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_iterable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstItemInIterable"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_item_in_iterable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectLastItemInIterable"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_last_item_in_iterable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#indexIntoIterableSelection"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__index_into_iterable_selection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstItemInArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_item_in_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectLastItemInArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_last_item_in_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithPrimitiveArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_primitive_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstItemInPrimitiveArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_item_in_primitive_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectLastItemInPrimitiveArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_last_item_in_primitive_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionWithMap"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_with_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstItemInMap"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_item_in_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectLastItemInMap"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_last_item_in_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectionTracksEachElement"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__selection_tracks_each_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$SelectionTests#selectFirstTracksElementsUntilFirstMatch"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__selection_tests__select_first_tracks_elements_until_first_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionOnUnsupportedType"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_on_unsupported_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionWithSafeNavigation"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_with_safe_navigation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionWithList"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_with_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionWithMap"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_with_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionWithSet"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_with_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionWithIterable"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_with_iterable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionWithArray"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_with_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SelectionAndProjectionTests$ProjectionTests#projectionTracksEachElement"
+rust = "ultrafast-expression::selection_and_projection_tests::selection_and_projection_tests__projection_tests__projection_tracks_each_element"
+status = "ported"
+
+[[test]]
 spring = "org.springframework.expression.spel.TemplateExpressionParsingTests#nullTemplateExpressionIsRejected"
 rust = "ultrafast-expression::template_expression_tests::template_expression_parsing_tests__null_template_expression_is_rejected"
 status = "ported"
