@@ -386,7 +386,7 @@ fn cargo_test(root: &Path, krate: &str) -> Result<String> {
     let out = Command::new("sh")
         .current_dir(root)
         .arg("-c")
-        .arg(r#"exec "$0" test -p "$1" --no-fail-fast 2>&1"#)
+        .arg(r#"exec "$0" test --color never -p "$1" --no-fail-fast 2>&1"#)
         .arg(cargo)
         .arg(krate)
         .output()
