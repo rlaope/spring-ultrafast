@@ -1,0 +1,23 @@
+[package]
+name = "ultrafast-oxm-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde = { version = "1", features = ["derive"] }
+ultrafast-oxm = { path = "../../crates/ultrafast-oxm" }
+
+# Kept out of the root workspace on purpose.
+[workspace]
+
+[[bin]]
+name = "oxm_unmarshal"
+path = "fuzz_targets/oxm_unmarshal.rs"
+test = false
+doc = false
+bench = false
