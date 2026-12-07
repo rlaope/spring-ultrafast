@@ -44,6 +44,9 @@ struct Bean {
     autowire_candidate: bool,
     default_candidate: bool,
     points: Vec<Point>,
+    /// Registered only under some profiles (`#[profile]`): never counted as an extra candidate
+    /// for ambiguity, and never relied on to satisfy a required dependency.
+    conditional: bool,
     file: String,
 }
 
@@ -88,6 +91,30 @@ fn collect_items(items: &[Item], dir: &Path, file: &str, out: &mut Crate, depth:
         match it {
             Item::Struct(s) => {
                 *out.local_types.entry(s.ident.to_string()).or_default() += 1;
+                if s.attrs
+                    .iter()
+                    .any(|a| attr_name(a).as_deref() == Some("configuration_properties"))
+                {
+                    let mut opts = BeanOpts::new();
+                    let mut attrs = s.attrs.clone();
+                    let _ = opts.take_helpers(&mut attrs);
+                    let ty = s.ident.to_string();
+                    out.beans.push(Bean {
+                        name: default_bean_name(&ty),
+                        keys: vec![ty],
+                        primary: opts.primary,
+                        fallback: opts.fallback,
+                        priority: lit_int(&opts.priority),
+                        qualifiers: opts.qualifiers.clone(),
+                        aliases: Vec::new(),
+                        autowire_candidate: true,
+                        default_candidate: true,
+                        points: Vec::new(),
+                        conditional: !opts.profiles.is_empty(),
+                        file: file.to_string(),
+                    });
+                    continue;
+                }
                 let Some((_, args)) = is_stereo(&s.attrs) else {
                     continue;
                 };
@@ -105,7 +132,7 @@ fn collect_items(items: &[Item], dir: &Path, file: &str, out: &mut Crate, depth:
                     let Ok(po) = take_point_opts(&mut fa) else {
                         continue;
                     };
-                    if po.default.is_some() {
+                    if po.default.is_some() || po.value.is_some() {
                         continue;
                     }
                     let Some((kind, t)) = classify(&f.ty) else {
@@ -132,6 +159,7 @@ fn collect_items(items: &[Item], dir: &Path, file: &str, out: &mut Crate, depth:
                     autowire_candidate: opts.autowire_candidate,
                     default_candidate: opts.default_candidate,
                     points,
+                    conditional: !opts.profiles.is_empty(),
                     file: file.to_string(),
                 });
             }
@@ -223,6 +251,7 @@ fn collect_items(items: &[Item], dir: &Path, file: &str, out: &mut Crate, depth:
                         autowire_candidate: opts.autowire_candidate,
                         default_candidate: opts.default_candidate,
                         points,
+                        conditional: !opts.profiles.is_empty(),
                         file: file.to_string(),
                     });
                 }
@@ -362,13 +391,17 @@ fn analyze(c: &Crate) -> Vec<String> {
                 match choose(c, &cands, p) {
                     Ok(j) => cands = vec![j],
                     Err(e) => {
-                        if local(&p.key) {
+                        // Profile-conditional candidates may be mutually exclusive at runtime;
+                        // the startup validation decides for the active profiles.
+                        let conditional = cands.iter().any(|&j| c.beans[j].conditional);
+                        if local(&p.key) && !conditional {
                             errors.push(format!("NoUniqueBeanDefinitionException: {} in {} requires a single bean of type `{}`, but {e}", p.label, b.file, p.key));
                         }
                         continue;
                     }
                 }
             }
+            cands.retain(|&j| !c.beans[j].conditional);
             edges[i].extend(cands);
         }
     }

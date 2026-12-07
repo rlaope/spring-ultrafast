@@ -82,6 +82,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "hello-config"
+version = "0.0.1"
+dependencies = [
+ "hello-config-macros",
+ "serde",
+ "ultrafast",
+]
+
+[[package]]
+name = "hello-config-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "hello-di"
 version = "0.0.1"
 dependencies = [
@@ -547,6 +565,7 @@ dependencies = [
  "inventory",
  "log",
  "parking_lot",
+ "serde",
  "thiserror",
  "tokio",
  "ultrafast-beans",

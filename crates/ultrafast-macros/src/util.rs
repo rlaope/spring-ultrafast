@@ -81,6 +81,7 @@ pub struct BeanOpts {
     pub destroy: Option<String>,
     pub autowire_candidate: bool,
     pub default_candidate: bool,
+    pub profiles: Vec<String>,
 }
 
 fn lit_list(input: ParseStream) -> syn::Result<Vec<String>> {
@@ -193,6 +194,9 @@ impl BeanOpts {
                     .map(|l| self.depends_on.extend(l.into_iter().map(|x| x.value()))),
                 "order" => a.parse_args::<Expr>().map(|e| self.order = Some(e)),
                 "priority" => a.parse_args::<Expr>().map(|e| self.priority = Some(e)),
+                "profile" => a
+                    .parse_args_with(Punctuated::<LitStr, Token![,]>::parse_terminated)
+                    .map(|l| self.profiles.extend(l.into_iter().map(|x| x.value()))),
                 _ => return true,
             };
             if let Err(e) = r {
@@ -204,6 +208,15 @@ impl BeanOpts {
             false
         });
         err.map_or(Ok(()), Err)
+    }
+
+    /// Extra definition setup that needs the context crate path (profile condition).
+    pub fn extension_calls(&self, cx: &TokenStream) -> TokenStream {
+        if self.profiles.is_empty() {
+            return TokenStream::new();
+        }
+        let p = &self.profiles;
+        quote!(.extension(#cx::ProfileCondition(::std::vec![#(#p),*])))
     }
 
     /// Builder calls for the flags.
@@ -320,11 +333,13 @@ pub fn classify(ty: &Type) -> Option<(Kind, &Type)> {
     }
 }
 
-/// Field/parameter attributes: `#[qualifier("x")]`, `#[default]` / `#[default(expr)]`.
+/// Field/parameter attributes: `#[qualifier("x")]`, `#[default]` / `#[default(expr)]`,
+/// `#[value("${key:default}")]`.
 #[derive(Default)]
 pub struct PointOpts {
     pub qualifier: Option<String>,
     pub default: Option<Option<Expr>>,
+    pub value: Option<LitStr>,
 }
 
 pub fn take_point_opts(attrs: &mut Vec<Attribute>) -> syn::Result<PointOpts> {
@@ -334,6 +349,13 @@ pub fn take_point_opts(attrs: &mut Vec<Attribute>) -> syn::Result<PointOpts> {
         Some("qualifier") => {
             match a.parse_args::<LitStr>() {
                 Ok(l) => o.qualifier = Some(l.value()),
+                Err(e) => err = Some(e),
+            }
+            false
+        }
+        Some("value") => {
+            match a.parse_args::<LitStr>() {
+                Ok(l) => o.value = Some(l),
                 Err(e) => err = Some(e),
             }
             false

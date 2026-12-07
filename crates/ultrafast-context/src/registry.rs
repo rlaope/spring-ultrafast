@@ -63,18 +63,34 @@ pub trait Component {
 pub trait Application {
     /// Module path of the annotated type; components under it are scanned.
     const BASE_MODULE: &'static str;
+    /// `application*.yml|yaml|properties` files embedded at compile time from the crate's
+    /// `resources/` directory: `(file name, content)`. Spring Boot: `classpath:application.yml`.
+    const EMBEDDED_CONFIG: &'static [(&'static str, &'static str)] = &[];
     /// Extra builder configuration (default: none).
     fn configure(builder: ApplicationContextBuilder) -> ApplicationContextBuilder {
         builder
     }
 }
 
-/// Spring Boot: `SpringApplication.run(App.class, args)`.
+/// Spring Boot: `SpringApplication.run(App.class, args)` with the process arguments.
 ///
-/// Scans `A`'s module tree, refreshes the context, waits for SIGINT/SIGTERM and closes the
-/// context gracefully. Returns after shutdown.
+/// Prepares the environment ([`crate::environment_for`]: `--key=value` args, environment
+/// variables, `application.yml` and `application-{profile}.yml`), scans `A`'s module tree,
+/// refreshes the context, waits for SIGINT/SIGTERM and closes the context gracefully.
 pub async fn run<A: Application>() -> Result<(), ContextError> {
+    run_with_args::<A, _, _>(std::env::args().skip(1)).await
+}
+
+/// [`run`] with explicit command-line arguments (without the program name).
+pub async fn run_with_args<A, I, S>(args: I) -> Result<(), ContextError>
+where
+    A: Application,
+    I: IntoIterator<Item = S>,
+    S: Into<String>,
+{
+    let env = crate::environment_for::<A, _, _>(args).build()?;
     let ctx = ApplicationContext::builder()
+        .environment(env)
         .application::<A>()
         .refresh_async()
         .await?;

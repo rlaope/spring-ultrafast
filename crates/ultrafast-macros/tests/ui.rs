@@ -11,5 +11,8 @@ fn ui() {
     t.compile_fail("tests/ui/ambiguous_bean.rs");
     t.compile_fail("tests/ui/cycle.rs");
     t.compile_fail("tests/ui/misplaced_bean.rs");
+    t.compile_fail("tests/ui/misplaced_value.rs");
+    t.compile_fail("tests/ui/bad_event_listener.rs");
     t.pass("tests/ui/ok_graph.rs");
+    t.pass("tests/ui/ok_profiles.rs");
 }

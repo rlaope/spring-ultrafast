@@ -66,6 +66,10 @@ fn component_struct(
         };
         let ty = &f.ty;
         let value = match (&po.default, classify(ty)) {
+            _ if po.value.is_some() => {
+                let expr = po.value.as_ref().expect("checked");
+                value_resolution(&cx, ty, expr)
+            }
             (Some(Some(e)), _) => quote!(#e),
             (Some(None), _) | (None, None) => {
                 quote_spanned!(ty.span()=> <#ty as ::core::default::Default>::default())
@@ -98,6 +102,7 @@ fn component_struct(
     };
 
     let calls = opts.builder_calls();
+    let ext_calls = opts.extension_calls(&cx);
     let stereo = stereotype.to_string();
     let extra_stereo = if stereotype == "component" {
         quote!()
@@ -124,6 +129,7 @@ fn component_struct(
                 PriorityOrderedSpecific as _, LifecycleMethodsFallback as _,
                 LifecycleMethodsSpecific as _, BeanMethodsFallback as _, BeanMethodsSpecific as _,
                 LifecycleFallback as _, LifecycleSpecific as _, SmartLifecycleSpecific as _,
+                ListenerMethodsFallback as _, ListenerMethodsSpecific as _,
             };
 
             impl #cx::Component for #ident {
@@ -138,6 +144,7 @@ fn component_struct(
                         #extra_stereo
                         #(#deps)*
                         #calls
+                        #ext_calls
                         .source(::core::concat!(::core::module_path!(), "::", ::core::stringify!(#ident)));
                     if let ::core::option::Option::Some(__h) = (&__probe).aware_hook() {
                         __b = __b.aware(move |__t, __n| __h(__t, __n));
@@ -165,6 +172,9 @@ fn component_struct(
                     {
                         __l.attach(&mut __def);
                     }
+                    (&#cx::__private::ListenerProbe::<#ident>::new())
+                        .event_listeners()
+                        .attach(&mut __def);
                     let mut __out = ::std::vec![__def];
                     __out.extend((&__probe).bean_methods());
                     __out
@@ -180,6 +190,31 @@ fn component_struct(
             }
         };
     })
+}
+
+/// `#[value("${..}")]` on a field or `#[bean]` parameter of type `T`, `Option<T>` or `Vec<T>`.
+fn value_resolution(cx: &TokenStream, ty: &Type, expr: &syn::LitStr) -> TokenStream {
+    let inner = |name: &str| -> Option<&Type> {
+        let Type::Path(p) = ty else { return None };
+        let seg = p.path.segments.last()?;
+        if seg.ident != name {
+            return None;
+        }
+        match &seg.arguments {
+            syn::PathArguments::AngleBracketed(a) => a.args.iter().find_map(|g| match g {
+                syn::GenericArgument::Type(t) => Some(t),
+                _ => None,
+            }),
+            _ => None,
+        }
+    };
+    if let Some(t) = inner("Option") {
+        quote_spanned!(ty.span()=> #cx::__private::resolve_value_opt::<#t>(__bf, #expr)?)
+    } else if let Some(t) = inner("Vec") {
+        quote_spanned!(ty.span()=> #cx::__private::resolve_value_vec::<#t>(__bf, #expr)?)
+    } else {
+        quote_spanned!(ty.span()=> #cx::__private::resolve_value::<#ty>(__bf, #expr)?)
+    }
 }
 
 /// `#[component] impl X { #[post_construct] fn a(&self) ... }` and
@@ -198,12 +233,20 @@ fn component_impl(stereotype: &str, mut imp: ItemImpl) -> syn::Result<TokenStrea
     let mut post = Vec::new();
     let mut pre = Vec::new();
     let mut beans = Vec::new();
+    let mut listeners = Vec::new();
     for it in imp.items.iter_mut() {
         let ImplItem::Fn(f) = it else { continue };
         let mut is_post = false;
         let mut is_pre = false;
         let mut bean_args: Option<TokenStream> = None;
+        let mut listener_order: Option<Option<syn::Expr>> = None;
+        let mut method_order: Option<syn::Expr> = None;
+        let mut errs: Vec<syn::Error> = Vec::new();
         f.attrs.retain(|a| match attr_name(a).as_deref() {
+            Some("event_listener") => {
+                listener_order = Some(None);
+                false
+            }
             Some("post_construct") => {
                 is_post = true;
                 false
@@ -221,6 +264,22 @@ fn component_impl(stereotype: &str, mut imp: ItemImpl) -> syn::Result<TokenStrea
             }
             _ => true,
         });
+        if listener_order.is_some() {
+            f.attrs.retain(|a| match attr_name(a).as_deref() {
+                Some("order") => {
+                    match a.parse_args::<syn::Expr>() {
+                        Ok(e) => method_order = Some(e),
+                        Err(e) => errs.push(e),
+                    }
+                    false
+                }
+                _ => true,
+            });
+            if let Some(e) = errs.pop() {
+                return Err(e);
+            }
+            listeners.push(listener_method(&cx, &self_ty, f, method_order.take())?);
+        }
         let m = &f.sig.ident;
         if is_post || is_pre {
             let has_self = matches!(f.sig.inputs.first(), Some(FnArg::Receiver(_)));
@@ -284,10 +343,71 @@ fn component_impl(stereotype: &str, mut imp: ItemImpl) -> syn::Result<TokenStrea
             }
         }
     };
+    let listener_impl = if listeners.is_empty() {
+        quote!()
+    } else {
+        quote! {
+            impl #cx::__private::EventListenerMethodsProvider for #self_ty {
+                fn event_listener_methods() -> ::std::vec::Vec<#cx::ListenerMethod> {
+                    ::std::vec![#(#listeners),*]
+                }
+            }
+        }
+    };
     Ok(quote! {
         #imp
         #bean_impl
         #lifecycle_impl
+        #listener_impl
+    })
+}
+
+/// One `#[event_listener]` method: `fn on(&self, e: &E)` or `async fn on(&self, e: &E)`,
+/// returning `()` or `Result<(), E>`. Spring: `@EventListener` (+ `@Order` on the method).
+fn listener_method(
+    cx: &TokenStream,
+    self_ty: &Type,
+    f: &syn::ImplItemFn,
+    order: Option<syn::Expr>,
+) -> syn::Result<TokenStream> {
+    let m = &f.sig.ident;
+    let name = m.to_string();
+    let has_self = matches!(f.sig.inputs.first(), Some(FnArg::Receiver(_)));
+    let ev = match (has_self, f.sig.inputs.len(), f.sig.inputs.iter().nth(1)) {
+        (true, 2, Some(FnArg::Typed(pt))) => match &*pt.ty {
+            Type::Reference(r) if r.mutability.is_none() => (*r.elem).clone(),
+            _ => {
+                return Err(syn::Error::new(
+                    pt.ty.span(),
+                    "#[event_listener] takes the event by shared reference: `fn on(&self, event: &MyEvent)`",
+                ));
+            }
+        },
+        _ => {
+            return Err(syn::Error::new(
+                f.sig.span(),
+                "#[event_listener] methods take `&self` and the event: `fn on(&self, event: &MyEvent)`",
+            ));
+        }
+    };
+    let order = match order {
+        Some(e) => quote!(::core::option::Option::Some(#e)),
+        None => quote!(::core::option::Option::None),
+    };
+    Ok(if f.sig.asyncness.is_some() {
+        quote! {
+            #cx::ListenerMethod::async_fn::<#self_ty, #ev>(#name, #order, |__t, __e| {
+                ::std::boxed::Box::pin(async move {
+                    #cx::__private::IntoCallbackResult::into_callback_result(__t.#m(__e).await)
+                })
+            })
+        }
+    } else {
+        quote! {
+            #cx::ListenerMethod::sync::<#self_ty, #ev>(#name, #order, |__t, __e| {
+                #cx::__private::IntoCallbackResult::into_callback_result(__t.#m(__e))
+            })
+        }
     })
 }
 
@@ -322,10 +442,17 @@ fn bean_method(
             Pat::Ident(pi) => Some(pi.ident.to_string()),
             _ => None,
         };
+        if let Some(expr) = &po.value {
+            let v = format_ident!("__a{}", i);
+            let r = value_resolution(cx, ty, expr);
+            resolve.push(quote!(let #v: #ty = #r;));
+            call_args.push(quote!(#v));
+            continue;
+        }
         if classify(ty).is_none() {
             return Err(syn::Error::new(
                 ty.span(),
-                "#[bean] parameters must be Arc<T>, Option<Arc<T>>, Vec<Arc<T>> or ObjectProvider<T>",
+                "#[bean] parameters must be Arc<T>, Option<Arc<T>>, Vec<Arc<T>>, ObjectProvider<T> or a #[value(\"${..}\")] value",
             ));
         }
         let q = match &po.qualifier {
@@ -358,6 +485,7 @@ fn bean_method(
         Wrap::OwnedResult => quote!(#cx::__private::OwnedResult(#call)),
     };
     let calls = opts.builder_calls();
+    let ext_calls = opts.extension_calls(cx);
     let span = f.sig.ident.span();
     Ok(quote_spanned! {span=>
         {
@@ -376,6 +504,7 @@ fn bean_method(
                 #self_dep
                 #(#deps)*
                 #calls
+                #ext_calls
                 .source(::core::concat!(::core::module_path!(), "::", ::core::stringify!(#m)));
             if let ::core::option::Option::Some(__c) = (&__probe).init_callback() {
                 __b = __b.init(__c);
@@ -422,4 +551,85 @@ fn bean_return(ret: &Type) -> syn::Result<(Type, Wrap)> {
         Some(inner) => (inner.clone(), Wrap::Arc),
         None => (ret.clone(), Wrap::Owned),
     })
+}
+
+/// `#[configuration_properties(prefix = "app")]` on a struct.
+pub fn configuration_properties(args: TokenStream, item: TokenStream) -> TokenStream {
+    let r = (|| -> syn::Result<TokenStream> {
+        let mut s: ItemStruct = syn::parse2(item)?;
+        let cx = context_path();
+        let mut prefix = String::new();
+        let mut name: Option<String> = None;
+        let parser = syn::meta::parser(|meta| {
+            let key = meta
+                .path
+                .get_ident()
+                .map(|i| i.to_string())
+                .unwrap_or_default();
+            match key.as_str() {
+                "prefix" | "value" => prefix = meta.value()?.parse::<syn::LitStr>()?.value(),
+                "name" => name = Some(meta.value()?.parse::<syn::LitStr>()?.value()),
+                _ => return Err(meta.error("unknown argument; expected `prefix` or `name`")),
+            }
+            Ok(())
+        });
+        syn::parse::Parser::parse2(parser, args)?;
+        if !s.generics.params.is_empty() {
+            return Err(syn::Error::new(
+                s.generics.span(),
+                "#[configuration_properties] structs cannot be generic",
+            ));
+        }
+        let mut opts = BeanOpts::new();
+        opts.take_helpers(&mut s.attrs)?;
+        let ident = &s.ident;
+        let bean = name.unwrap_or_else(|| default_bean_name(&ident.to_string()));
+        let derives_de = s.attrs.iter().any(|a| {
+            a.path().is_ident("derive")
+                && a.meta
+                    .require_list()
+                    .is_ok_and(|l| l.tokens.to_string().contains("Deserialize"))
+        });
+        let derive = if derives_de {
+            quote!()
+        } else {
+            let serde_path = quote!(#cx::__private::serde).to_string().replace(' ', "");
+            quote! {
+                #[derive(#cx::__private::serde::Deserialize)]
+                #[serde(crate = #serde_path)]
+            }
+        };
+        let calls = opts.builder_calls();
+        let ext_calls = opts.extension_calls(&cx);
+        Ok(quote! {
+            #derive
+            #s
+
+            const _: () = {
+                impl #cx::Component for #ident {
+                    fn definitions() -> ::std::vec::Vec<#cx::BeanDefinition> {
+                        ::std::vec![#cx::BeanDefinition::builder::<#ident>(#bean)
+                            .factory(|__bf: &#cx::DefaultListableBeanFactory| {
+                                #cx::__private::bind_properties::<#ident>(__bf, #prefix)
+                            })
+                            .stereotype("configuration_properties")
+                            .attribute("configuration_properties.prefix", #prefix)
+                            #calls
+                            #ext_calls
+                            .source(::core::concat!(::core::module_path!(), "::", ::core::stringify!(#ident)))
+                            .build()]
+                    }
+                }
+
+                #cx::__private::inventory::submit! {
+                    #cx::ComponentRegistration {
+                        type_path: ::core::concat!(::core::module_path!(), "::", ::core::stringify!(#ident)),
+                        module: ::core::module_path!(),
+                        define: <#ident as #cx::Component>::definitions,
+                    }
+                }
+            };
+        })
+    })();
+    r.unwrap_or_else(|e| e.to_compile_error())
 }

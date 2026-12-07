@@ -1246,3 +1246,73 @@ status = "ported"
 spring = "org.springframework.core.env.SystemEnvironmentPropertySourceTests#withUppercase"
 rust = "ultrafast-core::standard_environment_tests::system_environment_property_source_tests__with_uppercase"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#getSystemProperties"
+status = "not-applicable"
+reason = "JVM system properties do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#suppressGetenvAccessThroughSystemProperty"
+status = "not-applicable"
+reason = "JVM system property spring.getenv.ignore; use EnvironmentBuilder::ignore_system_environment"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#suppressGetenvAccessThroughSpringProperty"
+status = "not-applicable"
+reason = "SpringProperties (spring.properties on the classpath)"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#suppressGetenvAccessThroughSpringFlag"
+status = "not-applicable"
+reason = "SpringProperties (spring.properties on the classpath)"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setActiveProfiles_withNullProfileArray"
+status = "not-applicable"
+reason = "null arrays cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setActiveProfiles_withNullProfile"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setDefaultProfiles_withNullProfileArray"
+status = "not-applicable"
+reason = "null arrays cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#setDefaultProfiles_withNullProfile"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofWhenNullThrowsException"
+status = "not-applicable"
+reason = "null arrays cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.ProfilesTests#ofNullElement"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolvePlaceholders_withNullInput"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveRequiredPlaceholders_withNullInput"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#optionNamesSetIsUnmodifiable"
+status = "not-applicable"
+reason = "Java collection mutability; Rust returns owned/borrowed immutable data"
+
+[[test]]
+spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#nonOptionArgsListIsUnmodifiable"
+status = "not-applicable"
+reason = "Java collection mutability; Rust returns owned/borrowed immutable data"

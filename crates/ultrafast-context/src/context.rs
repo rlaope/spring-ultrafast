@@ -8,8 +8,13 @@ use ultrafast_beans::{
     BeanDefinition, BeanFactoryPostProcessor, BeanPostProcessor, BeansError,
     DefaultListableBeanFactory, Instance, ObjectProvider, Scope,
 };
-use ultrafast_core::{OrderComparator, TypeKey};
+use ultrafast_core::{EnvError, OrderComparator, StandardEnvironment, TypeKey};
 
+use crate::env::ProfileCondition;
+use crate::event::{
+    ContextClosedEvent, ContextRefreshedEvent, ContextStartedEvent, ContextStoppedEvent,
+    EventListenerError, SimpleApplicationEventMulticaster,
+};
 use crate::lifecycle;
 use crate::registry::{self, ApplicationContextInitializer};
 
@@ -22,6 +27,12 @@ pub enum ContextError {
     /// Spring: `org.springframework.context.ApplicationContextException`.
     #[error("ApplicationContextException: {0}")]
     ApplicationContext(String),
+    /// An environment error (placeholder, profile expression, binding, config file).
+    #[error(transparent)]
+    Environment(#[from] EnvError),
+    /// An event listener failed (Spring rethrows the listener's exception).
+    #[error(transparent)]
+    Event(#[from] EventListenerError),
 }
 
 impl ContextError {
@@ -34,12 +45,15 @@ impl ContextError {
     }
 }
 
-/// Bean factory, programmatic factory post processors and the validation flag.
-type Prepared = (
-    DefaultListableBeanFactory,
-    Vec<Arc<dyn BeanFactoryPostProcessor>>,
-    bool,
-);
+/// Everything `prepare` hands to the context.
+struct Prepared {
+    bf: DefaultListableBeanFactory,
+    bfpps: Vec<Arc<dyn BeanFactoryPostProcessor>>,
+    validate: bool,
+    env: Arc<StandardEnvironment>,
+    multicaster: SimpleApplicationEventMulticaster,
+    parent: Option<ApplicationContext>,
+}
 
 type Customizer = Box<dyn FnOnce(&DefaultListableBeanFactory) -> Result<(), BeansError> + Send>;
 
@@ -55,6 +69,9 @@ pub struct ApplicationContextBuilder {
     customizers: Vec<Customizer>,
     validate: bool,
     started_inventory_initializers: bool,
+    env: Option<Arc<StandardEnvironment>>,
+    multicaster: SimpleApplicationEventMulticaster,
+    parent: Option<ApplicationContext>,
 }
 
 impl Default for ApplicationContextBuilder {
@@ -76,12 +93,54 @@ impl ApplicationContextBuilder {
             customizers: Vec::new(),
             validate: true,
             started_inventory_initializers: false,
+            env: None,
+            multicaster: SimpleApplicationEventMulticaster::new(),
+            parent: None,
         }
     }
 
-    /// Spring: `setParent`.
+    /// Spring: `setParent`. The child's environment merges the parent's (Spring:
+    /// `ConfigurableEnvironment#merge`) and events published in the child also reach the parent.
     pub fn parent(mut self, parent: &ApplicationContext) -> Self {
         self.bf = DefaultListableBeanFactory::with_parent(parent.bf.clone());
+        self.parent = Some(parent.clone());
+        self
+    }
+
+    /// Spring: `setEnvironment`. Default: `StandardEnvironment::new()` (environment variables
+    /// only); `run::<App>()` uses the Spring Boot style environment from
+    /// [`crate::environment_for`] (args, env vars, `application*.yml`).
+    pub fn environment(mut self, env: StandardEnvironment) -> Self {
+        self.env = Some(Arc::new(env));
+        self
+    }
+
+    /// [`environment`](Self::environment) with a shared environment.
+    pub fn shared_environment(mut self, env: Arc<StandardEnvironment>) -> Self {
+        self.env = Some(env);
+        self
+    }
+
+    /// Spring: `getEnvironment`. Creates the default environment on first use, so initializers
+    /// can add property sources or activate profiles before components are registered.
+    pub fn get_environment(&mut self) -> Arc<StandardEnvironment> {
+        self.env
+            .get_or_insert_with(|| Arc::new(StandardEnvironment::new()))
+            .clone()
+    }
+
+    /// The event multicaster. Listeners added before `refresh()` also receive
+    /// `ContextRefreshedEvent`.
+    pub fn event_multicaster(&self) -> &SimpleApplicationEventMulticaster {
+        &self.multicaster
+    }
+
+    /// Spring: `addApplicationListener` with a lambda listener for events of type `E`.
+    pub fn add_application_listener<E: Send + Sync + 'static>(
+        self,
+        f: impl Fn(&E) -> Result<(), ultrafast_core::BoxError> + Send + Sync + 'static,
+    ) -> Self {
+        self.multicaster.add_listener::<E>(f);
         self
     }
 
@@ -126,9 +185,18 @@ impl ApplicationContextBuilder {
         self
     }
 
-    /// Spring: `registerBeanDefinition`.
+    /// Spring: `registerBeanDefinition`. A definition with a `#[profile]` condition that does
+    /// not match the active profiles is skipped (Spring: `ConditionEvaluator`).
     pub fn register_definition(self, def: BeanDefinition) -> Self {
-        self.customize(move |bf| bf.register_bean_definition(def))
+        self.customize(move |bf| {
+            let env = bf.inject::<StandardEnvironment>(None, None)?;
+            let accept =
+                ProfileCondition::accepts(&def, &env).map_err(|e| BeansError::User(Box::new(e)))?;
+            if accept {
+                bf.register_bean_definition(def)?;
+            }
+            Ok(())
+        })
     }
 
     /// Spring: `registerBean(Class, Supplier)` with a name.
@@ -234,6 +302,12 @@ impl ApplicationContextBuilder {
     }
 
     fn prepare(mut self) -> Result<Prepared, ContextError> {
+        let env = self.get_environment();
+        if let Some(p) = &self.parent {
+            env.merge(&p.get_environment())?;
+        }
+        self.bf
+            .register_resolvable_dependency::<StandardEnvironment>(env.clone());
         let scanning = self.scan_all || !self.scan.is_empty();
         if scanning && !self.started_inventory_initializers {
             self.started_inventory_initializers = true;
@@ -254,7 +328,9 @@ impl ApplicationContextBuilder {
                     .any(|p| c.type_path.starts_with(p.as_str()));
                 if selected && !excluded {
                     for def in (c.define)() {
-                        self.bf.register_bean_definition(def)?;
+                        if ProfileCondition::accepts(&def, &env)? {
+                            self.bf.register_bean_definition(def)?;
+                        }
                     }
                 }
             }
@@ -262,7 +338,14 @@ impl ApplicationContextBuilder {
         for f in std::mem::take(&mut self.customizers) {
             f(&self.bf)?;
         }
-        Ok((self.bf, self.bfpps, self.validate))
+        Ok(Prepared {
+            bf: self.bf,
+            bfpps: self.bfpps,
+            validate: self.validate,
+            env,
+            multicaster: self.multicaster,
+            parent: self.parent,
+        })
     }
 
     /// Spring: `refresh()`: post-processes definitions, validates the graph, creates non-lazy
@@ -270,9 +353,9 @@ impl ApplicationContextBuilder {
     ///
     /// Async `#[post_construct]` callbacks are driven to completion on the calling thread.
     pub fn refresh(self) -> Result<ApplicationContext, ContextError> {
-        let (bf, bfpps, validate) = self.prepare()?;
-        let ctx = ApplicationContext::new(bf);
-        ctx.do_refresh(bfpps, validate)?;
+        let p = self.prepare()?;
+        let ctx = ApplicationContext::new(p.bf, p.env, p.multicaster, p.parent);
+        ctx.do_refresh(p.bfpps, p.validate)?;
         Ok(ctx)
     }
 
@@ -293,6 +376,9 @@ impl ApplicationContextBuilder {
 struct CtxInner {
     active: AtomicBool,
     closed: AtomicBool,
+    env: Arc<StandardEnvironment>,
+    multicaster: SimpleApplicationEventMulticaster,
+    parent: Option<ApplicationContext>,
 }
 
 /// Spring: `org.springframework.context.ApplicationContext` (`GenericApplicationContext`).
@@ -320,14 +406,74 @@ impl ApplicationContext {
         ApplicationContextBuilder::new()
     }
 
-    fn new(bf: DefaultListableBeanFactory) -> Self {
+    fn new(
+        bf: DefaultListableBeanFactory,
+        env: Arc<StandardEnvironment>,
+        multicaster: SimpleApplicationEventMulticaster,
+        parent: Option<ApplicationContext>,
+    ) -> Self {
+        multicaster.set_bean_factory(bf.clone());
         ApplicationContext {
             inner: Arc::new(CtxInner {
                 active: AtomicBool::new(false),
                 closed: AtomicBool::new(false),
+                env,
+                multicaster,
+                parent,
             }),
             bf,
         }
+    }
+
+    /// Spring: `getEnvironment`.
+    pub fn get_environment(&self) -> Arc<StandardEnvironment> {
+        self.inner.env.clone()
+    }
+
+    /// The context's event multicaster. Spring: the `applicationEventMulticaster` bean.
+    pub fn event_multicaster(&self) -> &SimpleApplicationEventMulticaster {
+        &self.inner.multicaster
+    }
+
+    /// Spring: `addApplicationListener` after refresh.
+    pub fn add_application_listener<E: Send + Sync + 'static>(
+        &self,
+        f: impl Fn(&E) -> Result<(), ultrafast_core::BoxError> + Send + Sync + 'static,
+    ) {
+        self.inner.multicaster.add_listener::<E>(f);
+    }
+
+    /// Spring: `ApplicationEventPublisher#publishEvent`: delivers `event` to every listener for
+    /// its type (programmatic listeners and `#[event_listener]` methods, in `#[order]` order),
+    /// then to the parent context. Async listeners are driven to completion on this thread.
+    pub fn publish_event<E: Send + Sync + 'static>(&self, event: E) -> Result<(), ContextError> {
+        self.publish_arc(Arc::new(event))
+    }
+
+    fn publish_arc<E: Send + Sync + 'static>(&self, event: Arc<E>) -> Result<(), ContextError> {
+        self.inner
+            .multicaster
+            .dispatch(event.clone(), self.is_active())?;
+        if let Some(p) = &self.inner.parent {
+            p.publish_arc(event)?;
+        }
+        Ok(())
+    }
+
+    /// `publish_event` for async callers: async `#[event_listener]` methods are awaited in order.
+    pub async fn publish_event_async<E: Send + Sync + 'static>(
+        &self,
+        event: E,
+    ) -> Result<(), ContextError> {
+        let mut cur = Some(self.clone());
+        while let Some(c) = cur {
+            c.inner
+                .multicaster
+                .dispatch_async(&event, c.is_active())
+                .await?;
+            cur = c.inner.parent.clone();
+        }
+        Ok(())
     }
 
     fn do_refresh(
@@ -338,6 +484,9 @@ impl ApplicationContext {
         let bf = &self.bf;
         bf.register_resolvable_dependency::<ApplicationContext>(Arc::new(self.clone()));
         bf.register_resolvable_dependency::<DefaultListableBeanFactory>(Arc::new(bf.clone()));
+        bf.register_resolvable_dependency::<StandardEnvironment>(self.inner.env.clone());
+        // Spring: `prepareRefresh` -> `validateRequiredProperties`.
+        self.inner.env.validate_required_properties()?;
 
         // Spring: invokeBeanFactoryPostProcessors (programmatic first, then bean-defined ones by
         // PriorityOrdered/Ordered/rest).
@@ -370,14 +519,23 @@ impl ApplicationContext {
             .pre_instantiate_singletons()
             .map_err(ContextError::from)
             .and_then(|_| lifecycle::start_beans(bf, true).map_err(|e| self.start_failed(e)));
+        let result = result.and_then(|_| {
+            // Spring: finishRefresh publishes ContextRefreshedEvent.
+            self.inner.multicaster.cache_bean_listeners();
+            self.inner.active.store(true, Ordering::SeqCst);
+            self.publish_event(ContextRefreshedEvent {
+                application_context: self.clone(),
+            })
+        });
         if let Err(e) = result {
             // Spring: destroyBeans() + cancelRefresh() on failure.
+            self.inner.active.store(false, Ordering::SeqCst);
             lifecycle::stop_beans(bf);
             bf.destroy_singletons();
             bf.clear_resolvable_dependencies();
+            self.inner.multicaster.remove_all_listeners();
             return Err(e);
         }
-        self.inner.active.store(true, Ordering::SeqCst);
         log::debug!(
             "ApplicationContext refreshed with {} bean definitions",
             bf.get_bean_definition_count()
@@ -506,12 +664,20 @@ impl ApplicationContext {
     /// Spring: `Lifecycle#start` on the context: starts every `Lifecycle` bean, including
     /// non-auto-startup ones.
     pub fn start(&self) -> Result<(), ContextError> {
-        lifecycle::start_beans(&self.bf, false).map_err(|e| self.start_failed(e))
+        lifecycle::start_beans(&self.bf, false).map_err(|e| self.start_failed(e))?;
+        self.publish_event(ContextStartedEvent {
+            application_context: self.clone(),
+        })
     }
 
-    /// Spring: `Lifecycle#stop` on the context.
+    /// Spring: `Lifecycle#stop` on the context (then publishes `ContextStoppedEvent`).
     pub fn stop(&self) {
         lifecycle::stop_beans(&self.bf);
+        if let Err(e) = self.publish_event(ContextStoppedEvent {
+            application_context: self.clone(),
+        }) {
+            log::warn!("{e}");
+        }
     }
 
     /// Spring: `Lifecycle#isRunning` on the context.
@@ -522,6 +688,19 @@ impl ApplicationContext {
     /// Spring: `close()`: stops lifecycle beans, then destroys singletons in reverse creation
     /// order (`#[pre_destroy]`, `DisposableBean::destroy`, custom destroy). Idempotent.
     pub fn close(&self) {
+        if self.inner.closed.load(Ordering::SeqCst) {
+            return;
+        }
+        // Spring: doClose publishes ContextClosedEvent before stopping and destroying beans.
+        if self.is_active() {
+            if let Err(e) = self.publish_event(ContextClosedEvent {
+                application_context: self.clone(),
+            }) {
+                log::warn!(
+                    "Exception thrown from ApplicationListener handling ContextClosedEvent: {e}"
+                );
+            }
+        }
         if self.inner.closed.swap(true, Ordering::SeqCst) {
             return;
         }
@@ -530,6 +709,7 @@ impl ApplicationContext {
             log::warn!("{e}");
         }
         self.inner.active.store(false, Ordering::SeqCst);
+        self.inner.multicaster.remove_all_listeners();
         self.bf.clear_resolvable_dependencies();
     }
 

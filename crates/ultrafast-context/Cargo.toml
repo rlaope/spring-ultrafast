@@ -16,7 +16,9 @@ inventory = "0.3"
 log = "0.4"
 parking_lot = "0.12"
 thiserror = "2"
+serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "signal", "sync", "time"] }
 
 [dev-dependencies]
 ultrafast-macros = { path = "../ultrafast-macros" }
+serde = { version = "1", features = ["derive"] }

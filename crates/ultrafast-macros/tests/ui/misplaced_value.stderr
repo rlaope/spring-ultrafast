@@ -1,0 +1,7 @@
+error: #[value] is only valid on a field of a #[component] struct or a #[bean] method parameter
+ --> tests/ui/misplaced_value.rs:4:1
+  |
+4 | #[value("${x}")]
+  | ^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the attribute macro `value` (in Nightly builds, run with -Z macro-backtrace for more info)

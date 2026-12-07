@@ -1,7 +1,8 @@
 //! Attribute macros for the DI container: `#[component]`, `#[service]`, `#[repository]`,
 //! `#[controller]`, `#[configuration]` + `#[bean]`, `#[application]`, and the helper attributes
 //! `#[primary]`, `#[qualifier]`, `#[lazy]`, `#[fallback]`, `#[scope]`, `#[depends_on]`,
-//! `#[order]`, `#[priority]`, `#[post_construct]`, `#[pre_destroy]`.
+//! `#[order]`, `#[priority]`, `#[post_construct]`, `#[pre_destroy]`; plus the environment and
+//! event attributes `#[value]`, `#[profile]`, `#[configuration_properties]`, `#[event_listener]`.
 //!
 //! They replace Spring's classpath scanning and reflection (and absorb
 //! `spring-context-indexer` and `spring-instrument`): each component registers itself at link
@@ -137,6 +138,47 @@ helper!(
     /// candidates (lower wins).
     priority
 );
+helper!(
+    /// Spring: `@Profile("dev")`: the bean is registered only when the profile expressions match
+    /// the active profiles (`"dev"`, `"!prod"`, `"a & (b | c)"`; several = any). Use on a
+    /// component struct or a `#[bean]` method.
+    profile
+);
+
+/// Spring: `@Value("${key:default}")`. Only valid on a field of a component struct or on a
+/// `#[bean]` method parameter, where the stereotype macro consumes it. The placeholder is
+/// resolved against the `Environment` and converted with the conversion service to the field
+/// type (`T`, `Option<T>` = empty is `None`, `Vec<T>` = comma-separated). A missing key without
+/// a default fails startup with `IllegalArgumentException: Could not resolve placeholder`.
+#[proc_macro_attribute]
+pub fn value(_args: TokenStream, item: TokenStream) -> TokenStream {
+    misplaced(
+        "value",
+        "a field of a #[component] struct or a #[bean] method parameter",
+        item,
+    )
+}
+
+/// Spring: `@EventListener`. Only valid on a `&self` method inside a `#[component] impl` block:
+/// `fn on(&self, event: &MyEvent)` (sync or `async fn`, returning `()` or `Result<(), E>`).
+/// `#[order(n)]` on the method orders it among listeners.
+#[proc_macro_attribute]
+pub fn event_listener(_args: TokenStream, item: TokenStream) -> TokenStream {
+    misplaced(
+        "event_listener",
+        "a method inside a `#[component] impl` block",
+        item,
+    )
+}
+
+/// Spring Boot: `@ConfigurationProperties(prefix = "app")` on a struct: registers a bean bound
+/// from every property under `app.` with serde (relaxed names: `max-size` binds `max_size`).
+/// `Deserialize` is derived unless the struct already derives it. Options: `prefix = ".."`,
+/// `name = ".."` (bean name).
+#[proc_macro_attribute]
+pub fn configuration_properties(args: TokenStream, item: TokenStream) -> TokenStream {
+    component::configuration_properties(args.into(), item.into()).into()
+}
 
 /// A helper attribute written above the stereotype attribute is expanded first; it rewrites
 /// itself into an inert marker (`#[__uf_<name>]`) that the stereotype macro consumes.
@@ -167,12 +209,13 @@ fn helper_attr(
                     | "controller"
                     | "configuration"
                     | "rest_controller"
-            )
+                    | "configuration_properties"
+            ) || !is_builtin_attr(&n) && !is_helper_attr(&n)
         })
     });
     if !has_stereo {
         let msg = format!(
-            "#[{name}] needs a stereotype attribute (#[component], #[service], #[repository], #[controller], #[configuration]) on the same struct"
+            "#[{name}] needs a stereotype attribute (#[component], #[service], #[repository], #[controller], #[configuration] or a stereotype macro from another crate) on the same item"
         );
         return quote!(::core::compile_error!(#msg); #item);
     }
@@ -184,6 +227,49 @@ fn helper_attr(
     };
     attrs.push(attr);
     quote!(#item)
+}
+
+/// Attributes that never act as a stereotype (compiler built-ins and common derives' helpers).
+/// Any other attribute next to a helper is assumed to be a stereotype macro from another crate
+/// (e.g. `#[rest_controller]` from a web crate) that expands to `#[component(..)]`.
+fn is_builtin_attr(n: &str) -> bool {
+    matches!(
+        n,
+        "derive"
+            | "doc"
+            | "cfg"
+            | "cfg_attr"
+            | "allow"
+            | "warn"
+            | "deny"
+            | "forbid"
+            | "expect"
+            | "must_use"
+            | "repr"
+            | "non_exhaustive"
+            | "deprecated"
+            | "serde"
+            | "default"
+            | "inline"
+            | "cold"
+            | "track_caller"
+    )
+}
+
+fn is_helper_attr(n: &str) -> bool {
+    matches!(
+        n,
+        "primary"
+            | "lazy"
+            | "fallback"
+            | "scope"
+            | "qualifier"
+            | "depends_on"
+            | "order"
+            | "priority"
+            | "profile"
+            | "bean"
+    )
 }
 
 /// Spring Boot: `@SpringBootApplication` on a unit struct.
@@ -214,14 +300,45 @@ pub fn application(args: TokenStream, item: TokenStream) -> TokenStream {
             }
         }
     }
+    let embedded = embedded_config();
     quote! {
         #s
         #errors
         impl #cx::Application for #ident {
             const BASE_MODULE: &'static str = ::core::module_path!();
+            const EMBEDDED_CONFIG: &'static [(&'static str, &'static str)] = &[#(#embedded),*];
         }
     }
     .into()
+}
+
+/// `(name, include_str!(path))` for every `application*.yml|yaml|properties` in the calling
+/// crate's `resources/` directory (Spring Boot: `src/main/resources`). `include_str!` makes
+/// cargo rebuild when a file changes.
+fn embedded_config() -> Vec<proc_macro2::TokenStream> {
+    let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") else {
+        return Vec::new();
+    };
+    let res = std::path::Path::new(&dir).join("resources");
+    let Ok(rd) = std::fs::read_dir(&res) else {
+        return Vec::new();
+    };
+    let mut files: Vec<(String, String)> = rd
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let ok = name.starts_with("application")
+                && [".yml", ".yaml", ".properties"]
+                    .iter()
+                    .any(|x| name.ends_with(x));
+            ok.then(|| (name, e.path().to_string_lossy().into_owned()))
+        })
+        .collect();
+    files.sort();
+    files
+        .into_iter()
+        .map(|(n, p)| quote!((#n, ::core::include_str!(#p))))
+        .collect()
 }
 
 #[rustversion::since(1.88)]

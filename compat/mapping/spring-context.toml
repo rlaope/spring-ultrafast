@@ -259,3 +259,300 @@ reason = "JVM bootstrap executor threads for background bean startup"
 spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#contextRefreshThenStopForRestartWithMixedBeans"
 status = "not-applicable"
 reason = "uses the package-private stopForRestart/restartAfterStop API via DirectFieldAccessor"
+
+# T3: events, @Value, @Profile and placeholder resolution.
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastSimpleEvent"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__multicast_simple_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastGenericEvent"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__multicast_generic_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastGenericEventWrongType"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__multicast_generic_event_wrong_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastConcreteTypeGenericListener"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__multicast_concrete_type_generic_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastConcreteWrongTypeGenericListener"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__multicast_concrete_wrong_type_generic_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#simpleApplicationEventMulticasterWithTaskExecutor"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__simple_application_event_multicaster_with_task_executor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#simpleApplicationEventMulticasterWithTaskExecutorAndNonAsyncListener"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__simple_application_event_multicaster_with_task_executor_and_non_async_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#simpleApplicationEventMulticasterWithException"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__simple_application_event_multicaster_with_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#simpleApplicationEventMulticasterWithErrorHandler"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__simple_application_event_multicaster_with_error_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#orderedListeners"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__ordered_listeners"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#orderedListenersWithAnnotation"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__ordered_listeners_with_annotation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#listenersInApplicationContext"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__listeners_in_application_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#nonSingletonListenerInApplicationContext"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__non_singleton_listener_in_application_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#listenerAndBroadcasterWithCircularReference"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__listener_and_broadcaster_with_circular_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#anonymousClassAsListener"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__anonymous_class_as_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#lambdaAsListener"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__lambda_as_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#lambdaAsListenerWithErrorHandler"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__lambda_as_listener_with_error_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#addListenerWithConsumer"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__add_listener_with_consumer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#initMethodPublishesEvent"
+rust = "ultrafast-context::application_context_event_tests::application_context_event_tests__init_method_publishes_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#simpleEventJavaConfig"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__simple_event_java_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#contextEventsAreReceived"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__context_events_are_received"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#exceptionPropagated"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__exception_propagated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#exceptionNotPropagatedWithAsync"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__exception_not_propagated_with_async"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#asyncProcessingApplied"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__async_processing_applied"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#listenerWithSimplePayload"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__listener_with_simple_payload"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#listenerWithNonMatchingPayload"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__listener_with_non_matching_payload"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#listenerWithResolvableTypeEvent"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__listener_with_resolvable_type_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#listenerWithResolvableTypeEventWrongGeneric"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__listener_with_resolvable_type_event_wrong_generic"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#orderedListeners"
+rust = "ultrafast-context::application_context_event_tests::annotation_driven_event_listener_tests__ordered_listeners"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.LifecycleEventTests#contextStartedEvent"
+rust = "ultrafast-context::application_context_event_tests::lifecycle_event_tests__context_started_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.LifecycleEventTests#contextStoppedEvent"
+rust = "ultrafast-context::application_context_event_tests::lifecycle_event_tests__context_stopped_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_noProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_no_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_validProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_valid_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_validMetaAnnotatedProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_valid_meta_annotated_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_invalidProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_invalid_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_invalidMetaAnnotatedProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_invalid_meta_annotated_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_defaultProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_defaultAndDevProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_default_and_dev_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathScanningCandidateComponentProviderTests#integrationWithAnnotationConfigApplicationContext_metaProfile"
+rust = "ultrafast-context::environment_value_profile_tests::class_path_scanning_candidate_component_provider_tests__integration_with_annotation_config_application_context_meta_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#replacementFromEnvironmentProperties"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__replacement_from_environment_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#replacementFromEnvironmentPropertiesWithLateBinding"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__replacement_from_environment_properties_with_late_binding"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#ignoreUnresolvablePlaceholders_falseIsDefault"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__ignore_unresolvable_placeholders_false_is_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#ignoreUnresolvablePlaceholdersInAtValueAnnotation__falseIsDefault"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__ignore_unresolvable_placeholders_in_at_value_annotation_false_is_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#nestedUnresolvablePlaceholder"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__nested_unresolvable_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#trimValuesIsOffByDefault"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__trim_values_is_off_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#multipleLocationsWithDefaultResolvedValue"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__multiple_locations_with_default_resolved_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#optionalPropertyWithValue"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__optional_property_with_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#optionalPropertyWithoutValue"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__optional_property_without_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests$EscapedNestedPlaceholdersTests#singleEscapeWithDefaultEscapeCharacter"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__escaped_nested_placeholders_tests__single_escape_with_default_escape_character"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests$EscapedNestedPlaceholdersTests#tripleEscapeWithDefaultEscapeCharacter"
+rust = "ultrafast-context::environment_value_profile_tests::property_sources_placeholder_configurer_tests__escaped_nested_placeholders_tests__triple_escape_with_default_escape_character"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#proxiedListeners"
+status = "not-applicable"
+reason = "JDK/CGLIB ProxyFactory proxies; no runtime proxies in spring-ultrafast"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#proxiedListenersMixedWithTargetListeners"
+status = "not-applicable"
+reason = "JDK/CGLIB ProxyFactory proxies; no runtime proxies in spring-ultrafast"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#eventForSelfInjectedProxiedListenerFiredOnlyOnce"
+status = "not-applicable"
+reason = "AspectJ auto-proxy of listener beans; no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#lambdaAsListenerWithJava8StyleClassCastMessage"
+status = "not-applicable"
+reason = "JVM ClassCastException message format for erased lambda generics"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#lambdaAsListenerWithJava9StyleClassCastMessage"
+status = "not-applicable"
+reason = "JVM ClassCastException message format for erased lambda generics"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#simpleEventXmlConfig"
+status = "not-applicable"
+reason = "XML bean definitions"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#eventListenerWorksWithCglibProxy"
+status = "not-applicable"
+reason = "CGLIB proxy"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#privateMethodOnCglibProxyFails"
+status = "not-applicable"
+reason = "CGLIB proxy and private-method reflection"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#methodSignatureNoEvent"
+status = "not-applicable"
+reason = "listener signature is checked by the #[event_listener] macro at compile time"

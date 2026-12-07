@@ -1,0 +1,5 @@
+error: #[event_listener] takes the event by shared reference: `fn on(&self, event: &MyEvent)`
+  --> tests/ui/bad_event_listener.rs:12:25
+   |
+12 |     fn on(&self, event: MyEvent) {
+   |                         ^^^^^^^
