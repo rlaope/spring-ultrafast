@@ -322,7 +322,7 @@ impl Lifecycle for WebServer {
             done: done_rx,
             addr: bound,
         });
-        println!("ultrafast-webmvc: started on port {} (http)", bound.port());
+        eprintln!("ultrafast-webmvc: started on port {} (http)", bound.port());
         Ok(())
     }
 
@@ -378,8 +378,30 @@ fn install(
         .build();
     LifecycleRegistration::smart::<WebServer>().attach(&mut def);
     let taken = std::mem::take(b);
-    *b = taken.register_definition(def);
+    *b = taken
+        .register_definition(def)
+        .bean_factory_post_processor(Arc::new(DropServerWithoutControllers));
     Ok(())
+}
+
+/// Spring Boot deduces `WebApplicationType` and only creates a web server for a web application.
+/// The equivalent here: when the bean graph holds no controller (a CLI or batch app that merely
+/// links this crate, e.g. through a workspace-unified cargo feature), the server definition is
+/// removed before any singleton is created, so no port is opened and the bean list is unchanged.
+struct DropServerWithoutControllers;
+
+impl ultrafast_context::beans::BeanFactoryPostProcessor for DropServerWithoutControllers {
+    fn post_process_bean_factory(
+        &self,
+        bf: &ultrafast_context::beans::DefaultListableBeanFactory,
+    ) -> Result<(), ultrafast_context::beans::BeansError> {
+        if bf.get_bean_names_for_type::<dyn Controller>().is_empty()
+            && bf.contains_bean_definition(WEB_SERVER_BEAN_NAME)
+        {
+            bf.remove_bean_definition(WEB_SERVER_BEAN_NAME)?;
+        }
+        Ok(())
+    }
 }
 
 ultrafast_context::__private::inventory::submit! {
