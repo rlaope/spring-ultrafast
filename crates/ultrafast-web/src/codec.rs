@@ -178,7 +178,13 @@ impl HttpMessageCodec for StringCodec {
         kind == BodyKind::Text
     }
     fn content_type_for(&self, selected: &MediaType) -> MediaType {
-        if selected.get_charset().is_some() {
+        // Spring: `addDefaultHeaders` adds no charset for JSON types.
+        let json = MediaType::application_json();
+        let plus_json = MediaType::new("application", "*+json").expect("valid");
+        if selected.get_charset().is_some()
+            || (selected.is_concrete()
+                && (selected.is_compatible_with(&json) || selected.is_compatible_with(&plus_json)))
+        {
             return selected.clone();
         }
         let mut params: Vec<(&str, &str)> = selected
@@ -275,14 +281,12 @@ impl HttpMessageCodecs {
         HttpMessageCodecs { codecs: Vec::new() }
     }
 
-    /// Spring's default order: string, form, JSON.
+    /// Spring MVC's `@RequestBody`/`@ResponseBody` defaults that apply to Rust values: string,
+    /// then JSON. [`FormCodec`] is opt-in: Spring's form converter only reads `MultiValueMap`,
+    /// so it never answers for an object body (and must not appear in a 415 `Accept` list).
     pub fn with_defaults() -> Self {
         HttpMessageCodecs {
-            codecs: vec![
-                Arc::new(StringCodec),
-                Arc::new(FormCodec),
-                Arc::new(JsonCodec),
-            ],
+            codecs: vec![Arc::new(StringCodec), Arc::new(JsonCodec)],
         }
     }
 

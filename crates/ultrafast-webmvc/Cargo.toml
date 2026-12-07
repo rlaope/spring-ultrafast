@@ -10,3 +10,24 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+ultrafast-web = { path = "../ultrafast-web" }
+ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-macros = { path = "../ultrafast-macros" }
+ultrafast-web-macros = { path = "../ultrafast-web-macros" }
+bytes = "1"
+erased-serde = "0.4"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+http = "1"
+http-body-util = "0.1"
+httpdate = "1"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "server", "server-auto", "http1", "server-graceful"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_urlencoded = "0.7"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "sync", "time", "macros"] }
+validator = "0.20"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "macros", "io-util"] }

@@ -114,3 +114,34 @@ pub fn uri_decode(source: &str) -> Result<String, String> {
     }
     Ok(String::from_utf8_lossy(&out).into_owned())
 }
+
+/// Parses a raw query string (`a=1&b=x+y&c`) into decoded parameters, like the Servlet API's
+/// `getParameterMap` (`+` is a space, `%xx` is decoded, a name without `=` has an empty value).
+pub fn parse_query_string(query: &str) -> MultiValueMap {
+    let mut out = MultiValueMap::new();
+    for (k, v) in form_urlencoded::parse(query.as_bytes()) {
+        out.add(k.into_owned(), v.into_owned());
+    }
+    out
+}
+
+/// Parses a `Cookie` request header (`a=1; b=2`) into name/value pairs (RFC 6265, values
+/// unquoted). Malformed pairs are skipped.
+pub fn parse_cookie_header(header: &str) -> Vec<(String, String)> {
+    header
+        .split(';')
+        .filter_map(|pair| {
+            let (k, v) = pair.split_once('=')?;
+            let k = k.trim();
+            if k.is_empty() {
+                return None;
+            }
+            let v = v.trim();
+            let v = v
+                .strip_prefix('"')
+                .and_then(|x| x.strip_suffix('"'))
+                .unwrap_or(v);
+            Some((k.to_string(), v.to_string()))
+        })
+        .collect()
+}

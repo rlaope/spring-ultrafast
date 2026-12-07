@@ -1472,19 +1472,20 @@ impl BodyBuilder {
 
 /// RFC 9457 problem details. Spring: `org.springframework.http.ProblemDetail`.
 ///
-/// Serializes like Spring's Jackson mixin: `type` is omitted when `about:blank`, `title`
-/// defaults to the status reason phrase, extra properties are inlined.
+/// Serializes like Spring's Jackson mixin: fields in alphabetical order (`detail`, `instance`,
+/// `status`, `title`, `type`), `type` omitted when `about:blank`, `title` defaulting to the
+/// status reason phrase, extra properties inlined after them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ProblemDetail {
-    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
-    type_: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    title: Option<String>,
-    status: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     detail: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     instance: Option<String>,
+    status: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
+    type_: Option<String>,
     #[serde(flatten)]
     properties: serde_json::Map<String, serde_json::Value>,
 }

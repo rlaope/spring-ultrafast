@@ -1,0 +1,96 @@
+# hello-web differential cases: examples/hello-web (Rust) vs difftest/java/hello-web (Spring Boot).
+# Files run in name order and cases in file order (POST /users before GET /users/2).
+
+- name: query param default
+  path: /hello
+- name: query param given
+  path: /hello?name=Rust
+- name: query param percent-encoded
+  path: /hello?name=J%C3%BCrgen%20M
+- name: query param plus as space
+  path: /hello?name=a+b
+- name: query param empty takes default
+  path: /hello?name=
+- name: text body negotiated as xml
+  path: /hello
+  headers: { Accept: application/xml }
+- name: text body with wildcard accept
+  path: /hello
+  headers: { Accept: "*/*" }
+- name: path variable json
+  path: /greet/Ann
+- name: path variable encoded space
+  path: /greet/a%20b
+- name: path variable non-ascii
+  path: /greet/%EC%95%88%EB%85%95
+- name: json not acceptable as xml
+  path: /greet/Ann
+  headers: { Accept: application/xml }
+- name: json with quality accept list
+  path: /greet/Ann
+  headers: { Accept: "text/html;q=0.9, application/json;q=0.8" }
+- name: trailing slash is not matched
+  path: /greet/
+- name: converted params
+  path: /add?a=2&b=3
+- name: negative params
+  path: /add?a=-7&b=3
+- name: type mismatch
+  path: /add?a=x&b=3
+- name: missing required param
+  path: /add?a=2
+- name: header echo
+  path: /echo/headers
+  headers: { X-Request-Id: r1 }
+- name: header echo with language
+  path: /echo/headers
+  headers: { X-Request-Id: r2, Accept-Language: ko }
+- name: missing required header
+  path: /echo/headers
+- name: cookie value
+  path: /cookie
+  headers: { Cookie: session=abc }
+- name: cookie default
+  path: /cookie
+- name: cookie among others
+  path: /cookie
+  headers: { Cookie: "theme=dark; session=xyz; lang=en" }
+- name: custom exception handler
+  path: /boom
+- name: unknown path
+  path: /nope
+- name: unknown nested path
+  path: /a/b/c
+- name: method not allowed delete
+  method: DELETE
+  path: /hello
+- name: method not allowed post
+  method: POST
+  path: /hello
+- name: options
+  method: OPTIONS
+  path: /hello
+- name: head
+  method: HEAD
+  path: /hello
+- name: static resource
+  path: /index.html
+  ignore_headers: [Last-Modified]
+- name: welcome page
+  path: /
+  # Without Accept-Language Spring uses the JVM default locale (a host artifact).
+  ignore_headers: [Last-Modified, Content-Language]
+- name: welcome page with accept-language
+  path: /
+  headers: { Accept-Language: "fr-ch, en-us;q=0.9" }
+  ignore_headers: [Last-Modified]
+- name: welcome page with unmapped locale
+  path: /
+  headers: { Accept-Language: "ko-KR,ko;q=0.9" }
+  ignore_headers: [Last-Modified]
+- name: welcome page with japanese locale
+  path: /
+  headers: { Accept-Language: "de;q=0.5, ja" }
+  ignore_headers: [Last-Modified]
+- name: static resource traversal is rejected
+  path: /%2e%2e/%2e%2e/etc/passwd

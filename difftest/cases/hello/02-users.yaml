@@ -1,0 +1,58 @@
+# /users: interceptor, validation, converters, exception advice. Order matters (ids).
+
+- name: existing user
+  path: /users/1
+- name: unknown user goes to advice
+  path: /users/99
+- name: user id type mismatch
+  path: /users/abc
+- name: create user
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+  body: { name: bob, email: bob@example.com, age: 20 }
+- name: created user is readable
+  path: /users/2
+- name: create user with charset
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json;charset=UTF-8 }
+  body: { name: carol, email: carol@example.com, age: 41 }
+- name: validation errors
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+  body: { name: "", email: nope, age: 200 }
+- name: blank name
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+  body: { name: "   ", email: a@b.co, age: 1 }
+- name: name too long
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+  body: { name: abcdefghijklmnopqrstuvwxyz, email: a@b.co, age: 1 }
+- name: malformed json
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+  body: '{"name":'
+- name: wrong json type
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+  body: '{"name":"x","email":"x@y.z","age":"old"}'
+- name: empty body
+  method: POST
+  path: /users
+  headers: { Content-Type: application/json }
+- name: unsupported content type
+  method: POST
+  path: /users
+  headers: { Content-Type: text/plain }
+  body: hi
+- name: users collection get is not allowed
+  path: /users
+- name: interceptor not applied outside users
+  path: /greet/Ann

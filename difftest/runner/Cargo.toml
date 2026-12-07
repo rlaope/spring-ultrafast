@@ -1,0 +1,18 @@
+[package]
+name = "difftest-runner"
+description = "Differential HTTP test runner: sends the same requests to two servers and diffs the normalized responses"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "difftest-runner"
+path = "src/main.rs"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["rt", "macros"] }
+yaml-rust2 = "0.10"
