@@ -2427,10 +2427,31 @@ dependencies = [
 [[package]]
 name = "ultrafast-aop"
 version = "0.0.1"
+dependencies = [
+ "regex",
+ "tokio",
+ "ultrafast-aop-macros",
+]
+
+[[package]]
+name = "ultrafast-aop-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "rustversion",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "ultrafast-aspects"
 version = "0.0.1"
+dependencies = [
+ "tokio",
+ "ultrafast-aop",
+ "ultrafast-tx",
+]
 
 [[package]]
 name = "ultrafast-beans"

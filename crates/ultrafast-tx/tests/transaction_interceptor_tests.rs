@@ -1,8 +1,7 @@
 #![allow(non_snake_case)]
-//! Ports of Spring's `AbstractTransactionAspectTests` (run through `#[transactional]`, the
-//! Rust equivalent of the `TransactionInterceptor` proxy) and `TransactionAspectTests`
-//! (spring-aspects, `AnnotationTransactionAspect`: annotation-driven weaving, which is what
-//! the macro does at compile time).
+//! Port of Spring's `AbstractTransactionAspectTests` (run through `#[transactional]`, the
+//! Rust equivalent of the `TransactionInterceptor` proxy). spring-aspects'
+//! `TransactionAspectTests` live in `ultrafast-aspects`.
 
 mod common;
 
@@ -32,20 +31,6 @@ impl std::error::Error for AppError {}
 impl From<TransactionError> for AppError {
     fn from(e: TransactionError) -> Self {
         AppError::Tx(e.to_string())
-    }
-}
-
-#[derive(Debug, PartialEq)]
-struct Warning;
-impl std::fmt::Display for Warning {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("warning")
-    }
-}
-impl std::error::Error for Warning {}
-impl From<TransactionError> for Warning {
-    fn from(_: TransactionError) -> Self {
-        Warning
     }
 }
 
@@ -344,109 +329,6 @@ async fn abstract_transaction_aspect_tests__cannot_commit_transaction() {
         other => panic!("unexpected {other:?}"),
     }
     assert_eq!(t.calls.load(Ordering::SeqCst), 1);
-}
-
-// --------------------------------------------- spring-aspects TransactionAspectTests
-
-/// `@Transactional` on the class (here: the impl block) covers its public methods.
-#[derive(Default)]
-struct TransactionalAnnotationOnlyOnClassWithNoInterface;
-
-#[transactional]
-impl TransactionalAnnotationOnlyOnClassWithNoInterface {
-    pub async fn echo(&self, e: Option<AppError>) -> Result<(), AppError> {
-        match e {
-            Some(e) => Err(e),
-            None => Ok(()),
-        }
-    }
-
-    #[allow(dead_code)]
-    async fn non_transactional_method(&self) {}
-}
-
-struct MethodAnnotationOnClassWithNoInterface;
-impl MethodAnnotationOnClassWithNoInterface {
-    #[transactional(rollback_for(AppError), no_rollback_for(Warning))]
-    async fn echo(&self, e: Option<AppError>) -> Result<(), AppError> {
-        match e {
-            Some(e) => Err(e),
-            None => Ok(()),
-        }
-    }
-}
-
-struct ClassWithProtectedAnnotatedMember;
-impl ClassWithProtectedAnnotatedMember {
-    #[transactional]
-    pub(crate) async fn do_in_transaction(&self) {}
-}
-
-struct ClassWithPrivateAnnotatedMember;
-impl ClassWithPrivateAnnotatedMember {
-    #[transactional]
-    async fn do_something(&self) {}
-}
-
-struct NotTransactional;
-impl NotTransactional {
-    async fn noop(&self) {}
-}
-
-async fn aspect<F: std::future::Future>(f: F) -> (F::Output, (usize, usize, usize, usize)) {
-    let (tm, shared) = manager();
-    let r = with_transaction_manager(shared, f).await;
-    (r, tm.counts())
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__commit_on_annotated_class() {
-    let (r, c) = aspect(TransactionalAnnotationOnlyOnClassWithNoInterface.echo(None)).await;
-    r.unwrap();
-    assert_eq!(c, (1, 1, 0, 0));
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__commit_on_annotated_protected_method() {
-    let (_, c) = aspect(ClassWithProtectedAnnotatedMember.do_in_transaction()).await;
-    assert_eq!(c, (1, 1, 0, 0));
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__commit_on_annotated_private_method() {
-    let (_, c) = aspect(ClassWithPrivateAnnotatedMember.do_something()).await;
-    assert_eq!(c, (1, 1, 0, 0));
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__commit_on_non_annotated_non_public_method_in_transactional_type()
-{
-    let (_, c) =
-        aspect(TransactionalAnnotationOnlyOnClassWithNoInterface.non_transactional_method()).await;
-    assert_eq!(c.0, 0);
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__commit_on_annotated_method() {
-    let (r, c) = aspect(MethodAnnotationOnClassWithNoInterface.echo(None)).await;
-    r.unwrap();
-    assert_eq!(c, (1, 1, 0, 0));
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__not_transactional() {
-    let (_, c) = aspect(NotTransactional.noop()).await;
-    assert_eq!(c.0, 0);
-}
-
-#[tokio::test]
-async fn transaction_aspect_tests__default_rollback_on_annotated_class() {
-    let (r, c) = aspect(
-        TransactionalAnnotationOnlyOnClassWithNoInterface.echo(Some(AppError::Unchecked("x"))),
-    )
-    .await;
-    assert_eq!(r.unwrap_err(), AppError::Unchecked("x"));
-    assert_eq!(c, (1, 0, 1, 0));
 }
 
 // ------------------------------------------------- panic rollback (spec T6, not Spring)

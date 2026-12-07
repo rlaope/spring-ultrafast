@@ -10,3 +10,8 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+ultrafast-aop-macros = { path = "../ultrafast-aop-macros" }
+regex = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }
