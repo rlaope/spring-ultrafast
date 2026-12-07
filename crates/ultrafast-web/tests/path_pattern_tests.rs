@@ -681,7 +681,7 @@ fn path_pattern_tests__pattern_comparator_sort() {
         sorted(&["/hotels/n*", "/hotels/ne*"]),
         ["/hotels/ne*", "/hotels/n*"]
     );
-    let mut v = vec![parse("/*/login.*"), parse("/*/endUser/action/login.*")];
+    let mut v = [parse("/*/login.*"), parse("/*/endUser/action/login.*")];
     v.sort();
     assert_eq!(v[0].get_pattern_string(), "/*/endUser/action/login.*");
     assert_eq!(v[1].get_pattern_string(), "/*/login.*");
@@ -1203,7 +1203,7 @@ fn path_pattern_parser_tests__separator_tests() {
 fn path_pattern_parser_tests__compare_tests() {
     let (p1, p2, p3) = (parse("{a}"), parse("{a}/{b}"), parse("{a}/{b}/{c}"));
     assert_eq!(p1.cmp(&p2), Ordering::Less);
-    let mut v = vec![p2.clone(), p3.clone(), p1.clone()];
+    let mut v = [p2.clone(), p3.clone(), p1.clone()];
     v.sort();
     assert_eq!(v[0], p1);
     let (p1, p2, p3) = (
@@ -1212,12 +1212,12 @@ fn path_pattern_parser_tests__compare_tests() {
         parse("/asdjflaksjdfjasdf"),
     );
     assert_eq!(p1.cmp(&p2), Ordering::Greater);
-    let mut v = vec![p2.clone(), p3.clone(), p1.clone()];
+    let mut v = [p2.clone(), p3.clone(), p1.clone()];
     v.sort();
     assert_eq!(v[0], p3);
     let (p1, p2, p3) = (parse("/*"), parse("/*/*"), parse("/*/*/*_*"));
     assert_eq!(p1.cmp(&p2), Ordering::Less);
-    let mut v = vec![p2.clone(), p3.clone(), p1.clone()];
+    let mut v = [p2.clone(), p3.clone(), p1.clone()];
     v.sort();
     assert_eq!(v[0], p1);
     assert_ne!(parse("{*foobar}").cmp(&parse("{*goo}")), Ordering::Equal);
@@ -1228,7 +1228,7 @@ fn path_pattern_parser_tests__compare_tests() {
     assert!(p1.is_catch_all());
     assert!(p2.is_catch_all());
     assert!(!p3.is_catch_all());
-    let mut v = vec![p2.clone(), p3.clone(), p1.clone()];
+    let mut v = [p2.clone(), p3.clone(), p1.clone()];
     v.sort();
     assert_eq!(v[0], p3);
     assert_eq!(v[1], p2);
