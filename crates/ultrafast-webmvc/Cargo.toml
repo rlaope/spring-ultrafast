@@ -31,3 +31,5 @@ validator = "0.20"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "macros", "io-util"] }
+reqwest = { version = "0.12", default-features = false }
+validator = { version = "0.20", features = ["derive"] }

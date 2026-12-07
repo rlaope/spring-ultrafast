@@ -1,0 +1,25 @@
+[package]
+name = "ultrafast-web-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+bytes = "1"
+futures-executor = "0.3"
+ultrafast-web = { path = "../../crates/ultrafast-web" }
+ultrafast-webmvc = { path = "../../crates/ultrafast-webmvc" }
+
+# Kept out of the root workspace on purpose.
+[workspace]
+
+[[bin]]
+name = "web_request"
+path = "fuzz_targets/web_request.rs"
+test = false
+doc = false
+bench = false

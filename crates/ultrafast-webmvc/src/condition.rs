@@ -433,6 +433,16 @@ fn parse_media_expressions(
     Ok(out)
 }
 
+/// Spring: `ConsumesRequestCondition#hasBody` (decided from the headers, not the bytes).
+fn has_body(req: &Request) -> bool {
+    let te = req.header("Transfer-Encoding").map(str::trim).unwrap_or("");
+    let cl = req
+        .header(HttpHeaders::CONTENT_LENGTH)
+        .map(str::trim)
+        .unwrap_or("");
+    !te.is_empty() || (!cl.is_empty() && cl != "0")
+}
+
 /// Spring: `ConsumesRequestCondition`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConsumesRequestCondition {
@@ -499,7 +509,7 @@ impl ConsumesRequestCondition {
                 Self::default()
             });
         }
-        if req.body().is_empty() && !self.body_required {
+        if !has_body(req) && !self.body_required {
             return Some(Self::default());
         }
         let ct = match req.content_type() {
