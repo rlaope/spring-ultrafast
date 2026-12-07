@@ -143,3 +143,117 @@ fn closed_context_rejects_lookups() {
         Err(BeansError::IllegalState(_))
     ));
 }
+
+pub mod scoped {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use ultrafast_macros::component;
+
+    pub static CREATED: AtomicUsize = AtomicUsize::new(0);
+
+    #[component]
+    #[scope("prototype")]
+    pub struct Proto {
+        #[default(CREATED.fetch_add(1, Ordering::SeqCst))]
+        pub id: usize,
+    }
+
+    #[component]
+    #[lazy]
+    pub struct LazyOne;
+
+    pub trait Step: Send + Sync {
+        fn name(&self) -> &'static str;
+    }
+
+    #[component(provides(dyn Step))]
+    #[order(2)]
+    pub struct Second;
+    impl Step for Second {
+        fn name(&self) -> &'static str {
+            "second"
+        }
+    }
+
+    #[component(provides(dyn Step))]
+    #[order(1)]
+    #[depends_on("lazyOne")]
+    pub struct First;
+    impl Step for First {
+        fn name(&self) -> &'static str {
+            "first"
+        }
+    }
+
+    #[component]
+    pub struct Pipeline {
+        pub steps: Vec<Arc<dyn Step>>,
+    }
+
+    #[component]
+    pub struct AsyncInit {
+        #[default]
+        pub ready: std::sync::atomic::AtomicBool,
+    }
+
+    #[component]
+    impl AsyncInit {
+        #[post_construct]
+        async fn warm_up(&self) {
+            tokio_sleep().await;
+            self.ready.store(true, Ordering::SeqCst);
+        }
+    }
+
+    async fn tokio_sleep() {
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    }
+}
+
+#[test]
+fn scope_lazy_order_depends_on_and_async_init() {
+    use scoped::*;
+    let _g = SERIAL.lock().unwrap();
+    let ctx = ApplicationContext::builder()
+        .scan(concat!(module_path!(), "::scoped"))
+        .refresh()
+        .unwrap();
+    let a = ctx.get_bean::<Proto>().unwrap();
+    let b = ctx.get_bean::<Proto>().unwrap();
+    assert!(!Arc::ptr_eq(&a, &b));
+    assert_ne!(a.id, b.id);
+    let names: Vec<_> = ctx
+        .get_bean::<Pipeline>()
+        .unwrap()
+        .steps
+        .iter()
+        .map(|s| s.name())
+        .collect();
+    assert_eq!(names, vec!["first", "second"]);
+    // depends_on forced the lazy bean to be created before `first`.
+    assert!(ctx.bean_factory().contains_singleton("lazyOne"));
+    assert!(
+        ctx.get_bean::<AsyncInit>()
+            .unwrap()
+            .ready
+            .load(Ordering::SeqCst)
+    );
+    ctx.close();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn refresh_async_runs_async_post_construct_on_the_runtime() {
+    let ctx = ApplicationContext::builder()
+        .scan(concat!(module_path!(), "::scoped"))
+        .refresh_async()
+        .await
+        .unwrap();
+    assert!(
+        ctx.get_bean::<scoped::AsyncInit>()
+            .unwrap()
+            .ready
+            .load(Ordering::SeqCst)
+    );
+    ctx.close_async().await;
+}
