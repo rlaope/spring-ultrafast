@@ -10,3 +10,4 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+thiserror = "2"

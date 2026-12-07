@@ -1,0 +1,466 @@
+# Ledger for spring-core (format: compat/README.md).
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToCharacter"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_character"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToCharacterEmptyString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_character_empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToCharacterInvalidString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_character_invalid_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#characterToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__character_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToBooleanTrue"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_boolean_true"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToBooleanFalse"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_boolean_false"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToBooleanEmptyString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_boolean_empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToBooleanInvalidString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_boolean_invalid_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#booleanToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__boolean_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToByte"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_byte"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#byteToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__byte_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToShort"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_short"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#shortToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__short_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToInteger"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#integerToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__integer_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToLong"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_long"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#longToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__long_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToFloat"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_float"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#floatToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__float_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToDouble"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_double"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#doubleToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__double_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToBigInteger"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_big_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#bigIntegerToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__big_integer_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToNumberEmptyString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_number_empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToEnum"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_enum"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToEnumEmptyString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_enum_empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#enumToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__enum_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#integerToEnum"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__integer_to_enum"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#enumToInteger"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__enum_to_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToString"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__string_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#numberToNumber"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__number_to_number"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#numberToCharacter"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__number_to_character"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#characterToNumber"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__character_to_number"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToArrayWithElementConversion"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_string_to_array_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertEmptyStringToArray"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_empty_string_to_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToCollectionWithElementConversion"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_string_to_collection_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToStringWithElementConversion"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_array_to_string_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToStringWithElementConversion"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_string_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringArrayToIntegerArray"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_string_array_to_integer_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntArrayToStringArray"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_int_array_to_string_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntArrayToFloatArray"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_int_array_to_float_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToObjectWithElementConversion"
+rust = "ultrafast-core::default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_object_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvert"
+rust = "ultrafast-core::default_conversion_service_tests::generic_conversion_service_tests__can_convert"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convert"
+rust = "ultrafast-core::default_conversion_service_tests::generic_conversion_service_tests__convert"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#converterNotFound"
+rust = "ultrafast-core::default_conversion_service_tests::generic_conversion_service_tests__converter_not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#removeConvertible"
+rust = "ultrafast-core::default_conversion_service_tests::generic_conversion_service_tests__remove_convertible"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#enumToStringConversion"
+rust = "ultrafast-core::default_conversion_service_tests::generic_conversion_service_tests__enum_to_string_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringToString"
+rust = "ultrafast-core::default_conversion_service_tests::generic_conversion_service_tests__string_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareOrderedInstancesBefore"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_ordered_instances_before"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareOrderedInstancesSame"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_ordered_instances_same"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareOrderedInstancesAfter"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_ordered_instances_after"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareOrderedInstancesNullFirst"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_ordered_instances_null_first"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareOrderedInstancesNullLast"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_ordered_instances_null_last"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareOrderedInstancesDoubleNull"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_ordered_instances_double_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareTwoNonOrderedInstancesEndsUpAsSame"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_two_non_ordered_instances_ends_up_as_same"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#comparePriorityOrderedInstancesBefore"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_priority_ordered_instances_before"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#comparePriorityOrderedInstancesSame"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_priority_ordered_instances_same"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#comparePriorityOrderedInstancesAfter"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_priority_ordered_instances_after"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#comparePriorityOrderedInstanceToStandardOrderedInstanceWithHigherPriority"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_priority_ordered_instance_to_standard_ordered_instance_with_higher_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#comparePriorityOrderedInstanceToStandardOrderedInstanceWithSamePriority"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_priority_ordered_instance_to_standard_ordered_instance_with_same_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#comparePriorityOrderedInstanceToStandardOrderedInstanceWithLowerPriority"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_priority_ordered_instance_to_standard_ordered_instance_with_lower_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareWithSimpleSourceProvider"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_with_simple_source_provider"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareWithSourceProviderArray"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_with_source_provider_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareWithSourceProviderArrayNoMatch"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_with_source_provider_array_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.OrderComparatorTests#compareWithSourceProviderEmpty"
+rust = "ultrafast-core::order_comparator_tests::order_comparator_tests__compare_with_source_provider_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests#resourceIsValid"
+rust = "ultrafast-core::resource_tests::resource_tests__resource_is_valid"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests#resourceCreateRelative"
+rust = "ultrafast-core::resource_tests::resource_tests__resource_create_relative"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests#resourceCreateRelativeWithFolder"
+rust = "ultrafast-core::resource_tests::resource_tests__resource_create_relative_with_folder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests#resourceCreateRelativeWithDotPath"
+rust = "ultrafast-core::resource_tests::resource_tests__resource_create_relative_with_dot_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests#resourceCreateRelativeUnknown"
+rust = "ultrafast-core::resource_tests::resource_tests__resource_create_relative_unknown"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ByteArrayResourceTests#hasContent"
+rust = "ultrafast-core::resource_tests::byte_array_resource_tests__has_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ByteArrayResourceTests#isNotOpen"
+rust = "ultrafast-core::resource_tests::byte_array_resource_tests__is_not_open"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ByteArrayResourceTests#hasDescription"
+rust = "ultrafast-core::resource_tests::byte_array_resource_tests__has_description"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.FileSystemResourceTests#sameResourceIsEqual"
+rust = "ultrafast-core::resource_tests::file_system_resource_tests__same_resource_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.FileSystemResourceTests#sameResourceFromFilePathIsEqual"
+rust = "ultrafast-core::resource_tests::file_system_resource_tests__same_resource_from_file_path_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.FileSystemResourceTests#sameResourceFromDotPathIsEqual"
+rust = "ultrafast-core::resource_tests::file_system_resource_tests__same_resource_from_dot_path_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.FileSystemResourceTests#relativeResourcesAreEqual"
+rust = "ultrafast-core::resource_tests::file_system_resource_tests__relative_resources_are_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.FileSystemResourceTests#isReadableChecksExistsFirst"
+rust = "ultrafast-core::resource_tests::file_system_resource_tests__is_readable_checks_exists_first"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.FileSystemResourceTests#getFilePath"
+rust = "ultrafast-core::resource_tests::file_system_resource_tests__get_file_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.AbstractResourceTests#missingResourceIsNotReadable"
+rust = "ultrafast-core::resource_tests::abstract_resource_tests__missing_resource_is_not_readable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.AbstractResourceTests#hasContentLength"
+rust = "ultrafast-core::resource_tests::abstract_resource_tests__has_content_length"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#aliasChaining"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__alias_chaining"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#aliasChainingWithMultipleAliases"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__alias_chaining_with_multiple_aliases"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#removeNonExistentAlias"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__remove_non_existent_alias"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#removeExistingAlias"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__remove_existing_alias"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#isAlias"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__is_alias"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#getAliases"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__get_aliases"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#checkForAliasCircle"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__check_for_alias_circle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesWithoutPlaceholderReplacement"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__resolve_aliases_without_placeholder_replacement"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesWithPlaceholderReplacement"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__resolve_aliases_with_placeholder_replacement"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesWithPlaceholderReplacementConflict"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__resolve_aliases_with_placeholder_replacement_conflict"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesWithComplexPlaceholderReplacementWithAliasSwitching"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__resolve_aliases_with_complex_placeholder_replacement_with_alias_switching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesWithComplexPlaceholderReplacementWithAliasAndNameSwitching"
+rust = "ultrafast-core::simple_alias_registry_tests::simple_alias_registry_tests__resolve_aliases_with_complex_placeholder_replacement_with_alias_and_name_switching"
+status = "ported"
