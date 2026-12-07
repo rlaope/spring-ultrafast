@@ -87,17 +87,35 @@ pub trait AwareFallback<T: ?Sized> {
 }
 impl<T: ?Sized> AwareFallback<T> for &Probe<T> {}
 
-/// `PriorityOrdered` detection (checked before [`OrderedSpecific`]).
+/// Order lookup on the concrete type, stored on the definition as an extension and used to
+/// sort collection injection and `ordered_stream`. Spring: `OrderComparator#findOrder`
+/// (`Ordered#getOrder` takes precedence over `@Order`).
+#[derive(Clone)]
+pub struct InstanceOrder(pub Arc<dyn Fn(&crate::Instance) -> Order + Send + Sync>);
+
+impl InstanceOrder {
+    /// Wraps a typed order lookup.
+    pub fn new<T: ?Sized + Send + Sync + 'static>(f: fn(&T) -> Order) -> Self {
+        InstanceOrder(Arc::new(move |i| {
+            crate::downcast::<T>(i).map_or(Order::NONE, |t| f(&t))
+        }))
+    }
+}
+
+// Three-level autoref specialisation: call as `(&&&Probe::<T>::new()).order_fn()`.
+// The impl on the most-referenced type is the most specific.
+
+/// `PriorityOrdered` detection (most specific).
 pub trait PriorityOrderedSpecific<T: ?Sized> {
     /// Order lookup for the instance.
     fn order_fn(&self) -> Option<fn(&T) -> Order>;
 }
-impl<T: PriorityOrdered + 'static> PriorityOrderedSpecific<T> for Probe<T> {
+impl<T: PriorityOrdered + 'static> PriorityOrderedSpecific<T> for &&Probe<T> {
     fn order_fn(&self) -> Option<fn(&T) -> Order> {
         Some(|t| Order::priority(t.get_order()))
     }
 }
-/// Fallback: `Ordered` detection one autoref level down.
+/// `Ordered` detection.
 pub trait OrderedSpecific<T: ?Sized> {
     /// Order lookup for the instance.
     fn order_fn(&self) -> Option<fn(&T) -> Order>;
@@ -114,7 +132,57 @@ pub trait OrderFallback<T: ?Sized> {
         None
     }
 }
-impl<T: ?Sized> OrderFallback<T> for &&Probe<T> {}
+impl<T: ?Sized> OrderFallback<T> for Probe<T> {}
+
+/// `#[post_construct]` / `#[pre_destroy]` methods collected by `#[component] impl` blocks.
+pub trait LifecycleMethods {
+    /// `#[post_construct]` callbacks in declaration order.
+    fn post_construct_callbacks() -> Vec<Callback>;
+    /// `#[pre_destroy]` callbacks in declaration order.
+    fn pre_destroy_callbacks() -> Vec<Callback>;
+}
+/// Detection of [`LifecycleMethods`].
+pub trait LifecycleMethodsSpecific {
+    /// The callbacks, if the type has an annotated impl block.
+    fn lifecycle_methods(&self) -> (Vec<Callback>, Vec<Callback>);
+}
+impl<T: LifecycleMethods> LifecycleMethodsSpecific for Probe<T> {
+    fn lifecycle_methods(&self) -> (Vec<Callback>, Vec<Callback>) {
+        (T::post_construct_callbacks(), T::pre_destroy_callbacks())
+    }
+}
+/// Fallback for [`LifecycleMethodsSpecific`].
+pub trait LifecycleMethodsFallback {
+    /// No callbacks.
+    fn lifecycle_methods(&self) -> (Vec<Callback>, Vec<Callback>) {
+        (Vec::new(), Vec::new())
+    }
+}
+impl<T: ?Sized> LifecycleMethodsFallback for &Probe<T> {}
+
+/// `#[bean]` methods collected by `#[configuration] impl` blocks.
+pub trait BeanMethods {
+    /// One definition per `#[bean]` method.
+    fn bean_method_definitions() -> Vec<crate::BeanDefinition>;
+}
+/// Detection of [`BeanMethods`].
+pub trait BeanMethodsSpecific {
+    /// The definitions, if the type has an annotated impl block.
+    fn bean_methods(&self) -> Vec<crate::BeanDefinition>;
+}
+impl<T: BeanMethods> BeanMethodsSpecific for Probe<T> {
+    fn bean_methods(&self) -> Vec<crate::BeanDefinition> {
+        T::bean_method_definitions()
+    }
+}
+/// Fallback for [`BeanMethodsSpecific`].
+pub trait BeanMethodsFallback {
+    /// No definitions.
+    fn bean_methods(&self) -> Vec<crate::BeanDefinition> {
+        Vec::new()
+    }
+}
+impl<T: ?Sized> BeanMethodsFallback for &Probe<T> {}
 
 /// A field type the container can inject: `Arc<T>`, `Option<Arc<T>>`, `Vec<Arc<T>>`,
 /// `ObjectProvider<T>`.

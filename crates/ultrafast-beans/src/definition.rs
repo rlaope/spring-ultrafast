@@ -216,6 +216,12 @@ pub struct BeanDefinition {
     pub aware: Vec<AwareFn>,
     /// Where this definition came from (for diagnostics), e.g. `my_app::service::UserService`.
     pub source: &'static str,
+    /// Free-form metadata other crates attach to a definition (e.g. a `@Profile` expression or
+    /// request-mapping data). Spring: `BeanDefinition` as an `AttributeAccessor`.
+    pub attributes: Vec<(&'static str, String)>,
+    /// Typed metadata keyed by type (one value per type). Lets other crates attach data such as
+    /// lifecycle adapters or handler tables to a definition without editing this crate.
+    pub extensions: Vec<Arc<dyn Any + Send + Sync>>,
     pub(crate) registered_singleton: bool,
 }
 
@@ -251,6 +257,8 @@ impl BeanDefinition {
                 destroy: Vec::new(),
                 aware: Vec::new(),
                 source: std::any::type_name::<T>(),
+                attributes: Vec::new(),
+                extensions: Vec::new(),
                 registered_singleton: false,
             },
             _t: std::marker::PhantomData,
@@ -270,6 +278,34 @@ impl BeanDefinition {
     /// The view for `key`, if the bean is exposed as that type.
     pub fn view(&self, key: TypeKey) -> Option<&View> {
         self.views.iter().find(|v| v.key == key)
+    }
+
+    /// Spring: `AttributeAccessor#getAttribute` (first value set for `key`).
+    pub fn get_attribute(&self, key: &str) -> Option<&str> {
+        self.attributes
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// Spring: `AttributeAccessor#setAttribute` (replaces an existing value).
+    pub fn set_attribute(&mut self, key: &'static str, value: impl Into<String>) {
+        let value = value.into();
+        match self.attributes.iter_mut().find(|(k, _)| *k == key) {
+            Some(slot) => slot.1 = value,
+            None => self.attributes.push((key, value)),
+        }
+    }
+
+    /// The extension of type `E`, if set.
+    pub fn extension<E: Any + Send + Sync>(&self) -> Option<&E> {
+        self.extensions.iter().find_map(|e| e.downcast_ref::<E>())
+    }
+
+    /// Sets (replaces) the extension of type `E`.
+    pub fn set_extension<E: Any + Send + Sync>(&mut self, e: E) {
+        self.extensions.retain(|x| !x.is::<E>());
+        self.extensions.push(Arc::new(e));
     }
 
     /// Whether the bean carries the stereotype (Spring: `findAnnotationOnBean`).
@@ -436,6 +472,18 @@ impl<T: ?Sized + Send + Sync + 'static> DefinitionBuilder<T> {
                 f(&t, n)
             }
         }));
+        self
+    }
+
+    /// Spring: `AttributeAccessor#setAttribute`.
+    pub fn attribute(mut self, key: &'static str, value: impl Into<String>) -> Self {
+        self.def.set_attribute(key, value);
+        self
+    }
+
+    /// Sets a typed extension (see [`BeanDefinition::extension`]).
+    pub fn extension<E: Any + Send + Sync>(mut self, e: E) -> Self {
+        self.def.set_extension(e);
         self
     }
 

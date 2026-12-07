@@ -80,6 +80,7 @@ pub(crate) struct Inner {
     dependents: Mutex<HashMap<String, Vec<String>>>,
     scopes: RwLock<HashMap<String, Arc<dyn Scope>>>,
     bpps: RwLock<Vec<Arc<dyn BeanPostProcessor>>>,
+    resolvable: RwLock<HashMap<TypeKey, Instance>>,
     allow_override: AtomicBool,
     frozen: AtomicBool,
     parent: Option<DefaultListableBeanFactory>,
@@ -154,6 +155,7 @@ impl DefaultListableBeanFactory {
                 dependents: Mutex::default(),
                 scopes: RwLock::default(),
                 bpps: RwLock::default(),
+                resolvable: RwLock::default(),
                 allow_override: AtomicBool::new(true),
                 frozen: AtomicBool::new(false),
                 parent,
@@ -336,6 +338,34 @@ impl DefaultListableBeanFactory {
         let mut sorted: Vec<_> = v.drain(..).collect();
         OrderComparator::INSTANCE.sort(&mut sorted, |p| p.order());
         *v = sorted;
+    }
+
+    /// Spring: `registerResolvableDependency`: makes `value` injectable as `T` without being a
+    /// bean (not returned by `get_bean`, not listed in definition names).
+    pub fn register_resolvable_dependency<T: ?Sized + Send + Sync + 'static>(&self, value: Arc<T>) {
+        self.inner
+            .resolvable
+            .write()
+            .insert(TypeKey::of::<T>(), crate::instance(value));
+    }
+
+    /// Drops every resolvable dependency (breaks reference cycles on close).
+    pub fn clear_resolvable_dependencies(&self) {
+        self.inner.resolvable.write().clear();
+    }
+
+    fn resolvable<T: ?Sized + Send + Sync + 'static>(&self) -> Option<Arc<T>> {
+        let r = self.inner.resolvable.read();
+        r.get(&TypeKey::of::<T>()).and_then(downcast::<T>)
+    }
+
+    fn has_resolvable(&self, key: TypeKey) -> bool {
+        self.inner.resolvable.read().contains_key(&key)
+            || self
+                .inner
+                .parent
+                .as_ref()
+                .is_some_and(|p| p.has_resolvable(key))
     }
 
     /// Spring: `getBeanPostProcessorCount`.
@@ -705,6 +735,9 @@ impl DefaultListableBeanFactory {
     ) -> Result<Option<Arc<T>>, BeansError> {
         match self.resolve_injection(TypeKey::of::<T>(), qualifier, field)? {
             Some(n) => self.get_bean_named::<T>(&n).map(Some),
+            None if qualifier.is_none() && self.resolvable::<T>().is_some() => {
+                Ok(self.resolvable::<T>())
+            }
             None => match &self.inner.parent {
                 Some(p) => p.inject_optional::<T>(qualifier, field),
                 None => Ok(None),
@@ -718,12 +751,13 @@ impl DefaultListableBeanFactory {
         &self,
         qualifier: Option<&str>,
     ) -> Result<Vec<Arc<T>>, BeansError> {
-        let mut cands = self.autowire_candidates(TypeKey::of::<T>(), qualifier);
-        OrderComparator::INSTANCE.sort(&mut cands, def_order);
-        let mut out = Vec::with_capacity(cands.len());
+        let cands = self.autowire_candidates(TypeKey::of::<T>(), qualifier);
+        let mut entries = Vec::with_capacity(cands.len());
         for d in cands {
-            out.push(self.get_bean_named::<T>(&d.name)?);
+            entries.push(self.ordered_entry::<T>(&d)?);
         }
+        OrderComparator::INSTANCE.sort(&mut entries, |(o, _)| *o);
+        let out: Vec<_> = entries.into_iter().map(|(_, b)| b).collect();
         if out.is_empty() {
             if let Some(p) = &self.inner.parent {
                 return p.inject_all::<T>(qualifier);
@@ -790,12 +824,37 @@ impl DefaultListableBeanFactory {
             .collect();
         let mut out = Vec::new();
         for d in cands {
-            out.push((def_order(&d), self.get_bean_named::<T>(&d.name)?));
+            out.push(self.ordered_entry::<T>(&d)?);
         }
         if let Some(p) = &self.inner.parent {
             out.extend(p.provider_entries::<T>(qualifier)?);
         }
         Ok(out)
+    }
+
+    fn ordered_entry<T: ?Sized + Send + Sync + 'static>(
+        &self,
+        d: &BeanDefinition,
+    ) -> Result<(Order, Arc<T>), BeansError> {
+        let own = self.get_bean_instance(&d.name)?;
+        let order = match d.extension::<crate::spec::InstanceOrder>() {
+            Some(f) => match (f.0)(&own) {
+                o if o.value().is_some() => o,
+                _ => def_order(d),
+            },
+            None => def_order(d),
+        };
+        let view = d
+            .view(TypeKey::of::<T>())
+            .ok_or_else(|| BeansError::BeanNotOfRequiredType {
+                name: d.name.clone(),
+                required: std::any::type_name::<T>(),
+                actual: d.bean_type.name(),
+            })?;
+        Ok((
+            order,
+            downcast::<T>(&(view.cast)(&own)).expect("view produces its declared type"),
+        ))
     }
 
     // ---------------------------------------------------------------- creation
@@ -1078,7 +1137,7 @@ impl DefaultListableBeanFactory {
                         None => {
                             let in_parent = self.inner.parent.as_ref().is_some_and(|p| {
                                 !p.get_bean_names_for_type_key(dep.key).is_empty()
-                            });
+                            }) || self.has_resolvable(dep.key);
                             if dep.kind == DependencyKind::Required && !in_parent {
                                 return Err(BeansError::creating(
                                     name,
@@ -1103,7 +1162,7 @@ impl DefaultListableBeanFactory {
     }
 }
 
-fn def_order(d: &Arc<BeanDefinition>) -> Order {
+fn def_order(d: &BeanDefinition) -> Order {
     match d.order.or(d.priority) {
         Some(o) => Order::ordered(o),
         None => Order::NONE,
