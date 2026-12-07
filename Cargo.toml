@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+# Every later node adds its crate by creating a directory, never by editing this file.
+#
+# Cargo treats a member glob that matches nothing as a literal path and fails, so each
+# pattern below is anchored on a file this commit already ships. Cargo skips plain files
+# that a member glob matches, so the anchor keeps the glob non-empty and is never a member.
+members = [
+    "crates/*",                # the 22 library crates
+    "examples/*",              # anchor: examples/.gitkeep
+    "apps/*",                  # anchor: apps/.gitkeep (apps/petclinic)
+    "[Rx][Et]*",               # xtask            (anchor: README.md)
+    "[ad]*/[.r][gu]*",         # difftest/runner  (anchor: apps/.gitkeep)
+    "[bd]*/[ar][su]s*/*",      # bench/rust/*     (anchor: docs/assets/*)
+]
+# docs/assets only anchors the bench glob above; nothing under docs/ is ever a member.
+exclude = ["docs"]
+# fuzz/* crates carry their own empty [workspace] table and stay out of this one.
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+repository = "https://github.com/rlaope/spring-ultrafast"
+homepage = "https://github.com/rlaope/spring-ultrafast"
+authors = ["spring-ultrafast contributors"]

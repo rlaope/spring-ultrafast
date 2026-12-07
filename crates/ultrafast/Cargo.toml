@@ -1,0 +1,58 @@
+[package]
+name = "ultrafast"
+description = "The Spring Framework programming model, re-implemented in Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme = "../../README.md"
+
+[features]
+default = ["context"]
+full = ["core", "beans", "context", "context-support", "aop", "aspects", "expression", "tx", "jdbc", "r2dbc", "orm", "oxm", "jms", "messaging", "web", "webmvc", "webflux", "websocket", "test", "core-test"]
+core = ["dep:ultrafast-core"]
+beans = ["dep:ultrafast-beans", "core"]
+context = ["dep:ultrafast-context", "core", "beans"]
+context-support = ["dep:ultrafast-context-support"]
+aop = ["dep:ultrafast-aop"]
+aspects = ["dep:ultrafast-aspects"]
+expression = ["dep:ultrafast-expression"]
+tx = ["dep:ultrafast-tx"]
+jdbc = ["dep:ultrafast-jdbc"]
+r2dbc = ["dep:ultrafast-r2dbc"]
+orm = ["dep:ultrafast-orm"]
+oxm = ["dep:ultrafast-oxm"]
+jms = ["dep:ultrafast-jms"]
+messaging = ["dep:ultrafast-messaging"]
+web = ["dep:ultrafast-web"]
+webmvc = ["dep:ultrafast-webmvc"]
+webflux = ["dep:ultrafast-webflux"]
+websocket = ["dep:ultrafast-websocket"]
+test = ["dep:ultrafast-test"]
+core-test = ["dep:ultrafast-core-test"]
+
+[dependencies]
+ultrafast-macros = { path = "../ultrafast-macros" }
+ultrafast-core = { path = "../ultrafast-core", optional = true }
+ultrafast-beans = { path = "../ultrafast-beans", optional = true }
+ultrafast-context = { path = "../ultrafast-context", optional = true }
+ultrafast-context-support = { path = "../ultrafast-context-support", optional = true }
+ultrafast-aop = { path = "../ultrafast-aop", optional = true }
+ultrafast-aspects = { path = "../ultrafast-aspects", optional = true }
+ultrafast-expression = { path = "../ultrafast-expression", optional = true }
+ultrafast-tx = { path = "../ultrafast-tx", optional = true }
+ultrafast-jdbc = { path = "../ultrafast-jdbc", optional = true }
+ultrafast-r2dbc = { path = "../ultrafast-r2dbc", optional = true }
+ultrafast-orm = { path = "../ultrafast-orm", optional = true }
+ultrafast-oxm = { path = "../ultrafast-oxm", optional = true }
+ultrafast-jms = { path = "../ultrafast-jms", optional = true }
+ultrafast-messaging = { path = "../ultrafast-messaging", optional = true }
+ultrafast-web = { path = "../ultrafast-web", optional = true }
+ultrafast-webmvc = { path = "../ultrafast-webmvc", optional = true }
+ultrafast-webflux = { path = "../ultrafast-webflux", optional = true }
+ultrafast-websocket = { path = "../ultrafast-websocket", optional = true }
+ultrafast-test = { path = "../ultrafast-test", optional = true }
+ultrafast-core-test = { path = "../ultrafast-core-test", optional = true }

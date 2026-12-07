@@ -1,0 +1,12 @@
+[package]
+name = "ultrafast-core"
+description = "spring-ultrafast replacement for Spring Framework's spring-core module"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]

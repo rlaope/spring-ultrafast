@@ -1,0 +1,11 @@
+/target
+**/fuzz/target
+**/fuzz/corpus
+**/fuzz/artifacts
+**/fuzz/coverage
+*.rs.bk
+*.swp
+.DS_Store
+.idea/
+.vscode/
+.env

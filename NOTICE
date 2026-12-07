@@ -1,0 +1,48 @@
+spring-ultrafast
+Copyright 2026 the spring-ultrafast contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+-------------------------------------------------------------------------------
+Derived work: Spring Framework
+-------------------------------------------------------------------------------
+
+spring-ultrafast is a Rust re-implementation derived from the Spring Framework
+(https://github.com/spring-projects/spring-framework), which is licensed under
+the Apache License, Version 2.0.
+
+  Spring Framework
+  Copyright 2002-present the original author or authors.
+  Copyright (c) Broadcom Inc. and/or its subsidiaries.
+
+The public API shapes, behaviour and the ported test cases in this repository
+are derived from Spring Framework source code and its JUnit tests. They have
+been rewritten in Rust and modified: runtime reflection, classpath scanning
+and proxy generation are replaced by compile-time code generation. Every test
+derived from a Spring test names the original test class and method.
+
+-------------------------------------------------------------------------------
+Project logo
+-------------------------------------------------------------------------------
+
+The spring-ultrafast mark (docs/assets/logo*.svg, docs/assets/banner*.svg and
+their PNG renders) combines two third-party marks:
+
+  * The Spring leaf logo. "Spring" and the Spring logo are trademarks of
+    Broadcom Inc. and/or its subsidiaries.
+
+  * The Rust gear logo from https://github.com/rust-lang/rust-artwork,
+    Copyright (c) the Rust Foundation, licensed under the Creative Commons
+    Attribution 4.0 International License (CC BY 4.0,
+    https://creativecommons.org/licenses/by/4.0/). The gear was modified
+    (combined with the Spring leaf) to form the project mark. "Rust" and the Rust logo are trademarks of the Rust
+    Foundation.
+
+-------------------------------------------------------------------------------
+Non-affiliation
+-------------------------------------------------------------------------------
+
+spring-ultrafast is an independent community project. It is not affiliated
+with, sponsored by, or endorsed by Broadcom Inc., VMware, the Spring team, or
+the Rust Foundation. Use of the Spring and Rust names and marks is for
+identification and compatibility description only.
