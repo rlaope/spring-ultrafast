@@ -151,6 +151,38 @@ impl ApplicationContextBuilder {
         self.customize(move |bf| bf.register_singleton(&name, value))
     }
 
+    /// Registers an existing `SmartLifecycle` object as a singleton (Spring:
+    /// `registerSingleton` of a `SmartLifecycle` instance).
+    pub fn register_smart_lifecycle<T: crate::SmartLifecycle + 'static>(
+        self,
+        name: &str,
+        value: Arc<T>,
+    ) -> Self {
+        self.register_existing(name, value, crate::LifecycleRegistration::smart::<T>())
+    }
+
+    /// Registers an existing plain `Lifecycle` object as a singleton.
+    pub fn register_lifecycle<T: crate::Lifecycle + 'static>(
+        self,
+        name: &str,
+        value: Arc<T>,
+    ) -> Self {
+        self.register_existing(name, value, crate::LifecycleRegistration::plain::<T>())
+    }
+
+    fn register_existing<T: Send + Sync + 'static>(
+        self,
+        name: &str,
+        value: Arc<T>,
+        reg: crate::LifecycleRegistration,
+    ) -> Self {
+        let name = name.to_string();
+        self.customize(move |bf| {
+            bf.register_singleton(&name, value)?;
+            bf.update_bean_definition(&name, |d| reg.attach(d))
+        })
+    }
+
     /// Spring: `addBeanFactoryPostProcessor`.
     pub fn bean_factory_post_processor(mut self, p: Arc<dyn BeanFactoryPostProcessor>) -> Self {
         self.bfpps.push(p);

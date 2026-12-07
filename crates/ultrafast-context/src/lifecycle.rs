@@ -132,7 +132,9 @@ fn members(bf: &DefaultListableBeanFactory, only_created: bool) -> Result<Vec<Me
         if !def.is_singleton() {
             continue;
         }
-        if only_created && !bf.contains_singleton(&name) {
+        // Spring `getLifecycleBeans`: SmartLifecycle beans are always included (lazy ones are
+        // created), plain Lifecycle beans only once they exist.
+        if (only_created || !reg.smart) && !bf.contains_singleton(&name) {
             continue;
         }
         // Spring: lazy SmartLifecycle beans are still started on refresh (singleSmartLifecycleAutoStartupWithLazyInit).
@@ -150,29 +152,36 @@ pub(crate) fn start_beans(
     auto_only: bool,
 ) -> Result<(), BeansError> {
     let mut ms = members(bf, false)?;
-    ms.retain(|m| !auto_only || (m.reg.smart && (m.reg.auto)(&m.inst)));
     ms.sort_by_key(|m| (m.reg.phase)(&m.inst));
     let mut started = HashSet::new();
     for i in 0..ms.len() {
-        start_one(bf, &ms, i, &mut started)?;
+        let m = &ms[i];
+        if !auto_only || (m.reg.smart && (m.reg.auto)(&m.inst)) {
+            start_one(bf, &ms, i, &mut started, auto_only)?;
+        }
     }
     Ok(())
 }
 
+/// Spring `DefaultLifecycleProcessor#doStart`: dependencies first; a dependency is started
+/// unless this is an auto-startup pass and it is a non-auto-startup `SmartLifecycle`.
 fn start_one(
     bf: &DefaultListableBeanFactory,
     ms: &[Member],
     i: usize,
     started: &mut HashSet<String>,
+    auto_only: bool,
 ) -> Result<(), BeansError> {
     let m = &ms[i];
     if !started.insert(m.name.clone()) {
         return Ok(());
     }
-    // Spring starts the beans this bean depends on first.
     for (j, other) in ms.iter().enumerate() {
         if j != i && bf.get_dependent_beans(&other.name).contains(&m.name) {
-            start_one(bf, ms, j, started)?;
+            let eligible = !auto_only || !other.reg.smart || (other.reg.auto)(&other.inst);
+            if eligible {
+                start_one(bf, ms, j, started, auto_only)?;
+            }
         }
     }
     if !(m.reg.running)(&m.inst) {

@@ -1,0 +1,261 @@
+# Ledger for spring-context (format: compat/README.md).
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#scanAndRefresh"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__scan_and_refresh"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#registerAndRefresh"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__register_and_refresh"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#getBeansWithAnnotation"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__get_beans_with_annotation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#getBeanByType"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__get_bean_by_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#getBeanByTypeRaisesNoSuchBeanDefinitionException"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__get_bean_by_type_raises_no_such_bean_definition_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#getBeanByTypeAmbiguityRaisesException"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__get_bean_by_type_ambiguity_raises_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#defaultConfigClassBeanNameIsGeneratedProperly"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__default_config_class_bean_name_is_generated_properly"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#explicitConfigClassBeanNameIsRespected"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__explicit_config_class_bean_name_is_respected"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#autowiringIsEnabledByDefault"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__autowiring_is_enabled_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#nullReturningBeanPostProcessor"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__null_returning_bean_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeans"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__individual_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualNamedBeans"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__individual_named_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithSupplier"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__individual_bean_with_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualNamedBeanWithSupplier"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__individual_named_bean_with_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithNullReturningSupplier"
+rust = "ultrafast-context::annotation_config_application_context_tests::annotation_config_application_context_tests__individual_bean_with_null_returning_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleAutoStartup"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_smart_lifecycle_auto_startup"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleAutoStartupWithLazyInit"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_smart_lifecycle_auto_startup_with_lazy_init"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleAutoStartupWithFailingLifecycleBean"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_smart_lifecycle_auto_startup_with_failing_lifecycle_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleWithoutAutoStartup"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_smart_lifecycle_without_auto_startup"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleAutoStartupWithNonAutoStartupDependency"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_smart_lifecycle_auto_startup_with_non_auto_startup_dependency"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#smartLifecycleGroupStartup"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__smart_lifecycle_group_startup"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#contextRefreshThenStartWithMixedBeans"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__context_refresh_then_start_with_mixed_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#contextRefreshThenStopAndRestartWithMixedBeans"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__context_refresh_then_stop_and_restart_with_mixed_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#smartLifecycleGroupShutdown"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__smart_lifecycle_group_shutdown"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleShutdown"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_smart_lifecycle_shutdown"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleLifecycleShutdown"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__single_lifecycle_shutdown"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#mixedShutdown"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__mixed_shutdown"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#dependencyStartedFirstEvenIfItsPhaseIsHigher"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__dependency_started_first_even_if_its_phase_is_higher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#dependentShutdownFirstEvenIfItsPhaseIsLower"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__dependent_shutdown_first_even_if_its_phase_is_lower"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#dependencyStartedFirstAndIsSmartLifecycle"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__dependency_started_first_and_is_smart_lifecycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#dependentShutdownFirstAndIsSmartLifecycle"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__dependent_shutdown_first_and_is_smart_lifecycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#dependencyStartedFirstButNotSmartLifecycle"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__dependency_started_first_but_not_smart_lifecycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#dependentShutdownFirstButNotSmartLifecycle"
+rust = "ultrafast-context::default_lifecycle_processor_tests::default_lifecycle_processor_tests__dependent_shutdown_first_but_not_smart_lifecycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#refreshForAotProcessingWithConfiguration"
+status = "not-applicable"
+reason = "AOT processing of a JVM context (GraalVM ahead-of-time); the Rust container is already compiled ahead of time"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#refreshForAotCanInstantiateBeanWithAutowiredApplicationContext"
+status = "not-applicable"
+reason = "AOT processing of a JVM context"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#refreshForAotCanInstantiateBeanWithFieldAutowiredApplicationContext"
+status = "not-applicable"
+reason = "AOT processing of a JVM context"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#refreshForAotRegisterHintsForCglibProxy"
+status = "not-applicable"
+reason = "CGLIB proxy runtime hints; no runtime proxies in Rust"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#refreshForAotRegisterHintsForTargetOfCglibProxy"
+status = "not-applicable"
+reason = "CGLIB proxy runtime hints; no runtime proxies in Rust"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#refreshForAotRegisterDoesNotConsiderLambdaBeanAsCglibProxy"
+status = "not-applicable"
+reason = "CGLIB proxy runtime hints; no runtime proxies in Rust"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithFactoryBeanSupplier"
+status = "not-applicable"
+reason = "FactoryBean type introspection via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithFactoryBeanSupplierAndTargetType"
+status = "not-applicable"
+reason = "FactoryBean type introspection via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithFactoryBeanTypeAsTargetType"
+status = "not-applicable"
+reason = "FactoryBean type introspection via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithUnresolvedFactoryBeanTypeAsTargetType"
+status = "not-applicable"
+reason = "FactoryBean type introspection via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithFactoryBeanObjectTypeAsTargetType"
+status = "not-applicable"
+reason = "FactoryBean type introspection via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithFactoryBeanObjectTypeAsTargetTypeAndLazy"
+status = "not-applicable"
+reason = "FactoryBean type introspection via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#scanAndRefreshWithFullyQualifiedBeanNames"
+status = "not-applicable"
+reason = "FullyQualifiedAnnotationBeanNameGenerator uses Java class names"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#registerAndRefreshWithFullyQualifiedBeanNames"
+status = "not-applicable"
+reason = "FullyQualifiedAnnotationBeanNameGenerator uses Java class names"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#defaultLifecycleProcessorInstance"
+status = "not-applicable"
+reason = "inspects the private lifecycleProcessor field via DirectFieldAccessor"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#customLifecycleProcessorInstance"
+status = "not-applicable"
+reason = "replaces the lifecycleProcessor bean looked up by reflection"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleAutoStartupWithLazyInitFactoryBean"
+status = "not-applicable"
+reason = "FactoryBean-produced SmartLifecycle; FactoryBean is a reflection feature"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#singleSmartLifecycleAutoStartupWithBootstrapExecutor"
+status = "not-applicable"
+reason = "JVM bootstrap executor threads for background bean startup"
+
+[[test]]
+spring = "org.springframework.context.support.DefaultLifecycleProcessorTests#contextRefreshThenStopForRestartWithMixedBeans"
+status = "not-applicable"
+reason = "uses the package-private stopForRestart/restartAfterStop API via DirectFieldAccessor"
