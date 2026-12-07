@@ -26,10 +26,10 @@ struct Pojo {
 }
 
 impl Pojo {
-    fn new(foo: &str, bar: &str) -> Self {
+    fn new(foo_value: &str, bar_value: &str) -> Self {
         Pojo {
-            foo: foo.into(),
-            bar: bar.into(),
+            foo: foo_value.into(),
+            bar: bar_value.into(),
         }
     }
 }
