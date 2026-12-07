@@ -132,6 +132,171 @@ rust = "ultrafast-expression::literal_and_parser_tests::literal_tests__not_writa
 status = "ported"
 
 [[test]]
+spring = "org.springframework.expression.spel.OperatorTests#equal"
+rust = "ultrafast-expression::operator_tests::operator_tests__equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#notEqual"
+rust = "ultrafast-expression::operator_tests::operator_tests__not_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#lessThan"
+rust = "ultrafast-expression::operator_tests::operator_tests__less_than"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#lessThanOrEqual"
+rust = "ultrafast-expression::operator_tests::operator_tests__less_than_or_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#greaterThan"
+rust = "ultrafast-expression::operator_tests::operator_tests__greater_than"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#greaterThanOrEqual"
+rust = "ultrafast-expression::operator_tests::operator_tests__greater_than_or_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#integerLiteral"
+rust = "ultrafast-expression::operator_tests::operator_tests__integer_literal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#realLiteral"
+rust = "ultrafast-expression::operator_tests::operator_tests__real_literal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#multiplyDoubleDoubleGivesDouble"
+rust = "ultrafast-expression::operator_tests::operator_tests__multiply_double_double_gives_double"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mixedOperandsBigDecimal"
+rust = "ultrafast-expression::operator_tests::operator_tests__mixed_operands_big_decimal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mathOperatorAdd02"
+rust = "ultrafast-expression::operator_tests::operator_tests__math_operator_add02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mathOperatorsInChains"
+rust = "ultrafast-expression::operator_tests::operator_tests__math_operators_in_chains"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#integerArithmetic"
+rust = "ultrafast-expression::operator_tests::operator_tests__integer_arithmetic"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#plus"
+rust = "ultrafast-expression::operator_tests::operator_tests__plus"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#minus"
+rust = "ultrafast-expression::operator_tests::operator_tests__minus"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#modulus"
+rust = "ultrafast-expression::operator_tests::operator_tests__modulus"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#divide"
+rust = "ultrafast-expression::operator_tests::operator_tests__divide"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mathOperatorDivide_ConvertToDouble"
+rust = "ultrafast-expression::operator_tests::operator_tests__math_operator_divide_convert_to_double"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mathOperatorDivide04_ConvertToFloat"
+rust = "ultrafast-expression::operator_tests::operator_tests__math_operator_divide04_convert_to_float"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#doubles"
+rust = "ultrafast-expression::operator_tests::operator_tests__doubles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#bigDecimals"
+rust = "ultrafast-expression::operator_tests::operator_tests__big_decimals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#operatorNames"
+rust = "ultrafast-expression::operator_tests::operator_tests__operator_names"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#operatorOverloading"
+rust = "ultrafast-expression::operator_tests::operator_tests__operator_overloading"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#power"
+rust = "ultrafast-expression::operator_tests::operator_tests__power"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mixedOperands_FloatsAndDoubles"
+rust = "ultrafast-expression::operator_tests::operator_tests__mixed_operands_floats_and_doubles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#mixedOperands_DoublesAndInts"
+rust = "ultrafast-expression::operator_tests::operator_tests__mixed_operands_doubles_and_ints"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#strings"
+rust = "ultrafast-expression::operator_tests::operator_tests__strings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#stringRepeat"
+rust = "ultrafast-expression::operator_tests::operator_tests__string_repeat"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#stringRepeatWithNegativeRepeatCount"
+rust = "ultrafast-expression::operator_tests::operator_tests__string_repeat_with_negative_repeat_count"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#stringConcatenation"
+rust = "ultrafast-expression::operator_tests::operator_tests__string_concatenation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#longs"
+rust = "ultrafast-expression::operator_tests::operator_tests__longs"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#bigIntegers"
+rust = "ultrafast-expression::operator_tests::operator_tests__big_integers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OperatorTests#bigIntFunction"
+rust = "ultrafast-expression::operator_tests::operator_tests__big_int_function"
+status = "ported"
+
+[[test]]
 spring = "org.springframework.expression.spel.ParserErrorMessagesTests#brokenExpression01"
 rust = "ultrafast-expression::literal_and_parser_tests::parser_error_messages_tests__broken_expression01"
 status = "ported"
@@ -679,4 +844,54 @@ status = "ported"
 [[test]]
 spring = "org.springframework.expression.spel.standard.SpelParserTests#numerics"
 rust = "ultrafast-expression::literal_and_parser_tests::spel_parser_tests__numerics"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#unaryPlusWithStringLiteral"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__unary_plus_with_string_literal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#unaryPlusWithIntegerOperand"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__unary_plus_with_integer_operand"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#unaryPlusWithLongOperand"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__unary_plus_with_long_operand"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#unaryPlusWithRealOperand"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__unary_plus_with_real_operand"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithIntegerOperands"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_integer_operands"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithLongOperands"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_long_operands"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithRealOperands"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_real_operands"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithStringOperands"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_string_operands"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithLeftStringOperand"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_left_string_operand"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithRightStringOperand"
+rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_right_string_operand"
 status = "ported"
