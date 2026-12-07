@@ -1,0 +1,4 @@
+# Spring spring-web tests that do not apply to the Rust port (spring<TAB>reason).
+org.springframework.web.util.pattern.PathPatternTests#captureVariableRegexWithTooManyCharacterAccessAttempts	The regex crate matches in linear time; there is no backtracking budget to exhaust.
+org.springframework.web.util.pattern.PathPatternTests#regexWithTooManyCharacterAccessAttempts	The regex crate matches in linear time; there is no backtracking budget to exhaust.
+org.springframework.http.MediaTypeTests#serialize	Java object serialization (Serializable round trip).
