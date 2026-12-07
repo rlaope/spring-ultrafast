@@ -1,0 +1,19 @@
+[package]
+name = "ultrafast-tx-macros"
+description = "The #[transactional] attribute macro for ultrafast-tx"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+proc-macro-crate = "3"
+quote = "1"
+syn = { version = "2", features = ["full", "extra-traits"] }
