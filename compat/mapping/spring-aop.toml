@@ -1,0 +1,151 @@
+# Ledger for spring-aop (format: compat/README.md). Generated from the Rust test names, each checked against the Spring v7.0.11 test source.
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchExplicit"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_explicit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchWithTypePattern"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_with_type_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#thisCase"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__this_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#target"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#withinRootPackage"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__within_root_package"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#withinRootAndSubpackages"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__within_root_and_subpackages"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchWithArgs"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_with_args"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#invalidExpression"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__invalid_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#withUnsupportedPointcutPrimitive"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__with_unsupported_pointcut_primitive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#andSubstitution"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__and_substitution"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#multipleAndSubstitutions"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__multiple_and_substitutions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchGenericArgument"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_generic_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchVarargs"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_varargs"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchAnnotationOnClassWithAtWithin"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_annotation_on_class_with_at_within"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchAnnotationOnClassWithoutBinding"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_annotation_on_class_without_binding"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchAnnotationOnClassWithSubpackageWildcard"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__match_annotation_on_class_with_subpackage_wildcard"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#annotationOnMethodWithFQN"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::aspect_j_expression_pointcut_tests__annotation_on_method_with_f_q_n"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#invalidPattern"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::type_pattern_class_filter_tests__invalid_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#validPatternMatching"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::type_pattern_class_filter_tests__valid_pattern_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#andOrNotReplacement"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::type_pattern_class_filter_tests__and_or_not_replacement"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#equals"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::type_pattern_class_filter_tests__equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#toStringOutput"
+rust = "ultrafast-aop::aspect_j_expression_pointcut_tests::type_pattern_class_filter_tests__to_string_output"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#friendlyErrorOnNoLocationClassMatching"
+status = "not-applicable"
+reason = "pointcuts are parsed from the attribute literal; there is no expression-less pointcut object"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#friendlyErrorOnNoLocation2ArgMatching"
+status = "not-applicable"
+reason = "pointcuts are parsed from the attribute literal; there is no expression-less pointcut object"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#friendlyErrorOnNoLocation3ArgMatching"
+status = "not-applicable"
+reason = "pointcuts are parsed from the attribute literal; there is no expression-less pointcut object"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#dynamicMatchingProxy"
+status = "not-applicable"
+reason = "args() is matched on declared types at compile time; there are no runtime (dynamic) method matchers or proxies"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#nullPattern"
+status = "not-applicable"
+reason = "Rust &str cannot be null"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#invocationOfMatchesMethodBlowsUpWhenNoTypePatternHasBeenSet"
+status = "not-applicable"
+reason = "no unset-pattern state: a Pointcut only exists after a successful parse"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#subclassMatching"
+status = "not-applicable"
+reason = "Rust has no class inheritance; 'Type+' subtype patterns have nothing to match"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#hashCodeBehavior"
+status = "not-applicable"
+reason = "Java hashCode contract; equality is covered by the ported equals test"

@@ -1,0 +1,406 @@
+# Ledger for spring-tx (format: compat/README.md). Generated from the Rust test names, each checked against the Spring v7.0.11 test source.
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withEmptyCollection"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_empty_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withTooLargeCollection"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_too_large_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withNullValueInCollection"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_null_value_in_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withInteger"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withSameIntegerInstanceTwice"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_same_integer_instance_twice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withLong"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_long"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withString"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__with_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#exceptionTranslationWithNoTranslation"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__exception_translation_with_no_translation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#exceptionTranslationWithTranslation"
+rust = "ultrafast-tx::data_access_utils_tests::data_access_utils_tests__exception_translation_with_translation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#constructorPreconditions"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__constructor_preconditions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#notFound"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#foundImmediatelyWhenDirectMatch"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__found_immediately_when_direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#foundImmediatelyWhenExceptionThrownIsNestedTypeOfRegisteredException"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__found_immediately_when_exception_thrown_is_nested_type_of_registered_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#foundImmediatelyWhenNameOfExceptionThrownStartsWithNameOfRegisteredException"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__found_immediately_when_name_of_exception_thrown_starts_with_name_of_registered_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#foundInSuperclassHierarchy"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__found_in_superclass_hierarchy"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionPatternTests#alwaysFoundForThrowable"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_pattern_tests__always_found_for_throwable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#constructorPreconditions"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__constructor_preconditions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#notFound"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#notFoundWhenNameOfExceptionThrownStartsWithNameOfRegisteredException"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__not_found_when_name_of_exception_thrown_starts_with_name_of_registered_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#notFoundWhenExceptionThrownIsNestedTypeOfRegisteredException"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__not_found_when_exception_thrown_is_nested_type_of_registered_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#foundImmediatelyWhenDirectMatch"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__found_immediately_when_direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#foundInSuperclassHierarchy"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__found_in_superclass_hierarchy"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RollbackRuleAttributeTests.ExceptionTypeTests#alwaysFoundForThrowable"
+rust = "ultrafast-tx::rollback_rule_tests::rollback_rule_attribute_tests__exception_type_tests__always_found_for_throwable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#defaultRule"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__default_rule"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#ruleForRollbackOnChecked"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__rule_for_rollback_on_checked"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#ruleForCommitOnUnchecked"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__rule_for_commit_on_unchecked"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#ruleForSelectiveRollbackOnCheckedWithString"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__rule_for_selective_rollback_on_checked_with_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#ruleForSelectiveRollbackOnCheckedWithClass"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__rule_for_selective_rollback_on_checked_with_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#ruleForCommitOnSubclassOfChecked"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__rule_for_commit_on_subclass_of_checked"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#rollbackNever"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__rollback_never"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#toStringMatchesEditor"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__to_string_matches_editor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.RuleBasedTransactionAttributeTests#conflictingRulesToDetermineExactContract"
+rust = "ultrafast-tx::rollback_rule_tests::rule_based_transaction_attribute_tests__conflicting_rules_to_determine_exact_contract"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#emptyString"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#validPropagationCodeOnly"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__valid_propagation_code_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#invalidPropagationCodeOnly"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__invalid_propagation_code_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#validPropagationCodeAndIsolationCode"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__valid_propagation_code_and_isolation_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#validPropagationAndIsolationCodesAndInvalidRollbackRule"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__valid_propagation_and_isolation_codes_and_invalid_rollback_rule"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#validPropagationCodeAndIsolationCodeAndRollbackRules1"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__valid_propagation_code_and_isolation_code_and_rollback_rules1"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#validPropagationCodeAndIsolationCodeAndRollbackRules2"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__valid_propagation_code_and_isolation_code_and_rollback_rules2"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#defaultTransactionAttributeToString"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__default_transaction_attribute_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#ruleBasedTransactionAttributeToString"
+rust = "ultrafast-tx::rollback_rule_tests::transaction_attribute_editor_tests__rule_based_transaction_attribute_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#noTransaction"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__no_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#transactionShouldSucceed"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__transaction_should_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#twoTransactionsShouldSucceed"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__two_transactions_should_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#enclosingTransactionWithNonTransactionMethodOnAdvisedInside"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__enclosing_transaction_with_non_transaction_method_on_advised_inside"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#enclosingTransactionWithNestedTransactionOnAdvisedInside"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__enclosing_transaction_with_nested_transaction_on_advised_inside"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#rollbackOnCheckedException"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__rollback_on_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#noRollbackOnCheckedException"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__no_rollback_on_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#rollbackOnUncheckedException"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__rollback_on_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#noRollbackOnUncheckedException"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__no_rollback_on_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#programmaticRollback"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__programmatic_rollback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#cannotCreateTransaction"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__cannot_create_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#cannotCommitTransaction"
+rust = "ultrafast-tx::transaction_interceptor_tests::abstract_transaction_aspect_tests__cannot_commit_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#noExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__no_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#existingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#commitWithoutExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__commit_without_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#rollbackWithoutExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__rollback_without_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#rollbackOnlyWithoutExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__rollback_only_without_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#commitWithExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__commit_with_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#rollbackWithExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__rollback_with_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#rollbackOnlyWithExistingTransaction"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__rollback_only_with_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplate"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplateWithException"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_with_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplateWithRollbackException"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplateWithError"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_with_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplateEquality"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_equality"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.AbstractPlatformTransactionManagerConfigurationTests#setTransactionSynchronizationNameToUnsupportedValues"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__abstract_platform_transaction_manager_configuration_tests__set_transaction_synchronization_name_to_unsupported_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.AbstractPlatformTransactionManagerConfigurationTests#setTransactionSynchronizationNameToAllSupportedValues"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__abstract_platform_transaction_manager_configuration_tests__set_transaction_synchronization_name_to_all_supported_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.AbstractPlatformTransactionManagerConfigurationTests#setTransactionSynchronization"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__abstract_platform_transaction_manager_configuration_tests__set_transaction_synchronization"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setTransactionManager"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_transaction_manager"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setPropagationBehaviorNameToUnsupportedValues"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_propagation_behavior_name_to_unsupported_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setPropagationBehaviorNameToAllSupportedValues"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_propagation_behavior_name_to_all_supported_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setPropagationBehavior"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_propagation_behavior"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setIsolationLevelNameToUnsupportedValues"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_isolation_level_name_to_unsupported_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setIsolationLevelNameToAllSupportedValues"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_isolation_level_name_to_all_supported_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#setIsolationLevel"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__set_isolation_level"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests.TransactionTemplateConfigurationTests#getDefinitionDescription"
+rust = "ultrafast-tx::transaction_support_tests::transaction_support_tests__transaction_template_configuration_tests__get_definition_description"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionAttributeEditorTests#nullText"
+status = "not-applicable"
+reason = "Rust &str cannot be null; the empty-string case is ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#transactionShouldSucceedWithCallbackPreference"
+status = "not-applicable"
+reason = "CallbackPreferringPlatformTransactionManager (WebSphere UOW) does not exist; there is one async PlatformTransactionManager contract"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#transactionExceptionPropagatedWithCallbackPreference"
+status = "not-applicable"
+reason = "CallbackPreferringPlatformTransactionManager (WebSphere UOW) does not exist"
+
+[[test]]
+spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplateWithCallbackPreference"
+status = "not-applicable"
+reason = "CallbackPreferringPlatformTransactionManager (WebSphere UOW) does not exist"

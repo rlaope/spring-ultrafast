@@ -1,0 +1,101 @@
+# Ledger for spring-aspects (format: compat/README.md). Generated from the Rust test names, each checked against the Spring v7.0.11 test source.
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#commitOnAnnotatedClass"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__commit_on_annotated_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#commitOnAnnotatedProtectedMethod"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__commit_on_annotated_protected_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#commitOnAnnotatedPrivateMethod"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__commit_on_annotated_private_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#commitOnNonAnnotatedNonPublicMethodInTransactionalType"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__commit_on_non_annotated_non_public_method_in_transactional_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#commitOnAnnotatedMethod"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__commit_on_annotated_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#notTransactional"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__not_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#defaultCommitOnAnnotatedClass"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__default_commit_on_annotated_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#defaultRollbackOnAnnotatedClass"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__default_rollback_on_annotated_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#defaultCommitOnSubclassOfAnnotatedClass"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__default_commit_on_subclass_of_annotated_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#defaultCommitOnSubclassOfClassWithTransactionalMethodAnnotated"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__default_commit_on_subclass_of_class_with_transactional_method_annotated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#noCommitOnImplementationOfAnnotatedInterface"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__no_commit_on_implementation_of_annotated_interface"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.TransactionAspectTests#noRollbackOnImplementationOfAnnotatedInterface"
+rust = "ultrafast-aspects::transaction_aspect_tests::transaction_aspect_tests__no_rollback_on_implementation_of_annotated_interface"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#commitOnAnnotatedPublicMethod"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#matchingRollbackOnApplied"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#nonMatchingRollbackOnApplied"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#commitOnAnnotatedProtectedMethod"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#nonAnnotatedMethodCallingProtectedMethod"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#commitOnAnnotatedPrivateMethod"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#nonAnnotatedMethodCallingPrivateMethod"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#notTransactional"
+status = "not-applicable"
+reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
