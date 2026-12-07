@@ -9,4 +9,23 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 
+[features]
+default = ["context", "json"]
+# `@beanName` references resolved against an `ultrafast_context::ApplicationContext`.
+context = ["dep:ultrafast-context"]
+# Conversions between `serde_json::Value` and SpEL `Value`.
+json = ["dep:serde_json"]
+
 [dependencies]
+num-bigint = "0.4"
+num-traits = "0.2"
+num-integer = "0.1"
+fancy-regex = "0.14"
+parking_lot = "0.12"
+stacker = "0.1"
+ultrafast-context = { path = "../ultrafast-context", optional = true }
+serde_json = { version = "1", optional = true }
+
+[dev-dependencies]
+ultrafast-context = { path = "../ultrafast-context" }
+serde_json = "1"
