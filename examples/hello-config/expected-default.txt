@@ -1,0 +1,9 @@
+app: hello-config (profiles: default)
+server.port: 8080
+motto: keep it simple
+Hello (max users 3, features metrics)
+dev tools: off, prod hardening: on
+greeter: Good day from hello-config.
+greeter: Hello, hello-config!
+plugin server: running=true port=8080 greeters=2 [formalGreeter,friendlyGreeter] post-processed=2 refreshed-events=1
+context closed

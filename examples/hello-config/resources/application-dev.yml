@@ -1,0 +1,7 @@
+app:
+  greeting: Hi from dev
+  features:
+    - metrics
+    - debug-endpoints
+server:
+  port: 9090

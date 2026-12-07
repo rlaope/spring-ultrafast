@@ -1,0 +1,8 @@
+app:
+  name: hello-config
+  greeting: Hello
+  max-users: 3
+  features:
+    - metrics
+server:
+  port: 8080

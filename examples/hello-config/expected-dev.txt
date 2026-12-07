@@ -1,0 +1,9 @@
+app: hello-config (profiles: dev)
+server.port: 9090
+motto: keep it simple
+Hi from dev (max users 3, features metrics+debug-endpoints)
+dev tools: on, prod hardening: off
+greeter: Good day from hello-config.
+greeter: Hi from dev, hello-config!
+plugin server: running=true port=9090 greeters=2 [formalGreeter,friendlyGreeter] post-processed=2 refreshed-events=1
+context closed
