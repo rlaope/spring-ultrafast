@@ -860,6 +860,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "quick-xml"
+version = "0.42.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
+ "memchr",
+ "serde",
+]
+
+[[package]]
 name = "quinn"
 version = "0.11.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1700,6 +1710,15 @@ version = "0.0.1"
 [[package]]
 name = "ultrafast-oxm"
 version = "0.0.1"
+dependencies = [
+ "erased-serde",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "ultrafast-oxm",
+ "ultrafast-web",
+]
 
 [[package]]
 name = "ultrafast-r2dbc"

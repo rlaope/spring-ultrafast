@@ -1,0 +1,311 @@
+# Ledger for spring-oxm (format: compat/README.md). Every @Test of the module is listed.
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalDOMResult"
+status = "not-applicable"
+reason = "DOM Source/Result; there is no DOM in this port."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalEmptyDOMResult"
+status = "not-applicable"
+reason = "DOM Source/Result; there is no DOM in this port."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalStreamResultWriter"
+rust = "ultrafast-oxm::oxm_tests::abstract_marshaller_tests__marshal_stream_result_writer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalStreamResultOutputStream"
+rust = "ultrafast-oxm::oxm_tests::abstract_marshaller_tests__marshal_stream_result_output_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalStaxResultStreamWriter"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalStaxResultEventWriter"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalJaxp14StaxResultStreamWriter"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractMarshallerTests#marshalJaxp14StaxResultEventWriter"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalDomSource"
+status = "not-applicable"
+reason = "DOM Source/Result; there is no DOM in this port."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalStreamSourceReader"
+rust = "ultrafast-oxm::oxm_tests::abstract_unmarshaller_tests__unmarshal_stream_source_reader"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalStreamSourceInputStream"
+rust = "ultrafast-oxm::oxm_tests::abstract_unmarshaller_tests__unmarshal_stream_source_input_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalSAXSource"
+status = "not-applicable"
+reason = "SAX ContentHandler events; quick-xml is pull-based and has no SAX layer."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalStaxSourceXmlStreamReader"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalStaxSourceXmlEventReader"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalJaxp14StaxSourceXmlStreamReader"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalJaxp14StaxSourceXmlEventReader"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.AbstractUnmarshallerTests#unmarshalPartialStaxSourceXmlStreamReader"
+rust = "ultrafast-oxm::oxm_tests::abstract_unmarshaller_tests__unmarshal_partial_stax_source_xml_stream_reader"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.config.OxmNamespaceHandlerTests#jaxb2ContextPathMarshaller"
+status = "not-applicable"
+reason = "Spring XML namespace handler (oxm: namespace in bean definition files); there is no XML bean configuration."
+
+[[test]]
+spring = "org.springframework.oxm.config.OxmNamespaceHandlerTests#jaxb2ClassesToBeBoundMarshaller"
+status = "not-applicable"
+reason = "Spring XML namespace handler (oxm: namespace in bean definition files); there is no XML bean configuration."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#marshalSAXResult"
+status = "not-applicable"
+reason = "SAX ContentHandler events; quick-xml is pull-based and has no SAX layer."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#lazyInit"
+status = "not-applicable"
+reason = "JAXB context path / package scanning and lazy JAXBContext creation; types are bound at compile time by the serde derive."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#properties"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_marshaller_tests__properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#noContextPathOrClassesToBeBound"
+status = "not-applicable"
+reason = "JAXB context path / package scanning and lazy JAXBContext creation; types are bound at compile time by the serde derive."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#invalidContextPath"
+status = "not-applicable"
+reason = "JAXB context path / package scanning and lazy JAXBContext creation; types are bound at compile time by the serde derive."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#marshalInvalidClass"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_marshaller_tests__marshal_invalid_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#supportsContextPath"
+status = "not-applicable"
+reason = "JAXB context path / package scanning and lazy JAXBContext creation; types are bound at compile time by the serde derive."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#supportsClassesToBeBound"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_marshaller_tests__supports_classes_to_be_bound"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#supportsPackagesToScan"
+status = "not-applicable"
+reason = "JAXB context path / package scanning and lazy JAXBContext creation; types are bound at compile time by the serde derive."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#supportsXmlRootElement"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_marshaller_tests__supports_xml_root_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#marshalAttachments"
+status = "not-applicable"
+reason = "MTOM/XOP attachments via MimeContainer and DataHandler (JAXB-only)."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#marshalAWrappedObjectHoldingAnXmlElementDeclElement"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_marshaller_tests__marshal_awrapped_object_holding_an_xml_element_decl_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#unmarshalStreamSourceWithXmlOptions"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_marshaller_tests__unmarshal_stream_source_with_xml_options"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2MarshallerTests#unmarshalSaxSourceWithXmlOptions"
+status = "not-applicable"
+reason = "SAX ContentHandler events; quick-xml is pull-based and has no SAX layer."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2UnmarshallerTests#marshalAttachments"
+status = "not-applicable"
+reason = "MTOM/XOP attachments via MimeContainer and DataHandler (JAXB-only)."
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2UnmarshallerTests#unmarshalPartialStaxSourceXmlStreamReader"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_unmarshaller_tests__unmarshal_partial_stax_source_xml_stream_reader"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2UnmarshallerTests#unmarshalAnXmlReferringToAWrappedXmlElementDecl"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_unmarshaller_tests__unmarshal_an_xml_referring_to_awrapped_xml_element_decl"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.jaxb.Jaxb2UnmarshallerTests#unmarshalFile"
+rust = "ultrafast-oxm::oxm_tests::jaxb2_unmarshaller_tests__unmarshal_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalDOMResult"
+status = "not-applicable"
+reason = "DOM Source/Result; there is no DOM in this port."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalDOMResultToExistentDocument"
+status = "not-applicable"
+reason = "DOM Source/Result; there is no DOM in this port."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalStreamResultWriter"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__marshal_stream_result_writer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalStreamResultOutputStream"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__marshal_stream_result_output_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalSaxResult"
+status = "not-applicable"
+reason = "SAX ContentHandler events; quick-xml is pull-based and has no SAX layer."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalStaxResultXMLStreamWriter"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalStaxResultXMLStreamWriterDefaultNamespace"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#marshalStaxResultXMLEventWriter"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#converters"
+status = "not-applicable"
+reason = "XStream converter registry (EncodedByteArrayConverter); serde field attributes cover custom encodings."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#useAttributesFor"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__use_attributes_for"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#useAttributesForStringClassMap"
+status = "not-applicable"
+reason = "XStream setUseAttributeFor* configuration is runtime reflection; here it is a serde rename with an @ prefix (covered by useAttributesFor)."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#useAttributesForClassStringMap"
+status = "not-applicable"
+reason = "XStream setUseAttributeFor* configuration is runtime reflection; here it is a serde rename with an @ prefix (covered by useAttributesFor)."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#useAttributesForClassStringListMap"
+status = "not-applicable"
+reason = "XStream setUseAttributeFor* configuration is runtime reflection; here it is a serde rename with an @ prefix (covered by useAttributesFor)."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#aliasesByTypeStringClassMap"
+status = "not-applicable"
+reason = "XStream aliasesByType matches subclasses reflectively; Rust has no subclassing."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#aliasesByTypeStringStringMap"
+status = "not-applicable"
+reason = "XStream aliasesByType matches subclasses reflectively; Rust has no subclassing."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#fieldAliases"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__field_aliases"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#omitFields"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__omit_fields"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#implicitCollections"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__implicit_collections"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#jettisonDriver"
+status = "not-applicable"
+reason = "XStream JSON stream drivers; JSON is serde_json in ultrafast-web."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#jsonDriver"
+status = "not-applicable"
+reason = "XStream JSON stream drivers; JSON is serde_json in ultrafast-web."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamMarshallerTests#annotatedMarshalStreamResultWriter"
+rust = "ultrafast-oxm::oxm_tests::xstream_marshaller_tests__annotated_marshal_stream_result_writer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamUnmarshallerTests#unmarshalDomSource"
+status = "not-applicable"
+reason = "DOM Source/Result; there is no DOM in this port."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamUnmarshallerTests#unmarshalStaxSourceXmlStreamReader"
+status = "not-applicable"
+reason = "StAX/JAXP Source/Result plumbing for XMLStreamReader/XMLEventWriter; quick-xml reads and writes bytes and strings directly."
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamUnmarshallerTests#unmarshalStreamSourceInputStream"
+rust = "ultrafast-oxm::oxm_tests::xstream_unmarshaller_tests__unmarshal_stream_source_input_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.oxm.xstream.XStreamUnmarshallerTests#unmarshalStreamSourceReader"
+rust = "ultrafast-oxm::oxm_tests::xstream_unmarshaller_tests__unmarshal_stream_source_reader"
+status = "ported"
