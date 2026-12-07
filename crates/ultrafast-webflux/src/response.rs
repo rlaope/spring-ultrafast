@@ -312,6 +312,12 @@ impl ServerResponse {
         self.status = status.into();
         self
     }
+    /// The same response with one more header value (Spring: `ServerResponse.from(res)
+    /// .header(..)` keeping the body).
+    pub fn with_header(mut self, name: &str, value: &str) -> ServerResponse {
+        self.headers.add(name, value);
+        self
+    }
     /// The same response with a `Content-Type` header.
     pub fn with_content_type(mut self, mt: &MediaType) -> ServerResponse {
         self.headers.set_content_type(mt);

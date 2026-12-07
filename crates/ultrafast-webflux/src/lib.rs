@@ -41,8 +41,8 @@ pub use exchange::{
     ServerWebExchange, body_of, collect_body,
 };
 pub use handler::{
-    CorsWebFilter, HandlerStrategies, HttpHandler, WebFilter, WebFilterChain, to_http_handler,
-    to_http_handler_with, web_filter,
+    CorsWebFilter, HandlerStrategies, HttpHandler, VoidFuture, WebFilter, WebFilterChain,
+    to_http_handler, to_http_handler_with, web_filter,
 };
 pub use predicate::{RequestPredicate, RequestPredicates};
 pub use request::{
