@@ -17,6 +17,7 @@
 //!
 //! The DataSource-backed manager lives in `ultrafast-jdbc` (`DataSourceTransactionManager`).
 
+pub mod dao;
 pub mod definition;
 pub mod error;
 pub mod interceptor;
@@ -26,6 +27,7 @@ pub mod rules;
 pub mod status;
 pub mod sync;
 
+pub use dao::{DataAccessError, DataAccessUtils, PersistenceExceptionTranslator};
 pub use definition::{Isolation, Propagation, TIMEOUT_DEFAULT, TransactionDefinition};
 pub use error::TransactionError;
 pub use interceptor::{

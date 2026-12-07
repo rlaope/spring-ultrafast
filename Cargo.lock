@@ -1437,6 +1437,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "reactive"
+version = "0.0.1"
+dependencies = [
+ "futures-util",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+ "ultrafast",
+ "ultrafast-webflux",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"

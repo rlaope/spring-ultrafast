@@ -127,3 +127,10 @@ impl TransactionError {
         }
     }
 }
+
+impl From<TransactionError> for crate::dao::DataAccessError {
+    /// A `TransactionException` surfacing through a data access call.
+    fn from(e: TransactionError) -> Self {
+        crate::dao::DataAccessError::uncategorized(e.to_string(), e)
+    }
+}
