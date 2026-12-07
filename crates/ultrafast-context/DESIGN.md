@@ -86,3 +86,108 @@ dependents before their dependencies: `#[pre_destroy]` -> `DisposableBean::destr
 
 Async callbacks are awaited by `refresh_async`/`close_async`; the sync `refresh`/`close` drive them
 with a local executor (fine for callbacks that do not need a tokio reactor).
+
+## 7. Environment, profiles, `#[value]`, events (T3)
+
+### 7.1 Environment (`ultrafast_core::env`)
+
+- `StandardEnvironment` (alias `Environment`): ordered `MutablePropertySources`, first wins,
+  string values; nothing is cached, so sources added after refresh are visible to later lookups
+  (prototype beans, `get_property`). `get_property` resolves nested `${..}` in values;
+  `get_property_as::<T>` / `get_property_vec::<T>` convert with the environment's
+  `DefaultConversionService`.
+- `StandardEnvironment::builder()` (Spring Boot environment preparation) adds, highest first:
+  `commandLineArgs` (`--k=v`), `systemEnvironment` (relaxed: `server.port` finds `SERVER_PORT`),
+  `application-{profile}.yml|yaml|properties` (later profiles win), `application.*`,
+  `defaultProperties`. Files come from `embedded_config(name, content)` (lowest) and
+  `config_dir(dir)` (override). Active profiles: `ultrafast.profiles.active` first, then the
+  Spring alias `spring.profiles.active` (so `ULTRAFAST_PROFILES_ACTIVE=dev` and
+  `--spring.profiles.active=dev` both work); default profiles likewise.
+- `#[application]` embeds every `application*.yml|yaml|properties` in the crate's `resources/`
+  directory (`include_str!`, `Application::EMBEDDED_CONFIG`). `environment_for::<App>(args)`
+  returns a builder with those files plus `./` and `./config/`; `run::<App>()` uses it with
+  `std::env::args()`.
+- Placeholders: `PlaceholderParser` is Spring's `PlaceholderParser` (nested keys/defaults,
+  `:` separator, `\` escape, circular detection). Errors read exactly like Spring:
+  `IllegalArgumentException: Could not resolve placeholder 'x' in value "${x}"`.
+- Typed binding: `env.bind::<T: DeserializeOwned>(prefix)` (Spring Boot `Binder`): relaxed keys
+  (`max-size` -> `max_size`), `a[0]` or comma lists -> `Vec`, enums by case-insensitive name.
+
+### 7.2 Environment in the container (`ultrafast_context`)
+
+- `ApplicationContextBuilder::environment(env)` / `shared_environment(arc)`; default
+  `StandardEnvironment::new()` (env vars only). `get_environment()` on the builder (initializers
+  may add sources or activate profiles before components register) and on the context.
+- The environment is a resolvable dependency: any bean can inject `Arc<StandardEnvironment>`
+  (it is not a named bean, so bean lists and counts are unchanged).
+- `prepareRefresh` parity: `validate_required_properties()` runs at the start of refresh.
+- Child contexts merge the parent environment (`ConfigurableEnvironment#merge`).
+- `#[value("${k:default}")]` on a component field or `#[bean]` parameter resolves through
+  `__private::resolve_value*` at bean creation: `T` (converted), `Option<T>` (empty -> `None`),
+  `Vec<T>` (comma list). Failures are `BeanCreationException: ... IllegalArgumentException: ...`
+  / `ConversionFailedException`. `#[value]` fields are not graph edges.
+- `#[profile("expr", ..)]` (helper attribute, on structs and `#[bean]` methods) attaches a
+  `ProfileCondition` extension; definitions whose condition does not match are skipped when they
+  are registered (scan, `register::<C>()`, `register_definition`). The compile-time graph check
+  treats profile-conditional beans as optional and never as an ambiguity.
+- `#[configuration_properties(prefix = "app")]` derives `serde::Deserialize` (unless present)
+  and registers a bean built by `env.bind(prefix)`; stereotype `configuration_properties`.
+
+### 7.3 Events
+
+- Any `T: Send + Sync + 'static` is an event; listeners match the exact `TypeKey`, so generic
+  events (`Created<User>` vs `Created<Order>`) are distinct. Catch-all listeners receive an
+  `EventObject` (`add_listener_any`).
+- `SimpleApplicationEventMulticaster`: programmatic listeners (`add_listener`,
+  `add_async_listener`, `add_application_listener(Arc<dyn ApplicationListener<E>>)`) plus the
+  `#[event_listener]` methods of bean definitions (`EventListenerMethods` extension, resolved
+  lazily by bean name). Order: `#[order]` on the method, else the bean's order, else
+  `LOWEST_PRECEDENCE` (stable). A listener error aborts dispatch and is returned
+  (`ContextError::Event`) unless an error handler is set; a task executor receives listeners
+  that `supports_async_execution()`.
+- `#[event_listener] fn on(&self, e: &E)` or `async fn`, returning `()`/`Result<(), E>`.
+  `publish_event` drives async listeners to completion (`block_on`); `publish_event_async`
+  awaits them. Before the context is active, only already-created singletons receive events
+  (Spring's early-event behaviour without buffering); after refresh a lazy listener bean is
+  created on its first matching event.
+- Context events: `ContextRefreshedEvent` (end of refresh, after `SmartLifecycle` start),
+  `ContextStartedEvent`/`ContextStoppedEvent` (`start()`/`stop()`), `ContextClosedEvent` (first
+  step of `close()`, before lifecycle stop and destruction). Events also propagate to the parent
+  context.
+
+## 8. Extension-point contract for later crates (the four crates are frozen)
+
+A working template that uses every point from outside the frozen crates lives in
+`examples/hello-config/src/plugin.rs` + `examples/hello-config/macros/`. Run it with
+`cargo test -p hello-config`.
+
+1. **Own attribute macro that registers beans**: a crate-owned proc-macro crate (e.g.
+   `ultrafast-web-macros`) expands its attribute to
+   `#[::ultrafast::component(<user args>, provides(dyn my_crate::Marker), stereotype = "name")]`
+   (use `::ultrafast_context::component` paths only if the user crate depends on
+   `ultrafast-context` directly). Helper attributes (`#[primary]`, `#[order]`, `#[profile]`,
+   `#[qualifier]`, ...) placed above any non-builtin attribute are accepted and forwarded, so
+   `#[rest_controller] #[profile("dev")]` works. For impl-block methods the crate parses its own
+   method attributes and emits its own registration; `#[component] impl` still handles
+   `#[post_construct]`/`#[pre_destroy]`/`#[event_listener]` in the same block.
+2. **Discover beans with a marker trait or stereotype**: `ctx.get_beans_of_type::<dyn Marker>()`
+   (order-sorted via `Vec<Arc<dyn Marker>>` injection), `ctx.get_bean_names_for_annotation("name")`,
+   or typed per-definition data via `BeanDefinition::extension::<E>()` set by the macro with
+   `.extension(e)`.
+3. **Lifecycle hooks**: implement `SmartLifecycle` on an infrastructure bean (start on refresh by
+   phase, stop on close in reverse phase; e.g. an HTTP server), and/or `#[event_listener]` on
+   `ContextRefreshedEvent` / `ContextClosedEvent`. `register_shutdown_hook()` / `run::<App>()`
+   close the context on SIGINT/SIGTERM.
+4. **Read Environment properties**: inject `Arc<StandardEnvironment>` (e.g. `server.port` via
+   `get_required_property_as::<u16>`), use `#[value("${..}")]`, or bind a section with
+   `#[configuration_properties(prefix = "..")]` / `env.bind::<T>(prefix)`.
+5. **Contribute a `BeanPostProcessor` / infrastructure**: `inventory::submit!
+   (InitializerRegistration { order, name, init })` where `init(&mut builder)` calls
+   `bean_post_processor`, `bean_factory_post_processor`, `register_bean`, `scope` (builder methods
+   take `self`: `let b2 = std::mem::take(builder); *builder = b2.bean_post_processor(p);`), or adds
+   property sources via `builder.get_environment()`. It runs for every scanning context
+   (`scan_all`, `scan`, `application::<A>()`). Alternatively register the processor as a bean
+   with `provides(dyn BeanPostProcessor)`.
+
+If a later crate needs something not covered here, it must write `NEEDS-CORE:` in its handoff
+rather than edit these crates.
