@@ -11,10 +11,13 @@ use std::sync::Arc;
 use futures_util::stream::Stream;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use ultrafast_web::{HttpMethod, HttpStatus, HttpStatusCode, MediaType, ResponseEntity};
+use ultrafast_web::{
+    HttpMethod, HttpStatus, HttpStatusCode, MediaType, PathPattern, PathPatternParser,
+    ResponseEntity,
+};
 
 use crate::error::{HandlerError, ResponseStatusException};
-use crate::predicate::{RequestPredicate, RequestPredicates};
+use crate::predicate::RequestPredicates;
 use crate::request::ServerRequest;
 use crate::response::ServerResponse;
 use crate::router::{HandlerFunction, ResponseFuture, RouterFunction, RouterFunctions};
@@ -77,28 +80,20 @@ fn combine(type_path: &str, path: &str) -> String {
 
 /// The routes of a controller: one route per method and path; the predicate combines path,
 /// methods, `consumes` (content type) and `produces` (accept). A `#[response_status]` becomes
-/// the default status of a `200` response.
-pub fn controller_router<C: ReactiveController + ?Sized>(c: Arc<C>) -> RouterFunction {
+/// the default status of a `200` response. Each route comes with its path pattern so that
+/// [`sort_routes`] can order them like Spring's `RequestMappingInfo#compareTo`.
+pub fn controller_routes<C: ReactiveController + ?Sized>(
+    c: Arc<C>,
+) -> Vec<(PathPattern, RouterFunction)> {
     let type_path = c.type_path();
-    let mut routes: Vec<RouterFunction> = Vec::new();
+    let parser = PathPatternParser::new();
+    let mut routes = Vec::new();
     for m in c.handler_methods() {
         let paths = if m.paths.is_empty() {
             vec![String::new()]
         } else {
             m.paths.clone()
         };
-        let mut predicate: Option<RequestPredicate> = None;
-        for p in &paths {
-            let path = RequestPredicates::path(&combine(type_path, p));
-            predicate = Some(match predicate {
-                None => path,
-                Some(prev) => prev.or(path),
-            });
-        }
-        let mut predicate = predicate.unwrap_or_else(RequestPredicates::all);
-        if !m.methods.is_empty() {
-            predicate = RequestPredicates::methods(&m.methods).and(predicate);
-        }
         let parse = |v: &[String]| -> Vec<MediaType> {
             v.iter()
                 .map(|s| {
@@ -107,27 +102,51 @@ pub fn controller_router<C: ReactiveController + ?Sized>(c: Arc<C>) -> RouterFun
                 })
                 .collect()
         };
-        if !m.consumes.is_empty() {
-            predicate = predicate.and(RequestPredicates::content_type(&parse(&m.consumes)));
-        }
+        let consumes = parse(&m.consumes);
         let produces = parse(&m.produces);
-        if !produces.is_empty() {
-            predicate = predicate.and(RequestPredicates::accept(&produces));
-        }
-        let handler = m.handler.clone();
-        let status = m.status;
-        let first_produces = produces.first().cloned();
-        let wrapped = HandlerFunction::new(move |req: ServerRequest| {
-            let fut = handler.handle(req);
-            let produces = first_produces.clone();
-            async move {
-                let res = fut.await?;
-                Ok::<_, HandlerError>(adjust(res, status, produces))
+        for p in &paths {
+            let full = combine(type_path, p);
+            let pattern = parser
+                .parse(&full)
+                .unwrap_or_else(|e| panic!("invalid path {full:?} on {}: {e}", m.name));
+            let mut predicate = RequestPredicates::path(&full);
+            if !m.methods.is_empty() {
+                predicate = RequestPredicates::methods(&m.methods).and(predicate);
             }
-        });
-        routes.push(RouterFunctions::route(predicate, wrapped));
+            if !consumes.is_empty() {
+                predicate = predicate.and(RequestPredicates::content_type(&consumes));
+            }
+            if !produces.is_empty() {
+                predicate = predicate.and(RequestPredicates::accept(&produces));
+            }
+            let handler = m.handler.clone();
+            let status = m.status;
+            let first_produces = produces.first().cloned();
+            let wrapped = HandlerFunction::new(move |req: ServerRequest| {
+                let fut = handler.handle(req);
+                let produces = first_produces.clone();
+                async move {
+                    let res = fut.await?;
+                    Ok::<_, HandlerError>(adjust(res, status, produces))
+                }
+            });
+            routes.push((pattern, RouterFunctions::route(predicate, wrapped)));
+        }
     }
-    match routes.into_iter().reduce(|a, b| a.and(b)) {
+    routes
+}
+
+/// Orders routes most specific path first (Spring: `PathPattern.SPECIFICITY_COMPARATOR`, so
+/// `/items/events` is tried before `/items/{id}`), keeping declaration order among equals.
+pub fn sort_routes(routes: &mut [(PathPattern, RouterFunction)]) {
+    routes.sort_by(|a, b| PathPattern::specificity_cmp(&a.0, &b.0));
+}
+
+/// The routes of one controller, most specific first.
+pub fn controller_router<C: ReactiveController + ?Sized>(c: Arc<C>) -> RouterFunction {
+    let mut routes = controller_routes(c);
+    sort_routes(&mut routes);
+    match routes.into_iter().map(|(_, r)| r).reduce(|a, b| a.and(b)) {
         Some(r) => r,
         None => RouterFunction::of(|_| None),
     }

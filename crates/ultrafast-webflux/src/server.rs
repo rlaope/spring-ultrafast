@@ -29,7 +29,7 @@ use ultrafast_context::{
 };
 use ultrafast_web::{HttpHeaders, HttpMessageCodecs, HttpMethod};
 
-use crate::controller::{ReactiveController, RouterBean, controller_router};
+use crate::controller::{ReactiveController, RouterBean, controller_routes, sort_routes};
 use crate::error::HandlerError;
 use crate::exchange::{BodyStream, ServerHttpRequest, ServerHttpResponse};
 use crate::handler::{HandlerStrategies, HttpHandler, WebFilter, to_http_handler_with};
@@ -296,13 +296,18 @@ pub fn build_http_handler(ctx: &ApplicationContext) -> Result<HttpHandler, BoxEr
     for (_, c) in ctx.get_beans_of_type::<dyn ultrafast_web::HttpMessageCodec>()? {
         codecs.add_first(c);
     }
+    // Spring: `RouterFunctionMapping` (order -1) runs before `RequestMappingHandlerMapping`
+    // (order 0); the annotated handlers of all controllers are tried most specific path first.
     let mut routers: Vec<RouterFunction> = Vec::new();
-    for (_, c) in ctx.get_beans_of_type::<dyn ReactiveController>()? {
-        routers.push(controller_router(c));
-    }
     for (_, r) in ctx.get_beans_of_type::<dyn RouterBean>()? {
         routers.push(r.router_function());
     }
+    let mut annotated = Vec::new();
+    for (_, c) in ctx.get_beans_of_type::<dyn ReactiveController>()? {
+        annotated.extend(controller_routes(c));
+    }
+    sort_routes(&mut annotated);
+    routers.extend(annotated.into_iter().map(|(_, r)| r));
     let router = routers
         .into_iter()
         .reduce(|a, b| a.and(b))
