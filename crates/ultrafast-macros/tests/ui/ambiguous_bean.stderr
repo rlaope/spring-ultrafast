@@ -1,0 +1,7 @@
+error: NoUniqueBeanDefinitionException: field `notifier` of `AlertService` in $DIR/tests/ui/ambiguous_bean.rs requires a single bean of type `dyn Notifier`, but 2 candidates were found: [emailNotifier, smsNotifier]. Mark one #[primary], add #[qualifier("..")] to the injection point, or name the field after a bean
+  --> tests/ui/ambiguous_bean.rs:21:1
+   |
+21 | #[application]
+   | ^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `application` (in Nightly builds, run with -Z macro-backtrace for more info)

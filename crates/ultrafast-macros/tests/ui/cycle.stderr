@@ -1,0 +1,7 @@
+error: BeanCurrentlyInCreationException: dependency cycle between beans: a (A) -> b (B) -> a (A). Break it with ObjectProvider<T> injection on one edge
+  --> tests/ui/cycle.rs:16:1
+   |
+16 | #[application]
+   | ^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `application` (in Nightly builds, run with -Z macro-backtrace for more info)

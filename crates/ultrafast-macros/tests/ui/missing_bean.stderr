@@ -1,0 +1,7 @@
+error: NoSuchBeanDefinitionException: field `gateway` of `OrderService` in $DIR/tests/ui/missing_bean.rs requires a bean of type `PaymentGateway`, but no #[component]/#[bean] in this crate provides one
+  --> tests/ui/missing_bean.rs:13:1
+   |
+13 | #[application]
+   | ^^^^^^^^^^^^^^
+   |
+   = note: this error originates in the attribute macro `application` (in Nightly builds, run with -Z macro-backtrace for more info)
