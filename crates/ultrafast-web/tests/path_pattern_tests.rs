@@ -1249,3 +1249,14 @@ fn path_pattern_parser_tests__no_encoding() {
         "Regex({foo:f o}_ _{bar:b\\|o})"
     );
 }
+
+/// Regression (found by `fuzz/web`): combining a leading-`/**` pattern that has non-ASCII text
+/// must cut UTF-16 units like Java's `substring`, not bytes. Java: `"/**/\uFFFD\uFFFDx"` has 7
+/// units, `substring(0, 4)` is `"/**/"`, and `concat("/**/", "/etc")` is `"/**/etc"`.
+#[test]
+fn combine_catch_all_with_non_ascii_pattern_does_not_panic() {
+    let p = parse("/**/\u{fffd}\u{fffd}x");
+    let other = parse("/etc");
+    let combined = p.combine(&other).unwrap();
+    assert_eq!(combined.get_pattern_string(), "/**/etc");
+}

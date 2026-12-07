@@ -664,7 +664,7 @@ impl PathPattern {
         if self.catch_all {
             return parser
                 .parse(&concat(
-                    &self.pattern[..self.pattern.len() - 3],
+                    &java_drop_last_units(&self.pattern, 3),
                     &other.pattern,
                     sep,
                 ))
@@ -1417,4 +1417,22 @@ impl<'p> Internal<'p> {
             wildcards,
         })
     }
+}
+
+/// Java's `s.substring(0, s.length() - n)`: drops `n` UTF-16 code units (not bytes) from the
+/// end. A cut inside a surrogate pair drops the whole character (Java would keep a lone
+/// surrogate, which a Rust string cannot hold).
+fn java_drop_last_units(s: &str, n: usize) -> String {
+    let total: usize = s.chars().map(char::len_utf16).sum();
+    let keep = total.saturating_sub(n);
+    let mut units = 0;
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        units += c.len_utf16();
+        if units > keep {
+            break;
+        }
+        out.push(c);
+    }
+    out
 }
