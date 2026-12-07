@@ -2566,6 +2566,14 @@ dependencies = [
 [[package]]
 name = "ultrafast-r2dbc"
 version = "0.0.1"
+dependencies = [
+ "futures-util",
+ "sqlx",
+ "tokio",
+ "ultrafast-jdbc",
+ "ultrafast-tx",
+ "ultrafast-tx-macros",
+]
 
 [[package]]
 name = "ultrafast-test"

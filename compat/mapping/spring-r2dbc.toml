@@ -1,0 +1,341 @@
+# Ledger for spring-r2dbc (format: compat/README.md). Each entry was matched by name against the Spring v7.0.11 test source.
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.NamedBindMarkersTests#shouldCreateNewBindMarkers"
+rust = "ultrafast-r2dbc::bind_markers_tests::named_bind_markers_tests__should_create_new_bind_markers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.NamedBindMarkersTests#nextShouldConsiderNameHint"
+rust = "ultrafast-r2dbc::bind_markers_tests::named_bind_markers_tests__next_should_consider_name_hint"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.NamedBindMarkersTests#nextShouldConsiderFilteredNameHint"
+rust = "ultrafast-r2dbc::bind_markers_tests::named_bind_markers_tests__next_should_consider_filtered_name_hint"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.NamedBindMarkersTests#nextShouldConsiderNameLimit"
+rust = "ultrafast-r2dbc::bind_markers_tests::named_bind_markers_tests__next_should_consider_name_limit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.NamedBindMarkersTests#bindValueShouldBindByName"
+rust = "ultrafast-r2dbc::bind_markers_tests::named_bind_markers_tests__bind_value_should_bind_by_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.NamedBindMarkersTests#bindNullShouldBindByName"
+rust = "ultrafast-r2dbc::bind_markers_tests::named_bind_markers_tests__bind_null_should_bind_by_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.IndexedBindMarkersTests#shouldCreateNewBindMarkers"
+rust = "ultrafast-r2dbc::bind_markers_tests::indexed_bind_markers_tests__should_create_new_bind_markers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.IndexedBindMarkersTests#shouldCreateNewBindMarkersWithOffset"
+rust = "ultrafast-r2dbc::bind_markers_tests::indexed_bind_markers_tests__should_create_new_bind_markers_with_offset"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.IndexedBindMarkersTests#nextShouldIncrementBindMarker"
+rust = "ultrafast-r2dbc::bind_markers_tests::indexed_bind_markers_tests__next_should_increment_bind_marker"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.IndexedBindMarkersTests#bindValueShouldBindByIndex"
+rust = "ultrafast-r2dbc::bind_markers_tests::indexed_bind_markers_tests__bind_value_should_bind_by_index"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.IndexedBindMarkersTests#bindNullShouldBindByIndex"
+rust = "ultrafast-r2dbc::bind_markers_tests::indexed_bind_markers_tests__bind_null_should_bind_by_index"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.AnonymousBindMarkersTests#shouldCreateNewBindMarkers"
+rust = "ultrafast-r2dbc::bind_markers_tests::anonymous_bind_markers_tests__should_create_new_bind_markers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.AnonymousBindMarkersTests#shouldBindByIndex"
+rust = "ultrafast-r2dbc::bind_markers_tests::anonymous_bind_markers_tests__should_bind_by_index"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindingsTests#shouldMergeBindings"
+rust = "ultrafast-r2dbc::bind_markers_tests::bindings_tests__should_merge_bindings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindMarkersFactoryResolverTests#shouldReturnBindMarkersFactoryForH2"
+rust = "ultrafast-r2dbc::bind_markers_tests::bind_markers_factory_resolver_tests__should_return_bind_markers_factory_for_h2"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindMarkersFactoryResolverTests#shouldReturnBindMarkersFactoryForMariaDB"
+rust = "ultrafast-r2dbc::bind_markers_tests::bind_markers_factory_resolver_tests__should_return_bind_markers_factory_for_maria_db"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindMarkersFactoryResolverTests#shouldReturnBindMarkersFactoryForMicrosoftSQLServer"
+rust = "ultrafast-r2dbc::bind_markers_tests::bind_markers_factory_resolver_tests__should_return_bind_markers_factory_for_microsoft_sql_server"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindMarkersFactoryResolverTests#shouldReturnBindMarkersFactoryForMySQL"
+rust = "ultrafast-r2dbc::bind_markers_tests::bind_markers_factory_resolver_tests__should_return_bind_markers_factory_for_my_sql"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindMarkersFactoryResolverTests#shouldReturnBindMarkersFactoryForOracle"
+rust = "ultrafast-r2dbc::bind_markers_tests::bind_markers_factory_resolver_tests__should_return_bind_markers_factory_for_oracle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.binding.BindMarkersFactoryResolverTests#shouldReturnBindMarkersFactoryForPostgreSQL"
+rust = "ultrafast-r2dbc::bind_markers_tests::bind_markers_factory_resolver_tests__should_return_bind_markers_factory_for_postgre_sql"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests#executeInsert"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__execute_insert"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests#executeInsertWithList"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__execute_insert_with_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests#executeInsertWithMap"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__execute_insert_with_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests#executeInsertWithRecords"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__execute_insert_with_records"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests#shouldTranslateDuplicateKeyException"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__should_translate_duplicate_key_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests#executeDeferred"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__execute_deferred"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests$ReusedNamedParameterTests#executeInsertWithReusedNamedParameter"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__reused_named_parameter_tests__execute_insert_with_reused_named_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests$ReusedNamedParameterTests#executeSelectWithReusedNamedParameterList"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__reused_named_parameter_tests__execute_select_with_reused_named_parameter_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractDatabaseClientIntegrationTests$ReusedNamedParameterTests#executeSelectWithReusedNamedParameterListFromBeanProperties"
+rust = "ultrafast-r2dbc::database_client_integration_tests::abstract_database_client_integration_tests__reused_named_parameter_tests__execute_select_with_reused_named_parameter_list_from_bean_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindNullValues"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_null_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindSettableValues"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_settable_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindNamedNullValues"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_named_null_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindNamedValuesFromIndexes"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_named_values_from_indexes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindValues"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindNamedValuesByIndex"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_named_values_by_index"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindBeanByIndex"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_bean_by_index"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#executeShouldBindRecordByIndex"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__execute_should_bind_record_by_index"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#rowsUpdatedShouldEmitSingleValue"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__rows_updated_should_emit_single_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#shouldParseSql"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__should_parse_sql"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#substituteNamedParameters"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__substitute_named_parameters"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#substituteObjectArray"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__substitute_object_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#shouldBindObjectArray"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__should_bind_object_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlContainingComments"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_containing_comments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithPostgresCasting"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_postgres_casting"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithPostgresContainedOperator"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_postgres_contained_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithPostgresAnyArrayStringsExistsOperator"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_postgres_any_array_strings_exists_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithPostgresAllArrayStringsExistsOperator"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_postgres_all_array_strings_exists_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithEscapedColon"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_escaped_colon"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithBracketDelimitedParameterNames"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_bracket_delimited_parameter_names"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithEmptyBracketsOrBracketsInQuotes"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_empty_brackets_or_brackets_in_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithSingleLetterInBrackets"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_single_letter_in_brackets"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithLogicalAnd"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_logical_and"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#substituteNamedParametersWithLogicalAnd"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__substitute_named_parameters_with_logical_and"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#variableAssignmentOperator"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__variable_assignment_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithSquareBracket"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_square_bracket"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#paramNameWithNestedSquareBrackets"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__param_name_with_nested_square_brackets"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#namedParamMapReference"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__named_param_map_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#parseSqlStatementWithBackticks"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__parse_sql_statement_with_backticks"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#shouldAllowParsingMultipleUseOfParameter"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__should_allow_parsing_multiple_use_of_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#multipleEqualParameterReferencesBindsValueOnce"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__multiple_equal_parameter_references_binds_value_once"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#multipleEqualCollectionParameterReferencesForIndexedMarkersBindsValuesOnce"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__multiple_equal_collection_parameter_references_for_indexed_markers_binds_values_once"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#multipleEqualCollectionParameterReferencesForAnonymousMarkersBindsValuesTwice"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__multiple_equal_collection_parameter_references_for_anonymous_markers_binds_values_twice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#multipleEqualParameterReferencesForAnonymousMarkersBindsValueTwice"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__multiple_equal_parameter_references_for_anonymous_markers_binds_value_twice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.NamedParameterUtilsTests#multipleEqualParameterReferencesBindsNullOnce"
+rust = "ultrafast-r2dbc::named_parameter_utils_tests::named_parameter_utils_tests__multiple_equal_parameter_references_binds_null_once"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractTransactionalDatabaseClientIntegrationTests#executeInsertInTransaction"
+rust = "ultrafast-r2dbc::transactional_tests::transactional_database_client_tests__execute_insert_in_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractTransactionalDatabaseClientIntegrationTests#shouldRollbackTransaction"
+rust = "ultrafast-r2dbc::transactional_tests::transactional_database_client_tests__should_rollback_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.AbstractTransactionalDatabaseClientIntegrationTests#shouldRollbackTransactionUsingTransactionalOperator"
+rust = "ultrafast-r2dbc::transactional_tests::transactional_database_client_tests__should_rollback_transaction_using_transactional_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.r2dbc.core.DefaultDatabaseClientTests#sqlSupplierInvocationIsDeferredUntilSubscription"
+rust = "ultrafast-r2dbc::database_client_tests::default_database_client_tests__sql_supplier_invocation_is_deferred_until_subscription"
+status = "ported"

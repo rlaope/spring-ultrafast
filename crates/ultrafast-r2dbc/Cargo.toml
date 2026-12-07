@@ -10,3 +10,12 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+ultrafast-tx = { path = "../ultrafast-tx" }
+ultrafast-jdbc = { path = "../ultrafast-jdbc" }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "json"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }
+ultrafast-tx-macros = { path = "../ultrafast-tx-macros" }
