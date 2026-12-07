@@ -1,0 +1,381 @@
+# Ledger for spring-beans (format: compat/README.md).
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#unreferencedSingletonWasInstantiated"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__unreferenced_singleton_was_instantiated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#lazyInitialization"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__lazy_initialization"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#prototype"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__prototype"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#prototypeCircleLeadsToException"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__prototype_circle_leads_to_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#aliasCircle"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__alias_circle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#aliasChaining"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__alias_chaining"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanDefinitionOverriding"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__bean_definition_overriding"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanDefinitionOverridingNotAllowed"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__bean_definition_overriding_not_allowed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanDefinitionOverridingWithAlias"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__bean_definition_overriding_with_alias"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanDefinitionRemoval"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__bean_definition_removal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#reregisterBeanDefinition"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__reregister_bean_definition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#registerExistingSingletonWithAlreadyBound"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__register_existing_singleton_with_already_bound"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#dependsOnCycle"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__depends_on_cycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#implicitDependsOnCycle"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__implicit_depends_on_cycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithNoneFound"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_none_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithLateRegistration"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_late_registration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithLateRegistrationAgainstFrozen"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_late_registration_against_frozen"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeDefinedInParent"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_defined_in_parent"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithAmbiguity"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_ambiguity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithPrimary"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithUniqueNonFallbackDefinition"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_unique_non_fallback_definition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithPrimaryAndUniqueNonFallbackDefinition"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_primary_and_unique_non_fallback_definition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithUniqueNonFallbackAndUniqueNonDefaultDefinition"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_unique_non_fallback_and_unique_non_default_definition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithUniqueNonDefaultDefinition"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_unique_non_default_definition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithUniqueNonDefaultSingleton"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_unique_non_default_singleton"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithMultiplePrimary"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_multiple_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithPriority"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithMultipleHighestPriorityCandidates"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_multiple_highest_priority_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeWithMultipleNonHighestPriorityCandidates"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_with_multiple_non_highest_priority_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypePrimaryHasPrecedenceOverPriority"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_primary_has_precedence_over_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#getBeanByTypeFiltersOutNonAutowireCandidates"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__get_bean_by_type_filters_out_non_autowire_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByTypeWithTwoMatches"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_bean_by_type_with_two_matches"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByTypeWithTwoMatchesAndOnePrimary"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_bean_by_type_with_two_matches_and_one_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByTypeWithTwoPrimaryCandidates"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_bean_by_type_with_two_primary_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByTypeWithTwoMatchesAndPriority"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_bean_by_type_with_two_matches_and_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByTypeWithIdenticalPriorityCandidates"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_bean_by_type_with_identical_priority_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByTypePrimaryTakesPrecedenceOverPriority"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_bean_by_type_primary_takes_precedence_over_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireWithSatisfiedConstructorDependency"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_with_satisfied_constructor_dependency"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireWithTwoMatchesForConstructorDependency"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_with_two_matches_for_constructor_dependency"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireWithUnsatisfiedConstructorDependency"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__autowire_with_unsatisfied_constructor_dependency"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanProviderWithParentBeanFactoryDetectsOrder"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__bean_provider_with_parent_bean_factory_detects_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanProviderWithParentBeanFactoryAndMixedOrder"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__bean_provider_with_parent_bean_factory_and_mixed_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#mapInjectionWithPriority"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__map_injection_with_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#lazyInitFlag"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__lazy_init_flag"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#scopingBeanToUnregisteredScopeResultsInAnException"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__scoping_bean_to_unregistered_scope_results_in_an_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#multipleInitAndDestroyMethods"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__multiple_init_and_destroy_methods"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#populatedJavaUtilOptionalBean"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__populated_java_util_optional_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#emptyJavaUtilOptionalBean"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__empty_java_util_optional_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#circularReferenceThroughAutowiring"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_listable_bean_factory_tests__circular_reference_through_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.DefaultSingletonBeanRegistryTests#singletons"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_singleton_bean_registry_tests__singletons"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.DefaultSingletonBeanRegistryTests#disposableBean"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_singleton_bean_registry_tests__disposable_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.DefaultSingletonBeanRegistryTests#dependentRegistration"
+rust = "ultrafast-beans::default_listable_bean_factory_tests::default_singleton_bean_registry_tests__dependent_registration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanProviderSerialization"
+status = "not-applicable"
+reason = "Java object serialization of ObjectProvider"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#nonPublicEnum"
+status = "not-applicable"
+reason = "Java reflection on non-public enum classes"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#customEditor"
+status = "not-applicable"
+reason = "java.beans PropertyEditor reflection; Rust beans are constructed by typed factories"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#customEditorWithBeanReference"
+status = "not-applicable"
+reason = "java.beans PropertyEditor reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#propertiesPopulationWithNullPrefix"
+status = "not-applicable"
+reason = "Properties-file bean definition reader (PropertiesBeanDefinitionReader) builds beans by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#propertiesPopulationWithPrefix"
+status = "not-applicable"
+reason = "Properties-file bean definition reader builds beans by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#propertiesWithDotsInKey"
+status = "not-applicable"
+reason = "Properties-file bean definition reader builds beans by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#harmlessIgnorableRubbish"
+status = "not-applicable"
+reason = "Properties-file bean definition reader builds beans by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#emptyPropertiesPopulation"
+status = "not-applicable"
+reason = "Properties-file bean definition reader builds beans by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByName"
+status = "not-applicable"
+reason = "AUTOWIRE_BY_NAME sets JavaBean properties via reflection; Rust injects by type at compile time"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByNameWithDependencyCheck"
+status = "not-applicable"
+reason = "JavaBean property autowiring by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireBeanByNameWithNoDependencyCheck"
+status = "not-applicable"
+reason = "JavaBean property autowiring by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireExistingBeanByName"
+status = "not-applicable"
+reason = "autowiring an externally created object's setters by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireExistingBeanByNameWithDependencyCheck"
+status = "not-applicable"
+reason = "autowiring an externally created object's setters by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowireExistingBeanByNameWithNoDependencyCheck"
+status = "not-applicable"
+reason = "autowiring an externally created object's setters by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#invalidAutowireMode"
+status = "not-applicable"
+reason = "autowire modes are a reflection feature; Rust has one compile-time mode"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#withOverloadedSetters"
+status = "not-applicable"
+reason = "Java setter overload resolution by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#expressionInStringArray"
+status = "not-applicable"
+reason = "SpEL bean expression resolver in property values (spring-expression slice)"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#fieldSettingWithInstantiationAwarePostProcessorNoShortCircuit"
+status = "not-applicable"
+reason = "InstantiationAwareBeanPostProcessor sets fields by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#fieldSettingWithInstantiationAwarePostProcessorWithShortCircuit"
+status = "not-applicable"
+reason = "InstantiationAwareBeanPostProcessor sets fields by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#constructorDependencyWithUnresolvableClass"
+status = "not-applicable"
+reason = "class-name resolution through a ClassLoader"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#constructorDependencyWithClassResolution"
+status = "not-applicable"
+reason = "class-name resolution through a ClassLoader"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanDefinitionWithAbstractClass"
+status = "not-applicable"
+reason = "abstract Java classes cannot exist as Rust beans; rejected by rustc"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#beanDefinitionWithInterface"
+status = "not-applicable"
+reason = "interfaces as bean classes are rejected by rustc"

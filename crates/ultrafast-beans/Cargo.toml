@@ -10,3 +10,7 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+ultrafast-core = { path = "../ultrafast-core" }
+parking_lot = "0.12"
+thiserror = "2"
+log = "0.4"
