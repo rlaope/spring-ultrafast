@@ -10,8 +10,10 @@
 //! 3. managers registered by hand with [`register_transaction_manager`].
 //!
 //! With a qualifier (`#[transactional(transaction_manager = "name")]`) the name must match.
-//! Without one, the single registered manager wins; with several, the one named
-//! `transactionManager` (Spring's default bean name), else the most recently registered.
+//! Without one, the single registered manager wins; with several, the single one named
+//! `transactionManager` (Spring's default bean name). Anything else is ambiguous and fails
+//! with `NoUniqueBeanDefinitionException` rather than guessing (e.g. two live application
+//! contexts in one process: scope each with [`with_transaction_manager`]).
 
 use std::future::Future;
 use std::sync::{Arc, Mutex, Weak};
@@ -74,14 +76,33 @@ pub fn determine_transaction_manager(
         .iter()
         .filter_map(|e| e.tm.upgrade().map(|t| (e.name.as_str(), t)))
         .collect();
-    let pick = match qualifier {
-        Some(q) => live.iter().rev().find(|(n, _)| *n == q),
-        None if live.len() == 1 => live.first(),
-        None => live
-            .iter()
-            .rev()
-            .find(|(n, _)| *n == "transactionManager")
-            .or(live.last()),
+    let candidates: Vec<&(&str, SharedTransactionManager)> = match qualifier {
+        Some(q) => live.iter().filter(|(n, _)| *n == q).collect(),
+        None => live.iter().collect(),
+    };
+    let pick = match candidates.as_slice() {
+        [one] => Some(*one),
+        [] => None,
+        many => {
+            let named: Vec<_> = many
+                .iter()
+                .filter(|(n, _)| *n == "transactionManager")
+                .collect();
+            match named.as_slice() {
+                [one] if qualifier.is_none() => Some(**one),
+                _ => {
+                    let names: Vec<&str> = many.iter().map(|(n, _)| *n).collect();
+                    return Err(TransactionError::NoTransactionManager(format!(
+                        "NoUniqueBeanDefinitionException: No qualifying bean of type \
+                         'PlatformTransactionManager' available: expected single matching bean \
+                         but found {}: {} (use #[transactional(transaction_manager = \"..\")] or \
+                         with_transaction_manager)",
+                        names.len(),
+                        names.join(",")
+                    )));
+                }
+            }
+        }
     };
     match pick {
         Some((_, tm)) => Ok(tm.clone()),

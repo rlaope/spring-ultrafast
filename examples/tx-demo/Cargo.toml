@@ -1,0 +1,13 @@
+[package]
+name = "tx-demo"
+description = "spring-ultrafast example: #[transactional] with DataSourceTransactionManager on PostgreSQL"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ultrafast = { path = "../../crates/ultrafast", features = ["tx", "jdbc"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time"] }

@@ -2377,6 +2377,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tx-demo"
+version = "0.0.1"
+dependencies = [
+ "sqlx",
+ "tokio",
+ "ultrafast",
+]
+
+[[package]]
 name = "typeid"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
