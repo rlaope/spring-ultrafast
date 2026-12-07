@@ -1,0 +1,4 @@
+[post_construct] StartupReporter ready: Hello, Ada!
+Started HelloDi with 5 beans: greeting, greetingConfig, greetingService, startupReporter, userRepository
+Hello, Grace!
+[pre_destroy] StartupReporter shutting down

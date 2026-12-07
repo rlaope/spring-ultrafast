@@ -1,0 +1,11 @@
+[package]
+name = "hello-di"
+description = "spring-ultrafast example: compile-time dependency injection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ultrafast = { path = "../../crates/ultrafast" }
