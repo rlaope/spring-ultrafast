@@ -3485,6 +3485,11 @@ dependencies = [
 [[package]]
 name = "ultrafast-orm"
 version = "0.0.1"
+dependencies = [
+ "sqlx",
+ "tokio",
+ "ultrafast-jdbc",
+]
 
 [[package]]
 name = "ultrafast-oxm"

@@ -10,3 +10,8 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+ultrafast-jdbc = { path = "../ultrafast-jdbc" }
+
+[dev-dependencies]
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
+tokio = { version = "1", features = ["rt", "macros"] }
