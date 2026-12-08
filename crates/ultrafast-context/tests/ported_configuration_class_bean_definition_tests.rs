@@ -80,8 +80,8 @@ impl SingletonBeanConfig {
     }
 
     #[bean]
-    fn bar(&self, foo: Arc<Foo>) -> Bar {
-        Bar { foo }
+    fn bar(&self, #[qualifier("foo")] dep: Arc<Foo>) -> Bar {
+        Bar { foo: dep }
     }
 }
 
