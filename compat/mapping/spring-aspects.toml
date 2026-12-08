@@ -123,14 +123,14 @@ reason = "ajc-compiled code-style aspects in an XML context; there is no ajc or 
 [[test]]
 spring = "org.springframework.scheduling.aspectj.AnnotationDrivenBeanDefinitionParserTests#asyncAspectRegistered"
 status = "not-applicable"
-reason = "<task:annotation-driven mode="aspectj"/> XML namespace parsing; no XML configuration"
+reason = "<task:annotation-driven mode=\"aspectj\"/> XML namespace parsing; no XML configuration"
 
 [[test]]
 spring = "org.springframework.scheduling.aspectj.AnnotationDrivenBeanDefinitionParserTests#asyncPostProcessorExecutorReference"
 status = "not-applicable"
-reason = "<task:annotation-driven mode="aspectj"/> XML namespace parsing; no XML configuration"
+reason = "<task:annotation-driven mode=\"aspectj\"/> XML namespace parsing; no XML configuration"
 
 [[test]]
 spring = "org.springframework.scheduling.aspectj.AnnotationDrivenBeanDefinitionParserTests#asyncPostProcessorExceptionHandlerReference"
 status = "not-applicable"
-reason = "<task:annotation-driven mode="aspectj"/> XML namespace parsing; no XML configuration"
+reason = "<task:annotation-driven mode=\"aspectj\"/> XML namespace parsing; no XML configuration"
