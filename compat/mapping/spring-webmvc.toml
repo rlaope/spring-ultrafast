@@ -1394,3 +1394,8 @@ status = "ported"
 spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#patchMapping"
 rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__patch_mapping"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#routerFunction"
+rust = "ultrafast-webmvc::ported_router_function_r1::servlet_annotation_controller_handler_method_tests__router_function"
+status = "ported"
