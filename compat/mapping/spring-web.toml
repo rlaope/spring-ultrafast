@@ -1844,3 +1844,68 @@ status = "ported"
 spring = "org.springframework.web.client.DefaultResponseErrorHandlerTests#hasErrorForCustomServerError"
 rust = "ultrafast-web::ported_message_converter_support_tests::default_response_error_handler_tests__has_error_for_custom_server_error"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#emptyPathDoesNotThrowException"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__empty_path_does_not_throw_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandVarArgs"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_var_args"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandVarArgsFromEmpty"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_var_args_from_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandVarArgsNotEnoughVariables"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_var_args_not_enough_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandMap"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandMapEncoded"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_map_encoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandMapUnboundVariables"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_map_unbound_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandEncoded"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_encoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandWithDollar"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_with_dollar"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriTemplateTests#expandWithAtSign"
+rust = "ultrafast-web::ported_uri_template_tests::uri_template_tests__expand_with_at_sign"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.ProblemDetailJacksonMixinTests#writeStatusAndHeaders"
+rust = "ultrafast-web::ported_uri_template_tests::problem_detail_jackson_mixin_tests__write_status_and_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.ProblemDetailJacksonMixinTests#writeCustomProperty"
+rust = "ultrafast-web::ported_uri_template_tests::problem_detail_jackson_mixin_tests__write_custom_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.ProblemDetailJacksonMixinTests#readCustomProperty"
+rust = "ultrafast-web::ported_uri_template_tests::problem_detail_jackson_mixin_tests__read_custom_property"
+status = "ported"
