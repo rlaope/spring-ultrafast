@@ -1826,3 +1826,138 @@ status = "ported"
 spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#missingListenerBeanIgnored"
 rust = "ultrafast-context::ported_annotation_driven_event_listener_tests::annotation_driven_event_listener_tests__missing_listener_bean_ignored"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#beanDefinitionsFromBeanMethodWithoutBeanNameGenerator"
+rust = "ultrafast-context::ported_configuration_class_bean_definition_tests::configuration_class_post_processor_tests__bean_definitions_from_bean_method_without_bean_name_generator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorFailsOnImplicitOverrideIfOverridingIsNotAllowed"
+rust = "ultrafast-context::ported_configuration_class_bean_definition_tests::configuration_class_post_processor_tests__post_processor_fails_on_implicit_override_if_overriding_is_not_allowed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithEarlyGenericsMatching"
+rust = "ultrafast-context::ported_configuration_class_bean_definition_tests::configuration_class_post_processor_tests__generics_based_injection_with_early_generics_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatching"
+rust = "ultrafast-context::ported_configuration_class_bean_definition_tests::configuration_class_post_processor_tests__generics_based_injection_with_late_generics_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedConfigurationUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedConfigurationWithAttributeOverrideForBasePackageUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedConfigurationWithAttributeOverrideForExcludeFilterUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithExtendedConfigurationWithAttributeOverrideForExcludesFilterUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedComposedConfigurationWithAttributeOverridesUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithMetaComponentScanConfigurationWithAttributeOverridesUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithMetaComponentScanConfigurationWithAttributeOverridesSubclassUsingReflection"
+status = "not-applicable"
+reason = "reflection-based (StandardAnnotationMetadata) variant of composed @ComponentScan classpath scanning; ultrafast collects components at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorDoesNotOverrideRegularBeanDefinitionsEvenWithScopedProxy"
+status = "not-applicable"
+reason = "@Scope(proxyMode) scoped proxies; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#scopedProxyTargetMarkedAsNonAutowireCandidate"
+status = "not-applicable"
+reason = "@Scope(proxyMode) scoped proxies; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithScopedProxy"
+status = "not-applicable"
+reason = "@Scope(proxyMode) scoped proxies; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithWildcardMatch"
+status = "not-applicable"
+reason = "Java wildcard generics (? / ? extends); Rust generic types are matched exactly by TypeKey"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithWildcardWithExtendsMatch"
+status = "not-applicable"
+reason = "Java wildcard generics (? / ? extends); Rust generic types are matched exactly by TypeKey"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithWildcardWithGenericExtendsMatch"
+status = "not-applicable"
+reason = "Java wildcard generics (? / ? extends); Rust generic types are matched exactly by TypeKey"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithEarlyGenericsMatchingAndRawFactoryMethod"
+status = "not-applicable"
+reason = "Java raw types / type erasure; every Rust bean type is fully parameterised"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingAndRawFactoryMethod"
+status = "not-applicable"
+reason = "Java raw types / type erasure; every Rust bean type is fully parameterised"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithEarlyGenericsMatchingAndRawInstance"
+status = "not-applicable"
+reason = "Java raw types / type erasure; every Rust bean type is fully parameterised"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingAndRawInstance"
+status = "not-applicable"
+reason = "Java raw types / type erasure; every Rust bean type is fully parameterised"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#prototypeArgumentThroughBeanMethodCall"
+status = "not-applicable"
+reason = "calling a @Bean method with arguments through the CGLIB-enhanced configuration instance"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#singletonArgumentThroughBeanMethodCall"
+status = "not-applicable"
+reason = "calling a @Bean method with arguments through the CGLIB-enhanced configuration instance"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#nullArgumentThroughBeanMethodCall"
+status = "not-applicable"
+reason = "calling a @Bean method with arguments through the CGLIB-enhanced configuration instance"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#beanLookupFromSameConfigurationClass"
+status = "not-applicable"
+reason = "@Lookup method injection on an abstract configuration class (CGLIB subclass)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#configWithDefaultMethods"
+status = "not-applicable"
+reason = "@Bean methods declared as Java interface default methods"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#processingAllowedOnlyOncePerProcessorRegistryPair"
+status = "not-applicable"
+reason = "invoking a ConfigurationClassPostProcessor instance twice on one registry; ultrafast has no such processor object"
