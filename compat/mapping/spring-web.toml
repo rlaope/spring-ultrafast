@@ -2039,3 +2039,58 @@ status = "ported"
 spring = "org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeAscii"
 rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_encoder_tests__encode_ascii"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#getString"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__get_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#getEntity"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__get_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#getNoContent"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__get_no_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#getNotModified"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__get_not_modified"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#notFound"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#badRequest"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__bad_request"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#serverError"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__server_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#uri"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__uri"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#exchangeGet"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__exchange_get"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObject"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__json_post_for_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateIntegrationTests#serverPort"
+rust = "ultrafast-web::ported_rest_template_integration_tests::rest_template_integration_tests__server_port"
+status = "ported"

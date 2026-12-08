@@ -214,6 +214,21 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.web.client.RestClientIntegrationTests#statusHandlerParameterizedTypeReference` — `onStatus` with a generic body type — missing API `ResponseSpec::on_status`
 - `org.springframework.web.client.RestClientIntegrationTests#statusHandlerSuppressedErrorSignal` — an `onStatus` handler that does nothing suppresses the error — missing API `ResponseSpec::on_status`
 - `org.springframework.web.client.RestClientIntegrationTests#statusHandlerSuppressedErrorSignalWithEntity` — as above, returning the error entity — missing API `ResponseSpec::on_status`
+- `org.springframework.web.client.RestTemplateIntegrationTests#postForLocation` — POSTs a `String` body as `text/plain` and reads the `Location` — `RequestSpec::body` looks up only object writers, so a text body fails with `No HttpMessageConverter for text/plain;charset=UTF-8`
+- `org.springframework.web.client.RestTemplateIntegrationTests#postForLocationEntity` — POSTs an `HttpEntity<String>` with `text/plain;charset=ISO-8859-1` — `RequestSpec::body` has no text writer; no ISO-8859-1 encoding
+- `org.springframework.web.client.RestTemplateIntegrationTests#postForObject` — POSTs a `String` body as text and reads the response — `RequestSpec::body` has no text writer
+- `org.springframework.web.client.RestTemplateIntegrationTests#patchForObject` — PATCHes a `String` body as text — `RequestSpec::body` has no text writer
+- `org.springframework.web.client.RestTemplateIntegrationTests#exchangePost` — `exchange(POST, HttpEntity<String>)` with `text/plain` — `RequestSpec::body` has no text writer
+- `org.springframework.web.client.RestTemplateIntegrationTests#getNoResponse` — an empty 200 body reads as `null` — `ResponseSpec::body` returns `Err("empty response body")`
+- `org.springframework.web.client.RestTemplateIntegrationTests#getNoContentTypeHeader` — a body without `Content-Type` reads as `byte[]` — missing API (no raw-bytes body type)
+- `org.springframework.web.client.RestTemplateIntegrationTests#optionsForAllow` — `optionsForAllow` parses the `Allow` header into methods — missing API (no OPTIONS helper; `RestClient` has no `options()`)
+- `org.springframework.web.client.RestTemplateIntegrationTests#multipartFormData` — posts a `multipart/form-data` body — missing API (no multipart writer)
+- `org.springframework.web.client.RestTemplateIntegrationTests#multipartMixed` — posts a `multipart/mixed` body — missing API (no multipart writer)
+- `org.springframework.web.client.RestTemplateIntegrationTests#multipartRelated` — posts a `multipart/related` body — missing API (no multipart writer)
+- `org.springframework.web.client.RestTemplateIntegrationTests#form` — posts a `MultiValueMap` as `application/x-www-form-urlencoded` — `FormCodec` does not write, so `RequestSpec::body` finds no form writer
+- `org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObjectWithJacksonJsonView` — `MappingJacksonValue` with a view (disabled in Spring) — missing API (no JSON view hints)
+- `org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObjectWithJacksonTypeInfoList` — a list of `@JsonTypeInfo` beans keeps the type ids — missing API (no polymorphic type info for `dyn` values)
+- `org.springframework.web.client.RestTemplateIntegrationTests#postWithoutBody` — `postForObject(url, null, String)` returns `null` — `ResponseSpec::body` errors on an empty body
 - `org.springframework.web.util.UriComponentsBuilderTests#cloneAndMerge` — after `pathSegment("ps1")` a cloned builder's `path("p2")` yields `/p1/ps1/p2` — ultrafast's `path` appends without a separator: `/p1/ps1p2`
 - `org.springframework.web.util.UriComponentsBuilderTests#deepClone` — `uriVariables(map)` pre-expands variables and `cloneBuilder` deep-copies them — missing API `UriComponentsBuilder::uri_variables`
 - `org.springframework.web.util.UriComponentsBuilderTests#emptySegments` — `pathSegment("x").path("y")` gives `/abc/x/y` — ultrafast gives `/abc/xy` (no separator before a relative `path`)
