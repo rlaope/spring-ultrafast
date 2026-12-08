@@ -2146,3 +2146,8 @@ reason = "registering ConfigurationClassPostProcessor itself as a bean definitio
 spring = "org.springframework.context.annotation.ComponentScanAnnotationIntegrationTests#withAwareTypeFilter"
 status = "not-applicable"
 reason = "TypeFilter implementing EnvironmentAware/ResourceLoaderAware/BeanClassLoaderAware/BeanFactoryAware (JVM class-loader callbacks)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ComponentScanAnnotationIntegrationTests#viaContextRegistration_FromPackageOfConfigClass"
+rust = "ultrafast-context::ported_component_scan_annotation_integration_tests::component_scan_annotation_integration_tests__via_context_registration__from_package_of_config_class"
+status = "ported"
