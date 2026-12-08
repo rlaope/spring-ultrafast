@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><b>The Spring Framework programming model, re-implemented in Rust: same annotations, same container, no JVM.</b></p>
+<p align="center"><b>Spring-style dependency injection, transactions and web APIs in Rust, without a JVM.</b></p>
 
 <p align="center">
   <a href="https://github.com/rlaope/spring-ultrafast/actions/workflows/ci.yml"><img src="https://github.com/rlaope/spring-ultrafast/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
@@ -15,13 +15,14 @@
   <a href="https://github.com/rlaope/spring-ultrafast"><img src="https://img.shields.io/github/stars/rlaope/spring-ultrafast?style=social" alt="GitHub stars"></a>
 </p>
 
-> **Status: pre-alpha.** Of the 22 Spring Framework modules, 17 have a working but partial
-> Rust implementation, 2 are absorbed into the compile step, and 3 (ORM and the two test
-> modules) are still skeletons. Spring PetClinic runs on it and answers all 92 differential requests
-> the same way as the Java original. At the time of writing, 3,580 of Spring's 24,741 tests (14.5%) are ported and pass, 0 ported tests fail, and 1,162 are recorded as not applicable to Rust. The `ultrafast new` and
-> `ultrafast migrate` tools do not exist yet. Do not use this in production. The
-> [Module map](#module-map) and the [Compatibility ledger](#compatibility-ledger) say exactly
-> what works.
+> **Status: pre-alpha.** All 22 Spring Framework modules are represented: 20 have partial
+> Rust implementations and 2 are absorbed into compile-time tooling. The audited snapshot
+> has **3,716 of 24,741** upstream tests ported and passing (15.0%).
+> The hand-ported PetClinic matched Java in all 92 differential cases under the suite's
+> comparison rules. [`ultrafast new`](docs/getting-started.md) generates a starter;
+> [`ultrafast migrate`](docs/migrate.md) generates a compilable starting point and a review
+> list, not a drop-in port. See the [module map](#module-map) and
+> [compatibility ledger](#compatibility-ledger) for coverage and limits. Not for production use.
 
 ## Contents
 
@@ -651,7 +652,6 @@ because its job moves to compile time.
 - **partial**: the module works and has tests and examples. Known gaps are listed in
   [`docs/compat/`](docs/compat/). No module passes all of Spring's applicable tests yet.
 - **absorbed**: the module's job moves to compile time.
-- **planned**: the crate is a skeleton only.
 
 | Spring module | spring-ultrafast crate | Status | What works today |
 |---|---|---|---|
@@ -667,7 +667,7 @@ because its job moves to compile time.
 | `spring-tx` | `ultrafast-tx` | partial | `PlatformTransactionManager` engine, 7 propagation modes, rollback rules, `TransactionTemplate`, synchronizations |
 | `spring-jdbc` | `ultrafast-jdbc` | partial | `JdbcTemplate`, `NamedParameterJdbcTemplate`, `SimpleJdbcInsert`, `DataSourceTransactionManager`, SQLSTATE translation (PostgreSQL through sqlx) |
 | `spring-r2dbc` | `ultrafast-r2dbc` | partial | `DatabaseClient`, bind markers, named parameters, `R2dbcTransactionManager` |
-| `spring-orm` | `ultrafast-orm` | planned | skeleton only |
+| `spring-orm` | `ultrafast-orm` | partial | PostgreSQL entity and repository macros, CRUD, derived and named queries, paging, explicit relationship loading; no JPA provider or lazy proxies |
 | `spring-oxm` | `ultrafast-oxm` | partial | `Marshaller`/`Unmarshaller` over serde and quick-xml, `application/xml` codec |
 | `spring-jms` | `ultrafast-jms` | partial | `MessagingTemplate` over AMQP 0.9.1 (RabbitMQ) and in-memory brokers, `@JmsListener` containers |
 | `spring-messaging` | `ultrafast-messaging` | partial | `Message`, channels, converters, STOMP 1.2 codec, simple broker, `@MessageMapping`, `SimpMessagingTemplate` |
@@ -675,8 +675,8 @@ because its job moves to compile time.
 | `spring-webmvc` | `ultrafast-webmvc` + `ultrafast-web-macros` | partial | `DispatcherServlet` pipeline on hyper, `@RestController`, argument resolvers, validation, `@ExceptionHandler`/`@ControllerAdvice`, interceptors, view resolvers |
 | `spring-webflux` | `ultrafast-webflux` | partial | router functions, `ServerRequest`/`ServerResponse`, SSE and streaming, `WebFilter`, `WebClient`, annotated controllers |
 | `spring-websocket` | `ultrafast-websocket` | partial | `WebSocketHandler`, handshake with origin check, STOMP over WebSocket (no SockJS) |
-| `spring-test` | `ultrafast-test` | planned | skeleton only |
-| `spring-core-test` | `ultrafast-core-test` | planned | skeleton only |
+| `spring-test` | `ultrafast-test` | partial | in-process MockMvc, request matchers, test bean overrides and context caching, PostgreSQL SQL fixtures, loopback HTTP client |
+| `spring-core-test` | `ultrafast-core-test` | partial | test fixtures and resource helpers |
 
 The facade crate `ultrafast` re-exports every crate behind a cargo feature of the same short
 name (`web`, `webmvc`, `tx`, `jdbc`, ...). The default feature is `context`.
@@ -696,8 +696,7 @@ Behaviour gaps found while porting are listed per module in [`docs/compat/`](doc
 
 `cargo xtask compat` runs every ledgered test and writes
 [`compat/compat.json`](compat/compat.json). The table below is generated from that file.
-These counts are from the time of writing (generated by `cargo xtask compat` on commit [`194e657`](https://github.com/rlaope/spring-ultrafast/commit/194e6573337f1b9a3593a0923232e8343ce938b0), 2026-12-08). Porting continues on `main`, so the live numbers are higher than these.
-Run `cargo xtask compat` for the current table.
+This snapshot was verified by `cargo xtask compat --check` on [`4f1611f`](https://github.com/rlaope/spring-ultrafast/commit/4f1611f0300f27301d41c7a0251613934ffc6aa0). Run `cargo xtask compat` for the current table.
 
 | Spring module | crate | Spring tests | ported and passing | ported, failing | not applicable | ported |
 |---|---|---:|---:|---:|---:|---:|
@@ -708,22 +707,22 @@ Run `cargo xtask compat` for the current table.
 | `spring-context-indexer` | absorbed | 26 | 0 | 0 | 0 | 0.0% |
 | `spring-context-support` | `ultrafast-context-support` | 173 | 57 | 0 | 0 | 32.9% |
 | `spring-core` | `ultrafast-core` | 3,960 | 420 | 0 | 168 | 10.6% |
-| `spring-core-test` | `ultrafast-core-test` | 189 | 0 | 0 | 0 | 0.0% |
+| `spring-core-test` | `ultrafast-core-test` | 189 | 9 | 0 | 3 | 4.8% |
 | `spring-expression` | `ultrafast-expression` | 1,020 | 494 | 0 | 169 | 48.4% |
 | `spring-instrument` | absorbed | 0 | 0 | 0 | 0 | n/a |
 | `spring-jdbc` | `ultrafast-jdbc` | 862 | 190 | 0 | 6 | 22.0% |
 | `spring-jms` | `ultrafast-jms` | 502 | 61 | 0 | 1 | 12.2% |
 | `spring-messaging` | `ultrafast-messaging` | 907 | 201 | 0 | 175 | 22.2% |
-| `spring-orm` | `ultrafast-orm` | 229 | 0 | 0 | 0 | 0.0% |
+| `spring-orm` | `ultrafast-orm` | 229 | 40 | 0 | 182 | 17.5% |
 | `spring-oxm` | `ultrafast-oxm` | 62 | 23 | 0 | 39 | 37.1% |
 | `spring-r2dbc` | `ultrafast-r2dbc` | 209 | 68 | 0 | 0 | 32.5% |
-| `spring-test` | `ultrafast-test` | 3,607 | 0 | 0 | 0 | 0.0% |
+| `spring-test` | `ultrafast-test` | 3,607 | 87 | 0 | 1 | 2.4% |
 | `spring-tx` | `ultrafast-tx` | 407 | 153 | 0 | 16 | 37.6% |
 | `spring-web` | `ultrafast-web` | 3,002 | 454 | 0 | 8 | 15.1% |
 | `spring-webflux` | `ultrafast-webflux` | 1,430 | 376 | 0 | 50 | 26.3% |
 | `spring-webmvc` | `ultrafast-webmvc` | 2,086 | 280 | 0 | 0 | 13.4% |
 | `spring-websocket` | `ultrafast-websocket` | 357 | 48 | 0 | 183 | 13.4% |
-| **total** | | **24,741** | **3,580** | **0** | **1,162** | **14.5%** |
+| **total** | | **24,741** | **3,716** | **0** | **1,348** | **15.0%** |
 
 "Spring tests" counts every `@Test`, `@ParameterizedTest`, `@TestFactory` and
 `@RepeatedTest` in the module's tests ([`compat/totals.json`](compat/totals.json)). "Ported
@@ -736,22 +735,23 @@ missing test makes `cargo xtask compat --check` fail.
 2. **Core container**: DI (`core`, `beans`, `context`), `Environment` and property sources, SpEL. *Working; porting continues.*
 3. **Web**: `spring-web` and Spring MVC on hyper, with a differential test against Java. *Working.*
 4. **AOP, transactions and JDBC**: compile-time advice, `#[transactional]`, `JdbcTemplate` on sqlx. *Working.*
-5. **PetClinic and benchmarks**: the PetClinic port (92 of 92 identical responses) and the benchmark harness. *Done. Throughput still needs a re-run on an idle host.*
+5. **PetClinic and benchmarks**: the PetClinic port (92 differential cases, no mismatches under the suite's comparison rules) and the benchmark harness. *Done. Throughput still needs a re-run on an idle host.*
 6. **Reactive, WebSocket and messaging**: WebFlux, WebSocket/STOMP, `spring-messaging`. *Working.*
-7. **Data**: R2DBC, OXM and JMS are *working*. ORM is *not started*.
+7. **Data**: R2DBC, OXM, and JMS have working slices. The PostgreSQL ORM powers the PetClinic repositories.
 8. **context-support**: caches, mail and scheduling. *Working.* Wiring `@Cacheable("vets")` into PetClinic is still open.
-9. **Test tooling**: `spring-test` and `spring-core-test` equivalents (`MockMvc`, test contexts). *Not started.*
-10. **Tools**: `ultrafast migrate` (a Java Spring project → Rust) and `ultrafast new` (a project generator). *Not started.*
+9. **Test tooling**: `spring-test` and `spring-core-test` equivalents (MockMvc, test contexts, fixtures, and HTTP tests). *Working; coverage is partial.*
+10. **Tools**: [`ultrafast migrate`](docs/migrate.md) and [`ultrafast new`](docs/getting-started.md) are available. Migration still requires manual review.
 
 ## For Java developers
 
-**Start a project.** There is no project generator yet (`ultrafast new` is planned). For
-now, depend on the facade crate from a checkout of this repository and pick features. These
-are the dependencies [`apps/petclinic`](apps/petclinic/Cargo.toml) uses:
+**Start a project.** [Install the CLI and run `ultrafast new`](docs/getting-started.md).
+The generated project has a `/hello` controller and its own Cargo workspace. To wire an
+existing Rust project by hand, add the facade and enable the features you need. This example
+follows [`apps/petclinic`](apps/petclinic/Cargo.toml):
 
 ```toml
 [dependencies]
-ultrafast = { path = "../spring-ultrafast/crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc"] }
+ultrafast = { path = "../spring-ultrafast/crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc", "orm"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
 serde = { version = "1", features = ["derive"] }
 ```
@@ -786,12 +786,14 @@ relaxed binding (`SERVER_PORT` → `server.port`) and `--key=value` arguments fo
 Boot's precedence. Spring property names such as `server.port`, `spring.datasource.url` and
 `spring.profiles.active` work the same way.
 
-**Migration.** `ultrafast migrate`, a tool that turns a Java Spring project into a Rust
-skeleton, is planned but does not exist yet. Because services still talk HTTP, JDBC and
-messaging, you can move one service at a time and keep the rest of the system on the JVM.
+**Migration.** [`ultrafast migrate`](docs/migrate.md) translates supported Java declarations
+and writes `MIGRATION_TODO.md` with source locations for unsupported behavior. The generated
+PetClinic compiles but is not a runtime-equivalent replacement for the Java application.
 
 ## Documentation
 
+- [`docs/getting-started.md`](docs/getting-started.md): install the CLI and create a starter
+- [`docs/migrate.md`](docs/migrate.md): convert Java sources and review what still needs porting
 - [`docs/architecture.md`](docs/architecture.md): the compile-time container, the request
   pipeline, and how the transaction context travels
 - [`docs/annotation-mapping.md`](docs/annotation-mapping.md): every Spring annotation and its attribute
@@ -831,7 +833,7 @@ Rust:
 
 **Can I run my existing Spring jar on it?**
 No. spring-ultrafast is not a JVM and does not load bytecode. It offers the same programming
-model in Rust, so your code has to be written in Rust (a migration tool is planned).
+model in Rust. The [migration tool](docs/migrate.md) works from Java sources, not jars.
 Everything that makes it fast depends on knowing the program at compile time, which a jar
 loaded at run time cannot give.
 
