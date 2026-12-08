@@ -1236,3 +1236,43 @@ reason = "@Scope(proxyMode=TARGET_CLASS) creates a CGLIB scoped proxy; ultrafast
 spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithAsm"
 status = "not-applicable"
 reason = "bean definitions by class-name string read through ASM metadata"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#initDestroyMethods"
+rust = "ultrafast-context::ported_init_destroy_method_lifecycle_tests::init_destroy_method_lifecycle_tests__init_destroy_methods"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#initializingDisposableInterfaces"
+rust = "ultrafast-context::ported_init_destroy_method_lifecycle_tests::init_destroy_method_lifecycle_tests__initializing_disposable_interfaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotations"
+rust = "ultrafast-context::ported_init_destroy_method_lifecycle_tests::init_destroy_method_lifecycle_tests__jakarta_annotations"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotationsWithCustomPrivateInitDestroyMethods"
+rust = "ultrafast-context::ported_init_destroy_method_lifecycle_tests::init_destroy_method_lifecycle_tests__jakarta_annotations_with_custom_private_init_destroy_methods"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotationsCustomPrivateInitDestroyMethodsWithTheSameMethodNames"
+status = "not-applicable"
+reason = "private methods with the same name in a superclass and subclass (Java inheritance shadowing); Rust has no inheritance"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotationsCustomPackagePrivateInitDestroyMethodsWithTheSameMethodNames"
+status = "not-applicable"
+reason = "package-private methods shadowed across a class hierarchy; Rust has no inheritance"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotationsWithCustomSameMethodNamesWithAotProcessingAndAotRuntime"
+status = "not-applicable"
+reason = "AOT code generation and a forked class loader"
+
+[[test]]
+spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotationsWithPackagePrivateInitDestroyMethodsWithAotProcessingAndAotRuntime"
+status = "not-applicable"
+reason = "AOT code generation and a forked class loader"
