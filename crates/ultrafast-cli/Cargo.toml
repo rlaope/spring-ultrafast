@@ -1,0 +1,23 @@
+[package]
+name = "ultrafast-cli"
+description = "Command-line tooling for the Ultrafast Spring-to-Rust framework"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ultrafast"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+heck = "0.5"
+thiserror = "2"
+tree-sitter = "0.25.10"
+tree-sitter-java = "0.23.5"
+
+[dev-dependencies]
+tempfile = "3"

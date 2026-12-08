@@ -1,0 +1,53 @@
+use migrated_app::{Api, Billing, Counter, FieldAccessors, ManualRepository, Message, MigrationError, Widget};
+use ultrafast::{context::ApplicationContext, orm::Entity, webmvc::{Request, build_dispatcher, web::{HttpHeaders, HttpMethod}}};
+
+#[tokio::test]
+async fn routes_and_wiring_keep_migrated_semantics_and_fail_explicitly() {
+    let env = ultrafast::core::env::StandardEnvironment::builder()
+        .ignore_system_environment()
+        .config_dir("config/resources")
+        .default_property("ultrafast.web.enabled", "false")
+        .default_property("spring.datasource.url", "postgresql://localhost/test")
+        .build().unwrap();
+    let env = std::sync::Arc::new(env);
+    let builder = ApplicationContext::builder().scan("migrated_app").shared_environment(env.clone());
+    let source = ultrafast::orm::jdbc::DataSource::from_environment(&env).unwrap();
+    let template = ultrafast::orm::jdbc::JdbcTemplate::new(source);
+    let ctx = builder.register_singleton("jdbcTemplate", std::sync::Arc::new(template)).refresh().unwrap();
+    use migrated_app::Widgets;
+    let widgets = ctx.get_bean::<migrated_app::WidgetsImpl>().unwrap();
+    assert!(matches!(widgets.custom().await, Err(MigrationError::Unported { .. })));
+    assert!(ctx.get_bean::<ManualRepository>().is_ok());
+    let api = ctx.get_bean::<Api>().unwrap();
+    assert_eq!(api.greeting, "from-yaml");
+    assert!(std::sync::Arc::ptr_eq(&api.billing, &ctx.get_bean::<Billing>().unwrap()));
+    assert!(matches!(api.billing.read().await, Err(MigrationError::Transaction(_))));
+    let Err(MigrationError::Unported { location }) = api.not_yet(7).await else {
+        panic!("unported method must report its original source even without a transaction manager");
+    };
+    assert!(location.starts_with("java/Mappings.java:"));
+
+    let dispatcher = build_dispatcher(&ctx, &env).unwrap();
+    for (method, path, status) in [
+        (HttpMethod::GET, "/api/ready?format=text", 200),
+        (HttpMethod::GET, "/v2/live?format=text", 200),
+        (HttpMethod::GET, "/api/ready?format=other", 400),
+        (HttpMethod::PATCH, "/api/stub/7", 501),
+        (HttpMethod::GET, "/api/narrow", 404),
+    ] {
+        let response = dispatcher.dispatch(Request::new(method, path, HttpHeaders::new(), Default::default())).await;
+        assert_eq!(response.status().value(), status, "{path}");
+        if status == 501 {
+            assert!(String::from_utf8_lossy(response.body()).contains("Java behavior not migrated"));
+        }
+    }
+    let mut counter = Counter::new(10);
+    counter.set_current(4);
+    assert_eq!((*counter.get_initial(), *counter.get_current()), (10, 4));
+    assert_eq!(Message::new("x".into(), true).text(), "x");
+    let field = FieldAccessors { value: 5 };
+    assert_eq!(*field.get_value(), 5);
+    assert_eq!(Widget::MAPPING.table, "widgets");
+    assert_eq!(Widget::MAPPING.columns, &["id", "title"]);
+    assert!(Widget::MAPPING.generated);
+}
