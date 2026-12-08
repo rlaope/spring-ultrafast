@@ -1826,11 +1826,13 @@ dependencies = [
  "minijinja",
  "serde",
  "serde_json",
+ "sqlx",
  "thiserror",
  "tokio",
  "ultrafast",
  "ultrafast-test",
  "ultrafast-webmvc",
+ "url",
  "validator",
 ]
 
@@ -3654,6 +3656,7 @@ dependencies = [
  "tokio",
  "ultrafast-context",
  "ultrafast-macros",
+ "ultrafast-tx",
  "ultrafast-web",
  "ultrafast-web-macros",
  "validator",

@@ -8,8 +8,7 @@ use petclinic::config::{DATA_SQL, SCHEMA_SQL};
 use ultrafast::context::{ApplicationContext, StandardEnvironment};
 use ultrafast::jdbc::{DEFAULT_URL, DataSource, JdbcTemplate};
 use ultrafast_test::{
-    MockMvc, MvcResult, RequestBuilder, SqlScript, content, eq, get, json_path, post,
-    redirected_url, run_sql, status,
+    MockMvc, MvcResult, RequestBuilder, content, eq, get, json_path, post, redirected_url, status,
 };
 
 async fn with_clinic<F, Fut>(test: F)
@@ -17,38 +16,89 @@ where
     F: FnOnce(MockMvc) -> Fut,
     Fut: Future<Output = ()> + Send + 'static,
 {
-    let base = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.to_string());
+    with_clinic_at(&database_url(), test)
+        .await
+        .expect("run PetClinic test");
+}
+
+fn database_url() -> String {
+    std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.to_string())
+}
+
+async fn create_isolated_schema(jdbc: &JdbcTemplate) -> String {
     let mut nonce = [0; 8];
     getrandom::getrandom(&mut nonce).expect("random PostgreSQL schema name");
     let schema = format!("uf_t17_{:016x}", u64::from_ne_bytes(nonce));
-    let admin = DataSource::connect(&base).await.expect("admin connection");
-    let jdbc = JdbcTemplate::new(admin.clone());
     jdbc.execute(&format!("CREATE SCHEMA {schema}"))
         .await
         .expect("create isolated PetClinic schema");
+    schema
+}
 
-    let separator = if base.contains('?') { '&' } else { '?' };
-    let url = format!("{base}{separator}options=-c%20search_path%3D{schema}");
-    let result = run_clinic(url, test).await;
-
+async fn drop_isolated_schema(jdbc: &JdbcTemplate, schema: &str) {
     jdbc.execute(&format!("DROP SCHEMA {schema} CASCADE"))
         .await
         .expect("drop the schema created by this test");
-    admin.pool().close().await;
-    result.expect("run PetClinic test");
 }
 
-async fn run_clinic<F, Fut>(url: String, test: F) -> Result<(), ultrafast::core::BoxError>
+async fn with_clinic_at<F, Fut>(base: &str, test: F) -> Result<(), ultrafast::core::BoxError>
 where
     F: FnOnce(MockMvc) -> Fut,
     Fut: Future<Output = ()> + Send + 'static,
 {
-    let fixture = DataSource::connect(&url).await?;
-    let loaded = run_sql(
-        fixture.pool(),
-        &[SqlScript::Inline(SCHEMA_SQL), SqlScript::Inline(DATA_SQL)],
-    )
-    .await;
+    let mut url = url::Url::parse(base)?;
+    let admin = DataSource::connect(url.as_str()).await?;
+    let jdbc = JdbcTemplate::new(admin.clone());
+    let schema = create_isolated_schema(&jdbc).await;
+
+    // SQLx decodes the query and applies startup options in order. Keep unrelated options
+    // intact and apply our generated search_path last, before any URL fragment.
+    url.query_pairs_mut()
+        .append_pair("options[search_path]", &schema);
+    let result = run_clinic(url.as_str(), &schema, test).await;
+
+    drop_isolated_schema(&jdbc, &schema).await;
+    admin.pool().close().await;
+    result
+}
+
+async fn verify_schema(
+    connection: &mut sqlx::PgConnection,
+    expected: &str,
+) -> Result<(), ultrafast::core::BoxError> {
+    let actual: Option<String> = sqlx::query_scalar("SELECT current_schema()::text")
+        .fetch_one(connection)
+        .await?;
+    if actual.as_deref() != Some(expected) {
+        return Err(
+            format!("PetClinic current_schema() is {actual:?}; expected {expected}").into(),
+        );
+    }
+    Ok(())
+}
+
+async fn seed_clinic(pool: &sqlx::PgPool, schema: &str) -> Result<(), ultrafast::core::BoxError> {
+    let mut transaction = pool.begin().await?;
+    // Do not run either script until this exact connection is known to be isolated.
+    verify_schema(&mut transaction, schema).await?;
+    for script in [SCHEMA_SQL, DATA_SQL] {
+        sqlx::raw_sql(script).execute(&mut *transaction).await?;
+    }
+    transaction.commit().await?;
+    Ok(())
+}
+
+async fn run_clinic<F, Fut>(
+    url: &str,
+    schema: &str,
+    test: F,
+) -> Result<(), ultrafast::core::BoxError>
+where
+    F: FnOnce(MockMvc) -> Fut,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    let fixture = DataSource::connect(url).await?;
+    let loaded = seed_clinic(fixture.pool(), schema).await;
     fixture.pool().close().await;
     loaded?;
     let env = StandardEnvironment::builder()
@@ -67,12 +117,19 @@ where
         .application::<PetClinicApplication>()
         .refresh_async()
         .await?;
-    let outcome = match MockMvc::from_context(&context) {
+    let outcome = async {
+        // The application uses a separate pool; check its connection before serving requests.
+        let data_source = context.get_bean::<DataSource>()?;
+        {
+            let mut connection = data_source.pool().acquire().await?;
+            verify_schema(&mut connection, schema).await?;
+        }
+        let mvc = MockMvc::from_context(&context)?;
         // Joining the assertion task on panic still lets us close the context and drop only
         // the schema created by this test.
-        Ok(mvc) => tokio::spawn(test(mvc)).await.map_err(Into::into),
-        Err(error) => Err(error),
-    };
+        tokio::spawn(test(mvc)).await.map_err(Into::into)
+    }
+    .await;
     context.close_async().await;
     outcome
 }
@@ -112,6 +169,77 @@ fn fresh_session_location(result: MvcResult, target: &str) {
         cookie.split(';').next(),
         Some(format!("JSESSIONID={id}").as_str())
     );
+}
+
+// A preexisting search_path may point anywhere. Use a second schema owned by this test so
+// reproducing either failure never writes to public or to another test's fixtures.
+async fn alternate_search_path() -> (DataSource, JdbcTemplate, String, url::Url) {
+    let mut base = url::Url::parse(&database_url()).unwrap();
+    let admin = DataSource::connect(base.as_str()).await.unwrap();
+    let jdbc = JdbcTemplate::new(admin.clone());
+    let alternate = create_isolated_schema(&jdbc).await;
+    base.query_pairs_mut()
+        .append_pair("options", &format!("-c search_path={alternate}"))
+        .append_pair("options[statement_timeout]", "10s");
+    (admin, jdbc, alternate, base)
+}
+
+async fn owners_table_exists(admin: &DataSource, schema: &str) -> bool {
+    sqlx::query_scalar("SELECT to_regclass($1) IS NOT NULL")
+        .bind(format!("{schema}.owners"))
+        .fetch_one(admin.pool())
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn existing_postgres_options_and_url_fragment_do_not_redirect_fixture_or_requests() {
+    let (admin, jdbc, alternate, mut base) = alternate_search_path().await;
+    base.set_fragment(Some("test?fragment"));
+    let result = with_clinic_at(base.as_str(), |mvc| async move {
+        perform(&mvc, get("/owners/1"))
+            .await
+            .and_expect(status().is_ok())
+            .and_expect(content().contains("George Franklin"));
+        perform(
+            &mvc,
+            owner_form("/owners/new", "123 Caramel Street", "London", "1316761638"),
+        )
+        .await
+        .and_expect(status().is_class(3));
+        perform(&mvc, get("/owners/11"))
+            .await
+            .and_expect(status().is_ok())
+            .and_expect(content().contains("Joe Bloggs"));
+    })
+    .await;
+    let seeded_alternate = owners_table_exists(&admin, &alternate).await;
+    drop_isolated_schema(&jdbc, &alternate).await;
+    admin.pool().close().await;
+    assert!(
+        !seeded_alternate,
+        "PetClinic seeded the preexisting search_path"
+    );
+    result.unwrap();
+}
+
+#[tokio::test]
+async fn seed_is_rejected_when_current_schema_does_not_match() {
+    let (admin, jdbc, alternate, base) = alternate_search_path().await;
+    let expected = create_isolated_schema(&jdbc).await;
+    let result = run_clinic(base.as_str(), &expected, |_| async {}).await;
+    let seeded_alternate = owners_table_exists(&admin, &alternate).await;
+    drop_isolated_schema(&jdbc, &expected).await;
+    drop_isolated_schema(&jdbc, &alternate).await;
+    admin.pool().close().await;
+    assert!(
+        !seeded_alternate,
+        "PetClinic seeded before verifying current_schema()"
+    );
+    let error = result.unwrap_err().to_string();
+    assert!(error.contains("current_schema()"), "{error}");
+    assert!(error.contains(&expected), "{error}");
+    assert!(error.contains(&alternate), "{error}");
 }
 
 #[tokio::test]

@@ -74,6 +74,7 @@ impl BeanOverrides {
                         )));
                     }
                     new.primary |= old.primary;
+                    new.priority = new.priority.or(old.priority);
                     new.fallback = old.fallback;
                     new.default_candidate = old.default_candidate;
                     new.autowire_candidate = old.autowire_candidate;

@@ -21,6 +21,7 @@ use ultrafast_context::{
     ApplicationContext, BeanDefinition, InitializerRegistration, Lifecycle, LifecycleRegistration,
     SmartLifecycle, StandardEnvironment,
 };
+use ultrafast_tx::with_transaction_context;
 use ultrafast_web::{HttpHeaders, HttpMethod, HttpStatus};
 
 use crate::dispatcher::{DEFAULT_MAX_BODY_SIZE, Dispatcher, DispatcherBuilder};
@@ -75,6 +76,14 @@ pub async fn serve_one(
     dispatcher: Dispatcher,
     req: http::Request<Incoming>,
 ) -> Result<http::Response<Full<Bytes>>, Infallible> {
+    serve_with_transaction_context(dispatcher, req, None).await
+}
+
+async fn serve_with_transaction_context(
+    dispatcher: Dispatcher,
+    req: http::Request<Incoming>,
+    context: Option<Arc<ApplicationContext>>,
+) -> Result<http::Response<Full<Bytes>>, Infallible> {
     let (parts, body) = req.into_parts();
     let limit = dispatcher.max_body_size();
     let body = match Limited::new(body, limit).collect().await {
@@ -100,7 +109,16 @@ pub async fn serve_one(
     let request = to_request(parts, body);
     let path = request.path().to_string();
     // A panicking handler must not take the connection task down: run it as its own task.
-    let res = match tokio::spawn(async move { dispatcher.dispatch(request).await }).await {
+    let res = match tokio::spawn(async move {
+        let dispatch = dispatcher.dispatch(request);
+        // Tokio task-local scopes must be set inside the spawned dispatch task.
+        match context.as_deref() {
+            Some(ctx) => with_transaction_context(ctx, dispatch).await,
+            None => dispatch.await,
+        }
+    })
+    .await
+    {
         Ok(r) => r,
         Err(_) => {
             let mut res = Response::new();
@@ -246,6 +264,10 @@ impl Lifecycle for WebServer {
             return Ok(());
         }
         let dispatcher = self.dispatcher()?;
+        let context = self
+            .prop(CONTEXT_LOCAL_TRANSACTIONS_PROPERTY)
+            .is_some_and(|value| value.trim().eq_ignore_ascii_case("true"))
+            .then(|| Arc::clone(&self.ctx));
         let port: u16 = self
             .prop("server.port")
             .map(|p| {
@@ -302,7 +324,8 @@ impl Lifecycle for WebServer {
                             accepted = listener.accept() => {
                                 let Ok((stream, _)) = accepted else { continue };
                                 let d = dispatcher.clone();
-                                let svc = service_fn(move |req| serve_one(d.clone(), req));
+                                let ctx = context.clone();
+                                let svc = service_fn(move |req| serve_with_transaction_context(d.clone(), req, ctx.clone()));
                                 let conn = http.serve_connection(TokioIo::new(stream), svc).into_owned();
                                 let conn = graceful.watch(conn);
                                 tokio::spawn(async move {
@@ -349,6 +372,10 @@ impl SmartLifecycle for WebServer {
 
 /// Bean name of the server.
 pub const WEB_SERVER_BEAN_NAME: &str = "webServer";
+
+/// Enables request-local transaction manager resolution for Spring Boot `TestRestTemplate`
+/// servers. Ordinary servers keep the existing global registry lookup by default.
+pub const CONTEXT_LOCAL_TRANSACTIONS_PROPERTY: &str = "ultrafast.web.context-local-transactions";
 
 /// Whether the server should be registered (`spring.main.web-application-type=none` or
 /// `ultrafast.web.enabled=false` turn it off, e.g. for tests that dispatch directly).

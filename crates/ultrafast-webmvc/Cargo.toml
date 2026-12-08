@@ -12,6 +12,7 @@ authors.workspace = true
 [dependencies]
 ultrafast-web = { path = "../ultrafast-web" }
 ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-tx = { path = "../ultrafast-tx" }
 ultrafast-macros = { path = "../ultrafast-macros" }
 ultrafast-web-macros = { path = "../ultrafast-web-macros" }
 bytes = "1"

@@ -3,17 +3,18 @@
 //!
 //! Lookup order:
 //! 1. a task-scoped override set with [`with_transaction_manager`] (programmatic use, tests);
-//! 2. managers registered by the application context: every bean that exposes
+//! 2. the task-scoped application context set by [`with_transaction_context`], if present;
+//!    its bean factory resolves explicit names and type-based defaults without global fallback;
+//! 3. managers registered by the application context: every bean that exposes
 //!    `dyn PlatformTransactionManager` (`provides(dyn PlatformTransactionManager)`) is
 //!    registered under its bean name when it is created ([`TransactionManagerPostProcessor`],
 //!    installed by an initializer that does nothing in apps without such beans);
-//! 3. managers registered by hand with [`register_transaction_manager`].
+//! 4. managers registered by hand with [`register_transaction_manager`].
 //!
-//! With a qualifier (`#[transactional(transaction_manager = "name")]`) the name must match.
-//! Without one, the single registered manager wins; with several, the single one named
-//! `transactionManager` (Spring's default bean name). Anything else is ambiguous and fails
-//! with `NoUniqueBeanDefinitionException` rather than guessing (e.g. two live application
-//! contexts in one process: scope each with [`with_transaction_manager`]).
+//! In the global registry, a qualifier (`#[transactional(transaction_manager = "name")]`)
+//! must match the name. Without one, a single registered manager wins; with several, the
+//! single one named `transactionManager` (Spring's default bean name) wins. Otherwise
+//! lookup fails with `NoUniqueBeanDefinitionException` rather than guessing.
 
 use std::future::Future;
 use std::sync::{Arc, Mutex, Weak};
@@ -21,7 +22,8 @@ use std::sync::{Arc, Mutex, Weak};
 use ultrafast_context::beans::{BeanPostProcessor, Instance};
 use ultrafast_context::core::TypeKey;
 use ultrafast_context::{
-    ApplicationContextBuilder, BeanDefinition, BeansError, ContextError, InitializerRegistration,
+    ApplicationContext, ApplicationContextBuilder, BeanDefinition, BeansError, ContextError,
+    InitializerRegistration,
 };
 
 use crate::error::TransactionError;
@@ -32,6 +34,7 @@ pub type SharedTransactionManager = Arc<dyn PlatformTransactionManager>;
 
 tokio::task_local! {
     static OVERRIDE: SharedTransactionManager;
+    static CONTEXT: ApplicationContext;
 }
 
 struct Entry {
@@ -46,6 +49,14 @@ static REGISTRY: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
 /// `AnnotationTransactionAspect.aspectOf().setTransactionManager`).
 pub async fn with_transaction_manager<F: Future>(tm: SharedTransactionManager, f: F) -> F::Output {
     OVERRIDE.scope(tm, f).await
+}
+
+/// Resolves `#[transactional]` calls in `f` against `context` (Spring:
+/// `TransactionAspectSupport` bean-factory lookup). An explicit [`with_transaction_manager`]
+/// override still wins. Missing or ambiguous local beans are errors, not global lookups.
+/// Like the override, this scope applies to the current task, not to newly spawned tasks.
+pub async fn with_transaction_context<F: Future>(context: &ApplicationContext, f: F) -> F::Output {
+    CONTEXT.scope(context.clone(), f).await
 }
 
 /// Registers `tm` under `name`. The registry holds a weak reference: the entry disappears
@@ -70,6 +81,12 @@ pub fn determine_transaction_manager(
 ) -> Result<SharedTransactionManager, TransactionError> {
     if let Ok(tm) = OVERRIDE.try_with(Arc::clone) {
         return Ok(tm);
+    }
+    if let Ok(result) = CONTEXT.try_with(|ctx| match qualifier {
+        Some(name) => ctx.get_bean_named::<dyn PlatformTransactionManager>(name),
+        None => ctx.get_bean::<dyn PlatformTransactionManager>(),
+    }) {
+        return result.map_err(|error| TransactionError::NoTransactionManager(error.to_string()));
     }
     let r = REGISTRY.lock().unwrap_or_else(|p| p.into_inner());
     let live: Vec<(&str, SharedTransactionManager)> = r

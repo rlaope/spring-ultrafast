@@ -40,7 +40,7 @@ pub use manager::{
 };
 pub use registry::{
     SharedTransactionManager, TransactionManagerPostProcessor, determine_transaction_manager,
-    register_transaction_manager, with_transaction_manager,
+    register_transaction_manager, with_transaction_context, with_transaction_manager,
 };
 pub use rules::{ExceptionClass, RollbackRule, Thrown, TransactionAttribute};
 pub use status::{Savepoint, SuspendedObject, TransactionObject, TransactionStatus, TxObject};

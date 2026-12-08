@@ -23,4 +23,6 @@ validator = { version = "0.20", features = ["derive"] }
 
 [dev-dependencies]
 ultrafast-test = { path = "../../crates/ultrafast-test" }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
+url = "2"
 

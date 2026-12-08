@@ -1,10 +1,6 @@
-use std::sync::Arc;
-
 use bytes::Bytes;
 use ultrafast_context::{ApplicationContext, core::BoxError};
-use ultrafast_tx::{
-    PlatformTransactionManager, SharedTransactionManager, with_transaction_manager,
-};
+use ultrafast_tx::with_transaction_context;
 use ultrafast_webmvc::web::{HttpHeaders, HttpMethod, MediaType};
 use ultrafast_webmvc::{Dispatcher, Request, Response, build_dispatcher};
 
@@ -289,7 +285,7 @@ fn encode_component(value: &str) -> String {
 #[derive(Clone)]
 pub struct MockMvc {
     dispatcher: Dispatcher,
-    tm: Option<SharedTransactionManager>,
+    context: Option<ApplicationContext>,
 }
 
 impl MockMvc {
@@ -297,21 +293,18 @@ impl MockMvc {
     pub fn new(dispatcher: Dispatcher) -> Self {
         Self {
             dispatcher,
-            tm: None,
+            context: None,
         }
     }
 
     /// Spring: `MockMvcBuilders.webAppContextSetup`; no listener is needed.
-    /// If present, the context's transaction manager is scoped to each request.
+    /// Resolves transaction managers in this context for each request, honoring names and
+    /// explicit task-local overrides. The global registry is not used.
     pub fn from_context(ctx: &ApplicationContext) -> Result<Self, BoxError> {
-        let mut mvc = Self::new(build_dispatcher(ctx, &ctx.get_environment())?);
-        if !ctx
-            .get_bean_names_for_type::<dyn PlatformTransactionManager>()
-            .is_empty()
-        {
-            mvc.tm = Some(ctx.get_bean::<dyn PlatformTransactionManager>()?);
-        }
-        Ok(mvc)
+        Ok(Self {
+            dispatcher: build_dispatcher(ctx, &ctx.get_environment())?,
+            context: Some(ctx.clone()),
+        })
     }
 
     /// Spring: `MockMvc.perform(RequestBuilder)`.
@@ -323,8 +316,8 @@ impl MockMvc {
         );
         let description = format!("{} {target}", request.method().name());
         let dispatch = self.dispatcher.dispatch(request);
-        let response = match &self.tm {
-            Some(tm) => with_transaction_manager(Arc::clone(tm), dispatch).await,
+        let response = match &self.context {
+            Some(ctx) => with_transaction_context(ctx, dispatch).await,
             None => dispatch.await,
         };
         Ok(MvcResult {

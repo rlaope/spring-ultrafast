@@ -4,7 +4,7 @@ use std::time::Duration;
 use ultrafast_context::{
     ApplicationContext, ApplicationContextBuilder, BeansError, ContextError, MapPropertySource,
 };
-use ultrafast_webmvc::WebServer;
+use ultrafast_webmvc::{WebServer, server::CONTEXT_LOCAL_TRANSACTIONS_PROPERTY};
 
 use crate::{RequestBuilder, RequestError, get};
 
@@ -45,6 +45,7 @@ impl TestRestTemplate {
     /// Supply a web-enabled builder that installs the real `WebServer` (typically `application`
     /// or `scan`). The environment must belong to this test; the highest-priority test property
     /// source fixes `server.address` to `127.0.0.1` and `server.port` to `0`.
+    /// Transaction managers are resolved in the test context, not the global registry.
     pub async fn start(mut builder: ApplicationContextBuilder) -> Result<Self, RestTestError> {
         let client = reqwest::Client::builder()
             .no_proxy()
@@ -56,7 +57,11 @@ impl TestRestTemplate {
             .property_sources()
             .add_first(MapPropertySource::from_pairs(
                 "ultrafast-test-random-port",
-                [("server.address", "127.0.0.1"), ("server.port", "0")],
+                [
+                    ("server.address", "127.0.0.1"),
+                    ("server.port", "0"),
+                    (CONTEXT_LOCAL_TRANSACTIONS_PROPERTY, "true"),
+                ],
             ));
         let context = builder.refresh_async().await?;
         let bound = context

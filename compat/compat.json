@@ -43,9 +43,9 @@
   },
   "spring-core-test": {
     "total": 189,
-    "ported_passing": 0,
+    "ported_passing": 9,
     "ported_failing": 0,
-    "not_applicable": 0
+    "not_applicable": 3
   },
   "spring-expression": {
     "total": 1020,
@@ -97,9 +97,9 @@
   },
   "spring-test": {
     "total": 3607,
-    "ported_passing": 0,
+    "ported_passing": 87,
     "ported_failing": 0,
-    "not_applicable": 0
+    "not_applicable": 1
   },
   "spring-tx": {
     "total": 407,

@@ -43,6 +43,28 @@ async fn per_test_override_reaches_existing_consumers_without_mutating_shared_co
 }
 
 #[tokio::test]
+async fn named_replacement_keeps_the_original_priority_for_type_lookup() {
+    let builder = config().register_definition(
+        BeanDefinition::builder::<Message>("prioritized")
+            .supplier(|| Arc::new(Message("original")))
+            .priority(1)
+            .build(),
+    );
+    let ctx = BeanOverrides::new()
+        .replace("prioritized", Arc::new(Message("replacement")))
+        .apply(builder)
+        .refresh_async()
+        .await
+        .unwrap();
+    assert_eq!(
+        *ctx.get_bean::<Consumer>().unwrap().0,
+        Message("replacement")
+    );
+    assert_eq!(*ctx.get_bean::<Message>().unwrap(), Message("replacement"));
+    ctx.close_async().await;
+}
+
+#[tokio::test]
 async fn concurrent_loads_share_a_context_and_invalidation_closes_it() {
     let cache = ContextCache::new(NonZeroUsize::MIN);
     let loads = AtomicUsize::new(0);
