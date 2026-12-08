@@ -79,9 +79,9 @@
   },
   "spring-orm": {
     "total": 229,
-    "ported_passing": 0,
+    "ported_passing": 40,
     "ported_failing": 0,
-    "not_applicable": 0
+    "not_applicable": 182
   },
   "spring-oxm": {
     "total": 62,
