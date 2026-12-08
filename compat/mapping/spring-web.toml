@@ -1129,3 +1129,158 @@ status = "ported"
 spring = "org.springframework.http.HttpHeadersTests#getFirst"
 rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__get_first"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#serializable"
+status = "not-applicable"
+reason = "Java object serialization (Serializable round trip)."
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#expandAndEncode"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__expand_and_encode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#encodeAndExpand"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__encode_and_expand"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#encodeAndExpandWithDollarSign"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__encode_and_expand_with_dollar_sign"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#toUriEncoded"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__to_uri_encoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#toUriAlreadyEncoded"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__to_uri_already_encoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#toUriWithIpv6HostAlreadyEncoded"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__to_uri_with_ipv6_host_already_encoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#toUriStringWithPortVariable"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__to_uri_string_with_port_variable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#expand"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__expand"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#expandWithRegexVar"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__expand_with_regex_var"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#uirTemplateExpandWithMismatchedCurlyBraces"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__uir_template_expand_with_mismatched_curly_braces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#expandWithFragmentOrder"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__expand_with_fragment_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#port"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__port"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#emptyPortSet"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__empty_port_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#equalsHierarchicalUriComponents"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__equals_hierarchical_uri_components"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#equalsOpaqueUriComponents"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__equals_opaque_uri_components"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsTests#copyToUriComponentsBuilder"
+rust = "ultrafast-web::ported_uri_components_tests::uri_components_tests__copy_to_uri_components_builder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#expandPortAndPathWithoutSeparator"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__expand_port_and_path_without_separator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#fromHttpUrlInvalidIPv6Host"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__from_http_url_invalid_i_pv6_host"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#fromHttpUrlQueryParamEncodedAndContainingPlus"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__from_http_url_query_param_encoded_and_containing_plus"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#fromOpaqueUriWithUrnScheme"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__from_opaque_uri_with_urn_scheme"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#fromUriStringNoPathWithReservedCharInQuery"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__from_uri_string_no_path_with_reserved_char_in_query"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#parseBuildAndExpandQueryParamWithSameName"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__parse_build_and_expand_query_param_with_same_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#parsesEmptyFragment"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__parses_empty_fragment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#parsesEmptyUri"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__parses_empty_uri"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#pathSegmentsThenPathSegments"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__path_segments_then_path_segments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#queryParamIfPresentCollection"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__query_param_if_present_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#queryParamWithList"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__query_param_with_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#replaceQueryParams"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__replace_query_params"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#schemeVariableMixedCase"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__scheme_variable_mixed_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriComponentsBuilderTests#singleCharFragment"
+rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__single_char_fragment"
+status = "ported"
