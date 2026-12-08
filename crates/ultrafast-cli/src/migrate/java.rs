@@ -23,6 +23,67 @@ impl Source {
     pub fn field(&self, node: Node<'_>, key: &str) -> &str {
         node.child_by_field_name(key).map_or("", |n| self.text(n))
     }
+
+    pub fn type_field(&self, node: Node<'_>) -> Option<String> {
+        type_spelling(self, node.child_by_field_name("type")?)
+    }
+}
+
+fn significant_children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    node.children(&mut node.walk())
+        .filter(|child| !child.is_extra())
+        .collect::<Vec<_>>()
+        .into_iter()
+}
+
+fn spelling(source: &Source, node: Node<'_>, type_syntax: bool) -> Option<String> {
+    fn append(source: &Source, node: Node<'_>, type_syntax: bool, out: &mut String) -> Option<()> {
+        match node.kind() {
+            "identifier" | "type_identifier" | "." => out.push_str(source.text(node)),
+            "integral_type"
+            | "floating_point_type"
+            | "boolean_type"
+            | "void_type"
+            | "<"
+            | ">"
+            | ","
+            | "["
+            | "]"
+                if type_syntax =>
+            {
+                out.push_str(source.text(node))
+            }
+            "scoped_identifier" | "scoped_type_identifier" | "field_access" => {
+                for token in significant_children(node) {
+                    append(source, token, false, out)?;
+                }
+            }
+            "generic_type" | "type_arguments" | "array_type" | "dimensions" if type_syntax => {
+                for token in significant_children(node) {
+                    append(source, token, true, out)?;
+                }
+            }
+            // Do not erase annotations, wildcards, or other unsupported type syntax.
+            _ => return None,
+        }
+        Some(())
+    }
+
+    let mut out = String::new();
+    append(source, node, type_syntax, &mut out)?;
+    Some(out)
+}
+
+pub(super) fn type_spelling(source: &Source, node: Node<'_>) -> Option<String> {
+    spelling(source, node, true)
+}
+
+pub(super) fn supertype_name(source: &Source, node: Node<'_>) -> Option<String> {
+    let name = type_spelling(source, node)?;
+    Some(match generic(&name) {
+        Some((base, _)) => base.to_owned(),
+        None => name,
+    })
 }
 
 pub(super) fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
@@ -56,7 +117,14 @@ pub(super) struct Annotation<'a> {
 
 impl<'a> Annotation<'a> {
     pub fn name(self) -> &'a str {
-        simple(self.source.field(self.node, "name")).trim()
+        self.node.child_by_field_name("name").map_or("", |name| {
+            self.source
+                .text(name.child_by_field_name("name").unwrap_or(name))
+        })
+    }
+
+    fn qualified_name(self) -> Option<String> {
+        spelling(self.source, self.node.child_by_field_name("name")?, false)
     }
 
     pub fn args(self) -> Option<BTreeMap<&'a str, Node<'a>>> {
@@ -180,9 +248,10 @@ pub(super) struct Decl<'a> {
     pub java: &'a str,
     pub rust: String,
     package: String,
-    imports: Vec<&'a str>,
-    static_imports: Vec<&'a str>,
-    wildcard_imports: Vec<&'a str>,
+    imports: Vec<String>,
+    static_imports: Vec<String>,
+    wildcard_imports: Vec<String>,
+    static_wildcards: bool,
 }
 
 impl<'a> Decl<'a> {
@@ -192,17 +261,50 @@ impl<'a> Decl<'a> {
     pub fn members(&self, kind: &'static str) -> impl Iterator<Item = Node<'a>> {
         children(self.body).filter(move |n| n.kind() == kind)
     }
+
+    fn single_imports(&self, name: &str) -> BTreeSet<&str> {
+        self.imports
+            .iter()
+            .chain(&self.static_imports)
+            .map(String::as_str)
+            .filter(|import| simple(import) == name)
+            .collect()
+    }
+
+    fn lexical_type(&self, name: &str) -> bool {
+        children(self.body)
+            .any(|node| is_type_declaration(node) && self.source.field(node, "name") == name)
+            || self
+                .node
+                .child_by_field_name("type_parameters")
+                .is_some_and(|params| {
+                    children(params).any(|param| {
+                        child(param, "type_identifier").is_some_and(|n| self.source.text(n) == name)
+                    })
+                })
+    }
+}
+
+pub(super) fn is_type_declaration(node: Node<'_>) -> bool {
+    matches!(
+        node.kind(),
+        "class_declaration"
+            | "interface_declaration"
+            | "record_declaration"
+            | "enum_declaration"
+            | "annotation_type_declaration"
+    )
 }
 
 pub(super) struct Program<'a> {
     pub decls: Vec<Decl<'a>>,
-    local_annotations: BTreeMap<String, BTreeSet<&'a str>>,
+    local_types: BTreeMap<String, BTreeSet<&'a str>>,
 }
 
 impl<'a> Program<'a> {
     pub fn new(sources: &'a [Source], report: &mut Report) -> Self {
         let mut decls = Vec::new();
-        let mut local_annotations = BTreeMap::<_, BTreeSet<_>>::new();
+        let mut local_types = BTreeMap::<_, BTreeSet<_>>::new();
         let mut reserved = BTreeSet::from_iter(
             [
                 "MigrationError",
@@ -232,6 +334,7 @@ impl<'a> Program<'a> {
             let mut package = String::new();
             let mut imports = Vec::new();
             let mut static_imports = Vec::new();
+            let mut static_wildcards = false;
             let mut wildcard_imports = Vec::new();
             for node in children(root) {
                 match node.kind() {
@@ -239,7 +342,7 @@ impl<'a> Program<'a> {
                         if let Some(name) = children(node)
                             .find(|n| matches!(n.kind(), "identifier" | "scoped_identifier"))
                         {
-                            package = compact(source.text(name));
+                            package = spelling(source, name, false).unwrap_or_default();
                         }
                         for ann in annotations(source, node) {
                             ann.report(report, "Package annotation needs manual migration.");
@@ -248,17 +351,15 @@ impl<'a> Program<'a> {
                     "import_declaration" => {
                         if let Some(name) = children(node)
                             .find(|n| matches!(n.kind(), "identifier" | "scoped_identifier"))
+                            && let Some(import) = spelling(source, name, false)
                         {
-                            let import = source.text(name);
-                            if child(node, "asterisk").is_some() {
-                                wildcard_imports.push(import);
-                            } else if node
-                                .children(&mut node.walk())
-                                .any(|n| n.kind() == "static")
-                            {
-                                static_imports.push(import);
-                            } else {
-                                imports.push(import);
+                            let is_static =
+                                significant_children(node).any(|n| n.kind() == "static");
+                            match (is_static, child(node, "asterisk").is_some()) {
+                                (false, false) => imports.push(import),
+                                (false, true) => wildcard_imports.push(import),
+                                (true, false) => static_imports.push(import),
+                                (true, true) => static_wildcards = true,
                             }
                         }
                     }
@@ -266,6 +367,12 @@ impl<'a> Program<'a> {
                 }
             }
             for node in children(root) {
+                if is_type_declaration(node) {
+                    local_types
+                        .entry(package.clone())
+                        .or_default()
+                        .insert(source.field(node, "name"));
+                }
                 match node.kind() {
                     "class_declaration" | "interface_declaration" | "record_declaration" => {
                         let java = source.field(node, "name");
@@ -291,93 +398,150 @@ impl<'a> Program<'a> {
                             package: package.clone(),
                             imports: imports.clone(),
                             static_imports: static_imports.clone(),
+                            static_wildcards,
                             wildcard_imports: wildcard_imports.clone(),
                         });
-                    }
-                    "annotation_type_declaration" => {
-                        local_annotations
-                            .entry(package.clone())
-                            .or_default()
-                            .insert(source.field(node, "name"));
-                        report.add(source, node, "Unsupported top-level Java declaration.");
                     }
                     "package_declaration" | "import_declaration" => {}
                     _ => report.add(source, node, "Unsupported top-level Java declaration."),
                 }
             }
         }
-        Self {
-            decls,
-            local_annotations,
-        }
+        Self { decls, local_types }
+    }
+
+    fn local_type(&self, package: &str, name: &str) -> bool {
+        self.local_types
+            .get(package)
+            .is_some_and(|names| names.contains(name))
+    }
+
+    fn qualified_unshadowed(&self, from: &Decl<'_>, package: &str) -> bool {
+        let head = package.split('.').next().unwrap_or_default();
+        !from.lexical_type(head)
+            && !self.local_type(&from.package, head)
+            && from.single_imports(head).is_empty()
+            && !from
+                .wildcard_imports
+                .iter()
+                .any(|scope| self.local_type(scope, head))
     }
 
     pub fn annotation_in(&self, from: &Decl<'_>, ann: Annotation<'_>, packages: &[&str]) -> bool {
-        let raw = compact(ann.source.field(ann.node, "name"));
-        let simple = ann.name();
-        let matches_package = |qualified: &str| {
-            qualified
-                .rsplit_once('.')
-                .is_some_and(|(package, _)| packages.contains(&package))
-        };
-        if raw.contains('.') {
-            return matches_package(&raw);
+        ann.qualified_name()
+            .is_some_and(|name| self.symbol_in(from, &name, packages))
+    }
+
+    pub fn symbol_in(&self, from: &Decl<'_>, name: &str, packages: &[&str]) -> bool {
+        if let Some((package, _)) = name.rsplit_once('.') {
+            return packages.contains(&package) && self.qualified_unshadowed(from, package);
         }
-        if let Some(import) = from
-            .imports
-            .iter()
-            .chain(&from.static_imports)
-            .find(|import| self::simple(import).trim() == simple)
-        {
-            return matches_package(&compact(import));
-        }
-        if self
-            .local_annotations
-            .get(&from.package)
-            .is_some_and(|names| names.contains(simple))
-        {
-            return packages.contains(&from.package.as_str());
-        }
-        if from.wildcard_imports.iter().any(|import| {
-            let package = compact(import);
-            !packages.contains(&package.as_str())
-                && self
-                    .local_annotations
-                    .get(&package)
-                    .is_some_and(|names| names.contains(simple))
-        }) {
+        if from.lexical_type(name) {
             return false;
         }
-        // Also accept bare names in source snippets without a conflicting import.
-        from.wildcard_imports.is_empty()
-            || packages.contains(&"java.lang")
+        let imports = from.single_imports(name);
+        if !imports.is_empty() {
+            return imports.len() == 1
+                && imports.into_iter().all(|import| {
+                    import
+                        .rsplit_once('.')
+                        .is_some_and(|(scope, _)| packages.contains(&scope))
+                });
+        }
+        if self.local_type(&from.package, name) {
+            return packages.contains(&from.package.as_str());
+        }
+        if from.static_wildcards
             || from
                 .wildcard_imports
                 .iter()
-                .any(|import| packages.contains(&compact(import).as_str()))
+                .any(|scope| !packages.contains(&scope.as_str()) && self.local_type(scope, name))
+        {
+            return false;
+        }
+        let mut candidates = packages.iter().filter(|&&package| {
+            package == "java.lang" || from.wildcard_imports.iter().any(|import| import == package)
+        });
+        if candidates.next().is_some() {
+            return candidates.next().is_none();
+        }
+        // Keep bare-name snippets working when no import competes with that spelling.
+        from.wildcard_imports.is_empty()
     }
 
     pub fn resolve(&self, from: &Decl<'_>, java: &str) -> Option<usize> {
-        let exact = |qualified: &str| {
-            self.decls
+        let exact = |package: &str, name: &str| {
+            let mut matches = self
+                .decls
                 .iter()
-                .position(|target| qualified == format!("{}.{}", target.package, target.java))
+                .enumerate()
+                .filter(|(_, target)| target.package == package && target.java == name);
+            let (id, _) = matches.next()?;
+            matches.next().is_none().then_some(id)
         };
-        if java.contains('.') {
-            return exact(java);
+        let qualified = |name: &str| {
+            let (package, name) = name.rsplit_once('.')?;
+            exact(package, name)
+        };
+        if let Some((package, _)) = java.rsplit_once('.') {
+            return self
+                .qualified_unshadowed(from, package)
+                .then(|| qualified(java))
+                .flatten();
         }
-        if let Some(import) = from.imports.iter().find(|import| simple(import) == java) {
-            return exact(import);
+        if from.lexical_type(java) {
+            return None;
         }
-        if let Some(found) = exact(&format!("{}.{}", from.package, java)) {
-            return Some(found);
+        let imports = from.single_imports(java);
+        if !imports.is_empty() {
+            return (imports.len() == 1)
+                .then(|| qualified(imports.into_iter().next()?))
+                .flatten();
         }
-        // Without an import, do not guess a same-named type from another package.
+        if self.local_type(&from.package, java) {
+            return exact(&from.package, java);
+        }
+        // No classpath: multiple on-demand scopes could hide an ambiguous external type.
+        if !from.static_wildcards
+            && let [scope] = &from.wildcard_imports[..]
+        {
+            return exact(scope, java);
+        }
         None
     }
 
-    pub fn ty(&self, from: &Decl<'_>, raw: &str, boxed: bool) -> Option<String> {
-        let java = compact(raw);
+    pub fn enum_value(
+        &self,
+        from: &Decl<'_>,
+        node: Node<'_>,
+        ty: &str,
+        packages: &[&str],
+    ) -> Option<String> {
+        let name = spelling(from.source, node, false)?;
+        if let Some((qualifier, value)) = name.rsplit_once('.') {
+            return (simple(qualifier) == ty && self.symbol_in(from, qualifier, packages))
+                .then(|| value.to_owned());
+        }
+        let mut imports = from
+            .static_imports
+            .iter()
+            .filter(|import| simple(import) == name);
+        let (qualifier, _) = imports.next()?.rsplit_once('.')?;
+        let (package, enum_type) = qualifier.rsplit_once('.')?;
+        (imports.all(|import| {
+            import
+                .rsplit_once('.')
+                .is_some_and(|(base, _)| base == qualifier)
+        }) && enum_type == ty
+            && packages.contains(&package))
+        .then_some(name)
+    }
+
+    pub fn field_type(&self, from: &Decl<'_>, node: Node<'_>, boxed: bool) -> Option<String> {
+        self.ty(from, &from.source.type_field(node)?, boxed)
+    }
+
+    pub fn ty(&self, from: &Decl<'_>, java: &str, boxed: bool) -> Option<String> {
         if let Some(element) = java.strip_suffix("[]") {
             return if element == "byte" {
                 Some("Vec<u8>".into())
@@ -385,16 +549,21 @@ impl<'a> Program<'a> {
                 Some(format!("Vec<{}>", self.ty(from, element, false)?))
             };
         }
-        if let Some((base, argument)) = generic(&java) {
+        if let Some((base, argument)) = generic(java) {
             let (wrapper, boxed) = match simple(base) {
-                "List" | "Collection" | "Iterable" => ("Vec", false),
-                "Optional" => ("Option", boxed),
-                "Page" => ("ultrafast::orm::Page", false),
+                "List" | "Collection" if self.symbol_in(from, base, &["java.util"]) => {
+                    ("Vec", false)
+                }
+                "Iterable" if self.symbol_in(from, base, &["java.lang"]) => ("Vec", false),
+                "Optional" if self.symbol_in(from, base, &["java.util"]) => ("Option", boxed),
+                "Page" if self.symbol_in(from, base, &["org.springframework.data.domain"]) => {
+                    ("ultrafast::orm::Page", false)
+                }
                 _ => return None,
             };
             return Some(format!("{wrapper}<{}>", self.ty(from, argument, boxed)?));
         }
-        if let Some(id) = self.resolve(from, &java) {
+        if let Some(id) = self.resolve(from, java) {
             let target = &self.decls[id];
             if target.node.kind() == "interface_declaration" {
                 return None;
@@ -405,27 +574,44 @@ impl<'a> Program<'a> {
                 target.rust.clone()
             });
         }
-        Some(
-            match simple(&java) {
-                "void" => "()",
-                "boolean" | "Boolean" => "bool",
-                "byte" | "Byte" => "i8",
-                "short" | "Short" => "i16",
-                "int" | "Integer" => "i32",
-                "long" | "Long" => "i64",
-                "float" | "Float" => "f32",
-                "double" | "Double" => "f64",
-                "char" | "Character" => "char",
-                "String" => "String",
-                "LocalDate" => "chrono::NaiveDate",
-                "LocalDateTime" => "chrono::NaiveDateTime",
-                "LocalTime" => "chrono::NaiveTime",
-                "Instant" => "chrono::DateTime<chrono::Utc>",
-                "Pageable" => "ultrafast::orm::Pageable",
-                _ => return None,
+        let rust = match java {
+            "void" => "()",
+            "boolean" => "bool",
+            "byte" => "i8",
+            "short" => "i16",
+            "int" => "i32",
+            "long" => "i64",
+            "float" => "f32",
+            "double" => "f64",
+            "char" => "char",
+            _ => {
+                let (package, rust) = match simple(java) {
+                    "Boolean" => ("java.lang", "bool"),
+                    "Byte" => ("java.lang", "i8"),
+                    "Short" => ("java.lang", "i16"),
+                    "Integer" => ("java.lang", "i32"),
+                    "Long" => ("java.lang", "i64"),
+                    "Float" => ("java.lang", "f32"),
+                    "Double" => ("java.lang", "f64"),
+                    "Character" => ("java.lang", "char"),
+                    "String" => ("java.lang", "String"),
+                    "LocalDate" => ("java.time", "chrono::NaiveDate"),
+                    "LocalDateTime" => ("java.time", "chrono::NaiveDateTime"),
+                    "LocalTime" => ("java.time", "chrono::NaiveTime"),
+                    "Instant" => ("java.time", "chrono::DateTime<chrono::Utc>"),
+                    "Pageable" => (
+                        "org.springframework.data.domain",
+                        "ultrafast::orm::Pageable",
+                    ),
+                    _ => return None,
+                };
+                if !self.symbol_in(from, java, &[package]) {
+                    return None;
+                }
+                rust
             }
-            .into(),
-        )
+        };
+        Some(rust.into())
     }
 }
 

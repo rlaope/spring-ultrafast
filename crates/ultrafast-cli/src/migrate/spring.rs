@@ -4,8 +4,10 @@ use tree_sitter::Node;
 
 use super::{
     Report,
-    java::{self, Annotation, Source, elements, simple},
+    java::{self, Annotation, Decl, Program, elements, simple},
 };
+
+pub(super) const MVC_ANNOTATIONS: &str = "org.springframework.web.bind.annotation";
 
 pub(super) fn stereotype(name: &str) -> Option<&'static str> {
     Some(match name {
@@ -54,8 +56,13 @@ pub(super) struct Mapping {
     pub paths: Vec<String>,
 }
 
-pub(super) fn mapping(ann: Annotation<'_>, report: &mut Report) -> Option<Mapping> {
-    fn convert(ann: Annotation<'_>) -> Option<Mapping> {
+pub(super) fn mapping(
+    program: &Program<'_>,
+    decl: &Decl<'_>,
+    ann: Annotation<'_>,
+    report: &mut Report,
+) -> Option<Mapping> {
+    fn convert(program: &Program<'_>, decl: &Decl<'_>, ann: Annotation<'_>) -> Option<Mapping> {
         let attribute = route_attribute(ann.name())?;
         let mut rendered = Vec::new();
         let mut paths = Vec::new();
@@ -67,10 +74,10 @@ pub(super) fn mapping(ann: Annotation<'_>, report: &mut Report) -> Option<Mappin
                 }
                 let mut methods = Vec::new();
                 for node in elements(value) {
-                    let raw = java::compact(ann.source.text(node));
-                    let method = raw.rsplit_once('.')?.1;
+                    let method =
+                        program.enum_value(decl, node, "RequestMethod", &[MVC_ANNOTATIONS])?;
                     if !matches!(
-                        method,
+                        method.as_str(),
                         "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "TRACE"
                     ) {
                         return None;
@@ -124,7 +131,7 @@ pub(super) fn mapping(ann: Annotation<'_>, report: &mut Report) -> Option<Mappin
         };
         Some(Mapping { attribute, paths })
     }
-    let converted = convert(ann);
+    let converted = convert(program, decl, ann);
     if converted.is_none() {
         ann.report(report, "Route not registered: this mapping uses unsupported paths, conditions, or nonliteral arguments.");
     }
@@ -264,10 +271,16 @@ pub(super) fn value(ann: Annotation<'_>, ty: &str, report: &mut Report) -> Optio
     expression
 }
 
-pub(super) fn binding(source: &Source, param: Node<'_>, ty: &str) -> Option<String> {
+pub(super) fn binding(
+    program: &Program<'_>,
+    decl: &Decl<'_>,
+    param: Node<'_>,
+    ty: &str,
+) -> Option<String> {
+    let source = decl.source;
     let mut annotations = java::annotations(source, param);
     let ann = annotations.next()?;
-    if annotations.next().is_some() {
+    if annotations.next().is_some() || !program.annotation_in(decl, ann, &[MVC_ANNOTATIONS]) {
         return None;
     }
     let kind = match ann.name() {

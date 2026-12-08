@@ -116,8 +116,8 @@ impl<'a> JavaField<'a> {
     fn java(self) -> &'a str {
         self.owner.source.field(self.variable, "name")
     }
-    fn raw_type(self) -> &'a str {
-        self.owner.source.field(self.node, "type")
+    fn type_name(self) -> Option<String> {
+        self.owner.source.type_field(self.node)
     }
     fn annotation(self, name: &str) -> Option<Annotation<'a>> {
         annotation(self.owner.source, self.node, name)
@@ -197,14 +197,16 @@ fn mapped_superclasses<'a>(
     let Some(parent) = decl.node.child_by_field_name("superclass") else {
         return (Vec::new(), false);
     };
-    let base = children(parent).next().map_or("", |n| decl.source.text(n));
     if seen.insert(decl.rust.clone())
-        && let Some(parent) = program.resolve(decl, &java::compact(base))
+        && let Some(base) = children(parent)
+            .next()
+            .and_then(|n| java::type_spelling(decl.source, n))
+        && let Some(parent) = program.resolve(decl, &base)
     {
         let parent = &program.decls[parent];
         if parent
             .annotation("MappedSuperclass")
-            .is_some_and(Annotation::marker)
+            .is_some_and(|ann| ann.marker() && jpa_annotation(program, parent, ann))
         {
             let (mut ancestors, incomplete) = mapped_superclasses(program, parent, report, seen);
             ancestors.push(parent);
@@ -244,7 +246,13 @@ fn cloneable(ty: &str) -> bool {
         })
 }
 
+fn jpa_annotation(program: &Program<'_>, decl: &Decl<'_>, ann: Annotation<'_>) -> bool {
+    program.annotation_in(decl, ann, &["jakarta.persistence", "javax.persistence"])
+}
+
 fn is_version_annotation(ann: Annotation<'_>) -> bool {
+    // This is a one-way guard, not a positive mapping. Even an ambiguous or
+    // provider-specific version name must not enable unversioned writes.
     matches!(
         ann.name(),
         "Version" | "OptimisticLock" | "OptimisticLocking"
@@ -271,7 +279,20 @@ fn version_metadata(hierarchy: &[&Decl<'_>], report: &mut Report) -> bool {
 }
 
 fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report) -> Shape<'a> {
-    let mut is_entity = decl.annotation("Entity").is_some();
+    let mut is_entity = decl.annotation("Entity").is_some_and(|ann| {
+        if jpa_annotation(program, decl, ann) {
+            true
+        } else {
+            ann.report(
+                report,
+                "Entity annotation does not resolve to JPA; ORM mapping withheld.",
+            );
+            false
+        }
+    });
+    let mapped_superclass = decl
+        .annotation("MappedSuperclass")
+        .is_some_and(|ann| jpa_annotation(program, decl, ann));
     if is_entity {
         for ann in annotations(decl.source, decl.node).filter(|ann| {
             (ann.name() == "Entity" && !ann.marker() && decl.annotation("Table").is_none())
@@ -295,6 +316,16 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
         }
     }
     let table = match decl.annotation("Table") {
+        Some(ann) if !jpa_annotation(program, decl, ann) => {
+            if is_entity {
+                ann.report(
+                    report,
+                    "Table annotation does not resolve to JPA; ORM mapping withheld.",
+                );
+                is_entity = false;
+            }
+            None
+        }
         Some(ann) => match spring::literal_args(ann, "name") {
             Some(name) => name.filter(|s| !s.is_empty()),
             None => {
@@ -314,6 +345,7 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
         );
         is_entity = false;
     }
+    let bean = stereotype(program, decl).is_some();
     let (mut hierarchy, mut incomplete) =
         mapped_superclasses(program, decl, report, &mut BTreeSet::new());
     if incomplete {
@@ -344,7 +376,9 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
             continue;
         }
         if is_entity && has_modifier(field.node, "transient")
-            || field.annotation("Transient").is_some()
+            || field
+                .annotation("Transient")
+                .is_some_and(|ann| jpa_annotation(program, field.owner, ann))
         {
             report.add(
                 source,
@@ -371,14 +405,13 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
             continue;
         }
         let rust = unique(&name(field.java(), false), &mut names);
-        let bean = stereotype(decl).is_some();
         let local_dependency = bean
-            .then(|| dependency_type(program, field.owner, field.raw_type()))
+            .then(|| dependency_type(program, field.owner, &field.type_name()?))
             .flatten();
         let mut ty = if let Some(dependency) = local_dependency {
             format!("std::sync::Arc<{dependency}>")
         } else if let Some(ty) = program
-            .ty(field.owner, field.raw_type(), true)
+            .field_type(field.owner, field.node, true)
             .filter(|_| field.variable.child_by_field_name("dimensions").is_none())
         {
             ty
@@ -397,17 +430,32 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
         let mut generated = false;
         let mut value = None;
         for ann in annotations(source, field.node) {
+            if (is_entity || mapped_superclass)
+                && matches!(ann.name(), "Id" | "GeneratedValue" | "Column" | "Transient")
+                && !jpa_annotation(program, field.owner, ann)
+            {
+                ann.report(
+                    report,
+                    "Ambiguous JPA field annotation; ORM mapping withheld.",
+                );
+                is_entity = false;
+                continue;
+            }
             match ann.name() {
-                "Id" if ann.marker()
-                    && (is_entity || decl.annotation("MappedSuperclass").is_some()) =>
-                {
-                    id = true
-                }
-                "GeneratedValue" if is_entity || decl.annotation("MappedSuperclass").is_some() => {
+                "Id" if ann.marker() && (is_entity || mapped_superclass) => id = true,
+                "GeneratedValue" if is_entity || mapped_superclass => {
                     let identity = ann.args().is_some_and(|args| {
                         args.len() == 1
                             && args.get("strategy").is_some_and(|node| {
-                                java::simple(&java::compact(source.text(*node))) == "IDENTITY"
+                                program
+                                    .enum_value(
+                                        field.owner,
+                                        *node,
+                                        "GenerationType",
+                                        &["jakarta.persistence", "javax.persistence"],
+                                    )
+                                    .as_deref()
+                                    == Some("IDENTITY")
                             })
                     });
                     if identity {
@@ -417,7 +465,7 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
                         is_entity = false;
                     }
                 }
-                "Column" if is_entity || decl.annotation("MappedSuperclass").is_some() => {
+                "Column" if is_entity || mapped_superclass => {
                     if let Some(args) = ann.args() {
                         if let Some(n) = args.get("name") {
                             match java::string(source, *n) {
@@ -441,12 +489,16 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
                         }
                     }
                 }
-                "Value" if bean => {
+                "Value" if bean && known_annotation(program, field.owner, ann) => {
                     value = spring::value(ann, &ty, report);
                     incomplete |= value.is_none();
                 }
-                "Autowired" if bean && ann.marker() && ty.starts_with("std::sync::Arc<") => {}
-                "Getter" if ann.marker() => {}
+                "Autowired"
+                    if bean
+                        && ann.marker()
+                        && ty.starts_with("std::sync::Arc<")
+                        && known_annotation(program, field.owner, ann) => {}
+                "Getter" if ann.marker() && known_annotation(program, field.owner, ann) => {}
                 _ if is_version_annotation(ann) => {} // Reported on the original member above.
                 _ => ann.report(report, "Unsupported field/record component annotation."),
             }
@@ -535,17 +587,18 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
     }
 }
 
-fn stereotype<'a>(decl: &'a Decl<'a>) -> Option<Annotation<'a>> {
-    annotations(decl.source, decl.node).find(|ann| spring::stereotype(ann.name()).is_some())
+fn stereotype<'a>(program: &Program<'a>, decl: &Decl<'a>) -> Option<Annotation<'a>> {
+    annotations(decl.source, decl.node).find(|&ann| {
+        spring::stereotype(ann.name()).is_some() && known_annotation(program, decl, ann)
+    })
 }
 
 fn dependency_type(program: &Program<'_>, from: &Decl<'_>, raw: &str) -> Option<String> {
-    let target = program
-        .resolve(from, &java::compact(raw))
-        .map(|id| &program.decls[id])?;
+    let target = program.resolve(from, raw).map(|id| &program.decls[id])?;
     if repository::target(program, target).is_some() {
         Some(format!("{}Impl", target.rust))
-    } else if stereotype(target).is_some() && target.node.kind() != "interface_declaration" {
+    } else if stereotype(program, target).is_some() && target.node.kind() != "interface_declaration"
+    {
         Some(target.rust.clone())
     } else {
         None
@@ -557,6 +610,7 @@ fn doc(out: &mut String, text: &str) {
 }
 
 fn constructor_fields<'a>(
+    program: &Program<'_>,
     decl: &Decl<'a>,
     ctor: Node<'a>,
     fields: &mut [Field<'a>],
@@ -587,14 +641,17 @@ fn constructor_fields<'a>(
         let field = fields
             .iter_mut()
             .find(|field| field.java.java() == field_name)?;
-        if java::compact(source.field(param, "type")) != java::compact(field.java.raw_type())
+        if source.type_field(param)? != field.java.type_name()?
             || !assigned.insert(field.rust.clone())
             || !seen_params.insert(param_name)
         {
             return None;
         }
         for ann in annotations(source, param) {
-            if ann.name() != "Value" || field.value.is_some() {
+            if ann.name() != "Value"
+                || !known_annotation(program, decl, ann)
+                || field.value.is_some()
+            {
                 ann.report(report, "Unsupported constructor parameter annotation.");
                 return None;
             }
@@ -604,7 +661,12 @@ fn constructor_fields<'a>(
     (seen_params.len() == params.len()).then_some(assigned)
 }
 
-fn class_constructor<'a>(decl: &Decl<'a>, shapes: &mut Shape<'a>, report: &mut Report) -> bool {
+fn class_constructor<'a>(
+    program: &Program<'_>,
+    decl: &Decl<'a>,
+    shapes: &mut Shape<'a>,
+    report: &mut Report,
+) -> bool {
     // This function only controls Spring bean registration, never invokes Java initialization.
     let source = decl.source;
     let constructors: Vec<_> = decl.members("constructor_declaration").collect();
@@ -613,18 +675,22 @@ fn class_constructor<'a>(decl: &Decl<'a>, shapes: &mut Shape<'a>, report: &mut R
         return false;
     }
     if let Some(ctor) = constructors.first() {
-        if annotations(source, *ctor).any(|ann| ann.name() != "Autowired" || !ann.marker()) {
+        if annotations(source, *ctor).any(|ann| {
+            ann.name() != "Autowired" || !ann.marker() || !known_annotation(program, decl, ann)
+        }) {
             return false;
         }
-        let Some(fields) = constructor_fields(decl, *ctor, &mut shapes.fields, report) else {
+        let Some(fields) = constructor_fields(program, decl, *ctor, &mut shapes.fields, report)
+        else {
             return false;
         };
         assigned = fields;
     }
     let lombok = constructors.is_empty()
-        && ["RequiredArgsConstructor", "Data"]
-            .iter()
-            .any(|name| decl.annotation(name).is_some_and(Annotation::marker));
+        && ["RequiredArgsConstructor", "Data"].iter().any(|name| {
+            decl.annotation(name)
+                .is_some_and(|ann| ann.marker() && known_annotation(program, decl, ann))
+        });
     !shapes.incomplete
         && shapes.fields.iter().all(|f| {
             if f.java.init().is_some() {
@@ -632,9 +698,9 @@ fn class_constructor<'a>(decl: &Decl<'a>, shapes: &mut Shape<'a>, report: &mut R
             }
             let injection = assigned.contains(&f.rust)
                 || (lombok && has_modifier(f.java.node, "final"))
-                || f.java
-                    .annotation("Autowired")
-                    .is_some_and(Annotation::marker);
+                || f.java.annotation("Autowired").is_some_and(|ann| {
+                    ann.marker() && known_annotation(program, f.java.owner, ann)
+                });
             f.value.is_some()
                 || (injection && f.ty.starts_with("std::sync::Arc<"))
                 || (!injection
@@ -645,18 +711,109 @@ fn class_constructor<'a>(decl: &Decl<'a>, shapes: &mut Shape<'a>, report: &mut R
         })
 }
 
-fn type_annotation_packages(name: &str) -> &'static [&'static str] {
+fn annotation_packages(name: &str) -> &'static [&'static str] {
     match name {
         "Controller" | "Service" | "Component" | "Repository" => {
             &["org.springframework.stereotype"]
         }
-        "RestController" | "RequestMapping" => &["org.springframework.web.bind.annotation"],
+        "RestController" | "RequestMapping" => &[spring::MVC_ANNOTATIONS],
         "Transactional" => &["org.springframework.transaction.annotation"],
+        "Autowired" | "Value" => &["org.springframework.beans.factory.annotation"],
         "Data" | "Getter" | "RequiredArgsConstructor" => &["lombok"],
         "Entity" | "Table" | "MappedSuperclass" => &["jakarta.persistence", "javax.persistence"],
         "Deprecated" | "SuppressWarnings" => &["java.lang"],
         _ => &[],
     }
+}
+
+fn known_annotation(program: &Program<'_>, decl: &Decl<'_>, ann: Annotation<'_>) -> bool {
+    let packages = annotation_packages(ann.name());
+    !packages.is_empty() && program.annotation_in(decl, ann, packages)
+}
+
+fn controller_ancestry_safe(program: &Program<'_>, decl: &Decl<'_>, report: &mut Report) -> bool {
+    fn inspect(
+        program: &Program<'_>,
+        decl: &Decl<'_>,
+        report: &mut Report,
+        visiting: &mut BTreeSet<usize>,
+        checked: &mut BTreeMap<usize, bool>,
+    ) -> bool {
+        let interfaces = decl
+            .node
+            .child_by_field_name("interfaces")
+            .or_else(|| java::child(decl.node, "extends_interfaces"))
+            .and_then(|interfaces| java::child(interfaces, "type_list"));
+        let superclass = decl
+            .node
+            .child_by_field_name("superclass")
+            .and_then(|n| children(n).next());
+        let links = superclass
+            .into_iter()
+            .map(|n| (n, "class_declaration"))
+            .chain(
+                interfaces
+                    .into_iter()
+                    .flat_map(children)
+                    .map(|n| (n, "interface_declaration")),
+            );
+        let mut safe = true;
+        for (reference, kind) in links {
+            let Some(id) = java::supertype_name(decl.source, reference)
+                .and_then(|name| program.resolve(decl, &name))
+                .filter(|&id| program.decls[id].node.kind() == kind)
+            else {
+                report.add(decl.source, reference, "Controller registration withheld: this supertype cannot be resolved to an inspectable local declaration.");
+                safe = false;
+                continue;
+            };
+            if let Some(&result) = checked.get(&id) {
+                safe &= result;
+                continue;
+            }
+            if !visiting.insert(id) {
+                report.add(
+                    decl.source,
+                    reference,
+                    "Controller registration withheld: cyclic Java ancestry cannot be inspected.",
+                );
+                safe = false;
+                continue;
+            }
+            let parent = &program.decls[id];
+            let mut parent_safe = true;
+            let methods = || parent.members("method_declaration");
+            let annotated_nodes = std::iter::once(parent.node)
+                .chain(methods())
+                .chain(methods().flat_map(parameters));
+            for ann in annotated_nodes.flat_map(|node| annotations(parent.source, node)) {
+                if matches!(ann.name(), "Deprecated" | "SuppressWarnings" | "Override")
+                    && program.annotation_in(parent, ann, &["java.lang"])
+                {
+                    continue;
+                }
+                ann.report(report, "Controller registration withheld: inherited annotation may contribute Spring MVC mappings or conditions.");
+                parent_safe = false;
+            }
+            for member in children(parent.body).filter(|&node| java::is_type_declaration(node)) {
+                report.add(parent.source, member, "Controller registration withheld: an inherited nested type may shadow a route annotation or supertype.");
+                parent_safe = false;
+            }
+            parent_safe &= inspect(program, parent, report, visiting, checked);
+            visiting.remove(&id);
+            checked.insert(id, parent_safe);
+            safe &= parent_safe;
+        }
+        safe
+    }
+
+    inspect(
+        program,
+        decl,
+        report,
+        &mut BTreeSet::new(),
+        &mut BTreeMap::new(),
+    )
 }
 
 fn render_class<'a>(
@@ -669,12 +826,12 @@ fn render_class<'a>(
     let source = decl.source;
     let rust = &decl.rust;
     let record = decl.node.kind() == "record_declaration";
-    let bean_ann = stereotype(decl);
+    let bean_ann = stereotype(program, decl);
     let controller =
         bean_ann.is_some_and(|ann| matches!(ann.name(), "RestController" | "Controller"));
     let rest = bean_ann.is_some_and(|ann| ann.name() == "RestController");
     let bean_attr = bean_ann.and_then(|ann| {
-        if class_constructor(decl, shape, report) && shape.entity.is_none() { spring::bean(ann, report) }
+        if class_constructor(program, decl, shape, report) && shape.entity.is_none() { spring::bean(ann, report) }
         else { ann.report(report, "Constructor, fields, or bean type require manual wiring; bean registration withheld."); None }
     });
     let mut class_mapping = None;
@@ -687,13 +844,15 @@ fn render_class<'a>(
     let mut required_args = false;
     let mut bean_safety = true;
     for ann in annotations(source, decl.node) {
-        if controller {
-            let packages = type_annotation_packages(ann.name());
-            if packages.is_empty() || !program.annotation_in(decl, ann, packages) {
-                ann.report(report, "Controller registration withheld: this type annotation may change its mapping or activation conditions.");
-                bean_safety = false;
-                continue;
-            }
+        if controller && !known_annotation(program, decl, ann) {
+            ann.report(report, "Controller registration withheld: this type annotation may change its mapping or activation conditions.");
+            bean_safety = false;
+            continue;
+        }
+        if !annotation_packages(ann.name()).is_empty() && !known_annotation(program, decl, ann) {
+            ann.report(report, "Unsupported type annotation identity.");
+            bean_safety = false;
+            continue;
         }
         match ann.name() {
             "Transactional" => {
@@ -712,7 +871,7 @@ fn render_class<'a>(
             "MappedSuperclass" if ann.marker() => {}
             "RequestMapping" if controller && !seen_mapping => {
                 seen_mapping = true;
-                class_mapping = spring::mapping(ann, report);
+                class_mapping = spring::mapping(program, decl, ann, report);
                 type_routes_valid &= class_mapping.is_some();
             }
             _ if spring::stereotype(ann.name()).is_some()
@@ -728,6 +887,9 @@ fn render_class<'a>(
                     && !spring::is_mapping(ann);
             }
         }
+    }
+    if controller {
+        bean_safety &= controller_ancestry_safe(program, decl, report);
     }
     let bean_attr = bean_attr.filter(|_| bean_safety);
     type_routes_valid &= bean_safety;
@@ -887,10 +1049,9 @@ fn render_class<'a>(
         .map(|node| name(source.field(node, "name"), false))
         .collect();
     for f in &shape.fields {
-        let field_getter = f
-            .java
-            .annotation("Getter")
-            .map_or(getter, Annotation::marker);
+        let field_getter = f.java.annotation("Getter").map_or(getter, |ann| {
+            ann.marker() && known_annotation(program, f.java.owner, ann)
+        });
         if record || field_getter {
             let base = field_accessor(f, record);
             if !method_names.contains(&base) {
@@ -918,7 +1079,8 @@ fn render_class<'a>(
     for node in children(decl.body) {
         match node.kind() {
             "method_declaration" => {
-                let mut handler = method_attrs(decl, node, report, class_tx.as_ref(), has_class_tx);
+                let mut handler =
+                    method_attrs(program, decl, node, report, class_tx.as_ref(), has_class_tx);
                 let fn_name = unique(&name(source.field(node, "name"), false), &mut used);
                 let mapping = handler.mapping.take().filter(|mapping| {
                     type_routes_valid
@@ -1001,7 +1163,7 @@ fn field_accessor(field: &Field<'_>, record: bool) -> String {
     if record {
         field.rust.clone()
     } else {
-        let prefix = if field.java.raw_type() == "boolean" {
+        let prefix = if field.java.owner.source.field(field.java.node, "type") == "boolean" {
             "is"
         } else {
             "get"
@@ -1021,6 +1183,7 @@ struct MethodAttrs {
 }
 
 fn method_attrs(
+    program: &Program<'_>,
     decl: &Decl<'_>,
     node: Node<'_>,
     report: &mut Report,
@@ -1032,26 +1195,39 @@ fn method_attrs(
         lossy_tx: has_class_tx && class_tx.is_none(),
         ..MethodAttrs::default()
     };
+    let mut route_safe = true;
     for ann in annotations(decl.source, node) {
+        let mvc = || program.annotation_in(decl, ann, &[spring::MVC_ANNOTATIONS]);
         match ann.name() {
-            _ if spring::is_mapping(ann) && !attrs.wanted_route => {
+            _ if spring::is_mapping(ann) && !attrs.wanted_route && mvc() => {
                 attrs.wanted_route = true;
-                attrs.mapping = spring::mapping(ann, report);
+                attrs.mapping = spring::mapping(program, decl, ann, report);
             }
             _ if spring::is_mapping(ann) => {
-                attrs.mapping = None;
-                ann.report(report, "Multiple mapping annotations on one Java method require manual route selection.");
+                attrs.wanted_route = true;
+                route_safe = false;
+                ann.report(report, "Route not registered: ambiguous or multiple Java method mappings require manual review.");
             }
-            "Transactional" => {
+            "Transactional" if known_annotation(program, decl, ann) => {
                 attrs.transaction = spring::transaction(ann, report);
                 attrs.lossy_tx = attrs.transaction.is_none();
             }
-            "ResponseBody" if ann.marker() => attrs.response_body = true,
+            "ResponseBody" if ann.marker() && mvc() => attrs.response_body = true,
+            "Override" | "Deprecated" | "SuppressWarnings"
+                if program.annotation_in(decl, ann, &["java.lang"]) =>
+            {
+                attrs.unsupported = true;
+                ann.report(report, "Unsupported method annotation.");
+            }
             _ => {
+                route_safe = false;
                 attrs.unsupported = true;
                 ann.report(report, "Unsupported method annotation.");
             }
         }
+    }
+    if !route_safe {
+        attrs.mapping = None;
     }
     attrs
 }
@@ -1104,7 +1280,7 @@ pub(super) fn method_return(
     report: &mut Report,
 ) -> String {
     if let Some(ty) = program
-        .ty(decl, decl.source.field(node, "type"), false)
+        .field_type(decl, node, false)
         .filter(|_| node.child_by_field_name("dimensions").is_none())
     {
         ty
@@ -1132,7 +1308,7 @@ pub(super) fn arguments(
             }
             if p.kind() == "formal_parameter"
                 && let Some(ty) = program
-                    .ty(decl, source.field(p, "type"), false)
+                    .field_type(decl, p, false)
                     .filter(|_| p.child_by_field_name("dimensions").is_none())
             {
                 let base = format!(
@@ -1160,7 +1336,7 @@ fn handler_arguments(
     let mut used = BTreeSet::new();
     parameters(node).filter_map(|p| {
         let source = decl.source;
-        if p.kind() == "formal_parameter" && let Some(ty) = program.ty(decl, source.field(p, "type"), false) && let Some(arg) = spring::binding(source, p, &ty) && let Some((_, name)) = arg.rsplit_once("] ") && let Some((name, _)) = name.split_once(':') && used.insert(name.to_owned()) { return Some(arg); }
+        if p.kind() == "formal_parameter" && let Some(ty) = program.field_type(decl, p, false) && let Some(arg) = spring::binding(program, decl, p, &ty) && let Some((_, name)) = arg.rsplit_once("] ") && let Some((name, _)) = name.split_once(':') && used.insert(name.to_owned()) { return Some(arg); }
         report.add(source, p, "MVC parameter binding and/or validation not migrated; the route stub does not bind this parameter.");
         None
     }).collect()

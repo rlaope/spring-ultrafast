@@ -230,6 +230,134 @@ interface Widgets extends JpaRepository<Widget, Integer> {
 }
 
 #[test]
+fn java_name_trivia_preserves_framework_identity_and_original_review_text() {
+    let scratch = tempfile::tempdir().unwrap();
+    let generated = migrate(
+        scratch.path(),
+        r#"package review /* package trivia */ . samples;
+import org.springframework.web.bind.annotation.*;
+import example.external. /* import trivia */ Getter;
+import jakarta /* JPA import trivia */ . persistence.MappedSuperclass;
+import jakarta.persistence.Id;
+import jakarta.persistence.Entity;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+@RestController
+@Getter
+class CustomGetter {
+    @GetMapping("/custom-getter") String read() { return "custom"; }
+}
+
+@org /* annotation trivia */ . springframework.web.bind.annotation. RestController
+class QualifiedController {
+    @org.springframework.web.bind.annotation. /* mapping trivia */ GetMapping("/qualified")
+    java /* type trivia */ . lang. String read() { return "qualified"; }
+}
+
+@MappedSuperclass
+class BaseDocument {
+    @Id int id;
+    @jakarta.persistence. /* version trivia */ Version int revision;
+}
+
+@Entity
+class Document extends review. /* parent trivia */ samples.BaseDocument { String title; }
+interface Documents extends org.springframework.data.jpa.repository. /* repo trivia */ JpaRepository<review.samples. /* entity trivia */ Document, java.lang. Integer> {
+    java.util. /* collection trivia */ List<Document> findByTitle(java.lang. /* parameter trivia */ String title);
+}
+
+@RestController
+class CustomMappingController {
+    @example.external. /* method trivia */ GetMapping("/custom-mapping")
+    String read() { return "custom"; }
+}
+
+@Entity
+class CustomColumn {
+    @Id int id;
+    @example.external. /* column trivia */ Column(name = "elsewhere") String label;
+}
+"#,
+        false,
+    );
+    let rust = fs::read_to_string(generated.join("src/lib.rs")).unwrap();
+    let report = fs::read_to_string(generated.join("MIGRATION_TODO.md")).unwrap();
+    assert!(rust.contains("#[ultrafast::webmvc::get_mapping(path = [\"/qualified\"])]"));
+    assert!(rust.contains("Ok(\"qualified\".to_owned())"));
+    assert!(!rust.contains("/custom-getter"));
+    assert!(!rust.contains("/custom-mapping"));
+    assert!(!rust.contains("entity(table = \"custom_column\")"));
+    assert!(report.contains("@example.external. /* column trivia */ Column"));
+    assert!(rust.contains("GeneratedQueries::find_by_title(&self.queries, title)"));
+    assert!(rust.contains("pub revision: i32"));
+    assert!(!rust.contains("self.queries.save(entity)"));
+    assert!(!rust.contains("self.queries.delete(id)"));
+    assert!(report.contains("## Review.java:24"));
+    assert!(report.contains("@jakarta.persistence. /* version trivia */ Version"));
+    assert!(report.contains("Optimistic version metadata is not migrated"));
+    support::cargo(&generated, "check");
+}
+
+#[test]
+fn controller_routes_require_inspectable_unannotated_ancestry() {
+    let scratch = tempfile::tempdir().unwrap();
+    let generated = migrate(
+        scratch.path(),
+        r#"package review;
+import org.springframework.web.bind.annotation.*;
+
+@RequestMapping(path = "/catalog", headers = "X-Catalog=preview")
+interface CatalogRoot {}
+interface CatalogContract extends CatalogRoot {}
+@RestController
+class CatalogController implements review. /* link trivia */ CatalogContract {
+    @GetMapping("/entries") String entries() { return "entries"; }
+}
+
+interface FormatContract {
+    @GetMapping(path = "/items", params = "format=short") String items();
+}
+@RestController
+class FormatController implements FormatContract {
+    @GetMapping("/items") public String items() { return "items"; }
+}
+
+@RestController
+class UnresolvedController implements dep. /* link trivia */ ExternalContract {
+    @GetMapping("/external") String external() { return "external"; }
+}
+
+interface PlainRoot { String ready(); }
+interface PlainLeft extends PlainRoot {}
+interface PlainRight extends PlainRoot {}
+@RestController
+class PlainController implements PlainLeft, PlainRight {
+    @GetMapping("/plain") public String ready() { return "plain"; }
+}
+
+interface ParameterContract { String search(@RequestParam("q") String q); }
+@RestController
+class ParameterController implements ParameterContract {
+    @GetMapping("/search") public String search(String q) { return q; }
+}
+"#,
+        false,
+    );
+    let rust = fs::read_to_string(generated.join("src/lib.rs")).unwrap();
+    let report = fs::read_to_string(generated.join("MIGRATION_TODO.md")).unwrap();
+    for path in ["/entries", "/items", "/external", "/search"] {
+        assert!(!rust.contains(path), "unexpected mapping for {path}");
+        assert!(report.contains(path), "missing review item for {path}");
+    }
+    assert!(rust.contains("#[ultrafast::webmvc::get_mapping(path = [\"/plain\"])]"));
+    assert!(report.contains("## Review.java:4"));
+    assert!(report.contains("## Review.java:13"));
+    assert!(report.contains("## Review.java:21"));
+    assert!(report.contains("dep. /* link trivia */ ExternalContract"));
+    assert!(report.contains("Controller registration withheld: inherited annotation"));
+}
+
+#[test]
 fn record_varargs_are_reported_and_do_not_get_a_lossy_constructor() {
     let scratch = tempfile::tempdir().unwrap();
     let generated = migrate(

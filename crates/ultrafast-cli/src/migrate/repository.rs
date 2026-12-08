@@ -4,14 +4,12 @@ use tree_sitter::Node;
 
 use super::{
     Report,
-    java::{
-        self, Decl, Program, annotations, child, children, compact, generic, name, simple, unique,
-    },
+    java::{self, Decl, Program, annotations, child, children, generic, name, simple, unique},
     render::{Entity, emit_transaction, method_return, unported},
     spring,
 };
 
-fn base<'a>(decl: &Decl<'a>) -> Option<(Node<'a>, &'a str, String, String)> {
+fn base<'a>(program: &Program<'_>, decl: &Decl<'a>) -> Option<(Node<'a>, &'a str, String, String)> {
     if decl.node.kind() != "interface_declaration" {
         return None;
     }
@@ -22,35 +20,29 @@ fn base<'a>(decl: &Decl<'a>) -> Option<(Node<'a>, &'a str, String, String)> {
     if types.next().is_some() {
         return None;
     }
-    let raw = compact(decl.source.text(ty));
+    let raw = java::type_spelling(decl.source, ty)?;
     let (base, args) = generic(&raw)?;
     let (entity, id) = args.split_once(',')?;
-    let base = simple(base);
-    if !matches!(
-        base,
-        "JpaRepository"
-            | "CrudRepository"
-            | "ListCrudRepository"
-            | "PagingAndSortingRepository"
-            | "ListPagingAndSortingRepository"
-            | "Repository"
-    ) {
+    let (kind, package) = match simple(base) {
+        "JpaRepository" => ("JpaRepository", "org.springframework.data.jpa.repository"),
+        "CrudRepository" | "ListCrudRepository" => {
+            ("CrudRepository", "org.springframework.data.repository")
+        }
+        "PagingAndSortingRepository" | "ListPagingAndSortingRepository" => (
+            "PagingAndSortingRepository",
+            "org.springframework.data.repository",
+        ),
+        "Repository" => ("Repository", "org.springframework.data.repository"),
+        _ => return None,
+    };
+    if !program.symbol_in(decl, base, &[package]) {
         return None;
     }
-    // Use canonical static names rather than borrowing the compacted type.
-    let base = match base {
-        "JpaRepository" => "JpaRepository",
-        "CrudRepository" | "ListCrudRepository" => "CrudRepository",
-        "PagingAndSortingRepository" | "ListPagingAndSortingRepository" => {
-            "PagingAndSortingRepository"
-        }
-        _ => "Repository",
-    };
-    Some((extends, base, entity.into(), id.into()))
+    Some((extends, kind, entity.into(), id.into()))
 }
 
 pub(super) fn target(program: &Program<'_>, decl: &Decl<'_>) -> Option<usize> {
-    let (_, _, java, _) = base(decl)?;
+    let (_, _, java, _) = base(program, decl)?;
     let id = program.resolve(decl, &java)?;
     (program.decls[id].node.kind() != "interface_declaration").then_some(id)
 }
@@ -80,7 +72,7 @@ pub(super) fn render(
     report: &mut Report,
 ) {
     let source = decl.source;
-    let Some((extends, base, _, id)) = base(decl) else {
+    let Some((extends, base, _, id)) = base(program, decl) else {
         return;
     };
     let entity =
@@ -92,10 +84,19 @@ pub(super) fn render(
     let mut unsafe_type = false;
     let mut bean_name = None;
     for ann in annotations(source, decl.node) {
+        let stereotype = || program.annotation_in(decl, ann, &["org.springframework.stereotype"]);
         match ann.name() {
-            "Repository" if ann.marker() => {}
-            "Repository" if ann.string().is_some_and(|s| !s.is_empty()) => bean_name = ann.string(),
-            "Transactional" => {
+            "Repository" if stereotype() && ann.marker() => {}
+            "Repository" if stereotype() && ann.string().is_some_and(|s| !s.is_empty()) => {
+                bean_name = ann.string()
+            }
+            "Transactional"
+                if program.annotation_in(
+                    decl,
+                    ann,
+                    &["org.springframework.transaction.annotation"],
+                ) =>
+            {
                 type_tx = spring::transaction(ann, report);
                 unsafe_type |= type_tx.is_none();
             }
@@ -131,6 +132,11 @@ pub(super) fn render(
             let mut query_name = raw.to_owned();
             for ann in annotations(source, param) {
                 if ann.name() == "Param"
+                    && program.annotation_in(
+                        decl,
+                        ann,
+                        &["org.springframework.data.repository.query"],
+                    )
                     && let Some(key) = ann.string()
                 {
                     query_name = key;
@@ -141,7 +147,7 @@ pub(super) fn render(
             }
             if param.kind() == "formal_parameter"
                 && param.child_by_field_name("dimensions").is_none()
-                && let Some(ty) = program.ty(decl, source.field(param, "type"), false)
+                && let Some(ty) = program.field_type(decl, param, false)
             {
                 original_args.push(query_name);
                 args.push(Arg { name: ident, ty });
@@ -163,18 +169,31 @@ pub(super) fn render(
                     valid = false;
                     ann.report(report, "Repository write withheld: optimistic version metadata requires a manual port.");
                 }
-                "Transactional" => {
+                "Transactional"
+                    if program.annotation_in(
+                        decl,
+                        ann,
+                        &["org.springframework.transaction.annotation"],
+                    ) =>
+                {
                     tx = spring::transaction(ann, report);
                     valid &= tx.is_some();
                 }
-                "Query" if sql.is_none() => {
+                "Query"
+                    if sql.is_none()
+                        && program.annotation_in(
+                            decl,
+                            ann,
+                            &["org.springframework.data.jpa.repository"],
+                        ) =>
+                {
                     sql = native_sql(ann, &args, &original_args, &ret, entity_name);
                     if sql.is_none() {
                         ann.report(report, "JPQL, write queries, or unsupported SQL bindings require manual migration; query was not executed or reinterpreted as SQL.");
                         valid = false;
                     }
                 }
-                "Override" if ann.marker() => {}
+                "Override" if ann.marker() && program.annotation_in(decl, ann, &["java.lang"]) => {}
                 _ => {
                     valid = false;
                     ann.report(report, "Unsupported repository method annotation; this method will not run without it.");
