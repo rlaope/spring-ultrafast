@@ -63,6 +63,12 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#readOnlyHttpHeadersRetainEntrySetOrder` — `readOnlyHttpHeaders(headers).headerSet()` keeps insertion order — missing API (no read-only headers)
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#removalFromEntrySetRemovesEntryFromUnderlyingMap` — `headerSet().removeIf` removes from the headers — missing API (no live entry-set view)
 - `org.springframework.http.HttpMethodTests#matches` — `HttpMethod.GET.matches("GET")` — missing API `HttpMethod::matches`
+- `org.springframework.http.codec.EncoderHttpMessageWriterTests#useDefaultMediaType` — a null, `text/*`, `*/*` or `application/octet-stream` negotiated type falls back to the encoder's first type (`text/xml`) — `content_type_for` keeps the selected type (wildcard selection happens in `negotiate`)
+- `org.springframework.http.codec.EncoderHttpMessageWriterTests#useHttpOutputMessageMediaType` — a `Content-Type` already set on the response wins — missing API (codecs have no output message)
+- `org.springframework.http.codec.EncoderHttpMessageWriterTests#monoBodyDoesNotCancelEncodedFlux` — a Mono body does not cancel the encoded Flux — missing API (no streaming writer)
+- `org.springframework.http.codec.EncoderHttpMessageWriterTests#isStreamingMediaType` — `text/plain;streaming=true` is a streaming media type — missing API (no streaming media types)
+- `org.springframework.http.codec.EncoderHttpMessageWriterTests#noContentTypeWithEmptyBody` — an empty Mono with no negotiated type sets no `Content-Type` — missing API (no output message)
+- `org.springframework.http.codec.EncoderHttpMessageWriterTests#zeroContentLengthWithEmptyBody` — an empty Mono sets `Content-Length: 0` — missing API (no output message)
 - `org.springframework.http.codec.FormHttpMessageReaderTests#readFormAsMono` — `name+3` (no `=`) reads as a `null` value — `FormCodec` reads it as `""`
 - `org.springframework.http.codec.FormHttpMessageReaderTests#readFormAsFlux` — as `readFormAsMono`, via a Flux — `FormCodec` reads `name+3` as `""`
 - `org.springframework.http.codec.FormHttpMessageWriterTests#writeForm` — a `null` value writes the bare name (`&name+3`) and sets Content-Type/Length — `FormCodec::write` drops the pair

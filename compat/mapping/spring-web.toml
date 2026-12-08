@@ -2134,3 +2134,38 @@ status = "ported"
 spring = "org.springframework.http.codec.FormHttpMessageReaderTests#readFormError"
 rust = "ultrafast-web::ported_rest_client_support_tests::form_http_message_reader_tests__read_form_error"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#getWritableMediaTypes"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__get_writable_media_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#canWrite"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__can_write"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#useNegotiatedMediaType"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__use_negotiated_media_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#useNegotiatedMediaTypeCharset"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__use_negotiated_media_type_charset"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#useDefaultMediaTypeCharset"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__use_default_media_type_charset"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#setContentLengthForMonoBody"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__set_content_length_for_mono_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#emptyBodyWritten"
+rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__empty_body_written"
+status = "ported"
