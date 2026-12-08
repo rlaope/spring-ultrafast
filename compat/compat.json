@@ -1,0 +1,134 @@
+{
+  "spring-aop": {
+    "total": 440,
+    "ported_passing": 144,
+    "ported_failing": 0,
+    "not_applicable": 40
+  },
+  "spring-aspects": {
+    "total": 106,
+    "ported_passing": 12,
+    "ported_failing": 0,
+    "not_applicable": 15
+  },
+  "spring-beans": {
+    "total": 1899,
+    "ported_passing": 318,
+    "ported_failing": 0,
+    "not_applicable": 124
+  },
+  "spring-context": {
+    "total": 3268,
+    "ported_passing": 281,
+    "ported_failing": 0,
+    "not_applicable": 168
+  },
+  "spring-context-indexer": {
+    "total": 26,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-context-support": {
+    "total": 173,
+    "ported_passing": 57,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-core": {
+    "total": 3960,
+    "ported_passing": 420,
+    "ported_failing": 0,
+    "not_applicable": 168
+  },
+  "spring-core-test": {
+    "total": 189,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-expression": {
+    "total": 1020,
+    "ported_passing": 494,
+    "ported_failing": 0,
+    "not_applicable": 169
+  },
+  "spring-instrument": {
+    "total": 0,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-jdbc": {
+    "total": 862,
+    "ported_passing": 190,
+    "ported_failing": 0,
+    "not_applicable": 6
+  },
+  "spring-jms": {
+    "total": 502,
+    "ported_passing": 61,
+    "ported_failing": 0,
+    "not_applicable": 1
+  },
+  "spring-messaging": {
+    "total": 907,
+    "ported_passing": 201,
+    "ported_failing": 0,
+    "not_applicable": 175
+  },
+  "spring-orm": {
+    "total": 229,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-oxm": {
+    "total": 62,
+    "ported_passing": 23,
+    "ported_failing": 0,
+    "not_applicable": 39
+  },
+  "spring-r2dbc": {
+    "total": 209,
+    "ported_passing": 68,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-test": {
+    "total": 3607,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-tx": {
+    "total": 407,
+    "ported_passing": 153,
+    "ported_failing": 0,
+    "not_applicable": 16
+  },
+  "spring-web": {
+    "total": 3002,
+    "ported_passing": 454,
+    "ported_failing": 0,
+    "not_applicable": 8
+  },
+  "spring-webflux": {
+    "total": 1430,
+    "ported_passing": 376,
+    "ported_failing": 0,
+    "not_applicable": 50
+  },
+  "spring-webmvc": {
+    "total": 2086,
+    "ported_passing": 280,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-websocket": {
+    "total": 357,
+    "ported_passing": 48,
+    "ported_failing": 0,
+    "not_applicable": 183
+  }
+}

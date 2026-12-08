@@ -12,23 +12,29 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
   <a href="https://doc.rust-lang.org/edition-guide/rust-2024/index.html"><img src="https://img.shields.io/badge/Rust-2024%20edition-orange.svg?logo=rust" alt="Rust 2024 edition"></a>
   <img src="https://img.shields.io/badge/status-pre--alpha-red.svg" alt="status: pre-alpha">
-  <a href="https://github.com/rlaope/spring-ultrafast/stargazers"><img src="https://img.shields.io/github/stars/rlaope/spring-ultrafast?style=social" alt="GitHub stars"></a>
+  <a href="https://github.com/rlaope/spring-ultrafast"><img src="https://img.shields.io/github/stars/rlaope/spring-ultrafast?style=social" alt="GitHub stars"></a>
 </p>
 
-> **Status: pre-alpha.** The workspace, CI and crate layout exist; the framework itself is being
-> built module by module. Nothing here is ready for production, and there are no published
-> benchmark numbers yet (see [Benchmarks](#benchmarks)).
+> **Status: pre-alpha.** Of the 22 Spring Framework modules, 17 have a working but partial
+> Rust implementation, 2 are absorbed into the compile step, and 3 (ORM and the two test
+> modules) are still skeletons. Spring PetClinic runs on it and answers all 92 differential requests
+> the same way as the Java original. At the time of writing, 3,580 of Spring's 24,741 tests (14.5%) are ported and pass, 0 ported tests fail, and 1,162 are recorded as not applicable to Rust. The `ultrafast new` and
+> `ultrafast migrate` tools do not exist yet. Do not use this in production. The
+> [Module map](#module-map) and the [Compatibility ledger](#compatibility-ledger) say exactly
+> what works.
 
 ## Contents
 
 - [What is this?](#what-is-this)
-- [Why Rust? Where the speed and memory come from](#why-rust-where-the-speed-and-memory-come-from)
+- [Getting started](#getting-started)
 - [Benchmarks](#benchmarks)
 - [Looks like Spring](#looks-like-spring)
+- [Why Rust? Where the speed and memory come from](#why-rust-where-the-speed-and-memory-come-from)
 - [Module map](#module-map)
 - [Compatibility ledger](#compatibility-ledger)
 - [Roadmap](#roadmap)
 - [For Java developers](#for-java-developers)
+- [Documentation](#documentation)
 - [Spring ecosystem links](#spring-ecosystem-links)
 - [FAQ](#faq)
 - [Contributing](#contributing)
@@ -37,219 +43,271 @@
 
 ## What is this?
 
-spring-ultrafast is a re-implementation of the whole Spring Framework, all 22 modules of
-Spring Framework 7, in Rust. The goal is not "a web framework inspired by Spring" but the
-Spring programming model itself: components and services wired by an inversion-of-control
+spring-ultrafast re-implements the Spring Framework in Rust, aiming at all 22 modules of
+Spring Framework 7. It is not "a web framework inspired by Spring". It is the Spring
+programming model itself: components and services wired by an inversion-of-control
 container, `@Configuration` classes with `@Bean` methods, profiles and `@Value` properties,
 aspects, declarative transactions, `JdbcTemplate`, annotated MVC controllers, WebFlux,
-WebSocket/STOMP, messaging, R2DBC, ORM and OXM support, and the test tooling around them.
+WebSocket/STOMP, messaging, R2DBC, OXM and JMS.
 
 A Spring developer should recognise every concept. Annotations become attribute macros with
 the same names in `snake_case` (`@Service` → `#[service]`, `@GetMapping("/x")` →
 `#[get_mapping("/x")]`, `@Transactional` → `#[transactional]`). The `ApplicationContext`,
 bean scopes, lifecycle callbacks, application events, `Environment` and property sources,
-`TransactionTemplate`, `RowMapper` and `@ExceptionHandler` keep their roles and, where it
-makes sense in Rust, their names. Every public item documents the Spring type it stands for.
+`TransactionTemplate`, `RowMapper` and `@ExceptionHandler` keep their roles. Where it makes
+sense in Rust, they keep their names too. Every public item documents the Spring type it
+stands for.
 
-What changes is *when* the work happens. Spring does most of its wiring at startup: it scans
+What changes is *when* the work happens. Spring does most of its wiring at startup. It scans
 the classpath, reads annotations through reflection, builds bean definitions, resolves
 dependencies, and generates CGLIB or JDK dynamic proxies for AOP and transactions. In
-spring-ultrafast the same information is processed by procedural macros at compile time.
-The bean graph, the advice chains and the request mappings are generated Rust code, checked
-by the compiler and optimised by LLVM like any other code you write.
+spring-ultrafast, procedural macros process the same information at compile time. The bean
+graph, the advice and the request mappings become generated Rust code. The compiler checks
+that code and LLVM optimises it like any other code you write.
 
-That has three consequences. Startup is a handful of constructor calls instead of a scan.
-The per-call cost of AOP, transactions and request dispatch is ordinary, inlinable function
-calls instead of reflective invocation through proxies. And a whole class of runtime
-failures, such as a missing bean, two candidate beans without a `@Primary`, or a dependency
-cycle, become compile errors where the macros can see them, or a startup error that names
-the Spring exception you would have seen (`NoSuchBeanDefinitionException`,
-`NoUniqueBeanDefinitionException`, `BeanCurrentlyInCreationException`).
+That has three consequences:
 
-Correctness is measured against Spring itself: Spring's own JUnit tests are ported to Rust
-and tracked per module in a [compatibility ledger](#compatibility-ledger), and the
-[spring-petclinic](https://github.com/spring-projects/spring-petclinic) sample is ported and
-diffed request by request against the Java original.
+- **Startup** is a handful of constructor calls instead of a scan.
+- **Per call**, AOP, transactions and request dispatch are plain function calls that can be
+  inlined, not reflective invocations through proxies.
+- **Errors arrive earlier.** A missing bean, two candidate beans without a `@Primary`, or a
+  dependency cycle is a compile error when the macros can see it. Otherwise it is a startup
+  error that names the Spring exception you would have seen (`NoSuchBeanDefinitionException`,
+  `NoUniqueBeanDefinitionException`, `BeanCurrentlyInCreationException`).
 
-## Why Rust? Where the speed and memory come from
+Correctness is measured against Spring itself in two ways. First, Spring's own JUnit tests
+are ported to Rust and tracked per module in a [compatibility ledger](#compatibility-ledger).
+Second, [spring-petclinic](https://github.com/spring-projects/spring-petclinic) is ported to
+[`apps/petclinic`](apps/petclinic) and compared request by request against the Java original
+([`difftest/petclinic/run.sh`](difftest/petclinic/README.md): 92 cases, 0 differences; it runs
+locally, not in CI).
 
-Spring on a warmed-up JVM is fast. The gains this project aims for come from specific places,
-and each is listed with where it does *not* help.
+## Getting started
 
-### Startup: classpath scanning and reflection vs a compile-time bean graph
+You need a Rust toolchain (stable, edition 2024, Rust 1.88 or newer) and, for the database
+examples, PostgreSQL. The crates are not published to crates.io yet, so clone the repository.
 
-```java
-// Spring: at startup, scan packages, read annotations reflectively,
-// build BeanDefinitions, resolve constructors, instantiate.
-@SpringBootApplication
-public class App {
-    public static void main(String[] args) { SpringApplication.run(App.class, args); }
-}
+```sh
+git clone https://github.com/rlaope/spring-ultrafast
+cd spring-ultrafast
 ```
 
-```rust
-// spring-ultrafast: the macros emitted the bean graph at compile time;
-// run() calls the constructors in dependency order.
-#[ultrafast::application]
-struct App;
+**A REST app.** [`examples/hello-web`](examples/hello-web/src/main.rs) has controllers,
+validation, a `@RestControllerAdvice`, an interceptor and static files. It is the Rust side
+of a differential test against a Spring Boot 4 app with the same controllers
+([`difftest/run-hello.sh`](difftest/run-hello.sh), 51 cases).
 
-#[tokio::main]
-async fn main() -> ultrafast::Result<()> { App::run().await }
+```sh
+cargo run -p hello-web -- --server.port=8080
+curl 'localhost:8080/hello?name=Spring'   # Hello, Spring!
+curl localhost:8080/greet/Rust            # {"greeting":"Hello, Rust!","length":4}
+curl localhost:8080/users/9               # {"detail":"User 9 does not exist","status":404,"title":"User not found","userId":9}
 ```
 
-A JVM application pays for class loading, bytecode verification, annotation parsing and
-reflection before it serves a request, then for JIT warm-up. A native binary has none of
-these; its startup is dominated by opening sockets and database pools. Spring AOT and
-GraalVM native image remove much of this cost too (see the [FAQ](#faq)).
+**PetClinic.** [`apps/petclinic`](apps/petclinic) is the Spring PetClinic on
+spring-ultrafast. It has the same routes, templates (converted from Thymeleaf to minijinja),
+validation messages, schema and data, and it loads the schema at startup.
 
-### Per-call AOP: CGLIB proxy and interceptor chain vs inline generated code
-
-```java
-@Service
-public class OrderService {
-    @Transactional
-    public void place(Order o) { ... }   // called through a CGLIB subclass proxy:
-}                                        // proxy -> interceptor chain -> TransactionInterceptor -> target
+```sh
+# Any PostgreSQL database. Without the flags it uses $DATABASE_URL, then the local `ultrafast` database.
+cargo run --release -p petclinic -- \
+  --spring.datasource.url=jdbc:postgresql://localhost:5432/petclinic \
+  --spring.datasource.username=petclinic --spring.datasource.password=petclinic
+# open http://localhost:8080
 ```
 
-```rust
-#[service]
-pub struct OrderService { repo: OrderRepository }
+More examples. Each explains itself in its source header:
 
-impl OrderService {
-    #[transactional]
-    pub async fn place(&self, o: Order) -> Result<()> { ... }  // the macro wraps the body in
-}                                                             // begin/commit/rollback code
-```
+| example | shows |
+|---|---|
+| [`examples/hello-di`](examples/hello-di/src/main.rs) | `@Configuration`/`@Bean`, `@Repository`, `@Service`, `@PostConstruct`/`@PreDestroy` |
+| [`examples/hello-config`](examples/hello-config/src/main.rs) | `application.yml` and profiles, `@Value`, `@ConfigurationProperties`, `@EventListener` |
+| [`examples/tx-demo`](examples/tx-demo/src/lib.rs) | `@Transactional` on PostgreSQL: rollback on error and on panic, `REQUIRES_NEW`, `NESTED` |
+| [`examples/reactive`](examples/reactive) | WebFlux: SSE, streaming JSON and NDJSON, router functions, `WebFilter` |
+| [`examples/chat`](examples/chat/src/main.rs) | WebSocket and STOMP: `@MessageMapping`, `@SendTo`, `SimpMessagingTemplate` |
 
-Spring's proxies route each advised call through `MethodInvocation` objects and an
-interceptor list. The JIT handles this well when a call site sees one target type, but call
-sites shared by many proxied beans become megamorphic, which blocks inlining. Generated code
-has no proxy and no dynamic dispatch on that path; the advice is part of the function. When
-the method body is a database round-trip, the proxy overhead is noise next to the I/O.
-
-### Memory: object headers, GC headroom and Metaspace vs plain structs
-
-Every Java object carries a header (12-16 bytes on 64-bit HotSpot), boxed values and
-collections add more objects, and a tracing GC needs free heap headroom to run efficiently,
-so a JVM service is usually sized well above its live data. Class metadata, JIT code caches
-and reflection data live in Metaspace and the code cache on top of the heap. Rust structs
-have no header, fields are laid out inline, memory is freed deterministically when owners go
-out of scope, and there is no separate class-metadata area. Expect the largest difference in
-resident memory for small and medium services; the difference shrinks when memory is
-dominated by your own data (large caches, big result sets).
-
-### JSON: Jackson reflection vs serde derive and zero-copy
-
-```java
-public record Owner(long id, String firstName, String lastName) {}
-// Jackson discovers properties reflectively and caches serializers at first use.
-```
-
-```rust
-#[derive(Serialize, Deserialize)]
-pub struct Owner<'a> { id: i64, first_name: &'a str, last_name: &'a str }
-// serde generates the (de)serializer at compile time; &str fields can borrow from the input.
-```
-
-Jackson is highly optimised after warm-up. serde starts at full speed, monomorphises the
-code for each type and can deserialize strings without copying. The gain is real for
-JSON-heavy endpoints and small next to database latency.
-
-### Reactive: Reactor operator objects vs async state machines
-
-A `Flux.map(...).filter(...).flatMap(...)` pipeline allocates an operator object per stage
-and passes signals through `onNext`/`request(n)` calls at run time. A Rust `async fn` or
-`Stream` combinator chain compiles into a single state machine whose size is known at
-compile time, polled by tokio without per-stage allocation. Backpressure is built into
-polling. Programs that spend most of their time waiting on the network gain little from this
-beyond lower memory per connection.
-
-### p99 latency: no GC pauses
-
-Modern collectors (G1, ZGC, Shenandoah) keep pauses short, but allocation rate still drives
-GC work, and that work competes with request threads and shows up in tail latency under
-load. Rust has no collector, so there is no GC-driven tail. Tail latency still depends on
-your locks, your database and the tokio scheduler.
-
-### Compile-time errors for missing beans
-
-```java
-// Compiles. Fails at startup with NoSuchBeanDefinitionException.
-@Service
-public class InvoiceService {
-    public InvoiceService(TaxCalculator calc) { ... }   // no TaxCalculator bean exists
-}
-```
-
-```rust
-#[service]
-pub struct InvoiceService { calc: TaxCalculator }  // error: no bean of type `TaxCalculator`
-                                                    //        (Spring: NoSuchBeanDefinitionException)
-```
-
-When the macros can see the whole graph, missing beans, ambiguous candidates and cycles stop
-the build. Cases that depend on runtime state (profiles chosen at startup, conditional beans)
-are reported at startup with the Spring exception name.
-
-### Where the gains are small
-
-- **Database-bound requests.** If a request spends 5 ms in PostgreSQL, framework overhead
-  measured in microseconds does not change the outcome much. Throughput may still improve
-  through lower memory per connection.
-- **Warmed JIT hot loops.** Tight numeric or string loops reach similar speed on HotSpot C2
-  and in Rust. The difference is warm-up time, not peak speed.
-- **Developer tooling maturity.** The Spring ecosystem (Boot, Data, Security, Cloud) is far
-  larger than this project. spring-ultrafast covers Spring *Framework*, not the ecosystem.
+`cargo test --workspace` runs everything. It needs PostgreSQL at `DATABASE_URL` (default
+`postgres://ultrafast:ultrafast@localhost:5432/ultrafast`).
 
 ## Benchmarks
 
-**No numbers are published yet.** Numbers will appear here only when they come from the
-reproducible harness in `bench/`, with the raw results committed next to the charts.
+Four builds of the same application were measured on one machine (Apple M4 Pro, 14 cores,
+48 GiB RAM), 3 repeats each. Every number in this section is copied from
+[`bench/results/2026-12-08-apple-m4-pro-14c.md`](bench/results/2026-12-08-apple-m4-pro-14c.md).
+`bench/report.py` generates that summary from the raw
+[`2026-12-08-apple-m4-pro-14c.json`](bench/results/2026-12-08-apple-m4-pro-14c.json). The
+method and the caveats are in [`docs/benchmarks.md`](docs/benchmarks.md).
 
-The harness will compare four builds of the same application (the petclinic port):
+- **Spring Boot JVM**: the unmodified Java PetClinic (Spring Boot 4.2) on OpenJDK 26, JVM defaults.
+- **JVM + virtual threads**: the same jar with `spring.threads.virtual.enabled=true`, also on OpenJDK 26.
+- **GraalVM native**: the same sources compiled to a native image with GraalVM CE for JDK 25.
+- **spring-ultrafast**: [`apps/petclinic`](apps/petclinic), built with `cargo build --release`.
 
-| Contender | Description |
-|---|---|
-| Spring Boot on the JVM | the Java petclinic, default settings |
-| Spring Boot, virtual threads | `spring.threads.virtual.enabled=true` |
-| Spring Boot, GraalVM native image | AOT-processed native executable |
-| spring-ultrafast | the Rust port in `apps/petclinic` |
+| median of 3 repeats | Spring Boot JVM | JVM + virtual threads | GraalVM native | spring-ultrafast |
+|---|---:|---:|---:|---:|
+| Startup to first HTTP 200 (ms) | [3,358][r] | [2,969][r] | [187][r] | [31.81][r] |
+| Memory (RSS) idle after startup (MB) | [509.1][r] | [377.1][r] | [150.3][r] | [12.4][r] |
+| Memory (RSS) after load (MB) | [835.8][r] | [734.3][r] | [301.2][r] | [25.9][r] |
+| Deployable artifact (MB) | [66.9][t] (jar) | [66.9][t] (jar) | [159.9][t] (executable) | [12.2][t] (executable) + [2.2][t] `static/` on disk |
 
-Measured: time to first successful request (startup), resident memory (RSS) idle and under
-load, requests per second, p99 latency, and image/binary size. Methodology, hardware and
-commands will be documented with the results so anyone can re-run them.
+[r]: bench/results/2026-12-08-apple-m4-pro-14c.md#results-median-of-repeats
+[t]: bench/results/2026-12-08-apple-m4-pro-14c.md#targets
+
+<p align="center">
+  <img src="bench/results/2026-12-08-apple-m4-pro-14c-startup.svg" width="820" alt="Startup to first HTTP 200, median of 3 repeats: JVM 3,358 ms, JVM + VT 2,969 ms, GraalVM native 187 ms, spring-ultrafast 31.81 ms">
+  <img src="bench/results/2026-12-08-apple-m4-pro-14c-rss-idle.svg" width="820" alt="RSS idle after startup: JVM 509.1 MB, JVM + VT 377.1 MB, GraalVM native 150.3 MB, spring-ultrafast 12.4 MB">
+  <img src="bench/results/2026-12-08-apple-m4-pro-14c-rss-after-load.svg" width="820" alt="RSS after load: JVM 835.8 MB, JVM + VT 734.3 MB, GraalVM native 301.2 MB, spring-ultrafast 25.9 MB">
+  <img src="bench/results/2026-12-08-apple-m4-pro-14c-artifact-size.svg" width="820" alt="Deployable artifact size: jar 66.9 MB, GraalVM native executable 159.9 MB, Rust executable 12.2 MB">
+</p>
+
+Read these with the caveats:
+
+- **Spread between repeats.** Startup varied by 12-19 % across the three repeats on every
+  target. JVM memory varied by up to 52 %. The summary flags each such value with ⚠ and
+  lists the per-repeat values. The comparison holds because the targets differ by an order
+  of magnitude or more; the exact digits do not.
+- **Static files.** The Rust executable embeds its templates and serves `static/` (2.2 MB)
+  from disk. The jar and the native image embed their static files.
+- **Different JDKs.** The native image is built with GraalVM's JDK 25. The two JVM targets
+  run on OpenJDK 26.
+- **Probe overhead.** Startup includes the probe (one process spawn, 2 ms polling). It is the
+  same for every target.
+
+<details>
+<summary><b>Throughput and latency: measured on a busy machine, not a performance claim</b></summary>
+
+The run also recorded requests per second and p50/p99 latency for `GET /vets` (JSON),
+`GET /owners?lastName=` (HTML from the database) and `GET /` (HTML, no database). **These
+numbers are not reliable.**
+
+- Another build session was compiling on the same machine during the run. The load
+  averages the JSON records before the measurement phases range from 6.14 to 22.81 on 14 cores,
+  and 7 of the 24 phases started without the host ever becoming quiet.
+- Almost every throughput and latency value varies by more than 5 % across the repeats. Some
+  vary by more than 1000 %.
+- The load generator ran on the same machine as the server.
+
+`GET /vets` is not like-for-like either. The Java PetClinic caches it with
+`@Cacheable("vets")`, so Java serves it from memory. The Rust port has no cache wired in yet
+and queries PostgreSQL on every request.
+
+The full tables, the per-repeat values and the noise log are in
+[the generated summary](bench/results/2026-12-08-apple-m4-pro-14c.md). Throughput will be
+re-measured on an idle machine before it is quoted anywhere.
+
+</details>
 
 ## Looks like Spring
 
-### `@RestController`
+Every Rust snippet below is copied line for line from an example in this repository. CI
+builds and tests those examples on every push. Above each snippet are the file and line
+numbers; `// ...` marks lines that are left out.
+
+### `@RestController`, `@Valid`, `@PathVariable`
+
+The Java side is [`difftest/java/hello-web`](difftest/java/hello-web/src/main/java/hello/UserController.java),
+a Spring Boot 4 app. The Rust side is [`examples/hello-web`](examples/hello-web/src/main.rs).
+`difftest/run-hello.sh` sends the same requests to both and compares the responses.
+
+<sub>[`difftest/java/hello-web/src/main/java/hello/UserController.java`](difftest/java/hello-web/src/main/java/hello/UserController.java) lines 23-61</sub>
 
 ```java
 @RestController
-@RequestMapping("/owners")
-public class OwnerController {
-    private final OwnerRepository owners;
+@RequestMapping("/users")
+public class UserController {
 
-    public OwnerController(OwnerRepository owners) { this.owners = owners; }
-
-    @GetMapping("/{id}")
-    public Owner find(@PathVariable long id) {
-        return owners.findById(id).orElseThrow();
+    public record NewUser(@NotBlank @Size(max = 20) String name, @NotBlank @Email String email,
+            @Min(0) @Max(150) int age) {
     }
+
+    public record User(long id, String name, String email, int age) {
+    }
+
+    private final AtomicLong ids = new AtomicLong(1);
+
+    private final Map<Long, User> users = new ConcurrentHashMap<>();
+
+    public UserController() {
+        this.users.put(1L, new User(1, "alice", "alice@example.com", 30));
+    }
+
+    /** JSON body with bean validation; 201 with a Location header. */
+    @PostMapping
+    public ResponseEntity<User> create(@Valid @RequestBody NewUser body) {
+        long id = this.ids.incrementAndGet();
+        User user = new User(id, body.name(), body.email(), body.age());
+        this.users.put(id, user);
+        return ResponseEntity.created(URI.create("/users/" + id)).body(user);
+    }
+
+    /** Path variable converted to a number; unknown ids go to the advice's handler (404). */
+    @GetMapping("/{id}")
+    public User get(@PathVariable long id) {
+        User user = this.users.get(id);
+        if (user == null) {
+            throw new UserNotFoundException(id);
+        }
+        return user;
+    }
+
 }
 ```
 
+<sub>[`examples/hello-web/src/main.rs`](examples/hello-web/src/main.rs) lines 114-155, 209-219</sub>
+
 ```rust
+/// Spring: `UserController` (`@RequestMapping("/users")`).
 #[rest_controller]
-#[request_mapping("/owners")]
-pub struct OwnerController {
-    owners: OwnerRepository,
+#[request_mapping("/users")]
+pub struct UserController {
+    #[default(AtomicI64::new(1))]
+    ids: AtomicI64,
+    #[default(RwLock::new(HashMap::from([(1, User { id: 1, name: "alice".into(), email: "alice@example.com".into(), age: 30 })])))]
+    users: RwLock<HashMap<i64, User>>,
 }
 
-impl OwnerController {
+#[rest_controller]
+impl UserController {
+    /// JSON body with validation; 201 with a `Location` header.
+    #[post_mapping]
+    fn create(
+        &self,
+        #[valid]
+        #[request_body]
+        body: NewUser,
+    ) -> ResponseEntity<User> {
+        let id = self.ids.fetch_add(1, Ordering::SeqCst) + 1;
+        let user = User {
+            id,
+            name: body.name,
+            email: body.email,
+            age: body.age,
+        };
+        self.users.write().expect("lock").insert(id, user.clone());
+        ResponseEntity::created(&format!("/users/{id}")).body(user)
+    }
+
+    /// Path variable converted to a number; unknown ids go to the advice (404).
     #[get_mapping("/{id}")]
-    pub async fn find(&self, #[path_variable] id: i64) -> Result<Json<Owner>> {
-        Ok(Json(self.owners.find_by_id(id).await?.ok_or(NotFound)?))
+    fn get(&self, #[path_variable] id: i64) -> Result<User, UserNotFound> {
+        self.users
+            .read()
+            .expect("lock")
+            .get(&id)
+            .cloned()
+            .ok_or(UserNotFound(id))
+    }
+}
+// ...
+/// Spring Boot: `HelloWebApplication`.
+#[application]
+pub struct HelloWebApplication;
+
+#[tokio::main]
+async fn main() {
+    if let Err(e) = ultrafast::context::run::<HelloWebApplication>().await {
+        eprintln!("{e}");
+        std::process::exit(1);
     }
 }
 ```
@@ -258,157 +316,492 @@ impl OwnerController {
 
 ```java
 @Service
-public class VisitService {
-    private final VisitRepository visits;
-    private final Clock clock;
+public class GreetingService {
+    private final UserRepository repository;
+    private final Greeting greeting;
 
-    public VisitService(VisitRepository visits, Clock clock) {
-        this.visits = visits;
-        this.clock = clock;
+    public GreetingService(UserRepository repository, Greeting greeting) {
+        this.repository = repository;
+        this.greeting = greeting;
     }
 }
 ```
 
+<sub>[`examples/hello-di/src/main.rs`](examples/hello-di/src/main.rs) lines 42-55</sub>
+
 ```rust
+/// Spring: `@Service` with two constructor-injected dependencies.
 #[service]
-pub struct VisitService {
-    visits: VisitRepository, // injected by type, like a single-constructor Spring bean
-    clock: Clock,
+pub struct GreetingService {
+    repository: Arc<UserRepository>,
+    greeting: Arc<Greeting>,
+}
+
+impl GreetingService {
+    pub fn greet(&self, id: u32) -> String {
+        self.greeting
+            .template
+            .replace("{}", self.repository.find_name(id))
+    }
 }
 ```
+
+There is no `@Autowired`. Every `Arc<T>` field is injected by type. `Option<Arc<T>>`,
+`Vec<Arc<T>>`, `Arc<dyn Trait>` and `ObjectProvider<T>` work too, and `#[qualifier("x")]`
+and `#[primary]` pick between candidates.
 
 ### `@Transactional`
 
 ```java
-@Transactional(isolation = Isolation.SERIALIZABLE, rollbackFor = PaymentException.class)
-public void transfer(long from, long to, BigDecimal amount) { ... }
+@Configuration
+public class DataConfig {
+    @Bean
+    public PlatformTransactionManager transactionManager(DataSource dataSource) {
+        return new DataSourceTransactionManager(dataSource);
+    }
+}
+
+@Service
+public class AccountService {
+    @Transactional
+    public void transfer(long from, long to, long amount) { ... }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void audit(String message) { ... }
+}
 ```
 
+<sub>[`examples/tx-demo/src/lib.rs`](examples/tx-demo/src/lib.rs) lines 65-93, 125-153, 168-179, 216</sub>
+
 ```rust
-#[transactional(isolation = "serializable", rollback_for = "PaymentError")]
-pub async fn transfer(&self, from: i64, to: i64, amount: Decimal) -> Result<()> { ... }
+/// Spring: `@Configuration` with the data-access `@Bean`s Spring Boot would auto-configure.
+#[configuration]
+pub struct DataConfig;
+
+#[configuration]
+impl DataConfig {
+    #[bean]
+    fn data_source(&self, env: Arc<StandardEnvironment>) -> Result<DataSource, DataAccessError> {
+        DataSource::from_environment(&env)
+    }
+
+    #[bean("transactionManager", provides(dyn PlatformTransactionManager))]
+    fn transaction_manager(&self, data_source: Arc<DataSource>) -> DataSourceTransactionManager {
+        DataSourceTransactionManager::new((*data_source).clone())
+    }
+
+    #[bean]
+    fn jdbc_template(&self, data_source: Arc<DataSource>) -> JdbcTemplate {
+        JdbcTemplate::new((*data_source).clone())
+    }
+}
+
+/// Spring: `@Service` with `@Transactional` methods.
+#[service]
+pub struct AccountService {
+    jdbc: Arc<JdbcTemplate>,
+}
+
+impl AccountService {
+    // ...
+    /// Moves money; an `Err` rolls back both updates.
+    #[transactional]
+    pub async fn transfer(&self, from: i64, to: i64, amount: i64) -> Result<(), BankError> {
+        self.jdbc
+            .update(
+                "update account set balance = balance - ? where id = ?",
+                &args![amount, from],
+            )
+            .await?;
+        self.jdbc
+            .update(
+                "update account set balance = balance + ? where id = ?",
+                &args![amount, to],
+            )
+            .await?;
+        self.audit(&format!("transfer {amount} from {from} to {to}"))
+            .await?;
+        let balance: i64 = self
+            .jdbc
+            .query_for_value("select balance from account where id = ?", &args![from])
+            .await?;
+        if balance < 0 {
+            return Err(BankError::InsufficientFunds {
+                account: from,
+                balance,
+            });
+        }
+        Ok(())
+    }
+    // ...
+    /// Spring: `@Transactional(propagation = REQUIRES_NEW)`: the audit entry commits on its
+    /// own, even when the caller's transaction rolls back.
+    #[transactional(propagation = "REQUIRES_NEW")]
+    pub async fn audit(&self, message: &str) -> Result<(), BankError> {
+        self.jdbc
+            .update(
+                "insert into audit_log (message) values (?)",
+                &args![message],
+            )
+            .await?;
+        Ok(())
+    }
+    // ...
+}
 ```
+
+`#[transactional]` goes on an `async fn`, or on an `impl` block of them. It supports all 7
+propagation modes, `isolation = "SERIALIZABLE"`, `read_only`, `timeout`, `rollback_for(..)`
+and `no_rollback_for(..)`. By default any `Err` rolls back, and so does a panic.
+
+Spring Boot would auto-configure the `DataSource` and the transaction manager. Here the app
+declares them as `#[bean]`s. The transaction manager is any bean that
+`provides(dyn PlatformTransactionManager)`.
+
+The macro rewrites the method body instead of using a proxy. So `self.audit(..)`, called from
+`transfer`, is transactional too. Spring's proxy mode would skip the advice on that
+self-invocation.
 
 ### `@Value` and `@Profile`
 
 ```java
-@Configuration
-@Profile("dev")
-public class DevConfig {
-    @Value("${app.greeting:hello}")
-    private String greeting;
-
-    @Bean
-    public Mailer mailer() { return new LoggingMailer(greeting); }
+@Service
+public class ServerInfo {
+    @Value("${server.port}") private int port;
+    @Value("${app.motto:keep it simple}") private String motto;
 }
+
+@Component @Profile("dev")  public class DevTools {}
+@Component @Profile("!dev") public class ProdHardening {}
 ```
+
+<sub>[`examples/hello-config/src/main.rs`](examples/hello-config/src/main.rs) lines 31-48</sub>
 
 ```rust
-#[configuration]
-#[profile("dev")]
-pub struct DevConfig {
-    #[value("${app.greeting:hello}")]
-    greeting: String,
+/// Spring: `@Service` with `@Value` fields.
+#[service]
+pub struct ServerInfo {
+    #[value("${server.port}")]
+    port: u16,
+    #[value("${app.motto:keep it simple}")]
+    motto: String,
 }
 
-impl DevConfig {
-    #[bean]
-    fn mailer(&self) -> Mailer { Mailer::logging(&self.greeting) }
+/// Spring: a `@Profile("dev")` component, only registered when `dev` is active.
+#[component]
+#[ultrafast::profile("dev")]
+pub struct DevTools;
+
+/// Spring: a `@Profile("!dev")` component.
+#[component]
+#[ultrafast::profile("!dev")]
+pub struct ProdHardening;
+```
+
+The values come from `application.yml`, `application-dev.yml`, environment variables
+(`SERVER_PORT`) and `--server.port=..` arguments, with Spring Boot's precedence. Activate a
+profile with `--spring.profiles.active=dev` or `ULTRAFAST_PROFILES_ACTIVE=dev`.
+
+## Why Rust? Where the speed and memory come from
+
+Spring on a warmed-up JVM is fast. The gains here come from specific places. Each section
+also says where they do *not* help.
+
+### Startup: classpath scanning and reflection vs a compile-time bean graph
+
+A JVM application has to load classes, verify bytecode, parse annotations and run
+reflection before it serves a request, and then its JIT has to warm up. A native binary
+skips all of that. Its startup is mostly opening sockets and the database pool. In
+[`examples/hello-web`](examples/hello-web/src/main.rs) above, `main` is one call,
+`ultrafast::context::run::<HelloWebApplication>().await`. That call builds the
+`Environment`, runs the constructors in dependency order and starts the server.
+
+Spring AOT and GraalVM native image remove much of the JVM's startup cost too. The
+[benchmark](#benchmarks) measures both.
+
+### Per-call AOP: CGLIB proxy and interceptor chain vs inline generated code
+
+Spring's proxies route each advised call through `MethodInvocation` objects and an
+interceptor list. The JIT handles this well when a call site sees one target type. A call
+site shared by many proxied beans becomes megamorphic, and that blocks inlining.
+
+spring-ultrafast has no proxy. `#[transactional]`, `#[cacheable]` and `#[advised]` (for
+`#[aspect]` advice) rewrite the method body at compile time, so the advice is part of the
+function. When the method body is a database round trip, though, the proxy overhead is noise
+next to the I/O.
+
+### Memory: object headers, GC headroom and Metaspace vs plain structs
+
+On 64-bit HotSpot, every Java object carries a 12-16 byte header, and boxed values and
+collections add more objects. A tracing GC needs free heap to run efficiently, so a JVM
+service is usually sized well above its live data. Class metadata, JIT code and reflection
+data sit on top of the heap.
+
+Rust structs have no header and lay their fields out inline. Memory is freed as soon as its
+owner goes out of scope, and there is no class-metadata area. The difference is largest for
+small and medium services (see the PetClinic numbers [above](#benchmarks)). It shrinks when
+your own data dominates memory, as with large caches or big result sets.
+
+### JSON: Jackson reflection vs serde derive
+
+Jackson discovers properties reflectively and caches serializers at first use. serde
+generates the (de)serializer for each type at compile time. The PetClinic `GET /vets`
+response is written from a plain struct whose field names and order match Jackson's output:
+
+<sub>[`apps/petclinic/src/model.rs`](apps/petclinic/src/model.rs) lines 176-193</sub>
+
+```rust
+/// Spring PetClinic: `vet.Vet` as Jackson writes it for `GET /vets`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Vet {
+    /// `Person.firstName`.
+    pub first_name: String,
+    /// Primary key.
+    pub id: i32,
+    /// `Person.lastName`.
+    pub last_name: String,
+    /// `BaseEntity#isNew`.
+    #[serde(rename = "new")]
+    pub is_new: bool,
+    /// `Vet#getNrOfSpecialties`.
+    pub nr_of_specialties: usize,
+    /// `Vet#getSpecialties` (sorted by name).
+    pub specialties: Vec<Specialty>,
 }
 ```
 
-These snippets show the target API. Exact signatures are settled as each module lands.
+Jackson is highly optimised after warm-up. The gain is real for JSON-heavy endpoints, and
+small next to database latency.
+
+### Reactive: Reactor operator objects vs async state machines
+
+A `Flux.map(...).filter(...).flatMap(...)` pipeline allocates an operator object per stage
+and passes signals through `onNext`/`request(n)` calls at run time. A Rust `async fn` or
+`Stream` combinator chain compiles into one state machine whose size is known at compile
+time, and tokio polls it without allocating per stage.
+
+Backpressure comes from polling: in `ultrafast-webflux`, hyper pulls the next item only when
+the socket can take it. A program that spends most of its time waiting on the network gains
+little here beyond lower memory per connection.
+
+### p99 latency: no GC pauses
+
+Modern collectors (G1, ZGC, Shenandoah) keep pauses short. Allocation rate still drives GC
+work, though, and that work competes with request threads and shows up in tail latency under
+load. Rust has no collector, so there is no GC-driven tail. Tail latency still depends on
+your locks, your database and the tokio scheduler. This project has not yet published a p99
+measurement it trusts (see the [benchmark caveats](#benchmarks)).
+
+### Compile-time errors for missing beans
+
+```java
+// Compiles. Fails at startup with NoSuchBeanDefinitionException.
+@Service
+public class OrderService {
+    public OrderService(PaymentGateway gateway) { ... }   // no PaymentGateway bean exists
+}
+```
+
+<sub>[`crates/ultrafast-macros/tests/ui/missing_bean.rs`](crates/ultrafast-macros/tests/ui/missing_bean.rs) lines 2-16: a `trybuild` compile-fail test that CI runs</sub>
+
+```rust
+use std::sync::Arc;
+
+use ultrafast_macros::{application, service};
+
+pub struct PaymentGateway;
+
+#[service]
+pub struct OrderService {
+    pub gateway: Arc<PaymentGateway>,
+}
+
+#[application]
+pub struct App;
+
+fn main() {}
+```
+
+```text
+error: NoSuchBeanDefinitionException: field `gateway` of `OrderService` in $DIR/tests/ui/missing_bean.rs requires a bean of type `PaymentGateway`, but no #[component]/#[bean] in this crate provides one
+```
+
+`#[application]` reads the crate's module tree at compile time. It stops the build for a
+missing bean, for ambiguous candidates, and for a dependency cycle, and prints the cycle's
+path (for example `a (A) -> b (B) -> a (A)`). Some things the macro can't see from one crate:
+beans from other crates, and profiles chosen at startup. Those are checked when the context
+starts, and the error names the Spring exception.
+
+### Where the gains are small
+
+- **Database-bound requests.** If a request spends 5 ms in PostgreSQL, framework overhead
+  measured in microseconds barely changes the outcome. Lower memory per connection can still
+  help.
+- **Warmed JIT hot loops.** Tight numeric or string loops reach similar speed on HotSpot C2
+  and in Rust. The difference is warm-up time, not peak speed.
+- **Ecosystem.** Spring Boot, Data, Security and Cloud are far larger than this project,
+  which covers only the Spring *Framework*.
 
 ## Module map
 
-All 22 modules of Spring Framework 7 map to a crate, or are absorbed into another crate
-because their job is done at compile time.
+Each of the 22 modules of Spring Framework 7 maps to a crate, or is absorbed into the macros
+because its job moves to compile time.
 
-| Spring module | spring-ultrafast crate | Status |
-|---|---|---|
-| `spring-core` | `ultrafast-core` | planned |
-| `spring-beans` | `ultrafast-beans` | planned |
-| `spring-context` | `ultrafast-context` (+ `ultrafast-macros`) | planned |
-| `spring-context-indexer` | absorbed into `ultrafast-macros`: build-time component registration is the default, so there is no index to generate | planned |
-| `spring-context-support` | `ultrafast-context-support` | planned |
-| `spring-expression` | `ultrafast-expression` | planned |
-| `spring-instrument` | absorbed into the attribute macros: there is no JVM agent or load-time weaving; macros weave at compile time | planned |
-| `spring-aop` | `ultrafast-aop` | planned |
-| `spring-aspects` | `ultrafast-aspects` | planned |
-| `spring-tx` | `ultrafast-tx` | planned |
-| `spring-jdbc` | `ultrafast-jdbc` | planned |
-| `spring-r2dbc` | `ultrafast-r2dbc` | planned |
-| `spring-orm` | `ultrafast-orm` | planned |
-| `spring-oxm` | `ultrafast-oxm` | planned |
-| `spring-jms` | `ultrafast-jms` | planned |
-| `spring-messaging` | `ultrafast-messaging` | planned |
-| `spring-web` | `ultrafast-web` | planned |
-| `spring-webmvc` | `ultrafast-webmvc` | planned |
-| `spring-webflux` | `ultrafast-webflux` | planned |
-| `spring-websocket` | `ultrafast-websocket` | planned |
-| `spring-test` | `ultrafast-test` | planned |
-| `spring-core-test` | `ultrafast-core-test` | planned |
+- **partial**: the module works and has tests and examples. Known gaps are listed in
+  [`docs/compat/`](docs/compat/). No module passes all of Spring's applicable tests yet.
+- **absorbed**: the module's job moves to compile time.
+- **planned**: the crate is a skeleton only.
+
+| Spring module | spring-ultrafast crate | Status | What works today |
+|---|---|---|---|
+| `spring-core` | `ultrafast-core` | partial | type keys, `OrderComparator`, `ConversionService`, resources, `Environment`, property sources, placeholders, profiles |
+| `spring-beans` | `ultrafast-beans` | partial | `DefaultListableBeanFactory`: primary/fallback/priority resolution, scopes, aliases, lifecycle, post processors, `ObjectProvider` |
+| `spring-context` | `ultrafast-context` + `ultrafast-macros` | partial | `ApplicationContext`, stereotypes, `@Configuration`/`@Bean`, `@Value`, `@Profile`, `@ConfigurationProperties`, events, `SmartLifecycle`, compile-time graph check |
+| `spring-context-indexer` | absorbed into `ultrafast-macros` | absorbed | build-time registration is the default, so there is no index to generate |
+| `spring-context-support` | `ultrafast-context-support` | partial | `@Cacheable`/`@CachePut`/`@CacheEvict` on moka, `@Scheduled` (fixed rate, fixed delay, cron), `@Async`, SMTP mail |
+| `spring-expression` | `ultrafast-expression` | partial | SpEL parser and evaluator: operators, selection and projection, templates, `T(..)` and `@bean` through registries |
+| `spring-instrument` | absorbed into the attribute macros | absorbed | no JVM agent or load-time weaving; the macros weave at compile time |
+| `spring-aop` | `ultrafast-aop` | partial | `#[aspect]` with before/after/around advice, AspectJ-style pointcuts, compile-time weaving (aspects of the same crate only) |
+| `spring-aspects` | `ultrafast-aspects` | partial | `AnnotationTransactionAspect` (`#[transactional]` weaving) |
+| `spring-tx` | `ultrafast-tx` | partial | `PlatformTransactionManager` engine, 7 propagation modes, rollback rules, `TransactionTemplate`, synchronizations |
+| `spring-jdbc` | `ultrafast-jdbc` | partial | `JdbcTemplate`, `NamedParameterJdbcTemplate`, `SimpleJdbcInsert`, `DataSourceTransactionManager`, SQLSTATE translation (PostgreSQL through sqlx) |
+| `spring-r2dbc` | `ultrafast-r2dbc` | partial | `DatabaseClient`, bind markers, named parameters, `R2dbcTransactionManager` |
+| `spring-orm` | `ultrafast-orm` | planned | skeleton only |
+| `spring-oxm` | `ultrafast-oxm` | partial | `Marshaller`/`Unmarshaller` over serde and quick-xml, `application/xml` codec |
+| `spring-jms` | `ultrafast-jms` | partial | `MessagingTemplate` over AMQP 0.9.1 (RabbitMQ) and in-memory brokers, `@JmsListener` containers |
+| `spring-messaging` | `ultrafast-messaging` | partial | `Message`, channels, converters, STOMP 1.2 codec, simple broker, `@MessageMapping`, `SimpMessagingTemplate` |
+| `spring-web` | `ultrafast-web` | partial | HTTP model, `MediaType` negotiation, `PathPattern`, codecs, CORS, `UriComponentsBuilder`, `RestClient` |
+| `spring-webmvc` | `ultrafast-webmvc` + `ultrafast-web-macros` | partial | `DispatcherServlet` pipeline on hyper, `@RestController`, argument resolvers, validation, `@ExceptionHandler`/`@ControllerAdvice`, interceptors, view resolvers |
+| `spring-webflux` | `ultrafast-webflux` | partial | router functions, `ServerRequest`/`ServerResponse`, SSE and streaming, `WebFilter`, `WebClient`, annotated controllers |
+| `spring-websocket` | `ultrafast-websocket` | partial | `WebSocketHandler`, handshake with origin check, STOMP over WebSocket (no SockJS) |
+| `spring-test` | `ultrafast-test` | planned | skeleton only |
+| `spring-core-test` | `ultrafast-core-test` | planned | skeleton only |
 
 The facade crate `ultrafast` re-exports every crate behind a cargo feature of the same short
-name (`web`, `webmvc`, `tx`, `jdbc`, ...); the default feature is `context`.
+name (`web`, `webmvc`, `tx`, `jdbc`, ...). The default feature is `context`.
 
 ## Compatibility ledger
 
 Spring's own JUnit tests are the correctness oracle. For each module, tests from
-`<module>/src/test/java` in the Spring Framework source are ported to Rust and named after
-the original (`DefaultListableBeanFactoryTests#prototypeFactoryBeanIgnoredByNonEagerTypeMatching`
-becomes `default_listable_bean_factory_tests__prototype_factory_bean_ignored_by_non_eager_type_matching`).
-Every ported test is recorded in `compat/mapping/<spring-module>.toml`; tests that cannot
-apply to Rust (pure reflection, class loading, Java serialization) are recorded as
-`not-applicable` with a reason and counted separately, never as passed.
+`<module>/src/test/java` in the Spring Framework source (tag `v7.0.11`) are ported to Rust
+and named after the original. For example,
+`DefaultListableBeanFactoryTests#prototypeFactoryBeanIgnoredByNonEagerTypeMatching` becomes
+`default_listable_bean_factory_tests__prototype_factory_bean_ignored_by_non_eager_type_matching`.
 
-`cargo xtask compat` runs the ledgered tests and computes the table below.
+Every ported test is recorded in [`compat/mapping/<spring-module>.toml`](compat/mapping).
+Some tests cannot apply to Rust (pure reflection, class loading, Java serialization). They
+are recorded as `not-applicable` with a reason and counted separately, never as passed.
+Behaviour gaps found while porting are listed per module in [`docs/compat/`](docs/compat/).
 
-| Spring module | Spring tests | Ported and passing | Not applicable |
-|---|---:|---:|---:|
-| _not yet computed_ | | | |
+`cargo xtask compat` runs every ledgered test and writes
+[`compat/compat.json`](compat/compat.json). The table below is generated from that file.
+These counts are from the time of writing (generated by `cargo xtask compat` on commit [`194e657`](https://github.com/rlaope/spring-ultrafast/commit/194e6573337f1b9a3593a0923232e8343ce938b0), 2026-12-08). Porting continues on `main`, so the live numbers are higher than these.
+Run `cargo xtask compat` for the current table.
+
+| Spring module | crate | Spring tests | ported and passing | ported, failing | not applicable | ported |
+|---|---|---:|---:|---:|---:|---:|
+| `spring-aop` | `ultrafast-aop` | 440 | 144 | 0 | 40 | 32.7% |
+| `spring-aspects` | `ultrafast-aspects` | 106 | 12 | 0 | 15 | 11.3% |
+| `spring-beans` | `ultrafast-beans` | 1,899 | 318 | 0 | 124 | 16.7% |
+| `spring-context` | `ultrafast-context` | 3,268 | 281 | 0 | 168 | 8.6% |
+| `spring-context-indexer` | absorbed | 26 | 0 | 0 | 0 | 0.0% |
+| `spring-context-support` | `ultrafast-context-support` | 173 | 57 | 0 | 0 | 32.9% |
+| `spring-core` | `ultrafast-core` | 3,960 | 420 | 0 | 168 | 10.6% |
+| `spring-core-test` | `ultrafast-core-test` | 189 | 0 | 0 | 0 | 0.0% |
+| `spring-expression` | `ultrafast-expression` | 1,020 | 494 | 0 | 169 | 48.4% |
+| `spring-instrument` | absorbed | 0 | 0 | 0 | 0 | n/a |
+| `spring-jdbc` | `ultrafast-jdbc` | 862 | 190 | 0 | 6 | 22.0% |
+| `spring-jms` | `ultrafast-jms` | 502 | 61 | 0 | 1 | 12.2% |
+| `spring-messaging` | `ultrafast-messaging` | 907 | 201 | 0 | 175 | 22.2% |
+| `spring-orm` | `ultrafast-orm` | 229 | 0 | 0 | 0 | 0.0% |
+| `spring-oxm` | `ultrafast-oxm` | 62 | 23 | 0 | 39 | 37.1% |
+| `spring-r2dbc` | `ultrafast-r2dbc` | 209 | 68 | 0 | 0 | 32.5% |
+| `spring-test` | `ultrafast-test` | 3,607 | 0 | 0 | 0 | 0.0% |
+| `spring-tx` | `ultrafast-tx` | 407 | 153 | 0 | 16 | 37.6% |
+| `spring-web` | `ultrafast-web` | 3,002 | 454 | 0 | 8 | 15.1% |
+| `spring-webflux` | `ultrafast-webflux` | 1,430 | 376 | 0 | 50 | 26.3% |
+| `spring-webmvc` | `ultrafast-webmvc` | 2,086 | 280 | 0 | 0 | 13.4% |
+| `spring-websocket` | `ultrafast-websocket` | 357 | 48 | 0 | 183 | 13.4% |
+| **total** | | **24,741** | **3,580** | **0** | **1,162** | **14.5%** |
+
+"Spring tests" counts every `@Test`, `@ParameterizedTest`, `@TestFactory` and
+`@RepeatedTest` in the module's tests ([`compat/totals.json`](compat/totals.json)). "Ported
+and passing" counts ledger entries whose Rust test passes under `cargo test`. A failing or
+missing test makes `cargo xtask compat --check` fail.
 
 ## Roadmap
 
-1. **Foundation**: workspace, CI, crate skeletons, license, compatibility ledger tool.
-2. **Core container**: DI (`core`, `beans`, `context`), `Environment` and property sources, SpEL.
-3. **Web**: `spring-web` and Spring MVC on hyper, with a differential test against Java.
-4. **AOP, transactions and JDBC**: compile-time advice, `#[transactional]`, `JdbcTemplate` on sqlx.
-5. **Petclinic and benchmarks**: the petclinic port with request-by-request parity, and the benchmark harness.
-6. **Reactive, WebSocket and messaging**: WebFlux, WebSocket/STOMP, `spring-messaging`.
-7. **Data**: R2DBC, ORM, OXM and JMS.
-8. **context-support**: caches, mail and scheduling integrations.
-9. **Test tooling**: `spring-test` and `spring-core-test` equivalents.
-10. **Tools**: `ultrafast migrate` (Java Spring project → Rust skeleton) and `ultrafast new` (project generator).
+1. **Foundation**: workspace, CI, crate skeletons, license, compatibility ledger tool. *Done.*
+2. **Core container**: DI (`core`, `beans`, `context`), `Environment` and property sources, SpEL. *Working; porting continues.*
+3. **Web**: `spring-web` and Spring MVC on hyper, with a differential test against Java. *Working.*
+4. **AOP, transactions and JDBC**: compile-time advice, `#[transactional]`, `JdbcTemplate` on sqlx. *Working.*
+5. **PetClinic and benchmarks**: the PetClinic port (92 of 92 identical responses) and the benchmark harness. *Done. Throughput still needs a re-run on an idle host.*
+6. **Reactive, WebSocket and messaging**: WebFlux, WebSocket/STOMP, `spring-messaging`. *Working.*
+7. **Data**: R2DBC, OXM and JMS are *working*. ORM is *not started*.
+8. **context-support**: caches, mail and scheduling. *Working.* Wiring `@Cacheable("vets")` into PetClinic is still open.
+9. **Test tooling**: `spring-test` and `spring-core-test` equivalents (`MockMvc`, test contexts). *Not started.*
+10. **Tools**: `ultrafast migrate` (a Java Spring project → Rust) and `ultrafast new` (a project generator). *Not started.*
 
 ## For Java developers
 
-**Start a project.** `ultrafast new my-service --deps web,jdbc,tx` will generate a Cargo
-project with an `application.yml`, a hello controller and a test, like start.spring.io.
+**Start a project.** There is no project generator yet (`ultrafast new` is planned). For
+now, depend on the facade crate from a checkout of this repository and pick features. These
+are the dependencies [`apps/petclinic`](apps/petclinic/Cargo.toml) uses:
 
-**Annotation mapping.**
+```toml
+[dependencies]
+ultrafast = { path = "../spring-ultrafast/crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+serde = { version = "1", features = ["derive"] }
+```
+
+Then put `#[application]` on one struct in your crate root (your `@SpringBootApplication`)
+and call `ultrafast::context::run::<App>().await` from `main`, as
+[`examples/hello-web`](examples/hello-web/src/main.rs) does.
+
+**Annotation mapping.** The common annotations are below. The full table, with every
+attribute that exists today, is in [`docs/annotation-mapping.md`](docs/annotation-mapping.md).
 
 | Spring | spring-ultrafast |
 |---|---|
-| `@Component`, `@Service`, `@Repository` | `#[component]`, `#[service]`, `#[repository]` |
-| `@Configuration` + `@Bean` | `#[configuration]` + `#[bean]` |
-| `@Autowired` / constructor injection | fields are injected by type; no annotation needed |
-| `@Qualifier("x")`, `@Primary` | `#[qualifier("x")]`, `#[primary]` |
-| `@Value("${key:default}")` | `#[value("${key:default}")]` |
-| `@Profile("dev")` | `#[profile("dev")]` |
-| `@RestController`, `@GetMapping("/x")` | `#[rest_controller]`, `#[get_mapping("/x")]` |
-| `@Transactional` | `#[transactional]` |
-| `@Cacheable("name")` | `#[cacheable("name")]` |
-| `@Scheduled(fixedRate = 1000)` | `#[scheduled(fixed_rate_ms = 1000)]` |
+| `@SpringBootApplication` + `SpringApplication.run` | `#[application] struct App;` + `ultrafast::context::run::<App>().await` |
+| `@Component`, `@Service`, `@Repository`, `@Controller` | `#[component]`, `#[service]`, `#[repository]`, `#[controller]` |
+| `@Configuration` + `@Bean` | `#[configuration]` (on the struct and its `impl`) + `#[bean]` |
+| `@Autowired`, constructor injection | `Arc<T>` fields are injected by type; no annotation |
+| `@Qualifier("x")`, `@Primary`, `@Lazy`, `@Scope("prototype")` | `#[qualifier("x")]`, `#[primary]`, `#[lazy]`, `#[scope("prototype")]` |
+| `@Value("${key:default}")`, `@ConfigurationProperties(prefix = "app")` | `#[value("${key:default}")]`, `#[configuration_properties(prefix = "app")]` |
+| `@Profile("dev")`, `@EventListener` | `#[profile("dev")]`, `#[event_listener]` |
+| `@RestController`, `@GetMapping("/x")`, `@PathVariable`, `@Valid @RequestBody` | `#[rest_controller]`, `#[get_mapping("/x")]`, `#[path_variable]`, `#[valid] #[request_body]` |
+| `@ExceptionHandler`, `@RestControllerAdvice` | `#[exception_handler]`, `#[rest_controller_advice]` |
+| `@Transactional(propagation = REQUIRES_NEW)` | `#[transactional(propagation = "REQUIRES_NEW")]` on an `async fn` |
+| `@Cacheable("books")` | `#[cacheable("books", key = "#isbn")]` |
+| `@Scheduled(fixedRate = 1000)` | `#[scheduled(fixed_rate_ms = 1000)]` inside a `#[scheduling]` impl |
+| `@MessageMapping` + `@SendTo`, `@JmsListener` | `#[message_mapping(..)]` + `#[send_to(..)]`, `#[jms_listener(destination = "q")]` |
 
-**Configuration.** `application.yml` / `application.properties`, profile-specific files
-(`application-dev.yml`), environment variables and command-line arguments are read with
-Spring's precedence rules.
+**Configuration.** `application.yml` and `application.properties` in the crate's
+`resources/` directory are embedded at compile time, and `./application.yml` and `./config/`
+override them at run time. Profile files (`application-dev.yml`), environment variables with
+relaxed binding (`SERVER_PORT` → `server.port`) and `--key=value` arguments follow Spring
+Boot's precedence. Spring property names such as `server.port`, `spring.datasource.url` and
+`spring.profiles.active` work the same way.
 
-**Migration.** `ultrafast migrate` will read a Java Spring project and generate the matching
-Rust skeleton: beans, controllers, configuration and mappings, with the parts that need a
-human marked clearly. Because services talk HTTP, JDBC and messaging like before, you can
-move one service at a time and keep the rest of the system on the JVM.
+**Migration.** `ultrafast migrate`, a tool that turns a Java Spring project into a Rust
+skeleton, is planned but does not exist yet. Because services still talk HTTP, JDBC and
+messaging, you can move one service at a time and keep the rest of the system on the JVM.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md): the compile-time container, the request
+  pipeline, and how the transaction context travels
+- [`docs/annotation-mapping.md`](docs/annotation-mapping.md): every Spring annotation and its attribute
+- [`docs/benchmarks.md`](docs/benchmarks.md): benchmark method, hardware and caveats
+- [`docs/compat/`](docs/compat/): behaviour gaps found per module while porting Spring's tests
+- Design notes next to the code: [`ultrafast-context`](crates/ultrafast-context/DESIGN.md),
+  [`ultrafast-webmvc`](crates/ultrafast-webmvc/DESIGN.md),
+  [`ultrafast-webflux`](crates/ultrafast-webflux/DESIGN.md)
+- [`bench/README.md`](bench/README.md), [`compat/README.md`](compat/README.md),
+  [`difftest/petclinic/README.md`](difftest/petclinic/README.md)
 
 ## Spring ecosystem links
 
@@ -438,7 +831,7 @@ Rust:
 
 **Can I run my existing Spring jar on it?**
 No. spring-ultrafast is not a JVM and does not load bytecode. It offers the same programming
-model in Rust, so your code has to be written (or migrated with `ultrafast migrate`) in Rust.
+model in Rust, so your code has to be written in Rust (a migration tool is planned).
 Everything that makes it fast depends on knowing the program at compile time, which a jar
 loaded at run time cannot give.
 
@@ -446,13 +839,17 @@ loaded at run time cannot give.
 No. It is an independent community project. See [Trademarks](#trademarks).
 
 **Why not just use GraalVM native image?**
-GraalVM native image with Spring AOT is a good option and solves much of the startup and
-memory problem for existing Java code. It keeps Java semantics and the Java ecosystem, which
-is a big advantage. Its costs are long build times, reachability metadata for reflection and
-proxies, and a garbage collector that is still present at run time. spring-ultrafast gives up
-Java compatibility to get compile-time checking of the whole bean graph, no GC, and Rust's
-memory layout. Which trade-off is better depends on your team and codebase; the benchmark
-harness will compare both.
+GraalVM native image with Spring AOT is a good option. It removes most of the JVM's startup
+and memory cost for existing Java code, and it keeps Java semantics and the Java ecosystem,
+which is a big advantage. In the [benchmark](#benchmarks), the native image started in 187 ms
+and used 150.3 MB idle. The same app on the JVM took 3,358 ms and 509.1 MB.
+
+Its costs are long builds, reachability metadata for reflection and proxies, and a garbage
+collector at run time. The native build took 341 s in that run, against 10 s for the jar
+(both recorded in the [results JSON](bench/results/2026-12-08-apple-m4-pro-14c.json)).
+spring-ultrafast gives up Java compatibility. In return it gets compile-time checking of the
+whole bean graph, no GC, and Rust's memory layout. Which trade-off is better depends on your
+team and your codebase.
 
 **What is the license?**
 Apache License 2.0, the same as Spring Framework. See [License](#license).
