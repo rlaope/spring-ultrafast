@@ -507,7 +507,7 @@ pub struct SimpleBrokerMessageHandler {
 
 impl SimpleBrokerMessageHandler {
     /// Spring: `new SimpleBrokerMessageHandler(clientIn, clientOut, brokerChannel, prefixes)`.
-    /// The inbound channels are subscribed by the caller (or by [`crate::config`]).
+    /// The inbound channels are subscribed by the caller (`ultrafast-websocket` does it for STOMP).
     pub fn new(
         client_outbound: Arc<dyn MessageChannel>,
         destination_prefixes: Vec<String>,
