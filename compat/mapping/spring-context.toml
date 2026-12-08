@@ -1106,3 +1106,83 @@ status = "ported"
 spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldDoesNotResolveWithBaseQualifierAndNonDefaultValueAndMultipleMatchingCandidates"
 rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_does_not_resolve_with_base_qualifier_and_non_default_value_and_multiple_matching_candidates"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredFieldWithSingleNonQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_field_with_single_non_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredMethodParameterWithSingleNonQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_method_parameter_with_single_non_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentWithSingleNonQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_with_single_non_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredFieldWithSingleQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_field_with_single_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredMethodParameterWithSingleQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_method_parameter_with_single_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentWithSingleQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_with_single_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredFieldWithMultipleNonQualifiedCandidates"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_field_with_multiple_non_qualified_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredMethodParameterWithMultipleNonQualifiedCandidates"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_method_parameter_with_multiple_non_qualified_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentWithMultipleNonQualifiedCandidates"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_with_multiple_non_qualified_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredFieldResolvesQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_field_resolves_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredMethodParameterResolvesQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_method_parameter_resolves_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentResolvesQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_resolves_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredMethodParameterWithStaticallyQualifiedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_method_parameter_with_statically_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredMethodParameterWithStaticallyQualifiedCandidateAmongOthers"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_method_parameter_with_statically_qualified_candidate_among_others"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentDoesNotResolveWithBaseQualifierAndNonDefaultValueAndMultipleMatchingCandidates"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_does_not_resolve_with_base_qualifier_and_non_default_value_and_multiple_matching_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentResolvesJakartaNamedCandidate"
+rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_resolves_jakarta_named_candidate"
+status = "ported"
