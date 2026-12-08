@@ -1779,3 +1779,68 @@ status = "ported"
 spring = "org.springframework.http.converter.json.JsonbHttpMessageConverterTests#writeParameterizedBaseType"
 rust = "ultrafast-web::ported_json_converter_variants_tests::jsonb_http_message_converter_tests__write_parameterized_base_type"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.HttpMessageConverterTests#canRead"
+rust = "ultrafast-web::ported_message_converter_support_tests::http_message_converter_tests__can_read"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.HttpMessageConverterTests#canReadWithWildcardSubtype"
+rust = "ultrafast-web::ported_message_converter_support_tests::http_message_converter_tests__can_read_with_wildcard_subtype"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.HttpMessageConverterTests#canWrite"
+rust = "ultrafast-web::ported_message_converter_support_tests::http_message_converter_tests__can_write"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.HttpMessageConverterTests#canWriteWithWildcardInSupportedSubtype"
+rust = "ultrafast-web::ported_message_converter_support_tests::http_message_converter_tests__can_write_with_wildcard_in_supported_subtype"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.accept.HeaderContentNegotiationStrategyTests#resolveMediaTypes"
+rust = "ultrafast-web::ported_message_converter_support_tests::header_content_negotiation_strategy_tests__resolve_media_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.accept.HeaderContentNegotiationStrategyTests#resolveMediaTypesFromMultipleHeaderValues"
+rust = "ultrafast-web::ported_message_converter_support_tests::header_content_negotiation_strategy_tests__resolve_media_types_from_multiple_header_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.accept.HeaderContentNegotiationStrategyTests#resolveMediaTypesWithMaxElements"
+rust = "ultrafast-web::ported_message_converter_support_tests::header_content_negotiation_strategy_tests__resolve_media_types_with_max_elements"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.accept.HeaderContentNegotiationStrategyTests#resolveMediaTypesParseError"
+rust = "ultrafast-web::ported_message_converter_support_tests::header_content_negotiation_strategy_tests__resolve_media_types_parse_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.DefaultResponseErrorHandlerTests#hasErrorTrue"
+rust = "ultrafast-web::ported_message_converter_support_tests::default_response_error_handler_tests__has_error_true"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.DefaultResponseErrorHandlerTests#hasErrorFalse"
+rust = "ultrafast-web::ported_message_converter_support_tests::default_response_error_handler_tests__has_error_false"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.DefaultResponseErrorHandlerTests#hasErrorForUnknownStatusCode"
+rust = "ultrafast-web::ported_message_converter_support_tests::default_response_error_handler_tests__has_error_for_unknown_status_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.DefaultResponseErrorHandlerTests#hasErrorForCustomClientError"
+rust = "ultrafast-web::ported_message_converter_support_tests::default_response_error_handler_tests__has_error_for_custom_client_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.DefaultResponseErrorHandlerTests#hasErrorForCustomServerError"
+rust = "ultrafast-web::ported_message_converter_support_tests::default_response_error_handler_tests__has_error_for_custom_server_error"
+status = "ported"
