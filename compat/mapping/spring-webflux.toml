@@ -1919,3 +1919,68 @@ reason = "inspects MethodParameter annotations/types via reflection (supportsPar
 spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#defaultOrder"
 status = "not-applicable"
 reason = "HandlerResultHandler ordering among result handlers; #[rest_controller] picks the writer at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.SimpleUrlHandlerMappingIntegrationTests#requestToFooHandler"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::simple_url_handler_mapping_integration_tests__request_to_foo_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.SimpleUrlHandlerMappingIntegrationTests#requestToBarHandler"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::simple_url_handler_mapping_integration_tests__request_to_bar_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.SimpleUrlHandlerMappingIntegrationTests#requestToHeaderSettingHandler"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::simple_url_handler_mapping_integration_tests__request_to_header_setting_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.SimpleUrlHandlerMappingIntegrationTests#handlerNotFound"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::simple_url_handler_mapping_integration_tests__handler_not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.MessageWriterResultHandlerTests#voidReturnType"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::message_writer_result_handler_tests__void_return_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.MessageWriterResultHandlerTests#jacksonTypeWithSubType"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::message_writer_result_handler_tests__jackson_type_with_sub_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.MessageWriterResultHandlerTests#jacksonTypeWithSubTypeOfListElement"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::message_writer_result_handler_tests__jackson_type_with_sub_type_of_list_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.MessageWriterResultHandlerTests#jacksonTypeOfListElement"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::message_writer_result_handler_tests__jackson_type_of_list_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#getHandlerDirectMatch"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#getHandlerGlobMatch"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_glob_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#getHandlerEmptyPathMatch"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_empty_path_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#handleMatchUriTemplateVariables"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__handle_match_uri_template_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#handleMatchUriTemplateVariablesDecode"
+rust = "ultrafast-webflux::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__handle_match_uri_template_variables_decode"
+status = "ported"
