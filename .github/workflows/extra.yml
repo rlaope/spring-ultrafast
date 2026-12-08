@@ -1,0 +1,128 @@
+name: Extra CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1" # weekly, Monday 03:00 UTC
+
+concurrency:
+  group: extra-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  macos:
+    name: macOS build + test (non-DB crates)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Excluded: jdbc/r2dbc/orm/ultrafast (need Postgres), jms/messaging* (broker),
+      # cli/test/core-test/websocket (still being built by the main run), apps/examples.
+      - name: cargo build
+        run: >-
+          cargo build
+          -p ultrafast-core -p ultrafast-beans -p ultrafast-context
+          -p ultrafast-context-support -p ultrafast-context-support-macros
+          -p ultrafast-expression -p ultrafast-aop -p ultrafast-aop-macros
+          -p ultrafast-aspects -p ultrafast-tx -p ultrafast-tx-macros
+          -p ultrafast-web -p ultrafast-web-macros -p ultrafast-webmvc
+          -p ultrafast-webflux -p ultrafast-webflux-macros
+          -p ultrafast-oxm -p ultrafast-macros
+
+      - name: cargo test
+        run: >-
+          cargo test
+          -p ultrafast-core -p ultrafast-beans -p ultrafast-context
+          -p ultrafast-context-support -p ultrafast-context-support-macros
+          -p ultrafast-expression -p ultrafast-aop -p ultrafast-aop-macros
+          -p ultrafast-aspects -p ultrafast-tx -p ultrafast-tx-macros
+          -p ultrafast-web -p ultrafast-web-macros -p ultrafast-webmvc
+          -p ultrafast-webflux -p ultrafast-webflux-macros
+          -p ultrafast-oxm -p ultrafast-macros
+
+  docs:
+    name: rustdoc (-D warnings)
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: "-D warnings"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (rust-toolchain.toml)
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo doc
+        run: cargo doc --workspace --no-deps
+
+  msrv:
+    name: MSRV 1.85 check
+    runs-on: ubuntu-latest
+    env:
+      # rust-toolchain.toml pins stable; this overrides it for the whole job.
+      RUSTUP_TOOLCHAIN: "1.85"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust 1.85
+        run: |
+          rustup toolchain install 1.85 --profile minimal
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo check
+        run: cargo check --workspace --all-targets
+
+  fuzz-smoke:
+    name: cargo-fuzz smoke (60 s per target)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install nightly
+        run: |
+          rustup toolchain install nightly --profile minimal
+          rustc +nightly --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            fuzz/oxm
+            fuzz/spel
+            fuzz/web
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+
+      - name: Fuzz every target for 60 s
+        run: |
+          set -euo pipefail
+          for dir in fuzz/*/; do
+            dir="${dir%/}"
+            for src in "$dir"/fuzz_targets/*.rs; do
+              target="$(basename "$src" .rs)"
+              echo "::group::$dir $target"
+              cargo +nightly fuzz run -s none --fuzz-dir "$dir" "$target" -- -max_total_time=60
+              echo "::endgroup::"
+            done
+          done
