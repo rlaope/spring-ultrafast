@@ -1684,3 +1684,528 @@ status = "ported"
 spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedInjectionIntoUnresolvedTypeVariable"
 status = "not-applicable"
 reason = "Java type-variable resolution on a generic factory method return type (`ResolvableType` of an unresolved `T`)"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#staticFactoryMethodFoundByNonEagerTypeMatching"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__static_factory_method_found_by_non_eager_type_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#staticPrototypeFactoryMethodFoundByNonEagerTypeMatching"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__static_prototype_factory_method_found_by_non_eager_type_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#nonStaticFactoryMethodFoundByNonEagerTypeMatching"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__non_static_factory_method_found_by_non_eager_type_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#nonStaticPrototypeFactoryMethodFoundByNonEagerTypeMatching"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__non_static_prototype_factory_method_found_by_non_eager_type_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#arrayReferenceByName"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__array_reference_by_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#arrayReferenceByType"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__array_reference_by_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#arrayPropertyWithAutowiring"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__array_property_with_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#arrayConstructorWithAutowiring"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__array_constructor_with_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#doubleArrayConstructorWithAutowiring"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__double_array_constructor_with_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowirePreferredConstructorsFromAttribute"
+status = "not-applicable"
+reason = "PREFERRED_CONSTRUCTORS_ATTRIBUTE holds java.lang.reflect.Constructor objects chosen by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#autowirePreferredConstructorFromAttribute"
+status = "not-applicable"
+reason = "PREFERRED_CONSTRUCTORS_ATTRIBUTE holds java.lang.reflect.Constructor objects chosen by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#findTypeOfSingletonFactoryMethodOnBeanInstance"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__find_type_of_singleton_factory_method_on_bean_instance"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.DefaultListableBeanFactoryTests#findTypeOfPrototypeFactoryMethodOnBeanInstance"
+rust = "ultrafast-beans::ported_bean_factory_r1::default_listable_bean_factory_tests__find_type_of_prototype_factory_method_on_bean_instance"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withOverloadedArg"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withOneConstructorArg"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withTwoConstructorArg"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withThreeArgsShouldFail"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withEarlyInjection"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withNullBean"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#singletonWithoutMetadataCaching"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#prototypeWithoutMetadataCaching"
+status = "not-applicable"
+reason = "@Lookup method injection overrides an abstract method in a CGLIB-generated subclass"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#localPropertiesViaResource"
+rust = "ultrafast-beans::ported_config_support_r1::property_placeholder_configurer_tests__local_properties_via_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#resolveFromSystemProperties"
+rust = "ultrafast-beans::ported_config_support_r1::property_placeholder_configurer_tests__resolve_from_system_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#setSystemPropertiesMode_defaultIsFallback"
+rust = "ultrafast-beans::ported_config_support_r1::property_placeholder_configurer_tests__set_system_properties_mode_default_is_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#setSystemSystemPropertiesMode_toOverride_andResolveFromSystemProperties"
+rust = "ultrafast-beans::ported_config_support_r1::property_placeholder_configurer_tests__set_system_system_properties_mode_to_override_and_resolve_from_system_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#setSystemSystemPropertiesMode_toOverride_andSetSearchSystemEnvironment_toFalse"
+rust = "ultrafast-beans::ported_config_support_r1::property_placeholder_configurer_tests__set_system_system_properties_mode_to_override_and_set_search_system_environment_to_false"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#twoPlaceholderConfigurers_withConflictingSettings"
+rust = "ultrafast-beans::ported_config_support_r1::property_placeholder_configurer_tests__two_placeholder_configurers_with_conflicting_settings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#setSystemPropertiesModeNameToAllSupportedValues"
+status = "not-applicable"
+reason = "enumerates the configurer's public static final SYSTEM_PROPERTIES_MODE_* fields by reflection for setSystemPropertiesModeName"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyOverrideConfigurerWithPropertiesXmlFile"
+status = "not-applicable"
+reason = "java.util.Properties XML format (Properties#loadFromXML)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithSystemPropertyFallback"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_system_property_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithSystemPropertyNotUsed"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_system_property_not_used"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithOverridingSystemProperty"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_overriding_system_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithUnresolvableSystemProperty"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_unresolvable_system_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithPlaceholderInAlias"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_placeholder_in_alias"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithSelfReferencingPlaceholderInAlias"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_self_referencing_placeholder_in_alias"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithAliases"
+rust = "ultrafast-beans::ported_config_support_r1::property_resource_configurer_tests__property_placeholder_configurer_with_aliases"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#preferencesPlaceholderConfigurer"
+status = "not-applicable"
+reason = "java.util.prefs.Preferences (PreferencesPlaceholderConfigurer)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#preferencesPlaceholderConfigurerWithCustomTreePaths"
+status = "not-applicable"
+reason = "java.util.prefs.Preferences (PreferencesPlaceholderConfigurer)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#preferencesPlaceholderConfigurerWithPathInPlaceholder"
+status = "not-applicable"
+reason = "java.util.prefs.Preferences (PreferencesPlaceholderConfigurer)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlMapFactoryBeanTests#duplicateKey"
+rust = "ultrafast-beans::ported_config_support_r1::yaml_map_factory_bean_tests__duplicate_key"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithBeanClassAndFactoryMethod"
+status = "not-applicable"
+reason = "bean class given by class-name String or reflective factory-method name (classloader / reflection)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithBeanClassName"
+status = "not-applicable"
+reason = "bean class given by class-name String or reflective factory-method name (classloader / reflection)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithBeanClassNameAndFactoryMethod"
+status = "not-applicable"
+reason = "bean class given by class-name String or reflective factory-method name (classloader / reflection)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithResolvableTypeAndInstanceSupplier"
+rust = "ultrafast-beans::ported_bean_factory_r1::bean_definition_builder_tests__builder_with_resolvable_type_and_instance_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithAutowireMode"
+status = "not-applicable"
+reason = "reflection-driven autowire modes / dependency checks; ultrafast wires injection points generated at compile time"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithDependencyCheck"
+status = "not-applicable"
+reason = "reflection-driven autowire modes / dependency checks; ultrafast wires injection points generated at compile time"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericListBean"
+status = "not-applicable"
+reason = "generic bean definitions loaded from genericBeanTests.xml (XmlBeanDefinitionReader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericSetBean"
+status = "not-applicable"
+reason = "generic bean definitions loaded from genericBeanTests.xml (XmlBeanDefinitionReader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericMapBean"
+status = "not-applicable"
+reason = "generic bean definitions loaded from genericBeanTests.xml (XmlBeanDefinitionReader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericallyTypedIntegerBean"
+status = "not-applicable"
+reason = "generic bean definitions loaded from genericBeanTests.xml (XmlBeanDefinitionReader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericallyTypedSetOfIntegerBean"
+status = "not-applicable"
+reason = "generic bean definitions loaded from genericBeanTests.xml (XmlBeanDefinitionReader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#setBean"
+status = "not-applicable"
+reason = "generic bean definitions loaded from genericBeanTests.xml (XmlBeanDefinitionReader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedStaticFactoryMethod"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedStaticFactoryMethodWithWrappedClassName"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedInstanceFactoryMethod"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedInstanceFactoryMethodWithNonResolvedClassName"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedInstanceFactoryMethodWithInvalidClassName"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedInstanceFactoryMethodWithIndexedArgument"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#parameterizedInstanceFactoryMethodWithTempClassLoader"
+status = "not-applicable"
+reason = "bean type inferred from a reflective mock factory method whose return type is given by a Class argument (MocksControl.createMock, class names, temp classloader)"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericMatchingWithFullTypeDifferentiation"
+rust = "ultrafast-beans::ported_bean_factory_r1::bean_factory_generics_tests__generic_matching_with_full_type_differentiation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericMatchingWithUnresolvedOrderedStream"
+rust = "ultrafast-beans::ported_bean_factory_r1::bean_factory_generics_tests__generic_matching_with_unresolved_ordered_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateWithShortClassName"
+rust = "ultrafast-beans::ported_bean_factory_r1::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_with_short_class_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#complexObject"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#complexObjectWithOldValueAccess"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customEditorForSingleProperty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customEditorForAllStringProperties"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customEditorForSingleNestedProperty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customEditorForAllNestedStringProperties"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customNumberEditorWithoutAllowEmpty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customNumberEditorWithAllowEmpty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customNumberEditorWithFrenchBigDecimal"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#byteArrayPropertyEditor"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#charArrayPropertyEditor"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#characterEditor"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#characterEditorGetAsTextReturnsEmptyStringIfValueIsNull"
+rust = "ultrafast-beans::ported_config_support_r1::custom_editor_tests__character_editor_get_as_text_returns_empty_string_if_value_is_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#characterEditorSetAsTextWithNullNotAllowingEmptyAsNull"
+status = "not-applicable"
+reason = "PropertyEditor#setAsText(null): Java null text input"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classEditor"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classEditorWithNonExistentClass"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classEditorWithArray"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#getAsTextWithTwoDimensionalArray"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#getAsTextWithRidiculousMultiDimensionalArray"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#fileEditorWithAbsolutePath"
+rust = "ultrafast-beans::ported_config_support_r1::custom_editor_tests__file_editor_with_absolute_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customBooleanEditor"
+rust = "ultrafast-beans::ported_config_support_r1::custom_editor_tests__custom_boolean_editor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customDateEditor"
+status = "not-applicable"
+reason = "java.util.Date with java.text.SimpleDateFormat (CustomDateEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customDateEditorWithEmptyAsNull"
+status = "not-applicable"
+reason = "java.util.Date with java.text.SimpleDateFormat (CustomDateEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customDateEditorWithExactDateLength"
+status = "not-applicable"
+reason = "java.util.Date with java.text.SimpleDateFormat (CustomDateEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#indexedPropertiesWithCustomEditorForType"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#indexedPropertiesWithCustomEditorForProperty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#indexedPropertiesWithIndividualCustomEditorForProperty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#nestedIndexedPropertiesWithCustomEditorForProperty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#nestedIndexedPropertiesWithIndexedCustomEditorForProperty"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#indexedPropertiesWithDirectAccessAndPropertyEditors"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#indexedPropertiesWithDirectAccessAndSpecificPropertyEditors"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#indexedPropertiesWithListPropertyEditor"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#conversionToOldCollections"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#uninitializedArrayPropertyWithCustomEditor"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#arrayToArrayConversion"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#arrayToStringConversion"
+status = "not-applicable"
+reason = "BeanWrapper/java.beans PropertyEditor registration on JavaBean properties (reflective property access)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classArrayEditorSunnyDay"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classArrayEditorSunnyDayWithArrayTypes"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classArrayEditorSetAsTextWithNull"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classArrayEditorSetAsTextWithEmptyString"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#classArrayEditorSetAsTextWithWhitespaceString"
+status = "not-applicable"
+reason = "java.lang.Class / Class[] resolved from class names by the classloader (ClassEditor, ClassArrayEditor)"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#nullValue"
+status = "not-applicable"
+reason = "PropertyEditor#setAsText(null): Java null text input"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#usingMapAsValueSource"
+status = "not-applicable"
+reason = "java.beans PropertyEditor#setValue(Map) converting a Map into java.util.Properties"
