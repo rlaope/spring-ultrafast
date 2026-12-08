@@ -1544,3 +1544,93 @@ status = "ported"
 spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#statusHandlerSuppressedErrorSignalWithFlux"
 rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__status_handler_suppressed_error_signal_with_flux"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#actualRequestWithCorsEnabled"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__actual_request_with_cors_enabled"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#actualRequestWithCorsRejected"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__actual_request_with_cors_rejected"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#actualRequestWithoutCorsEnabled"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__actual_request_without_cors_enabled"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#actualRequestWithAmbiguousMapping"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__actual_request_with_ambiguous_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#preFlightRequestWithCorsEnabled"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__pre_flight_request_with_cors_enabled"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#preFlightRequestWithCorsRejected"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__pre_flight_request_with_cors_rejected"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#preFlightRequestWithoutCorsEnabled"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__pre_flight_request_without_cors_enabled"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#preFlightRequestWithCorsRestricted"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__pre_flight_request_with_cors_restricted"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.GlobalCorsConfigIntegrationTests#preFlightRequestWithAmbiguousMapping"
+rust = "ultrafast-webflux::ported_cors_tests::global_cors_config_integration_tests__pre_flight_request_with_ambiguous_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#actualRequestWithoutCorsConfigurationProvider"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__actual_request_without_cors_configuration_provider"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#preflightRequestWithoutCorsConfigurationProvider"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__preflight_request_without_cors_configuration_provider"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#actualRequestWithCorsAwareHandler"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__actual_request_with_cors_aware_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#preFlightWithCorsAwareHandler"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__pre_flight_with_cors_aware_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#actualRequestWithGlobalCorsConfig"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__actual_request_with_global_cors_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#actualRequestWithGlobalPatternCorsConfig"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__actual_request_with_global_pattern_cors_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#preFlightRequestWithGlobalCorsConfig"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__pre_flight_request_with_global_cors_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#actualRequestWithCorsConfigurationSource"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__actual_request_with_cors_configuration_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#preFlightRequestWithCorsConfigurationSource"
+rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__pre_flight_request_with_cors_configuration_source"
+status = "ported"
