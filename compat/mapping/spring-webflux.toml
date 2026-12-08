@@ -1839,3 +1839,83 @@ status = "ported"
 spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#shouldNotServeDirectoryInJarFile"
 status = "not-applicable"
 reason = "resources inside a JAR file (classpath jar: URLs); resources are plain filesystem paths"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#responseEntityStatusCode"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__response_entity_status_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#responseEntityHeaders"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__response_entity_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleResponseEntityWithNullBody"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_response_entity_with_null_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleReturnTypes"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_return_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleReturnValueLastModified"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_return_value_last_modified"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleReturnValueEtag"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_return_value_etag"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleReturnValueEtagInvalidIfNoneMatch"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_return_value_etag_invalid_if_none_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleReturnValueETagAndLastModified"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_return_value_e_tag_and_last_modified"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleReturnValueChangedETagAndLastModified"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_return_value_changed_e_tag_and_last_modified"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleMonoWithWildcardBodyType"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_mono_with_wildcard_body_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleMonoWithWildcardBodyTypeAndNullBody"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_mono_with_wildcard_body_type_and_null_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#handleWithPresetContentType"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__handle_with_preset_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#httpHeaders"
+rust = "ultrafast-webflux::ported_response_entity_result_tests::response_entity_result_handler_tests__http_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#supports"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#doesNotSupport"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ResponseEntityResultHandlerTests#defaultOrder"
+status = "not-applicable"
+reason = "HandlerResultHandler ordering among result handlers; #[rest_controller] picks the writer at compile time"
