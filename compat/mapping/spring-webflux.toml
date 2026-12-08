@@ -1429,3 +1429,73 @@ status = "ported"
 spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#composeResourceLookupFunction"
 rust = "ultrafast-webflux::ported_resolver_resource_tests::path_resource_lookup_function_tests__compose_resource_lookup_function"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.SseIntegrationTests#sseAsString"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::sse_integration_tests__sse_as_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.SseIntegrationTests#sseAsPerson"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::sse_integration_tests__sse_as_person"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.SseIntegrationTests#sseAsEvent"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::sse_integration_tests__sse_as_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.SseIntegrationTests#sseAsEventWithoutAcceptHeader"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::sse_integration_tests__sse_as_event_without_accept_header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ControllerInputIntegrationTests#handleWithParam"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::controller_input_integration_tests__handle_with_param"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ControllerInputIntegrationTests#handleWithEncodedParam"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::controller_input_integration_tests__handle_with_encoded_param"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.JacksonStreamingIntegrationTests#jsonStreaming"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::jackson_streaming_integration_tests__json_streaming"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingIntegrationTests#httpHead"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::request_mapping_integration_tests__http_head"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingIntegrationTests#stream"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::request_mapping_integration_tests__stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingIntegrationTests#requestBodyAndDelayedResponse"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::request_mapping_integration_tests__request_body_and_delayed_response"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.InvalidHttpMethodIntegrationTests#invalidHttpMethod"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::invalid_http_method_integration_tests__invalid_http_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.FlushingIntegrationTests#writeAndFlushWith"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::flushing_integration_tests__write_and_flush_with"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.FlushingIntegrationTests#writeAndAutoFlushOnComplete"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::flushing_integration_tests__write_and_auto_flush_on_complete"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.FlushingIntegrationTests#writeAndAutoFlushBeforeComplete"
+rust = "ultrafast-webflux::ported_annotated_integration_tests::flushing_integration_tests__write_and_auto_flush_before_complete"
+status = "ported"
