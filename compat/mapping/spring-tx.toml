@@ -699,3 +699,98 @@ status = "ported"
 spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#rollbackFailureWithFlux"
 rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__rollback_failure_with_flux"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#txManagerIsResolvedOnInvocationOfTransactionalMethod"
+rust = "ultrafast-tx::ported_enable_transaction_management_tests::enable_transaction_management_tests__tx_manager_is_resolved_on_invocation_of_transactional_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#txManagerIsResolvedCorrectlyWhenMultipleManagersArePresent"
+rust = "ultrafast-tx::ported_enable_transaction_management_tests::enable_transaction_management_tests__tx_manager_is_resolved_correctly_when_multiple_managers_are_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#transactionManagerAsManualSingleton"
+rust = "ultrafast-tx::ported_enable_transaction_management_tests::enable_transaction_management_tests__transaction_manager_as_manual_singleton"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#cglibProxyClassIsCachedAcrossApplicationContexts"
+status = "not-applicable"
+reason = "CGLIB proxy class caching; no runtime proxies, #[transactional] is woven at compile time"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#spr14322AnnotationOnInterfaceWithCglibProxy"
+status = "not-applicable"
+reason = "CGLIB class proxy; no runtime proxies"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#noTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__no_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#transactionShouldSucceed"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__transaction_should_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#twoTransactionsShouldSucceed"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__two_transactions_should_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#transactionShouldSucceedWithNotNew"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__transaction_should_succeed_with_not_new"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#rollbackOnCheckedException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__rollback_on_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#noRollbackOnCheckedException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__no_rollback_on_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#rollbackOnUncheckedException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__rollback_on_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#noRollbackOnUncheckedException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__no_rollback_on_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#rollbackOnCheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__rollback_on_checked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#noRollbackOnCheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__no_rollback_on_checked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#rollbackOnUncheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__rollback_on_unchecked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#noRollbackOnUncheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__no_rollback_on_unchecked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#cannotCreateTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__cannot_create_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#cannotCommitTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__cannot_commit_transaction"
+status = "ported"
