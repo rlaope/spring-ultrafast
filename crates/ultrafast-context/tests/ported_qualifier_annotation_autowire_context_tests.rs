@@ -123,7 +123,7 @@ fn person_name(ctx: &ApplicationContext, point: Point) -> String {
 /// `BeanCreationException` (or its subclass `UnsatisfiedDependencyException`) for bean
 /// `autowired` whose root cause is a `NoSuchBeanDefinitionException`.
 fn assert_unsatisfied(r: Result<ApplicationContext, ContextError>) {
-    let err = r.err().expect("refresh must fail");
+    let err = r.expect_err("refresh must fail");
     let beans = err.as_beans().expect("bean error");
     assert!(
         matches!(beans, BeansError::BeanCreation { name, .. } if name == "autowired"),
