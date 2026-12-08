@@ -1499,3 +1499,48 @@ status = "ported"
 spring = "org.springframework.web.reactive.FlushingIntegrationTests#writeAndAutoFlushBeforeComplete"
 rust = "ultrafast-webflux::ported_annotated_integration_tests::flushing_integration_tests__write_and_auto_flush_before_complete"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#retrieveJsonAsSerializedText"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__retrieve_json_as_serialized_text"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#retrieve500AsBodilessEntity"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__retrieve500_as_bodiless_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#postLargeTextFile"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__post_large_text_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#statusHandlerWithErrorBodyTransformation"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__status_handler_with_error_body_transformation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#statusHandlerSuppressedErrorSignalWithEntity"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__status_handler_suppressed_error_signal_with_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#exchangeForJsonAsBodilessEntity"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__exchange_for_json_as_bodiless_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#exchangeForEmptyBodyAsVoidEntity"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__exchange_for_empty_body_as_void_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#retrieveJsonArrayAsBodilessEntityShouldReleaseConnection"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__retrieve_json_array_as_bodiless_entity_should_release_connection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#statusHandlerSuppressedErrorSignalWithFlux"
+rust = "ultrafast-webflux::ported_web_client_integration_tests::web_client_integration_tests__status_handler_suppressed_error_signal_with_flux"
+status = "ported"
