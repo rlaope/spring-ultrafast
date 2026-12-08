@@ -199,6 +199,10 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.web.client.DefaultResponseErrorHandlerTests#handleErrorForCustomServerError` — status 599 raises HttpServerErrorException with status text, headers and body — missing API (no `ResponseErrorHandler`)
 - `org.springframework.web.client.DefaultResponseErrorHandlerTests#bodyAvailableAfterHasErrorForUnknownStatusCode` — `hasError` does not consume or close the response body — missing API (no `ResponseErrorHandler` over a response stream)
 - `org.springframework.web.client.DefaultRestClientTests#streamingBody` — `requiredBody(InputStream.class)` / `toEntity(InputStream.class)` return the open response stream — missing API (bodies are fully buffered; no stream body type)
+- `org.springframework.web.client.IntrospectingClientHttpResponseTests#noMessageBodyWhenContentLength0` — `hasMessageBody()` is false for `Content-Length: 0` — missing API (no `IntrospectingClientHttpResponse`)
+- `org.springframework.web.client.IntrospectingClientHttpResponseTests#emptyMessageWhenNullInputStream` — `hasEmptyMessageBody()` for a null body stream — missing API (no response stream introspection)
+- `org.springframework.web.client.IntrospectingClientHttpResponseTests#messageBodyExists` — `hasEmptyMessageBody()` is false for a body — missing API (no response stream introspection)
+- `org.springframework.web.client.IntrospectingClientHttpResponseTests#emptyMessageWhenEOFException` — an EOF on the first read means an empty body — missing API (no response stream introspection)
 - `org.springframework.web.client.RestClientIntegrationTests#bufferContent` — `bufferContent` predicate buffers the response for repeated reads — missing API (no request interceptors / buffering)
 - `org.springframework.web.client.RestClientIntegrationTests#cookieAddsCookie` — `.cookie(name, value)` sends `Cookie: c1=v1a; c1=v1b; c2=v2a` — missing API `RequestSpec::cookie`
 - `org.springframework.web.client.RestClientIntegrationTests#cookieOverridesDefaultCookie` — a request cookie replaces a `defaultCookie` of the same name — missing API `RestClientBuilder::default_cookie` / `RequestSpec::cookie`
@@ -242,6 +246,12 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObjectWithJacksonJsonView` — `MappingJacksonValue` with a view (disabled in Spring) — missing API (no JSON view hints)
 - `org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObjectWithJacksonTypeInfoList` — a list of `@JsonTypeInfo` beans keeps the type ids — missing API (no polymorphic type info for `dyn` values)
 - `org.springframework.web.client.RestTemplateIntegrationTests#postWithoutBody` — `postForObject(url, null, String)` returns `null` — `ResponseSpec::body` errors on an empty body
+- `org.springframework.web.client.RestTemplateTests#getForObject` — GET sends `Accept: text/plain` derived from the converters that read `String` — `RestClient` sends no `Accept` unless set
+- `org.springframework.web.client.RestTemplateTests#getForEntity` — as `getForObject`, the request carries the derived `Accept: text/plain` — `RestClient` sends no derived `Accept`
+- `org.springframework.web.client.RestTemplateTests#requestAvoidsDuplicateAcceptHeaderValues` — two converters for `text/plain` give one `Accept` value — `RestClient` sends no derived `Accept`
+- `org.springframework.web.client.RestTemplateTests#headerAcceptAllOnDelete` — DELETE sends `Accept: */*` — `RestClient` sends no derived `Accept`
+- `org.springframework.web.client.RestTemplateTests#ioException` — a socket failure raises ResourceAccessException `I/O error on GET request for "<url without query>": Socket failure` — `RestClientError::Io` carries only the reqwest message (no method/URL)
+- `org.springframework.web.client.RestTemplateTests#ioExceptionWithEmptyQueryString` — as `ioException`, for `https://example.com/resource?` — `RestClientError::Io` has no method/URL
 - `org.springframework.web.util.DefaultUriBuilderFactoryTests#baseUri` — `new DefaultUriBuilderFactory(baseUri)` merges the base URI (host, path, query) into each built URI — missing API `DefaultUriBuilderFactory`
 - `org.springframework.web.util.DefaultUriBuilderFactoryTests#baseUriWithFullOverride` — a full URI template ignores the base URI — missing API `DefaultUriBuilderFactory`
 - `org.springframework.web.util.DefaultUriBuilderFactoryTests#baseUriWithPathOverride` — `builder().replacePath` on a factory with a base URI — missing API `DefaultUriBuilderFactory`

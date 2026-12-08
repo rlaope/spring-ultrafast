@@ -2219,3 +2219,23 @@ status = "ported"
 spring = "org.springframework.web.util.DefaultUriBuilderFactoryTests#pathWithDuplicateSlashes"
 rust = "ultrafast-web::ported_default_uri_builder_factory_tests::default_uri_builder_factory_tests__path_with_duplicate_slashes"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#varArgsTemplateVariables"
+rust = "ultrafast-web::ported_rest_template_tests::rest_template_tests__var_args_template_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#uriTemplateWithTrailingSlash"
+rust = "ultrafast-web::ported_rest_template_tests::rest_template_tests__uri_template_with_trailing_slash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#delete"
+rust = "ultrafast-web::ported_rest_template_tests::rest_template_tests__delete"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.IntrospectingClientHttpResponseTests#noMessageBodyWhenStatus"
+rust = "ultrafast-web::ported_rest_template_tests::introspecting_client_http_response_tests__no_message_body_when_status"
+status = "ported"
