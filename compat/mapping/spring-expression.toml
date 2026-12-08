@@ -1215,3 +1215,838 @@ status = "ported"
 spring = "org.springframework.expression.spel.ast.OpPlusTests#binaryPlusWithRightStringOperand"
 rust = "ultrafast-expression::operator_tests::op_plus_tests__binary_plus_with_right_string_operand"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#compoundExpression"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#compiledExpressionShouldWorkWhenUsingCustomFunctionWithVarargs"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#failsWhenSettingContextForExpression_SPR12326"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#errorHandling"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#mixingItUp_indexerOpEqTernary"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#plusNeedingCheckcast_SPR12426"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#mixingItUp_propertyAccessIndexerOpLtTernaryRootNull"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#variantGetter"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#compilerWithGenerics_12040"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#compilerWithGenerics_12040_2"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#compilerWithGenerics_12040_3"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MiscellaneousTests#repeatedCompilation"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#operatorInstanceOf"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#operatorInstanceOf_SPR14250"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opLt"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opLe"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opGt"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opGe"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opEq"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opNe"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opNe_SPR14863"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#opEq_SPR14863"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$RelationalOperatorTests#nullComparison_SPR22358"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#nullLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#stringLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#floatLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#realLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#intLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#longLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$LiteralTests#booleanLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$InlineListTests#inlineList"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$InlineListTests#nestedInlineLists"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$InlineListTests#compiledInlineListIsUnmodifiable"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$InlineListTests#compiledNestedInlineListsAreUnmodifiable"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$UnaryOperatorTests#operatorNot"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$BinaryOperatorTests#opOr"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$BinaryOperatorTests#opAnd"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opPlus"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opDivide_mixedNumberTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opPlus_mixedNumberTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opPlusString"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opMinus"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opMinus_mixedNumberTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opMultiply_mixedNumberTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opModulus_mixedNumberTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opMultiply"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opDivide"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ArithmeticOperatorTests#opModulus_12041"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TypeReferenceTests#typeReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullsafeFieldPropertyDereferencing_SPR16489"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullSafeMethodChainingWithNonStaticVoidMethod"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullsafeMethodChaining_SPR16489"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#compilationOfBasicNullSafeMethodReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullSafeInvocationOfNonStaticVoidMethod"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullSafeInvocationOfStaticVoidMethod"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullSafeInvocationOfNonStaticVoidWrapperMethod"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeNavigationTests#nullSafeInvocationOfStaticVoidWrapperMethod"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#rootVariableWithPublicType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#rootVariableWithNonPublicType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#userDefinedVariable"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#functionReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#voidFunctionReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#functionReferenceVisibility_SPR12359"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#functionReferenceNonCompilableArguments_SPR12359"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#functionReferenceVarargs_SPR12359"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$VariableAndFunctionAccessTests#functionReferenceVarargs"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#constructorReference_SPR13781"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#constructorReference_SPR12326"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReferenceMissingCastAndRootObjectAccessing_SPR12326"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#constructorReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReferenceReflectiveMethodSelectionWithVarargs"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReferenceVarargs"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference_staticMethod"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference_literalArguments_int"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference_simpleInstanceMethodNoArg"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference_simpleInstanceMethodNoArgReturnPrimitive"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference_simpleInstanceMethodOneArgReturnPrimitive1"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodAndConstructorTests#methodReference_simpleInstanceMethodOneArgReturnPrimitive2"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests#propertyReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests#propertyReferenceVisibility_SPR12771"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests$PropertyVisibilityTests#privateSubclassOverridesPropertyInPublicInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests$PropertyVisibilityTests#privateSubclassOverridesPropertyInPrivateInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests$PropertyVisibilityTests#privateSubclassOverridesPropertyInPublicSuperclass"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests$PropertyVisibilityTests#indexIntoPropertyInPrivateSubclassThatOverridesPropertyInPublicInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests$PropertyVisibilityTests#indexIntoPropertyInPrivateSubclassThatOverridesPropertyInPrivateInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$PropertyAccessTests$PropertyVisibilityTests#indexIntoPropertyInPrivateSubclassThatOverridesPropertyInPublicSuperclass"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveShortArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveByteArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveIntArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveLongArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveFloatArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveDoubleArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveCharArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoPrimitiveBooleanArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoStringArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoNumberArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexInto2DPrimitiveIntArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexInto2DStringArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoArrayOfListOfString"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoArrayOfMap"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoListOfString"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoListOfInteger"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoListOfStringArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoListOfIntegerArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoListOfListOfString"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoMap"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoMap_SPR12045"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoMapOfListOfString"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoMapOfPrimitiveIntArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoMapOfPrimitiveIntArrayWithMapAccessor"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoSetCannotBeCompiled"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoStringCannotBeCompiled"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoObject"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoArrayUsingIntegerWrapper"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoListUsingIntegerWrapper"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests#indexIntoMapUsingPrimitiveLiteral"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests$IndexAccessorTests#indexWithPrimitiveIndexTypeAndReferenceValueTypeAccessedViaRoot"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests$IndexAccessorTests#indexWithPrimitiveIndexTypeAndReferenceValueTypeAccessedViaList"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests$IndexAccessorTests#indexWithReferenceIndexTypeAndPrimitiveValueType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$IndexingTests$IndexAccessorTests#indexWithReferenceIndexTypeAndReferenceValueType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoPrimitiveIntArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoNumberArray"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoList"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoSetCannotBeCompiled"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoStringCannotBeCompiled"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoMap"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoObjectViaPrimitiveProperty"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests#nullSafeIndexIntoObjectViaStringProperty"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests$NullSafeIndexAccessorTests#nullSafeIndexWithReferenceIndexTypeAndPrimitiveValueType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$NullSafeIndexTests$NullSafeIndexAccessorTests#nullSafeIndexWithReferenceIndexTypeAndReferenceValueType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryWithTrueConditionAndLiteralsOfSameType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryWithFalseConditionAndLiteralsOfSameType"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryWithFalseConditionAndLiteralsOfDifferentTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryWithRootVariableAccess"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryWithMapAccess"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryWithBooleanWrapperCondition"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$TernaryOperatorTests#ternaryMiscellaneous"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ElvisTests#elvis"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ElvisTests#elvisWithImmediateCompilation"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ElvisTests#elvisMiscellaneous"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ElvisTests#elvis_SPR17214"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodVisibilityTests#packagePrivateSubclassOverridesMethodInPublicInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodVisibilityTests#packagePrivateSubclassOverridesMethodInPrivateInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$MethodVisibilityTests#privateSubclassOverridesMethodInPublicSuperclass"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ReflectiveIndexAccessorVisibilityTests#privateSubclassOverridesIndexReadMethodInPublicInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ReflectiveIndexAccessorVisibilityTests#privateSubclassOverridesIndexReadMethodInPrivateInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationCoverageTests$ReflectiveIndexAccessorVisibilityTests#privateSubclassOverridesIndexReadMethodInPublicSuperclass"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingMathematicalExpressionsWithDifferentOperandTypes"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#inlineLists"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#inlineNestedLists"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#stringConcatenation"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#complexExpressionPerformance"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingMethodReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingPropertyReferenceField"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingPropertyReferenceNestedField"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingPropertyReferenceNestedMixedFieldGetter"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingNestedMixedFieldPropertyReferenceMethodReference"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelCompilationPerformanceTests#compilingPropertyReferenceGetter"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#expressionCompilesWhenMethodComesFromPublicInterface"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#defaultMethodInvocation"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#simpleEvaluationContextBlocksCompilationByDefault"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#simpleEvaluationContextAllowsCompilationWhenSupported"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#simpleEvaluationContextIgnoresPrecompiledExpressionByDefault"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#simpleEvaluationContextSetAsDefaultBlocksCompilationForImplicitContextVariants"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#simpleEvaluationContextSetAsDefaultIgnoresPrecompiledExpressionForImplicitContextVariants"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.standard.SpelCompilerTests#changingRegisteredVariableTypeDoesNotResultInFailureInMixedMode"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
