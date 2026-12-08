@@ -874,3 +874,198 @@ reason = "Reactor Netty connector attributes; the transport here is reqwest"
 spring = "org.springframework.web.reactive.function.client.WebClientIntegrationTests#applyAttributesToNativeRequest"
 status = "not-applicable"
 reason = "exposes the connector's native request object (Reactor Netty / Jetty / JDK); no equivalent over reqwest"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#negateSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__negate_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#negateFail"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__negate_fail"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#andBothSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__and_both_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#andLeftSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__and_left_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#andRightSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__and_right_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#andBothFail"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__and_both_fail"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#orBothSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__or_both_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#orLeftSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__or_left_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#orRightSucceed"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__or_right_succeed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.RequestPredicateAttributesTests#orBothFail"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::request_predicate_attributes_tests__or_both_fail"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.ToStringVisitorTests#nested"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::to_string_visitor_tests__nested"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.ToStringVisitorTests#predicates"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::to_string_visitor_tests__predicates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.HandlerStrategiesTests#empty"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::handler_strategies_tests__empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.HandlerStrategiesTests#withDefaults"
+rust = "ultrafast-webflux::ported_predicate_visitor_tests::handler_strategies_tests__with_defaults"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#from"
+rust = "ultrafast-webflux::ported_client_tests::default_client_request_builder_tests__from"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#fromCopiesBody"
+rust = "ultrafast-webflux::ported_client_tests::default_client_request_builder_tests__from_copies_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#cookie"
+rust = "ultrafast-webflux::ported_client_tests::default_client_request_builder_tests__cookie"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#bodyInserter"
+rust = "ultrafast-webflux::ported_client_tests::default_client_request_builder_tests__body_inserter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseBuilderTests#normal"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_builder_tests__normal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#statusCode"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__status_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#header"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#cookies"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__cookies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#body"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#bodyToMono"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__body_to_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#bodyToFlux"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__body_to_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#toEntity"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__to_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#toEntityWithUnknownStatusCode"
+rust = "ultrafast-webflux::ported_client_tests::default_client_response_tests__to_entity_with_unknown_status_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#requestHeaderAndCookie"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__request_header_and_cookie"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#onStatusHandlersApplyForToEntityMethods"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__on_status_handlers_apply_for_to_entity_methods"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#defaultHeaderAndCookie"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__default_header_and_cookie"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#withStringAttribute"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__with_string_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#shouldApplyFiltersAtSubscription"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__should_apply_filters_at_subscription"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#onStatusHandlersOrderIsPreserved"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__on_status_handlers_order_is_preserved"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultWebClientTests#onStatusHandlersDefaultHandlerIsLast"
+rust = "ultrafast-webflux::ported_client_tests::default_web_client_tests__on_status_handlers_default_handler_is_last"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#bodyToMonoTypeReference"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#bodyToFluxTypeReference"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#toEntityTypeReference"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientResponseTests#toEntityListTypeReference"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#bodyParameterizedTypeReference"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
