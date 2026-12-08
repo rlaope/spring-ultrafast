@@ -2,6 +2,10 @@
 
 Spring tests below assert behaviour ultrafast-core does not implement (or implements differently); they were not ported, and the main run picks these up.
 
+- `org.springframework.core.convert.converter.ConverterTests#andThenCanConvertFromDifferentSourceType` — Converter#andThen composes across source types — missing API: no Converter type with andThen (converters are plain closures)
+- `org.springframework.core.convert.converter.ConverterTests#andThenWhenGivenConverterThenComposesInOrder` — Converter#andThen composes two converters in order — missing API: no Converter type with andThen (converters are plain closures)
+- `org.springframework.core.convert.converter.ConverterTests#andThenCanConvertToDifferentTargetType` — Converter#andThen composes across target types — missing API: no Converter type with andThen (converters are plain closures)
+- `org.springframework.core.convert.converter.ConverterTests#andThenWhenGivenANullConverterThenThrowsException` — Converter#andThen(null) throws IllegalArgumentException — missing API: no Converter type with andThen (converters are plain closures)
 - `org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToObjectAssignableTarget` — array/collection -> Object returns the source unchanged — missing API: no Object/assignable-target passthrough
 - `org.springframework.core.convert.converter.DefaultConversionServiceTests#convertListOfNonStringifiable` — nested collections / non-stringifiable elements -> String or List — missing API: convert_slice_to_string only handles a flat slice of convertible elements
 - `org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToLocaleWithLanguageTag` — String -> Locale conversion — missing API: no Locale type or converter
@@ -141,3 +145,4 @@ Spring tests below assert behaviour ultrafast-core does not implement (or implem
 - `org.springframework.util.PropertiesPersisterTests#propertiesPersisterWithReaderAndWhitespace` — DefaultPropertiesPersister load + store round trip — missing API: properties store/serialization (only env::parse_properties loads)
 - `org.springframework.util.PropertiesPersisterTests#propertiesPersisterWithReader` — DefaultPropertiesPersister load + store round trip — missing API: properties store/serialization (only env::parse_properties loads)
 - `org.springframework.util.PropertiesPersisterTests#propertiesPersister` — DefaultPropertiesPersister load + store round trip — missing API: properties store/serialization (only env::parse_properties loads)
+- `org.springframework.util.StringUtilsTests#cleanPath` — cleanPath keeps leading `../` on absolute paths, a trailing `./`/`../` for directory paths, `file:` prefixes, and converts `\` to `/` — `ultrafast_core::io::clean_path` drops trailing `./` and `/`, drops `/..` at the root, treats `file:` as a path segment and leaves backslashes as-is

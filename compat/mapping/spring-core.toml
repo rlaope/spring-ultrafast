@@ -2456,3 +2456,48 @@ reason = "overrides protected AbstractEnvironment#doGetActiveProfilesProperty in
 spring = "org.springframework.core.env.CustomEnvironmentTests#withCustomPropertyResolver"
 status = "not-applicable"
 reason = "overrides protected AbstractEnvironment#createPropertyResolver in a Java subclass"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getShortName"
+rust = "ultrafast-core::ported_class_utils_tests::class_utils_tests__get_short_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#sunnyDay"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#ctorWithNullCtorArgs"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#setAndGetAsTextWithNull"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#setAndGetAsTextWithWhitespaceResource"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#systemPropertyReplacement"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#systemPropertyReplacementWithUnresolvablePlaceholder"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceEditorTests#strictSystemPropertyReplacementWithUnresolvablePlaceholder"
+status = "not-applicable"
+reason = "java.beans.PropertyEditor"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#isReadableChecksCanReadAfterExists"
+status = "not-applicable"
+reason = "overrides java.io.File#exists/canRead in an anonymous subclass to observe call order"
