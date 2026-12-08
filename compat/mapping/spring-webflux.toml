@@ -1634,3 +1634,113 @@ status = "ported"
 spring = "org.springframework.web.reactive.handler.CorsUrlHandlerMappingTests#preFlightRequestWithCorsConfigurationSource"
 rust = "ultrafast-webflux::ported_cors_tests::cors_url_handler_mapping_tests__pre_flight_request_with_cors_configuration_source"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toMono"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toMonoWithEmptyBodyAndNoContentType"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_mono_with_empty_body_and_no_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toFlux"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toFluxUnacceptable"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_flux_unacceptable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toFormData"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_form_data"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toParts"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_parts"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toDataBuffers"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_extractors_tests__to_data_buffers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofString"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_inserters_tests__of_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofObject"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_inserters_tests__of_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofPublisher"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_inserters_tests__of_publisher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofProducerWithMono"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_inserters_tests__of_producer_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofServerSentEventFlux"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_inserters_tests__of_server_sent_event_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofDataBuffers"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::body_inserters_tests__of_data_buffers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DispatcherHandlerIntegrationTests#mono"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::dispatcher_handler_integration_tests__mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DispatcherHandlerIntegrationTests#flux"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::dispatcher_handler_integration_tests__flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DispatcherHandlerIntegrationTests#attributes"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::dispatcher_handler_integration_tests__attributes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DispatcherHandlerIntegrationTests#nested"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::dispatcher_handler_integration_tests__nested"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.support.RouterFunctionMappingTests#normal"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::router_function_mapping_tests__normal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.support.RouterFunctionMappingTests#noMatch"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::router_function_mapping_tests__no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.support.RouterFunctionMappingTests#mappedRequestShouldHoldAttributes"
+rust = "ultrafast-webflux::ported_body_dispatch_tests::router_function_mapping_tests__mapped_request_should_hold_attributes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyExtractorsTests#toMonoParameterizedTypeReference"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofProducerWithSingle"
+status = "not-applicable"
+reason = "RxJava Single through ReactiveAdapterRegistry; Rust has Future/Stream only"

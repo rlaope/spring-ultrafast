@@ -2,6 +2,20 @@
 
 Spring tests that were read while porting but not ported because ultrafast-webflux lacks the API or behaves differently; the main run picks these up.
 
+- `org.springframework.web.reactive.function.BodyExtractorsTests#toFluxWithHints` — same for `toFlux` — no JSON-view hints
+- `org.springframework.web.reactive.function.BodyExtractorsTests#toMonoVoidAsClientShouldConsumeAndCancel` — `toMono(Void.class)` on a client response consumes then cancels the body publisher — no `BodyExtractor` API; cancellation not observable through `ClientResponse`
+- `org.springframework.web.reactive.function.BodyExtractorsTests#toMonoVoidAsClientWithEmptyBody` — `toMono(Void.class)` completes on an empty client body — no `BodyExtractor` API (`ClientResponse::release_body` is the nearest)
+- `org.springframework.web.reactive.function.BodyExtractorsTests#toMonoWithHints` — Jackson `@JsonView` hint hides `password` on read — no JSON-view hints
+- `org.springframework.web.reactive.function.BodyExtractorsTests#unsupportedMediaTypeShouldConsumeAndCancel` — an unsupported media type drains and cancels the body — no `BodyExtractor` API
+- `org.springframework.web.reactive.function.BodyInsertersTests#fromFormDataMap` — `fromFormData(map)` writes `name+1=value+1&name+2=...` on a client request — no form body inserter for `WebClient`/`ClientRequest`
+- `org.springframework.web.reactive.function.BodyInsertersTests#fromFormDataWith` — `fromFormData(..).with(..)` — no form body inserter
+- `org.springframework.web.reactive.function.BodyInsertersTests#fromMultipartData` — multipart client body — no multipart writer
+- `org.springframework.web.reactive.function.BodyInsertersTests#fromMultipartDataWithMultipleValues` — multipart client body with repeated names — no multipart writer
+- `org.springframework.web.reactive.function.BodyInsertersTests#ofObjectWithHints` — `@JsonView` hint on write — no JSON-view hints
+- `org.springframework.web.reactive.function.BodyInsertersTests#ofProducerWithFlux` — `fromProducer(Flux, Class)` — no `BodyInserters` producer API (streams go through `body_stream`)
+- `org.springframework.web.reactive.function.BodyInsertersTests#ofResource` — `fromResource(resource)` writes the file — no `BodyInserters.fromResource`; files are served via `RouterFunctions::resources`
+- `org.springframework.web.reactive.function.BodyInsertersTests#ofResourceRange` — `Range: bytes=0-5` gives 206 with partial content — no HTTP range support
+- `org.springframework.web.reactive.function.BodyInsertersTests#ofResourceWithExplicitMediaType` — resource with an explicit content type — missing API
 - `org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#bodyClass` — `body(Publisher, Class)` encodes a publisher with the message writers — missing API (only raw bytes `body(..)`)
 - `org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#build` — `httpRequest(consumer)` edits the native request and `writeTo(ClientHttpRequest, strategies)` writes headers/cookies — missing API `httpRequest`, `ClientRequest::write_to`
 - `org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#from` (ported partially) — `cookies(consumer)` replaces the copied cookie `baz` with `quux` — missing API `ClientRequestBuilder::cookies`; the port checks the rest of the copy
@@ -42,6 +56,9 @@ Spring tests that were read while porting but not ported because ultrafast-webfl
 - `org.springframework.web.reactive.function.client.WebClientIntegrationTests#retrieveJsonArrayAsResponseEntityFluxWithBodyExtractor` — `toEntityFlux(BodyExtractors.toFlux(..))` — missing API `to_entity_flux`
 - `org.springframework.web.reactive.function.client.WebClientIntegrationTests#retrieveJsonArrayAsResponseEntityList` — `retrieve().toEntityList(Pojo.class)` — missing API `to_entity_list`
 - `org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#fromPublisherClass` — `EntityResponse.fromPublisher(flux, String.class).entity()` is the same publisher — `ServerResponse::entity()` only exposes `body_value` entities as JSON
+- `org.springframework.web.reactive.function.server.DispatcherHandlerIntegrationTests#controller` — a `@Controller` bean mixed with router functions under one `DispatcherHandler` — no `DispatcherHandler`; annotated and functional routes are combined only through the container
+- `org.springframework.web.reactive.function.server.support.RouterFunctionMappingTests#changeParser` — `setUseCaseSensitiveMatch(false)` makes `/FOO` match `/foo` — no case-insensitive path matching option
+- `org.springframework.web.reactive.function.server.support.RouterFunctionMappingTests#empty` — a `RouterFunctionMapping` with no router beans finds no handler — no `RouterFunctionMapping` type (the container builds the router)
 - `org.springframework.web.reactive.result.method.annotation.ControllerInputIntegrationTests#matrixVariable` — `@MatrixVariable` binds `p=11`, `q` of path var `two`/`four` — missing API (no matrix variables in `#[rest_controller]`)
 - `org.springframework.web.reactive.result.method.annotation.CrossOriginAnnotationIntegrationTests#actualGetRequestWithoutAnnotation` — `@CrossOrigin` on a controller/method drives the CORS headers — missing API (no `#[cross_origin]` for `#[rest_controller]`; only a `CorsWebFilter` configuration source)
 - `org.springframework.web.reactive.result.method.annotation.CrossOriginAnnotationIntegrationTests#actualPostRequestWithoutAnnotation` — `@CrossOrigin` on a controller/method drives the CORS headers — missing API (no `#[cross_origin]` for `#[rest_controller]`; only a `CorsWebFilter` configuration source)
