@@ -1039,3 +1039,278 @@ reason = "SnakeYAML global tags that instantiate Java classes (!!java.net.URL)"
 spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#yaml"
 status = "not-applicable"
 reason = "exercises the SnakeYAML library API directly (Yaml#loadAs), not Spring code"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithAutoSelfExclusion"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_auto_self_exclusion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithExclusion"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_exclusion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithExclusionInParentFactory"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_exclusion_in_parent_factory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithPrimaryOverridingParentFactory"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_primary_overriding_parent_factory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithPrimaryInParentAndChild"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_primary_in_parent_and_child"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithInclusion"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_inclusion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#byTypeAutowireWithSelectiveInclusion"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__by_type_autowire_with_selective_inclusion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#constructorAutowireWithAutoSelfExclusion"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__constructor_autowire_with_auto_self_exclusion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.xml.AutowireWithExclusionTests#constructorAutowireWithExclusion"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::autowire_with_exclusion_tests__constructor_autowire_with_exclusion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireBeanByTypeWithQualifierPrecedence"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_bean_by_type_with_qualifier_precedence"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireBeanByTypeWithQualifierPrecedenceInAncestor"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_bean_by_type_with_qualifier_precedence_in_ancestor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.BeanFactoryUtilsTests#aDependencies"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::bean_factory_utils_tests__a_dependencies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.BeanFactoryUtilsTests#bDependencies"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::bean_factory_utils_tests__b_dependencies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.BeanFactoryUtilsTests#cDependencies"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::bean_factory_utils_tests__c_dependencies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.BeanFactoryUtilsTests#intDependencies"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::bean_factory_utils_tests__int_dependencies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.SimpleScopeTests#canGetScopedObject"
+rust = "ultrafast-beans::ported_autowire_candidate_tests::simple_scope_tests__can_get_scoped_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedFieldInjection"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_field_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedFieldInjectionWithSubstitutedVariables"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_field_injection_with_substituted_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedMethodInjection"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_method_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedMethodInjectionWithSubstitutedVariables"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_method_injection_with_substituted_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedFieldInjectionWithQualifiers"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_field_injection_with_qualifiers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedConstructorInjection"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_constructor_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedInjectionIntoMatchingTypeVariable"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_injection_into_matching_type_variable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedInjectionIntoTypeVariableSelectingBestMatch"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_injection_into_type_variable_selecting_best_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedInjectionIntoTypeVariableSelectingBestMatchAgainstFactoryMethodSignature"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_injection_into_type_variable_selecting_best_match_against_factory_method_signature"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedInjectionWithBeanDefinitionTargetResolvableType"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_injection_with_bean_definition_target_resolvable_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#circularTypeReference"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__circular_type_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericMatchingWithBeanNameDifferentiation"
+rust = "ultrafast-beans::ported_generics_injection_tests::bean_factory_generics_tests__generic_matching_with_bean_name_differentiation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericListPropertyWithAutowiring"
+rust = "ultrafast-beans::ported_generics_injection_tests::bean_factory_generics_tests__generic_list_property_with_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericSetConstructorWithAutowiring"
+rust = "ultrafast-beans::ported_generics_injection_tests::bean_factory_generics_tests__generic_set_constructor_with_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactoryGenericsTests#genericSetListConstructorWithAutowiring"
+rust = "ultrafast-beans::ported_generics_injection_tests::bean_factory_generics_tests__generic_set_list_constructor_with_autowiring"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedConstructorInjectionWithNonTypedTarget"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_constructor_injection_with_non_typed_target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedConstructorInjectionWithMixedTargets"
+rust = "ultrafast-beans::ported_generics_injection_tests::autowired_annotation_bean_post_processor_tests__generics_based_constructor_injection_with_mixed_targets"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#oneProperty"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__one_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#twoProperties"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__two_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#handlesEqualsInValue"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__handles_equals_in_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#handlesEmptyProperty"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__handles_empty_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#handlesEmptyPropertyWithoutEquals"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__handles_empty_property_without_equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#ignoresCommentLinesAndEmptyLines"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__ignores_comment_lines_and_empty_lines"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#ignoresLeadingSpacesAndTabs"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__ignores_leading_spaces_and_tabs"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.PropertiesEditorTests#emptyString"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::properties_editor_tests__empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.StringArrayPropertyEditorTests#withDefaultSeparator"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::string_array_property_editor_tests__with_default_separator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.StringArrayPropertyEditorTests#trimByDefault"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::string_array_property_editor_tests__trim_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.StringArrayPropertyEditorTests#withEmptyArray"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::string_array_property_editor_tests__with_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#defaultBooleanEditorForPrimitiveType"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__default_boolean_editor_for_primitive_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#defaultBooleanEditorForWrapperType"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__default_boolean_editor_for_wrapper_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customBooleanEditorWithAllowEmpty"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__custom_boolean_editor_with_allow_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customBooleanEditorWithEmptyAsNull"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__custom_boolean_editor_with_empty_as_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#defaultNumberEditor"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__default_number_editor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customNumberEditor"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__custom_number_editor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customNumberEditorWithHex"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__custom_number_editor_with_hex"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#customNumberEditorWithEmptyAsNull"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__custom_number_editor_with_empty_as_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#parseShortGreaterThanMaxValueWithoutNumberFormat"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__parse_short_greater_than_max_value_without_number_format"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#characterEditorWithAllowEmpty"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__character_editor_with_allow_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.propertyeditors.CustomEditorTests#characterEditorSetAsTextWithStringLongerThanOneCharacter"
+rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__character_editor_set_as_text_with_string_longer_than_one_character"
+status = "ported"
