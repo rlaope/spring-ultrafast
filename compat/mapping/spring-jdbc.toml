@@ -959,3 +959,18 @@ status = "ported"
 spring = "org.springframework.jdbc.support.JdbcTransactionManagerTests#transactionWithExceptionOnRollback"
 rust = "ultrafast-jdbc::ported_jdbc_transaction_manager_tests::jdbc_transaction_manager_tests__transaction_with_exception_on_rollback"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLExceptionSubclassTranslatorTests#batchExceptionTranslation"
+rust = "ultrafast-jdbc::ported_sql_exception_subclass_translator_tests::s_q_l_exception_subclass_translator_tests__batch_exception_translation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLExceptionSubclassTranslatorTests#fallbackStateTranslation"
+rust = "ultrafast-jdbc::ported_sql_exception_subclass_translator_tests::s_q_l_exception_subclass_translator_tests__fallback_state_translation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLExceptionSubclassTranslatorTests#exceptionClassTranslation"
+rust = "ultrafast-jdbc::ported_sql_exception_subclass_translator_tests::s_q_l_exception_subclass_translator_tests__exception_class_translation"
+status = "ported"
