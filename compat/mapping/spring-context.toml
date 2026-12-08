@@ -1481,3 +1481,108 @@ status = "ported"
 spring = "org.springframework.context.annotation.PrimitiveBeanLookupAndAutowiringTests#primitiveAutowiredInjection"
 rust = "ultrafast-context::ported_application_context_lifecycle_tests::primitive_bean_lookup_and_autowiring_tests__primitive_autowired_injection"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#buildDefaultBeanName"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__build_default_bean_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameWithNamedComponent"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_with_named_component"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameWithJakartaNamedComponent"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_with_jakarta_named_component"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameWithAnonymousComponentYieldsGeneratedBeanName"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_with_anonymous_component_yields_generated_bean_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameFromMetaComponentWithStringValue"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_from_meta_component_with_string_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameFromMetaComponentWithNonStringValue"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_from_meta_component_with_non_string_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameFromComposedControllerAnnotationWithoutName"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_from_composed_controller_annotation_without_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameFromComposedControllerAnnotationWithStringValue"
+rust = "ultrafast-context::ported_annotation_bean_name_generator_tests::annotation_bean_name_generator_tests__generate_bean_name_from_composed_controller_annotation_with_string_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationBeanNameGeneratorTests#generateBeanNameForConventionBasedComponentWithMissingAnnotationAttributeTypeViaAsm"
+status = "not-applicable"
+reason = "ASM metadata reading with a filtering class loader"
+
+[[test]]
+spring = "org.springframework.context.annotation.LazyAutowiredAnnotationBeanPostProcessorTests#lazyResourceInjectionWithField"
+rust = "ultrafast-context::ported_lazy_autowired_annotation_bean_post_processor_tests::lazy_autowired_annotation_bean_post_processor_tests__lazy_resource_injection_with_field"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.LazyAutowiredAnnotationBeanPostProcessorTests#lazyResourceInjectionWithFieldForPrototype"
+rust = "ultrafast-context::ported_lazy_autowired_annotation_bean_post_processor_tests::lazy_autowired_annotation_bean_post_processor_tests__lazy_resource_injection_with_field_for_prototype"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.LazyAutowiredAnnotationBeanPostProcessorTests#lazyResourceInjectionWithMethod"
+rust = "ultrafast-context::ported_lazy_autowired_annotation_bean_post_processor_tests::lazy_autowired_annotation_bean_post_processor_tests__lazy_resource_injection_with_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.LazyAutowiredAnnotationBeanPostProcessorTests#lazyResourceInjectionWithConstructor"
+rust = "ultrafast-context::ported_lazy_autowired_annotation_bean_post_processor_tests::lazy_autowired_annotation_bean_post_processor_tests__lazy_resource_injection_with_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.LazyAutowiredAnnotationBeanPostProcessorTests#lazyResourceInjectionWithNonExistingTarget"
+rust = "ultrafast-context::ported_lazy_autowired_annotation_bean_post_processor_tests::lazy_autowired_annotation_bean_post_processor_tests__lazy_resource_injection_with_non_existing_target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.LazyAutowiredAnnotationBeanPostProcessorTests#lazyOptionalResourceInjectionWithNonExistingTarget"
+rust = "ultrafast-context::ported_lazy_autowired_annotation_bean_post_processor_tests::lazy_autowired_annotation_bean_post_processor_tests__lazy_optional_resource_injection_with_non_existing_target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ScopingTests#scopeOnClasses"
+rust = "ultrafast-context::ported_scoping_tests::scoping_tests__scope_on_classes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ScopingTests#scopeOnInterfaces"
+rust = "ultrafast-context::ported_scoping_tests::scoping_tests__scope_on_interfaces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ScopingTests#sameScopeOnDifferentBeans"
+rust = "ultrafast-context::ported_scoping_tests::scoping_tests__same_scope_on_different_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ScopingTests#rawScopes"
+status = "not-applicable"
+reason = "scopedTarget.* hidden beans of a CGLIB/JDK scoped proxy; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ScopingTests#scopedProxyConfiguration"
+status = "not-applicable"
+reason = "@Scope(proxyMode=INTERFACES) scoped proxies (ScopedObject); no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ScopingTests#scopedProxyConfigurationWithClasses"
+status = "not-applicable"
+reason = "@Scope(proxyMode=TARGET_CLASS) CGLIB scoped proxies; no runtime proxies"
