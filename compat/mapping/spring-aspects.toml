@@ -99,3 +99,38 @@ reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
 spring = "org.springframework.transaction.aspectj.JtaTransactionAspectsTests#notTransactional"
 status = "not-applicable"
 reason = "jakarta.transaction.Transactional / JTA has no Rust equivalent"
+
+[[test]]
+spring = "org.springframework.beans.factory.aspectj.XmlBeanConfigurerTests#injection"
+status = "not-applicable"
+reason = "XML application context + @Configurable (AnnotationBeanConfigurerAspect); beans are constructed by the container"
+
+[[test]]
+spring = "org.springframework.beans.factory.aspectj.SpringConfiguredWithAutoProxyingTests#springConfiguredAndAutoProxyUsedTogether"
+status = "not-applicable"
+reason = "XML application context with <context:spring-configured/>; no XML configuration or @Configurable"
+
+[[test]]
+spring = "org.springframework.context.annotation.aspectj.AnnotationBeanConfigurerTests#injection"
+status = "not-applicable"
+reason = "@Configurable/@EnableSpringConfigured (AnnotationBeanConfigurerAspect); beans are constructed by the container"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AutoProxyWithCodeStyleAspectsTests#noAutoProxyingOfAjcCompiledAspects"
+status = "not-applicable"
+reason = "ajc-compiled code-style aspects in an XML context; there is no ajc or auto-proxying"
+
+[[test]]
+spring = "org.springframework.scheduling.aspectj.AnnotationDrivenBeanDefinitionParserTests#asyncAspectRegistered"
+status = "not-applicable"
+reason = "<task:annotation-driven mode="aspectj"/> XML namespace parsing; no XML configuration"
+
+[[test]]
+spring = "org.springframework.scheduling.aspectj.AnnotationDrivenBeanDefinitionParserTests#asyncPostProcessorExecutorReference"
+status = "not-applicable"
+reason = "<task:annotation-driven mode="aspectj"/> XML namespace parsing; no XML configuration"
+
+[[test]]
+spring = "org.springframework.scheduling.aspectj.AnnotationDrivenBeanDefinitionParserTests#asyncPostProcessorExceptionHandlerReference"
+status = "not-applicable"
+reason = "<task:annotation-driven mode="aspectj"/> XML namespace parsing; no XML configuration"
