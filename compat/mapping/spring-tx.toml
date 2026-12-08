@@ -404,3 +404,133 @@ reason = "CallbackPreferringPlatformTransactionManager (WebSphere UOW) does not 
 spring = "org.springframework.transaction.support.TransactionSupportTests#transactionTemplateWithCallbackPreference"
 status = "not-applicable"
 reason = "CallbackPreferringPlatformTransactionManager (WebSphere UOW) does not exist"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithNoBeanFactory"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_no_bean_factory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithNoBeanFactoryAndNoTransactionAttribute"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_no_bean_factory_and_no_transaction_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithNoTransactionAttribute"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_no_transaction_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithQualifierUnknown"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_qualifier_unknown"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithQualifierAndDefaultName"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_qualifier_and_default_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithQualifierSeveralTimes"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_qualifier_several_times"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerWithBeanNameSeveralTimes"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_with_bean_name_several_times"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#determineTransactionManagerDefaultSeveralTimes"
+rust = "ultrafast-tx::ported_transaction_interceptor_tests::transaction_interceptor_tests__determine_transaction_manager_default_several_times"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#serializableWithAttributeProperties"
+status = "not-applicable"
+reason = "Java serialization of the interceptor; Rust has no object serialization of interceptors"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.TransactionInterceptorTests#serializableWithCompositeSource"
+status = "not-applicable"
+reason = "Java serialization of the interceptor; Rust has no object serialization of interceptors"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#rollbackOnCheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_transaction_aspect_tests::abstract_transaction_aspect_tests__rollback_on_checked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#noRollbackOnCheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_transaction_aspect_tests::abstract_transaction_aspect_tests__no_rollback_on_checked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#rollbackOnUncheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_transaction_aspect_tests::abstract_transaction_aspect_tests__rollback_on_unchecked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#noRollbackOnUncheckedExceptionWithRollbackException"
+rust = "ultrafast-tx::ported_transaction_aspect_tests::abstract_transaction_aspect_tests__no_rollback_on_unchecked_exception_with_rollback_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.interceptor.AbstractTransactionAspectTests#transactionShouldSucceedWithNotNew"
+rust = "ultrafast-tx::ported_transaction_aspect_tests::abstract_transaction_aspect_tests__transaction_should_succeed_with_not_new"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#classLevelOnly"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__class_level_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withSingleMethodOverride"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_single_method_override"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withSingleMethodOverrideInverted"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_single_method_override_inverted"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withMultiMethodOverride"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_multi_method_override"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withRollbackOnRuntimeException"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_rollback_on_runtime_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withRollbackOnCheckedExceptionAndRollbackRule"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_rollback_on_checked_exception_and_rollback_rule"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withCompletableFutureSuccess"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_completable_future_success"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withCompletableFutureRuntimeException"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_completable_future_runtime_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withCompletableFutureCheckedExceptionAndRollbackRule"
+rust = "ultrafast-tx::ported_annotation_transaction_interceptor_tests::annotation_transaction_interceptor_tests__with_completable_future_checked_exception_and_rollback_rule"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withInterfaceOnTargetCglibProxy"
+status = "not-applicable"
+reason = "CGLIB class proxy as the target; no runtime proxies, #[transactional] is woven at compile time"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withInterfaceOnTargetJdkProxy"
+status = "not-applicable"
+reason = "JDK dynamic proxy as the target; no runtime proxies, #[transactional] is woven at compile time"
