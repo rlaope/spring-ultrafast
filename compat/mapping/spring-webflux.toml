@@ -1984,3 +1984,93 @@ status = "ported"
 spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#handleMatchUriTemplateVariablesDecode"
 rust = "ultrafast-webflux::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__handle_match_uri_template_variables_decode"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.PathVariableMapMethodArgumentResolverTests#resolveArgument"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::path_variable_map_method_argument_resolver_tests__resolve_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.PathVariableMapMethodArgumentResolverTests#resolveArgumentNoUriVars"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::path_variable_map_method_argument_resolver_tests__resolve_argument_no_uri_vars"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMapMethodArgumentResolverTests#resolveMapArgumentWithQueryString"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::request_param_map_method_argument_resolver_tests__resolve_map_argument_with_query_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMapMethodArgumentResolverTests#resolveMultiValueMapArgument"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::request_param_map_method_argument_resolver_tests__resolve_multi_value_map_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMapMethodArgumentResolverTests#resolveMapArgument"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::request_header_map_method_argument_resolver_tests__resolve_map_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMapMethodArgumentResolverTests#resolveMultiValueMapArgument"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::request_header_map_method_argument_resolver_tests__resolve_multi_value_map_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMapMethodArgumentResolverTests#resolveHttpHeadersArgument"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::request_header_map_method_argument_resolver_tests__resolve_http_headers_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ServerWebExchangeMethodArgumentResolverTests#resolveArgument"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::server_web_exchange_method_argument_resolver_tests__resolve_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ServerWebExchangeMethodArgumentResolverTests#resolveUriComponentsBuilder"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::server_web_exchange_method_argument_resolver_tests__resolve_uri_components_builder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ServerWebExchangeMethodArgumentResolverTests#resolveUriComponentsBuilderWithContextPath"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::server_web_exchange_method_argument_resolver_tests__resolve_uri_components_builder_with_context_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.SimpleUrlHandlerMappingTests#uriTemplateVariables"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::simple_url_handler_mapping_tests__uri_template_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.MultipartRouterFunctionIntegrationTests#multipartData"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::multipart_router_function_integration_tests__multipart_data"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.MultipartRouterFunctionIntegrationTests#parts"
+rust = "ultrafast-webflux::ported_map_resolver_multipart_tests::multipart_router_function_integration_tests__parts"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.PathVariableMapMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMapMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMapMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.ServerWebExchangeMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.handler.SimpleUrlHandlerMappingTests#handlerMappingXmlConfig"
+status = "not-applicable"
+reason = "XML bean definitions (ClassPathXmlApplicationContext); no XML configuration"
