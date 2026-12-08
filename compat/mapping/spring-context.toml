@@ -1811,3 +1811,18 @@ reason = "Java checked exceptions wrapped in UndeclaredThrowableException"
 spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerInvalidProxy"
 status = "not-applicable"
 reason = "JDK proxy whose target does not implement the listener method's interface"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#listenerWithGenericApplicationEvent"
+rust = "ultrafast-context::ported_annotation_driven_event_listener_tests::annotation_driven_event_listener_tests__listener_with_generic_application_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#eventListenerWorksWithCustomScope"
+rust = "ultrafast-context::ported_annotation_driven_event_listener_tests::annotation_driven_event_listener_tests__event_listener_works_with_custom_scope"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#missingListenerBeanIgnored"
+rust = "ultrafast-context::ported_annotation_driven_event_listener_tests::annotation_driven_event_listener_tests__missing_listener_bean_ignored"
+status = "ported"
