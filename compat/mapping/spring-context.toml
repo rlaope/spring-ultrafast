@@ -736,3 +736,93 @@ reason = "Java Flight Recorder ApplicationStartup (JVM metrics)"
 spring = "org.springframework.context.support.GenericApplicationContextTests#importAwareBeanRegistrar"
 status = "not-applicable"
 reason = "ImportAware reads the importing class's annotation metadata via reflection"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#customBeanNameIsRespectedWhenConfiguredViaNameAttribute"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__custom_bean_name_is_respected_when_configured_via_name_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#customBeanNameIsRespectedWhenConfiguredViaValueAttribute"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__custom_bean_name_is_respected_when_configured_via_value_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#aliasesAreRespectedWhenConfiguredViaNameAttribute"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__aliases_are_respected_when_configured_via_name_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#aliasesAreRespectedWhenConfiguredViaValueAttribute"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__aliases_are_respected_when_configured_via_value_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configWithBeanWithProviderImplementation"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__config_with_bean_with_provider_implementation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configWithSetWithProviderImplementation"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__config_with_set_with_provider_implementation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#simplestPossibleConfig"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__simplest_possible_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithPrototypeScopedBeans"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__configuration_with_prototype_scoped_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithNullReference"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__configuration_with_null_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithMethodNameMismatch"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__configuration_with_method_name_mismatch"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithMethodNameMismatchAndOverridingAllowed"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__configuration_with_method_name_mismatch_and_overriding_allowed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithPostProcessor"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__configuration_with_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithApplicationListener"
+rust = "ultrafast-context::ported_configuration_class_processing_tests::configuration_class_processing_tests__configuration_with_application_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#finalBeanMethod"
+status = "not-applicable"
+reason = "final @Bean methods are rejected because CGLIB cannot override them; ultrafast has no configuration-class proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#finalBeanMethodWithoutProxy"
+status = "not-applicable"
+reason = "proxyBeanMethods=false / final methods are a CGLIB concept; ultrafast has no configuration-class proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#voidBeanMethod"
+status = "not-applicable"
+reason = "a #[bean] method without a return type is rejected at compile time by the #[configuration] macro"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithOverloadedBeanMismatch"
+status = "not-applicable"
+reason = "Java method overloading; Rust has no overloaded methods"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithOverloadedBeanMismatchWithAsm"
+status = "not-applicable"
+reason = "ASM class-file reading of overloaded @Bean methods; Rust has no overloading or bytecode metadata"
