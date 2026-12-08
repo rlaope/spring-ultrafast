@@ -1,102 +1,143 @@
-//! Repositories. Spring PetClinic: `OwnerRepository`, `PetTypeRepository` and
-//! `VetRepository` (Spring Data JPA interfaces). They are written here with `JdbcTemplate`
-//! and keep the same queries, ordering and paging semantics:
-//!
-//! - `findByLastNameStartingWith(lastName, pageable)`: `last_name LIKE ? ESCAPE '\'` with the
-//!   value escaped like Spring Data's `EscapeCharacter.DEFAULT`, no sort, and
-//!   `PageableExecutionUtils#getPage` for the total (the count query runs only when needed).
-//! - `@OrderBy("name")` on `Owner.pets` and `@OrderBy("date ASC")` on `Pet.visits`.
-//! - `save` behaves like `merge` + flush with Hibernate's dirty checking: an `UPDATE` is
-//!   issued only for rows whose values changed, new pets and visits are inserted.
-//! - `@Transactional(readOnly = true)` reads and `@Transactional` writes (Spring Data's
-//!   `SimpleJpaRepository#save`).
+//! Spring Data PetClinic repositories on `ultrafast::orm`. Mapped database rows are
+//! kept separate from controller models. Aggregate loading and writes stay explicit:
+//! fetch the required relations in batches and only update changed owner/pet rows.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use chrono::NaiveDate;
-use ultrafast::jdbc::{
-    DataAccessError, JdbcTemplate, MapSqlParameterSource, NamedParameterJdbcTemplate, Row, args,
-};
+use ultrafast::jdbc::{DataAccessError, JdbcTemplate, Row};
+use ultrafast::orm::{Page, Pageable, Repository, entity, repository_trait};
 use ultrafast::repository;
 use ultrafast::tx::transactional;
 
-use crate::model::{Owner, Page, Pet, PetType, Specialty, Vet, Visit};
+use crate::model::{Owner, Page as ClinicPage, Pet, PetType, Specialty, Vet, Visit};
 
-/// Spring Data: `EscapeCharacter.DEFAULT.escape(value)` for `LIKE` patterns.
-pub fn escape_like(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for c in value.chars() {
-        if matches!(c, '\\' | '%' | '_') {
-            out.push('\\');
+pub use ultrafast::orm::escape_like;
+
+#[entity(table = "owners")]
+struct OwnerRow {
+    #[id]
+    #[generated_value]
+    id: Option<i32>,
+    first_name: Option<String>,
+    last_name: Option<String>,
+    address: Option<String>,
+    city: Option<String>,
+    telephone: Option<String>,
+    #[one_to_many(mapped_by = owner_id, order_by = name)]
+    pets: Vec<PetRow>,
+}
+
+#[entity(table = "pets")]
+struct PetRow {
+    #[id]
+    #[generated_value]
+    id: Option<i32>,
+    name: Option<String>,
+    birth_date: Option<NaiveDate>,
+    type_id: Option<i32>,
+    owner_id: Option<i32>,
+    #[many_to_one(foreign_key = type_id)]
+    pet_type: Option<PetTypeRow>,
+    #[one_to_many(mapped_by = pet_id, order_by = date)]
+    visits: Vec<VisitRow>,
+}
+
+#[entity(table = "visits")]
+struct VisitRow {
+    #[id]
+    #[generated_value]
+    id: Option<i32>,
+    pet_id: Option<i32>,
+    #[column("visit_date")]
+    date: Option<NaiveDate>,
+    description: Option<String>,
+}
+
+#[entity(table = "types")]
+#[derive(Clone)]
+struct PetTypeRow {
+    #[id]
+    id: i32,
+    name: Option<String>,
+}
+
+#[entity(table = "vets")]
+struct VetRow {
+    #[id]
+    id: i32,
+    first_name: Option<String>,
+    last_name: Option<String>,
+}
+
+#[repository_trait(entity = OwnerRow)]
+trait OwnerRows {
+    async fn find_by_last_name_starting_with(
+        &self,
+        last_name: &str,
+        pageable: Pageable,
+    ) -> Result<Page<OwnerRow>, DataAccessError>;
+}
+
+#[repository_trait(entity = PetTypeRow)]
+trait PetTypeRows {
+    #[query("SELECT id, name FROM types ORDER BY name")]
+    async fn find_pet_types(&self) -> Result<Vec<PetTypeRow>, DataAccessError>;
+}
+
+impl From<OwnerRow> for Owner {
+    fn from(row: OwnerRow) -> Self {
+        Self {
+            id: row.id,
+            first_name: row.first_name,
+            last_name: row.last_name,
+            address: row.address,
+            city: row.city,
+            telephone: row.telephone,
+            pets: row.pets.into_iter().map(Pet::from).collect(),
         }
-        out.push(c);
     }
-    out
 }
 
-/// Spring Data: `PageableExecutionUtils#getPage`: the total is derived from the content when
-/// possible, otherwise `count` runs.
-async fn page_of<T, F>(
-    content: Vec<T>,
-    page_index: i64,
-    size: i64,
-    count: F,
-) -> Result<Page<T>, DataAccessError>
-where
-    F: std::future::Future<Output = Result<i64, DataAccessError>>,
-{
-    let offset = page_index * size;
-    let len = content.len() as i64;
-    let total = if offset == 0 {
-        if size > len { len } else { count.await? }
-    } else if len != 0 && size > len {
-        offset + len
-    } else {
-        count.await?
-    };
-    Ok(Page {
+impl From<PetRow> for Pet {
+    fn from(row: PetRow) -> Self {
+        Self {
+            id: row.id,
+            name: row.name,
+            birth_date: row.birth_date,
+            pet_type: row.pet_type.map(PetType::from),
+            visits: row.visits.into_iter().map(Visit::from).collect(),
+        }
+    }
+}
+
+impl From<VisitRow> for Visit {
+    fn from(row: VisitRow) -> Self {
+        Self {
+            id: row.id,
+            date: row.date,
+            description: row.description,
+        }
+    }
+}
+
+impl From<PetTypeRow> for PetType {
+    fn from(row: PetTypeRow) -> Self {
+        Self {
+            id: row.id,
+            name: row.name.unwrap_or_default(),
+        }
+    }
+}
+
+fn into_page<T, U>(page: Page<T>, content: Vec<U>) -> ClinicPage<U> {
+    ClinicPage {
         content,
-        total_elements: total,
-        size,
-    })
+        total_elements: page.total_elements,
+        size: page.pageable.size(),
+    }
 }
-
-fn owner_row(r: &Row<'_>) -> Result<Owner, DataAccessError> {
-    Ok(Owner {
-        id: Some(r.get::<i32>(0)?),
-        first_name: r.get(1)?,
-        last_name: r.get(2)?,
-        address: r.get(3)?,
-        city: r.get(4)?,
-        telephone: r.get(5)?,
-        pets: Vec::new(),
-    })
-}
-
-/// A pet row with its owner id (`id, name, birth_date, type_id, type_name, owner_id`).
-fn pet_row(r: &Row<'_>) -> Result<(Option<i32>, Pet), DataAccessError> {
-    let type_id: Option<i32> = r.get(3)?;
-    let type_name: Option<String> = r.get(4)?;
-    Ok((
-        r.get(5)?,
-        Pet {
-            id: Some(r.get::<i32>(0)?),
-            name: r.get(1)?,
-            birth_date: r.get::<Option<NaiveDate>>(2)?,
-            pet_type: type_id.map(|id| PetType {
-                id,
-                name: type_name.unwrap_or_default(),
-            }),
-            visits: Vec::new(),
-        },
-    ))
-}
-
-const OWNER_COLUMNS: &str = "id, first_name, last_name, address, city, telephone";
-
-const PET_SELECT: &str = "SELECT p.id, p.name, p.birth_date, t.id, t.name, p.owner_id \
-     FROM pets p LEFT JOIN types t ON t.id = p.type_id";
 
 /// Spring PetClinic: `OwnerRepository extends JpaRepository<Owner, Integer>`.
 #[repository]
@@ -105,238 +146,160 @@ pub struct OwnerRepository {
 }
 
 impl OwnerRepository {
-    fn named(&self) -> NamedParameterJdbcTemplate {
-        NamedParameterJdbcTemplate::from_jdbc_template((*self.jdbc).clone())
-    }
-
-    /// Loads the pets (`@OrderBy("name")`) of the given owners, grouped by owner id.
-    async fn pets_of(&self, owner_ids: &[i32]) -> Result<HashMap<i32, Vec<Pet>>, DataAccessError> {
-        let mut out: HashMap<i32, Vec<Pet>> = HashMap::new();
-        if owner_ids.is_empty() {
-            return Ok(out);
-        }
-        let params = MapSqlParameterSource::new().add_list("ids", owner_ids.iter().copied());
-        let rows = self
-            .named()
-            .query(
-                &format!("{PET_SELECT} WHERE p.owner_id IN (:ids) ORDER BY p.name"),
-                &params,
-                &|r: &Row<'_>, _n: usize| pet_row(r),
-            )
-            .await?;
-        for (owner_id, pet) in rows {
-            if let Some(o) = owner_id {
-                out.entry(o).or_default().push(pet);
+    async fn load_pets(
+        &self,
+        owners: &mut [OwnerRow],
+        with_visits: bool,
+    ) -> Result<(), DataAccessError> {
+        let ids: Vec<_> = owners.iter().filter_map(|o| o.id).collect();
+        let pets = Repository::new((*self.jdbc).clone())?;
+        let mut rows = OwnerRow::fetch_pets_for(&pets, &ids).await?;
+        let type_ids: Vec<_> = rows.iter().filter_map(|p| p.type_id).collect();
+        let types: HashMap<_, _> = Repository::<PetTypeRow>::new((*self.jdbc).clone())?
+            .find_ids(&type_ids)
+            .await?
+            .into_iter()
+            .map(|t| (t.id, t))
+            .collect();
+        if with_visits {
+            let ids: Vec<_> = rows.iter().filter_map(|p| p.id).collect();
+            let visits = Repository::new((*self.jdbc).clone())?;
+            let mut by_pet: HashMap<_, Vec<_>> = HashMap::new();
+            for visit in PetRow::fetch_visits_for(&visits, &ids).await? {
+                by_pet.entry(visit.pet_id).or_default().push(visit);
+            }
+            for pet in &mut rows {
+                pet.visits = by_pet.remove(&pet.id).unwrap_or_default();
             }
         }
-        Ok(out)
+        let mut by_owner: HashMap<_, Vec<_>> = HashMap::new();
+        for mut row in rows {
+            row.pet_type = row.type_id.and_then(|id| types.get(&id).cloned());
+            by_owner.entry(row.owner_id).or_default().push(row);
+        }
+        for owner in owners {
+            owner.pets = by_owner.remove(&owner.id).unwrap_or_default();
+        }
+        Ok(())
     }
 
-    /// Spring: `Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable)`.
-    /// `page_index` is zero based (`PageRequest.of(page - 1, size)`).
+    /// Spring: `Page<Owner> findByLastNameStartingWith(String, Pageable)`.
     #[transactional(read_only)]
     pub async fn find_by_last_name_starting_with(
         &self,
         last_name: &str,
         page_index: i64,
         size: i64,
-    ) -> Result<Page<Owner>, DataAccessError> {
-        let pattern = format!("{}%", escape_like(last_name));
-        let mut owners = self
-            .jdbc
-            .query(
-                &format!(
-                    "SELECT {OWNER_COLUMNS} FROM owners WHERE last_name LIKE ? ESCAPE '\\' \
-                     LIMIT ? OFFSET ?"
-                ),
-                &|r: &Row<'_>, _n: usize| owner_row(r),
-                &args![pattern.clone(), size, page_index * size],
-            )
+    ) -> Result<ClinicPage<Owner>, DataAccessError> {
+        let repo = OwnerRowsImpl::new((*self.jdbc).clone())?;
+        let mut page = repo
+            .find_by_last_name_starting_with(last_name, Pageable::new(page_index, size)?)
             .await?;
-        let ids: Vec<i32> = owners.iter().filter_map(|o| o.id).collect();
-        let mut pets = self.pets_of(&ids).await?;
-        for o in &mut owners {
-            if let Some(p) = o.id.and_then(|id| pets.remove(&id)) {
-                o.pets = p;
-            }
-        }
-        let jdbc = self.jdbc.clone();
-        page_of(owners, page_index, size, async move {
-            jdbc.query_for_i64(
-                "SELECT count(*) FROM owners WHERE last_name LIKE ? ESCAPE '\\'",
-                &args![pattern],
-            )
-            .await
-        })
-        .await
+        self.load_pets(&mut page.content, false).await?;
+        let content = std::mem::take(&mut page.content)
+            .into_iter()
+            .map(Owner::from)
+            .collect();
+        Ok(into_page(page, content))
     }
 
-    /// Spring: `Optional<Owner> findById(Integer id)`, with the eager pets (ordered by name)
-    /// and their visits (ordered by date).
+    /// Spring: `Optional<Owner> findById(Integer id)`, with pets and ordered visits.
     #[transactional(read_only)]
     pub async fn find_by_id(&self, id: i32) -> Result<Option<Owner>, DataAccessError> {
-        let mut found = self
-            .jdbc
-            .query(
-                &format!("SELECT {OWNER_COLUMNS} FROM owners WHERE id = ?"),
-                &|r: &Row<'_>, _n: usize| owner_row(r),
-                &args![id],
-            )
-            .await?;
-        let Some(mut owner) = found.pop() else {
+        let repo = OwnerRowsImpl::new((*self.jdbc).clone())?;
+        let Some(mut row) = repo.find_by_id(id).await? else {
             return Ok(None);
         };
-        owner.pets = self.pets_of(&[id]).await?.remove(&id).unwrap_or_default();
-        let pet_ids: Vec<i32> = owner.pets.iter().filter_map(|p| p.id).collect();
-        if !pet_ids.is_empty() {
-            let params = MapSqlParameterSource::new().add_list("ids", pet_ids);
-            let visits = self
-                .named()
-                .query(
-                    "SELECT id, pet_id, visit_date, description FROM visits \
-                     WHERE pet_id IN (:ids) ORDER BY visit_date",
-                    &params,
-                    &|r: &Row<'_>, _n: usize| {
-                        Ok((
-                            r.get::<Option<i32>>(1)?,
-                            Visit {
-                                id: Some(r.get::<i32>(0)?),
-                                date: r.get(2)?,
-                                description: r.get(3)?,
-                            },
-                        ))
-                    },
-                )
-                .await?;
-            for (pet_id, visit) in visits {
-                if let Some(p) = owner.pets.iter_mut().find(|p| p.id == pet_id) {
-                    p.visits.push(visit);
-                }
-            }
-        }
-        Ok(Some(owner))
+        self.load_pets(std::slice::from_mut(&mut row), true).await?;
+        Ok(Some(row.into()))
     }
 
-    /// Spring: `save(owner)` / `saveAndFlush(owner)` with `CascadeType.ALL` to pets and visits.
-    /// Assigns generated ids to new rows.
+    /// Spring: `save(owner)` including pets and visits. Cascading changes are explicit.
     #[transactional]
     pub async fn save(&self, owner: &mut Owner) -> Result<(), DataAccessError> {
-        let id = match owner.id {
-            None => {
-                let id: i32 = self
-                    .jdbc
-                    .query_for_value(
-                        "INSERT INTO owners (first_name, last_name, address, city, telephone) \
-                         VALUES (?, ?, ?, ?, ?) RETURNING id",
-                        &args![
-                            owner.first_name.clone(),
-                            owner.last_name.clone(),
-                            owner.address.clone(),
-                            owner.city.clone(),
-                            owner.telephone.clone()
-                        ],
-                    )
-                    .await?;
-                owner.id = Some(id);
-                id
-            }
-            Some(id) => {
-                let current = self
-                    .jdbc
-                    .query(
-                        &format!("SELECT {OWNER_COLUMNS} FROM owners WHERE id = ?"),
-                        &|r: &Row<'_>, _n: usize| owner_row(r),
-                        &args![id],
-                    )
-                    .await?;
-                let dirty = current.first().is_none_or(|c| {
-                    (
-                        &c.first_name,
-                        &c.last_name,
-                        &c.address,
-                        &c.city,
-                        &c.telephone,
-                    ) != (
-                        &owner.first_name,
-                        &owner.last_name,
-                        &owner.address,
-                        &owner.city,
-                        &owner.telephone,
-                    )
-                });
-                if dirty {
-                    self.jdbc
-                        .update(
-                            "UPDATE owners SET first_name = ?, last_name = ?, address = ?, \
-                             city = ?, telephone = ? WHERE id = ?",
-                            &args![
-                                owner.first_name.clone(),
-                                owner.last_name.clone(),
-                                owner.address.clone(),
-                                owner.city.clone(),
-                                owner.telephone.clone(),
-                                id
-                            ],
-                        )
-                        .await?;
-                }
-                id
-            }
+        let owners = OwnerRowsImpl::new((*self.jdbc).clone())?;
+        let pets = Repository::<PetRow>::new((*self.jdbc).clone())?;
+        let visits = Repository::<VisitRow>::new((*self.jdbc).clone())?;
+        let mut row = OwnerRow {
+            id: owner.id,
+            first_name: owner.first_name.clone(),
+            last_name: owner.last_name.clone(),
+            address: owner.address.clone(),
+            city: owner.city.clone(),
+            telephone: owner.telephone.clone(),
+            pets: Vec::new(),
         };
-        let current_pets = self.pets_of(&[id]).await?.remove(&id).unwrap_or_default();
+        let id = if let Some(id) = owner.id {
+            let current = owners.find_by_id(id).await?;
+            if current.is_none_or(|c| {
+                (
+                    &c.first_name,
+                    &c.last_name,
+                    &c.address,
+                    &c.city,
+                    &c.telephone,
+                ) != (
+                    &row.first_name,
+                    &row.last_name,
+                    &row.address,
+                    &row.city,
+                    &row.telephone,
+                )
+            }) {
+                owners.rows().update(&row).await?;
+            }
+            id
+        } else {
+            owners.save(&mut row).await?;
+            owner.id = row.id;
+            row.id
+                .ok_or_else(|| DataAccessError::EmptyResult { expected: 1 })?
+        };
+        let current_pets = OwnerRow::fetch_pets_for(&pets, &[id]).await?;
         for pet in &mut owner.pets {
-            let type_id = pet.pet_type.as_ref().map(|t| t.id);
-            let pet_id = match pet.id {
-                None => {
-                    let pet_id: i32 = self
-                        .jdbc
-                        .query_for_value(
-                            "INSERT INTO pets (name, birth_date, type_id, owner_id) \
-                             VALUES (?, ?, ?, ?) RETURNING id",
-                            &args![pet.name.clone(), pet.birth_date, type_id, id],
-                        )
-                        .await?;
-                    pet.id = Some(pet_id);
-                    pet_id
+            let mut row = PetRow {
+                id: pet.id,
+                name: pet.name.clone(),
+                birth_date: pet.birth_date,
+                type_id: pet.pet_type.as_ref().map(|t| t.id),
+                owner_id: Some(id),
+                pet_type: None,
+                visits: Vec::new(),
+            };
+            let pet_id = if let Some(pet_id) = pet.id {
+                if current_pets
+                    .iter()
+                    .find(|c| c.id == Some(pet_id))
+                    .is_none_or(|c| {
+                        (&c.name, c.birth_date, c.type_id)
+                            != (&row.name, row.birth_date, row.type_id)
+                    })
+                {
+                    pets.update(&row).await?;
                 }
-                Some(pet_id) => {
-                    let dirty = current_pets
-                        .iter()
-                        .find(|c| c.id == Some(pet_id))
-                        .is_none_or(|c| {
-                            (&c.name, &c.birth_date, c.pet_type.as_ref().map(|t| t.id))
-                                != (&pet.name, &pet.birth_date, type_id)
-                        });
-                    if dirty {
-                        self.jdbc
-                            .update(
-                                "UPDATE pets SET name = ?, birth_date = ?, type_id = ?, \
-                                 owner_id = ? WHERE id = ?",
-                                &args![pet.name.clone(), pet.birth_date, type_id, id, pet_id],
-                            )
-                            .await?;
-                    }
-                    pet_id
-                }
+                pet_id
+            } else {
+                pets.save(&mut row).await?;
+                pet.id = row.id;
+                row.id
+                    .ok_or_else(|| DataAccessError::EmptyResult { expected: 1 })?
             };
             for visit in pet.visits.iter_mut().filter(|v| v.id.is_none()) {
-                let visit_id: i32 = self
-                    .jdbc
-                    .query_for_value(
-                        "INSERT INTO visits (pet_id, visit_date, description) \
-                         VALUES (?, ?, ?) RETURNING id",
-                        &args![pet_id, visit.date, visit.description.clone()],
-                    )
-                    .await?;
-                visit.id = Some(visit_id);
+                let mut row = VisitRow {
+                    id: None,
+                    pet_id: Some(pet_id),
+                    date: visit.date,
+                    description: visit.description.clone(),
+                };
+                visits.save(&mut row).await?;
+                visit.id = row.id;
             }
         }
         Ok(())
     }
 }
 
-/// Spring PetClinic: `PetTypeRepository` (`@Query("SELECT ptype FROM PetType ptype ORDER BY
-/// ptype.name")`).
+/// Spring PetClinic: `PetTypeRepository`.
 #[repository]
 pub struct PetTypeRepository {
     jdbc: Arc<JdbcTemplate>,
@@ -346,67 +309,47 @@ impl PetTypeRepository {
     /// Spring: `List<PetType> findPetTypes()`.
     #[transactional(read_only)]
     pub async fn find_pet_types(&self) -> Result<Vec<PetType>, DataAccessError> {
-        self.jdbc
-            .query(
-                "SELECT id, name FROM types ORDER BY name",
-                &|r: &Row<'_>, _n: usize| {
-                    Ok(PetType {
-                        id: r.get(0)?,
-                        name: r.get::<Option<String>>(1)?.unwrap_or_default(),
-                    })
-                },
-                &[],
-            )
-            .await
+        let repo = PetTypeRowsImpl::new((*self.jdbc).clone())?;
+        Ok(repo
+            .find_pet_types()
+            .await?
+            .into_iter()
+            .map(PetType::from)
+            .collect())
     }
 }
 
-/// Spring PetClinic: `VetRepository extends Repository<Vet, Integer>` (`@Transactional(readOnly
-/// = true)` finders; the `@Cacheable("vets")` cache is not ported, see the README).
+/// Spring PetClinic: `VetRepository extends Repository<Vet, Integer>`.
 #[repository]
 pub struct VetRepository {
     jdbc: Arc<JdbcTemplate>,
 }
 
 impl VetRepository {
-    async fn with_specialties(
-        &self,
-        rows: Vec<(i32, String, String)>,
-    ) -> Result<Vec<Vet>, DataAccessError> {
+    async fn with_specialties(&self, rows: Vec<VetRow>) -> Result<Vec<Vet>, DataAccessError> {
         let mut by_vet: HashMap<i32, Vec<Specialty>> = HashMap::new();
         if !rows.is_empty() {
-            let specialties = self
-                .jdbc
-                .query(
-                    "SELECT vs.vet_id, s.id, s.name FROM vet_specialties vs \
-                     JOIN specialties s ON s.id = vs.specialty_id",
-                    &|r: &Row<'_>, _n: usize| {
-                        Ok((
-                            r.get::<i32>(0)?,
-                            Specialty {
-                                id: r.get(1)?,
-                                name: r.get::<Option<String>>(2)?.unwrap_or_default(),
-                                is_new: false,
-                            },
-                        ))
-                    },
-                    &[],
-                )
-                .await?;
-            for (vet_id, s) in specialties {
-                by_vet.entry(vet_id).or_default().push(s);
+            // The join table has no single primary key; this is an explicit projection.
+            let specialties = self.jdbc.query(
+                "SELECT vs.vet_id, s.id, s.name FROM vet_specialties vs JOIN specialties s ON s.id = vs.specialty_id",
+                &|r: &Row<'_>, _n: usize| Ok((r.get::<i32>(0)?, Specialty {
+                    id: r.get(1)?, name: r.get::<Option<String>>(2)?.unwrap_or_default(), is_new: false,
+                })),
+                &[],
+            ).await?;
+            for (vet_id, specialty) in specialties {
+                by_vet.entry(vet_id).or_default().push(specialty);
             }
         }
         Ok(rows
             .into_iter()
-            .map(|(id, first_name, last_name)| {
-                let mut specialties = by_vet.remove(&id).unwrap_or_default();
-                // Spring: `Vet#getSpecialties` sorts by name.
+            .map(|row| {
+                let mut specialties = by_vet.remove(&row.id).unwrap_or_default();
                 specialties.sort_by(|a, b| a.name.cmp(&b.name));
                 Vet {
-                    first_name,
-                    id,
-                    last_name,
+                    first_name: row.first_name.unwrap_or_default(),
+                    id: row.id,
+                    last_name: row.last_name.unwrap_or_default(),
                     is_new: false,
                     nr_of_specialties: specialties.len(),
                     specialties,
@@ -415,49 +358,28 @@ impl VetRepository {
             .collect())
     }
 
-    fn vet_row(r: &Row<'_>) -> Result<(i32, String, String), DataAccessError> {
-        Ok((
-            r.get(0)?,
-            r.get::<Option<String>>(1)?.unwrap_or_default(),
-            r.get::<Option<String>>(2)?.unwrap_or_default(),
-        ))
-    }
-
     /// Spring: `Collection<Vet> findAll()`.
     #[transactional(read_only)]
     pub async fn find_all(&self) -> Result<Vec<Vet>, DataAccessError> {
-        let rows = self
-            .jdbc
-            .query(
-                "SELECT id, first_name, last_name FROM vets",
-                &|r: &Row<'_>, _n: usize| Self::vet_row(r),
-                &[],
-            )
-            .await?;
-        self.with_specialties(rows).await
+        self.with_specialties(Repository::new((*self.jdbc).clone())?.find_all().await?)
+            .await
     }
 
-    /// Spring: `Page<Vet> findAll(Pageable pageable)` (`page_index` zero based).
+    /// Spring: `Page<Vet> findAll(Pageable pageable)`.
     #[transactional(read_only)]
     pub async fn find_all_paged(
         &self,
         page_index: i64,
         size: i64,
-    ) -> Result<Page<Vet>, DataAccessError> {
-        let rows = self
-            .jdbc
-            .query(
-                "SELECT id, first_name, last_name FROM vets LIMIT ? OFFSET ?",
-                &|r: &Row<'_>, _n: usize| Self::vet_row(r),
-                &args![size, page_index * size],
-            )
+    ) -> Result<ClinicPage<Vet>, DataAccessError> {
+        let repo = Repository::new((*self.jdbc).clone())?;
+        let mut page = repo
+            .find_all_paged(Pageable::new(page_index, size)?)
             .await?;
-        let vets = self.with_specialties(rows).await?;
-        let jdbc = self.jdbc.clone();
-        page_of(vets, page_index, size, async move {
-            jdbc.query_for_i64("SELECT count(*) FROM vets", &[]).await
-        })
-        .await
+        let content = self
+            .with_specialties(std::mem::take(&mut page.content))
+            .await?;
+        Ok(into_page(page, content))
     }
 }
 
@@ -473,18 +395,20 @@ mod tests {
 
     #[tokio::test]
     async fn page_totals_follow_pageable_execution_utils() {
-        let never = async { Err::<i64, _>(DataAccessError::EmptyResult { expected: 1 }) };
-        // First page, not full: the total is the content size, no count query.
-        let p = page_of(vec![1, 2], 0, 5, never).await.expect("page");
-        assert_eq!(p.total_elements, 2);
-        // Later page, not full: offset + size.
-        let never = async { Err::<i64, _>(DataAccessError::EmptyResult { expected: 1 }) };
-        let p = page_of(vec![1], 1, 5, never).await.expect("page");
-        assert_eq!(p.total_elements, 6);
-        // Full page: count query.
-        let p = page_of(vec![1, 2, 3, 4, 5], 0, 5, async { Ok(10) })
+        let never = || async { Err::<i64, _>(DataAccessError::EmptyResult { expected: 1 }) };
+        let p = Page::from_content(vec![1, 2], Pageable::new(0, 5).unwrap(), never())
             .await
             .expect("page");
+        assert_eq!(p.total_elements, 2);
+        let p = Page::from_content(vec![1], Pageable::new(1, 5).unwrap(), never())
+            .await
+            .expect("page");
+        assert_eq!(p.total_elements, 6);
+        let p = Page::from_content(vec![1, 2, 3, 4, 5], Pageable::new(0, 5).unwrap(), async {
+            Ok(10)
+        })
+        .await
+        .expect("page");
         assert_eq!(p.total_pages(), 2);
     }
 }
