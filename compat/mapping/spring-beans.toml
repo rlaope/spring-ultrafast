@@ -1524,3 +1524,163 @@ status = "ported"
 spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#resolveFromLocalProperties"
 rust = "ultrafast-beans::ported_bean_definition_support_tests::property_placeholder_configurer_tests__resolve_from_local_properties"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#extendedResourceInjectionWithSkippedOverriddenMethods"
+status = "not-applicable"
+reason = "Java inheritance: an overriding subclass method without @Autowired suppresses the superclass injection method (reflection over overridden methods)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#extendedResourceInjectionWithDefaultMethod"
+status = "not-applicable"
+reason = "Java interface default methods carrying @Autowired, discovered by reflection"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorResourceInjectionWithMultipleCandidatesAndFallback"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_resource_injection_with_multiple_candidates_and_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorResourceInjectionWithMultipleCandidatesAndDefaultFallback"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_resource_injection_with_multiple_candidates_and_default_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithTypedMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_typed_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithPlainMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_plain_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithCustomMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_custom_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithPlainHashMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_plain_hash_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithQualifiedPlainHashMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_qualified_plain_hash_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithTypedSetAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_typed_set_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithPlainSetAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_plain_set_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithCustomSetAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_custom_set_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#constructorInjectionWithSortedSetFallback"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__constructor_injection_with_sorted_set_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#methodInjectionWithPlainHashMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__method_injection_with_plain_hash_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#methodInjectionWithQualifiedPlainHashMapAsBean"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__method_injection_with_qualified_plain_hash_map_as_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#objectFactoryQualifierProviderInjection"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__object_factory_qualifier_provider_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationRequiredFieldResourceInjection"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_required_field_resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationRequiredFieldResourceInjectionFailsWhenNoDependencyFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_required_field_resource_injection_fails_when_no_dependency_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationRequiredFieldResourceInjectionFailsWhenMultipleDependenciesFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_required_field_resource_injection_fails_when_multiple_dependencies_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationRequiredMethodResourceInjection"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_required_method_resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationRequiredMethodResourceInjectionFailsWhenNoDependencyFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_required_method_resource_injection_fails_when_no_dependency_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationRequiredMethodResourceInjectionFailsWhenMultipleDependenciesFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_required_method_resource_injection_fails_when_multiple_dependencies_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationOptionalFieldResourceInjection"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_optional_field_resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationOptionalFieldResourceInjectionWhenNoDependencyFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_optional_field_resource_injection_when_no_dependency_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationOptionalFieldResourceInjectionWhenMultipleDependenciesFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_optional_field_resource_injection_when_multiple_dependencies_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationOptionalMethodResourceInjection"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_optional_method_resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationOptionalMethodResourceInjectionWhenNoDependencyFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_optional_method_resource_injection_when_no_dependency_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#customAnnotationOptionalMethodResourceInjectionWhenMultipleDependenciesFound"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__custom_annotation_optional_method_resource_injection_when_multiple_dependencies_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedFieldInjectionWithSimpleMatch"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__generics_based_field_injection_with_simple_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedFieldInjectionWithSimpleMatchAndMock"
+status = "not-applicable"
+reason = "the repository is a runtime mock created by a reflective factory method (`MocksControl.createMock(Class)`), typed from a Class constructor argument"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedConstructorInjectionWithNonGenericTarget"
+rust = "ultrafast-beans::ported_autowired_annotation_r1::autowired_annotation_bean_post_processor_tests__generics_based_constructor_injection_with_non_generic_target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedInjectionIntoUnresolvedTypeVariable"
+status = "not-applicable"
+reason = "Java type-variable resolution on a generic factory method return type (`ResolvableType` of an unresolved `T`)"
