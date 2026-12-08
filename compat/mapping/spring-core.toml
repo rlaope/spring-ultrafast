@@ -1316,3 +1316,1143 @@ reason = "Java collection mutability; Rust returns owned/borrowed immutable data
 spring = "org.springframework.core.env.SimpleCommandLineArgsParserTests#nonOptionArgsListIsUnmodifiable"
 status = "not-applicable"
 reason = "Java collection mutability; Rust returns owned/borrowed immutable data"
+
+[[test]]
+spring = "org.springframework.core.convert.support.CollectionToCollectionConverterTests#scalarList"
+rust = "ultrafast-core::ported_collection_to_collection_converter_tests::collection_to_collection_converter_tests__scalar_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.CollectionToCollectionConverterTests#emptyListToList"
+rust = "ultrafast-core::ported_collection_to_collection_converter_tests::collection_to_collection_converter_tests__empty_list_to_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.CollectionToCollectionConverterTests#emptyListToListDifferentTargetType"
+rust = "ultrafast-core::ported_collection_to_collection_converter_tests::collection_to_collection_converter_tests__empty_list_to_list_different_target_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.CollectionToCollectionConverterTests#convertEmptyVector_shouldReturnEmptyArrayList"
+rust = "ultrafast-core::ported_collection_to_collection_converter_tests::collection_to_collection_converter_tests__convert_empty_vector_should_return_empty_array_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.CollectionToCollectionConverterTests#convertNonEmptyVector_shouldReturnNonEmptyArrayList"
+rust = "ultrafast-core::ported_collection_to_collection_converter_tests::collection_to_collection_converter_tests__convert_non_empty_vector_should_return_non_empty_array_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withRequiredArg_andArgIsPresent"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_required_arg_and_arg_is_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withOptionalArg_andArgIsMissing"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_optional_arg_and_arg_is_missing"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withOptionalArg_andArgIsEmpty"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_optional_arg_and_arg_is_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withNoArg"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_no_arg"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withRequiredArg_andMultipleArgsPresent_usingRepeatedOption"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_required_arg_and_multiple_args_present_using_repeated_option"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withMissingOption"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_missing_option"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withDottedOptionName"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_dotted_option_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withDefaultNonOptionArgsNameAndNoNonOptionArgsPresent"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_default_non_option_args_name_and_no_non_option_args_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withDefaultNonOptionArgsNameAndNonOptionArgsPresent"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_default_non_option_args_name_and_non_option_args_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withCustomNonOptionArgsNameAndNoNonOptionArgsPresent"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_custom_non_option_args_name_and_no_non_option_args_present"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.JOptCommandLinePropertySourceTests#withRequiredArg_ofTypeEnum"
+rust = "ultrafast-core::ported_command_line_property_source_tests::j_opt_command_line_property_source_tests__with_required_arg_of_type_enum"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToEnumSet"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__string_to_enum_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToCollectionInterface"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_collection_interface"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToListInterface"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_list_interface"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToCollectionGenericTypeConversion"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_collection_generic_type_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#spr7766"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__spr7766"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToCollectionImpl"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_collection_impl"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToString"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertEmptyArrayToString"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_empty_array_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_string_to_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToPrimitiveArrayWithElementConversion"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_string_to_primitive_array_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToObject"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertArrayToObjectWithElementConversion"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_array_to_object_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToArrayWithElementConversion"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_array_with_element_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToString"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToCollection"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_string_to_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertEmptyStringToCollection"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_empty_string_to_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToObject"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToObjectWithCustomConverter"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_object_with_custom_converter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringArrayToIntArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_string_array_to_int_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntegerArrayToIntegerArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_integer_array_to_integer_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntegerArrayToIntArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_integer_array_to_int_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntArrayToIntegerArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_int_array_to_integer_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntArrayToPrimitiveFloatArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_int_array_to_primitive_float_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertPrimitiveByteArrayToByteWrapperArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_primitive_byte_array_to_byte_wrapper_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertListOfStringToString"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_list_of_string_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToCollection"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToCollectionNotGeneric"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_collection_not_generic"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToCollectionSpecialCaseSourceImpl"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_collection_to_collection_special_case_source_impl"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#collection"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertHashMapValuesToList"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_hash_map_values_to_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToStringNotSupported"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_object_to_string_not_supported"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToObjectNoValueOfMethodOrConstructor"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_object_to_object_no_value_of_method_or_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCharArrayToString"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_char_array_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToCharArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_string_to_char_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertStringToCustomCharArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_string_to_custom_char_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCannotOptimizeArray"
+rust = "ultrafast-core::ported_default_conversion_service_tests::default_conversion_service_tests__convert_cannot_optimize_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#propertySourceTypes"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__property_source_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withEmptyArgumentList"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__with_empty_argument_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withEmptyArgument"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__with_empty_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#activeProfileSetProgrammatically"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__active_profile_set_programmatically"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#activeProfileSetViaProperty"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__active_profile_set_via_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#defaultProfile"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withNotOperator"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__with_not_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withInvalidNotOperator"
+rust = "ultrafast-core::ported_environment_tests::standard_environment_tests__accepts_profiles_tests__with_invalid_not_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#control"
+rust = "ultrafast-core::ported_environment_tests::custom_environment_tests__control"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#withNoReservedDefaultProfile"
+rust = "ultrafast-core::ported_environment_tests::custom_environment_tests__with_no_reserved_default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#withSingleCustomReservedDefaultProfile"
+rust = "ultrafast-core::ported_environment_tests::custom_environment_tests__with_single_custom_reserved_default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#withMultiCustomReservedDefaultProfile"
+rust = "ultrafast-core::ported_environment_tests::custom_environment_tests__with_multi_custom_reserved_default_profile"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourceTests#collectionsOperations"
+rust = "ultrafast-core::ported_environment_tests::property_source_tests__collections_operations"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#sourceTypeIsVoid"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__source_type_is_void"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#targetTypeIsVoid"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__target_type_is_void"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertWrongTypeArgument"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convert_wrong_type_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertObjectToPrimitive"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convert_object_to_primitive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertObjectToPrimitiveViaConverterFactory"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convert_object_to_primitive_via_converter_factory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringArrayToIntegerArray"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__string_array_to_integer_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringToIntegerArray"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__string_to_integer_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#emptyListToArray"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__empty_list_to_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#emptyListToObject"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__empty_list_to_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringToArrayCanConvert"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__string_to_array_can_convert"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertiblePairsInSet"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convertible_pairs_in_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertiblePairEqualsAndHash"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convertible_pair_equals_and_hash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertiblePairDifferentEqualsAndHash"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convertible_pair_different_equals_and_hash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#subclassOfEnumToString"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__subclass_of_enum_to_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#enumWithInterfaceToStringConversion"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__enum_with_interface_to_string_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringToEnumWithInterfaceConversion"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__string_to_enum_with_interface_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringToEnumWithBaseInterfaceConversion"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__string_to_enum_with_base_interface_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvertToEnumDoesNotThrowForNonEnumTargetType"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__can_convert_to_enum_does_not_throw_for_non_enum_target_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertSuperTarget"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__convert_super_target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#stringArrayToResourceArray"
+rust = "ultrafast-core::ported_generic_conversion_service_tests::generic_conversion_service_tests__string_array_to_resource_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNumber"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__parse_number"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNumberRequiringTrim"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__parse_number_requiring_trim"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNumberAsHex"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__parse_number_as_hex"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNumberAsNegativeHex"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__parse_number_as_negative_hex"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#convertDoubleToBigInteger"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__convert_double_to_big_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseOverflow"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__parse_overflow"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNegativeOverflow"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__parse_negative_overflow"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#convertToInteger"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__convert_to_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#convertToLong"
+rust = "ultrafast-core::ported_number_utils_tests::number_utils_tests__convert_to_long"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#plainComparator"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__plain_comparator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#listNoFactoryMethod"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__list_no_factory_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#listFactoryMethod"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__list_factory_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#listFactoryMethodOverridesStaticOrder"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__list_factory_method_overrides_static_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#arrayNoFactoryMethod"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__array_no_factory_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#arrayFactoryMethod"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__array_factory_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.OrderSourceProviderTests#arrayFactoryMethodOverridesStaticOrder"
+rust = "ultrafast-core::ported_order_source_provider_tests::order_source_provider_tests__array_factory_method_overrides_static_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortInstances"
+rust = "ultrafast-core::ported_order_source_provider_tests::annotation_aware_order_comparator_tests__sort_instances"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortInstancesWithPriority"
+rust = "ultrafast-core::ported_order_source_provider_tests::annotation_aware_order_comparator_tests__sort_instances_with_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortInstancesWithOrderAndPriority"
+rust = "ultrafast-core::ported_order_source_provider_tests::annotation_aware_order_comparator_tests__sort_instances_with_order_and_priority"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortInstancesWithSubclass"
+rust = "ultrafast-core::ported_order_source_provider_tests::annotation_aware_order_comparator_tests__sort_instances_with_subclass"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortWithNulls"
+rust = "ultrafast-core::ported_order_source_provider_tests::annotation_aware_order_comparator_tests__sort_with_nulls"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#createFromPath"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__create_from_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#createFromString"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__create_from_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getPathForFile"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_path_for_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getPathForDir"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_path_for_dir"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#fileExists"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__file_exists"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#dirExists"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__dir_exists"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#fileDoesNotExist"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__file_does_not_exist"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#fileIsReadable"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__file_is_readable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#nonExistingFileIsNotReadable"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__non_existing_file_is_not_readable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#directoryIsNotReadable"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__directory_is_not_readable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getInputStream"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_input_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getInputStreamForDir"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_input_stream_for_dir"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getInputStreamForNonExistingFile"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_input_stream_for_non_existing_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getFile"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#contentLength"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__content_length"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#contentLengthForDirectory"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__content_length_for_directory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#createRelativeFromDir"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__create_relative_from_dir"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#createRelativeFromFile"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__create_relative_from_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#filename"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__filename"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#description"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__description"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#equalsAndHashCode"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__equals_and_hash_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getReadableByteChannel"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_readable_byte_channel"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getReadableByteChannelForNonExistingFile"
+rust = "ultrafast-core::ported_resource_tests::path_resource_tests__get_readable_byte_channel_for_non_existing_file"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$EqualsAndHashCode#resourcesWithDifferentInputPathsAreEqual"
+rust = "ultrafast-core::ported_resource_tests::class_path_resource_tests__equals_and_hash_code__resources_with_different_input_paths_are_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetInputStream#withStringConstructorRaisesExceptionForNonexistentResource"
+rust = "ultrafast-core::ported_resource_tests::class_path_resource_tests__get_input_stream__with_string_constructor_raises_exception_for_nonexistent_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetDescription#withStringConstructor"
+rust = "ultrafast-core::ported_resource_tests::class_path_resource_tests__get_description__with_string_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetDescription#withStringConstructorAndLeadingSlash"
+rust = "ultrafast-core::ported_resource_tests::class_path_resource_tests__get_description__with_string_constructor_and_leading_slash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#sameResourceFromFileIsEqual"
+rust = "ultrafast-core::ported_resource_tests::resource_tests__file_system_resource_tests__same_resource_from_file_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#readableChannelProvidesContent"
+rust = "ultrafast-core::ported_resource_tests::resource_tests__file_system_resource_tests__readable_channel_provides_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#applyRelativePath"
+rust = "ultrafast-core::ported_string_utils_tests::string_utils_tests__apply_relative_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceFromSystemProperty"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_from_system_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceFromSystemPropertyWithDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_from_system_property_with_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceFromSystemPropertyWithExpressionDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_from_system_property_with_expression_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceFromSystemPropertyWithExpressionContainingDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_from_system_property_with_expression_containing_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceWithDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_with_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceWithExpressionDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_with_expression_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceWithExpressionContainingDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_with_expression_containing_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceWithNoDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_with_no_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceWithNoDefaultIgnored"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_with_no_default_ignored"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceWithEmptyDefault"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_with_empty_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#recursiveFromSystemProperty"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__recursive_from_system_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.SystemPropertyUtilsTests#replaceFromEnv"
+rust = "ultrafast-core::ported_system_property_utils_tests::system_property_utils_tests__replace_from_env"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#stringToEnumWithSubclass"
+status = "not-applicable"
+reason = "Java enum constant subclasses (constant-specific class bodies) do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#integerToEnumWithSubclass"
+status = "not-applicable"
+reason = "Java enum constant subclasses (constant-specific class bodies) do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#integerToEnumNull"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertCollectionToCollectionNull"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToObjectFinderMethodWithNull"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertPrimitiveByteArrayToPrimitiveByteArray"
+status = "not-applicable"
+reason = "asserts Java object identity (isSameAs) of the array; Rust conversion returns a new Vec"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertIntArrayToIntArray"
+status = "not-applicable"
+reason = "asserts Java object identity (isSameAs) of the array; Rust conversion returns a new Vec"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertSqlDateToInstant"
+status = "not-applicable"
+reason = "java.sql.Date / java.util.Date types do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertSqlTimeToInstant"
+status = "not-applicable"
+reason = "java.sql.Time / java.util.Date types do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertSqlTimestampToInstant"
+status = "not-applicable"
+reason = "java.sql.Timestamp type does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertDateToInstant"
+status = "not-applicable"
+reason = "java.util.Date type does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertInstantToDate"
+status = "not-applicable"
+reason = "java.util.Date type does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertInstantToSqlTimestamp"
+status = "not-applicable"
+reason = "java.sql.Timestamp type does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvertFromClassSourceTypeToNullTargetType"
+status = "not-applicable"
+reason = "null target types cannot be expressed in Rust (TypeKey is always present)"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvertFromTypeDescriptorSourceTypeToNullTargetType"
+status = "not-applicable"
+reason = "null target types cannot be expressed in Rust (TypeKey is always present)"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvertNullSourceType"
+status = "not-applicable"
+reason = "null source types cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertNullSource"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertNullSourcePrimitiveTarget"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertNullSourcePrimitiveTargetTypeDescriptor"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertNotNullSourceNullSourceTypeDescriptor"
+status = "not-applicable"
+reason = "null type descriptors cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#addConverterNoSourceTargetClassInfoAvailable"
+status = "not-applicable"
+reason = "generic type erasure; Rust converters always carry their source/target types"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertNull"
+status = "not-applicable"
+reason = "null source values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertToNullTargetClass"
+status = "not-applicable"
+reason = "null target types cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertToNullTargetTypeDescriptor"
+status = "not-applicable"
+reason = "null target types cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertWrongSourceTypeDescriptor"
+status = "not-applicable"
+reason = "source type is derived from the Rust value type, so a mismatched descriptor cannot be passed to the typed API"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvertIllegalArgumentNullTargetTypeFromClass"
+status = "not-applicable"
+reason = "null target types cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#canConvertIllegalArgumentNullTargetTypeFromTypeDescriptor"
+status = "not-applicable"
+reason = "null target types cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertNullAnnotatedStringToString"
+status = "not-applicable"
+reason = "null source values and field annotations via reflection"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#ignoreCopyConstructor"
+status = "not-applicable"
+reason = "asserts Java object identity (isSameAs) and reflective copy-constructor lookup"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#convertOptimizeArray"
+status = "not-applicable"
+reason = "asserts Java object identity (isSameAs) of the array"
+
+[[test]]
+spring = "org.springframework.core.convert.support.GenericConversionServiceTests#shouldNotSupportNullConvertibleTypesFromNonConditionalGenericConverter"
+status = "not-applicable"
+reason = "null convertible-type sets cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withNullArgumentList"
+status = "not-applicable"
+reason = "null arrays cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$AcceptsProfilesTests#withNullArgument"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withNullArgumentList"
+status = "not-applicable"
+reason = "null arrays cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests$MatchesProfilesTests#withNullArgument"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.StandardEnvironmentTests#getSystemEnvironment"
+status = "not-applicable"
+reason = "asserts System.getenv() map identity (isSameAs)"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#withCustomMutablePropertySources"
+status = "not-applicable"
+reason = "Java subclassing of MutablePropertySources (isInstanceOf a custom subclass)"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#removeNullAlias"
+status = "not-applicable"
+reason = "null strings cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.SimpleAliasRegistryTests#resolveAliasesPreconditions"
+status = "not-applicable"
+reason = "null resolver cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#nullPath"
+status = "not-applicable"
+reason = "null paths cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#nullPathString"
+status = "not-applicable"
+reason = "null paths cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#nullUri"
+status = "not-applicable"
+reason = "null URIs cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getFileUnsupported"
+status = "not-applicable"
+reason = "Mockito mock of java.nio.file.Path"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$EqualsAndHashCode#resourcesWithEquivalentAbsolutePathsFromDifferentClassLoadersAreNotEqual"
+status = "not-applicable"
+reason = "JVM class loaders do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetInputStream#withClassLoaderConstructorRaisesExceptionForNonexistentResource"
+status = "not-applicable"
+reason = "JVM class loaders do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetDescription#withClassLoaderConstructor"
+status = "not-applicable"
+reason = "JVM class loaders do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetDescription#withClassLoaderConstructorAndLeadingSlash"
+status = "not-applicable"
+reason = "JVM class loaders do not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests#emptyFileReadable"
+status = "not-applicable"
+reason = "JVM URLClassLoader over a temp dir / jar; embedded resources are fixed at compile time"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNumberUsingNumberFormat"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNumberRequiringTrimUsingNumberFormat"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseLocalizedBigDecimalNumber1"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseLocalizedBigDecimalNumber2"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseLocalizedBigDecimalNumber3"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseOverflowUsingNumberFormat"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.util.NumberUtilsTests#parseNegativeOverflowUsingNumberFormat"
+status = "not-applicable"
+reason = "java.text.NumberFormat does not exist in Rust"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#instanceVariableIsAnAnnotationAwareOrderComparator"
+status = "not-applicable"
+reason = "Java instanceof check on a singleton field"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortClasses"
+status = "not-applicable"
+reason = "sorts java.lang.Class objects by reflected @Order annotations"
+
+[[test]]
+spring = "org.springframework.core.annotation.AnnotationAwareOrderComparatorTests#sortClassesWithSubclass"
+status = "not-applicable"
+reason = "sorts java.lang.Class objects by reflected @Order annotations"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToStringWithValueOfMethodPresentUsingToString"
+status = "not-applicable"
+reason = "ObjectToObjectConverter discovers valueOf/constructor/toString by reflection"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToObjectUsingValueOfMethod"
+status = "not-applicable"
+reason = "ObjectToObjectConverter discovers valueOf/constructor/toString by reflection"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToStringUsingToString"
+status = "not-applicable"
+reason = "ObjectToObjectConverter discovers valueOf/constructor/toString by reflection"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToObjectUsingObjectConstructor"
+status = "not-applicable"
+reason = "ObjectToObjectConverter discovers valueOf/constructor/toString by reflection"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToObjectFinderMethod"
+status = "not-applicable"
+reason = "IdToEntityConverter discovers a static find<Entity> method by reflection"
+
+[[test]]
+spring = "org.springframework.core.convert.converter.DefaultConversionServiceTests#convertObjectToObjectFinderMethodWithIdConversion"
+status = "not-applicable"
+reason = "IdToEntityConverter discovers a static find<Entity> method by reflection"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$EqualsAndHashCode#resourcesWithEquivalentAbsolutePathsFromTheSameClassLoaderAreEqual"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$EqualsAndHashCode#resourcesWithEquivalentAbsolutePathsHaveSameHashCode"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetInputStream#withClassLiteralConstructorRaisesExceptionForNonexistentRelativeResource"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetInputStream#withClassLiteralConstructorRaisesExceptionForNonexistentAbsoluteResource"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetDescription#withClassLiteralConstructor"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetDescription#withClassLiteralConstructorAndLeadingSlash"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests$GetPath#convertsToAbsolutePathForClassRelativeAccess"
+status = "not-applicable"
+reason = "class-relative lookup (new ClassPathResource(name, Class)) needs java.lang.Class package info"
+
+[[test]]
+spring = "org.springframework.core.io.ClassPathResourceTests#directoryNotReadable"
+status = "not-applicable"
+reason = "class path directories inside file:/jar: URLs; embedded resources have no directories"
+
+[[test]]
+spring = "org.springframework.core.io.PathResourceTests#getReadableByteChannelForDir"
+status = "not-applicable"
+reason = "Spring test has no assertion (only tolerates AccessDeniedException on Windows)"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#getProperty_withExplicitNullValue"
+status = "not-applicable"
+reason = "null map values cannot be expressed in Rust"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveNestedPlaceholdersIfValueIsCharSequence"
+status = "not-applicable"
+reason = "java.lang.StringBuilder/CharSequence property values; ultrafast property values are String"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests#resolveNestedPlaceholdersIfValueIsCharSequenceAndStringBuilderIsRequested"
+status = "not-applicable"
+reason = "java.lang.StringBuilder/CharSequence property values; ultrafast property values are String"
+
+[[test]]
+spring = "org.springframework.core.env.PropertySourcesPropertyResolverTests$EscapedPlaceholderTests#escapedPlaceholdersAreNotEvaluatedWithCharSequenceValues"
+status = "not-applicable"
+reason = "java.lang.StringBuilder/CharSequence property values; ultrafast property values are String"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#withNoProfileProperties"
+status = "not-applicable"
+reason = "overrides protected AbstractEnvironment#doGetActiveProfilesProperty in a Java subclass"
+
+[[test]]
+spring = "org.springframework.core.env.CustomEnvironmentTests#withCustomPropertyResolver"
+status = "not-applicable"
+reason = "overrides protected AbstractEnvironment#createPropertyResolver in a Java subclass"
