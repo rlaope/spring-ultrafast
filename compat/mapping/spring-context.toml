@@ -1651,3 +1651,163 @@ reason = "a @PostConstruct calling the @Bean method twice relies on the CGLIB-en
 spring = "org.springframework.context.annotation.DestroyMethodInferenceTests#xml"
 status = "not-applicable"
 reason = "XML bean definitions with an inferred destroy-method"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#defaultOrder"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__default_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#specifiedOrder"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__specified_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListener"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerWithGenericEvent"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener_with_generic_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerRuntimeException"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener_runtime_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerWithPayload"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener_with_payload"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerWithPayloadWrongType"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener_with_payload_wrong_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerWithGenericPayload"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener_with_generic_payload"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerWithWrongGenericPayload"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__invoke_listener_with_wrong_generic_payload"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#beanInstanceRetrievedAtEveryInvocation"
+rust = "ultrafast-context::ported_application_listener_method_adapter_tests::application_listener_method_adapter_tests__bean_instance_retrieved_at_every_invocation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#rawListener"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#rawListenerWithGenericEvent"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#genericListener"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#genericListenerWrongParameterizedType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#genericListenerWithUnresolvedGenerics"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithPayloadAndGenericInformation"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithInvalidPayloadAndGenericInformation"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithPayloadTypeErasure"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithSubTypeSeveralGenerics"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithSubTypeSeveralGenericsResolved"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#simplePayloadDoesNotSupportArbitraryGenericEventType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#genericPayloadDoesNotSupportArbitraryGenericEventType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#rawGenericPayloadDoesNotSupportArbitraryGenericEventType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#genericApplicationEventSupportsSpecificType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#genericRawApplicationEventSupportsRawTypeAndAnySpecificType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#unrelatedApplicationEventDoesNotSupportRawTypeOrAnySpecificType"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerWithAnyGenericPayload"
+status = "not-applicable"
+reason = "supportsEventType over ResolvableType with raw types, wildcards and type erasure (JVM generics reflection); Rust event types are matched by exact TypeKey"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithTooManyParameters"
+status = "not-applicable"
+reason = "invalid @EventListener method signatures are compile errors of the #[event_listener] macro"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithNoParameter"
+status = "not-applicable"
+reason = "invalid @EventListener method signatures are compile errors of the #[event_listener] macro"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#listenerWithMoreThanOneParameter"
+status = "not-applicable"
+reason = "invalid @EventListener method signatures are compile errors of the #[event_listener] macro"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerCheckedException"
+status = "not-applicable"
+reason = "Java checked exceptions wrapped in UndeclaredThrowableException"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationListenerMethodAdapterTests#invokeListenerInvalidProxy"
+status = "not-applicable"
+reason = "JDK proxy whose target does not implement the listener method's interface"
