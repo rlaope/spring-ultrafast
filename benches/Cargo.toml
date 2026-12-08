@@ -2,7 +2,7 @@
 name = "ultrafast-benches"
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "Apache-2.0"
 publish = false
 description = "Criterion micro benchmarks for spring-ultrafast (not a workspace member)"

@@ -20,7 +20,7 @@ exclude = ["docs"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "Apache-2.0"
 repository = "https://github.com/rlaope/spring-ultrafast"
 homepage = "https://github.com/rlaope/spring-ultrafast"

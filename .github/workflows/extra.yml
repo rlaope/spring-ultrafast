@@ -81,30 +81,26 @@ jobs:
         run: cargo doc --workspace --no-deps --exclude ultrafast-oxm --exclude ultrafast-messaging
 
   msrv:
-    name: MSRV 1.85 check
+    name: MSRV 1.88 check
     runs-on: ubuntu-latest
     env:
       # rust-toolchain.toml pins stable; this overrides it for the whole job.
-      RUSTUP_TOOLCHAIN: "1.85"
+      RUSTUP_TOOLCHAIN: "1.88"
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust 1.85
+      - name: Install Rust 1.88
         run: |
-          rustup toolchain install 1.85 --profile minimal
+          rustup toolchain install 1.88 --profile minimal
           rustc --version
 
       - uses: Swatinem/rust-cache@v2
 
-      # ultrafast-oxm excluded: quick-xml@0.42.0 requires rustc 1.86 ("rustc 1.85.1 is not
-      # supported by the following package"). NEEDS-oxm: pin quick-xml to a 1.85-compatible
-      # version (or raise rust-version), then drop the --exclude.
-      # NEEDS-ROOT: ar_archive_writer 0.5.1 (psm build-dep <- stacker <- ultrafast-expression)
-      # fails on 1.85.1 with E0658 "`let` expressions in this position are unstable"
-      # (archive_writer.rs:591, coff_import_file.rs:141). Fix needs a Cargo.lock pin or a newer
-      # rust-version; job stays red on purpose.
+      # 1.88 is the oldest compiler the dependency graph builds on: quick-xml 0.42 needs 1.86 and
+      # ar_archive_writer 0.5 (psm <- stacker <- ultrafast-expression) needs 1.88. The workspace
+      # rust-version in Cargo.toml says the same, so this job checks every crate.
       - name: cargo check
-        run: cargo check --workspace --all-targets --exclude ultrafast-oxm
+        run: cargo check --workspace --all-targets
 
   fuzz-smoke:
     name: cargo-fuzz smoke (60 s per target)

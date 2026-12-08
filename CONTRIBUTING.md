@@ -7,7 +7,7 @@ ported Spring test that passes.
 ## Setup
 
 - Rust stable (the version in `rust-toolchain.toml` is picked up automatically; the minimum
-  supported version is 1.85, edition 2024).
+  supported version is 1.88, edition 2024).
 - PostgreSQL 17 for database tests. Tests read `DATABASE_URL` and default to
   `postgres://ultrafast:ultrafast@localhost:5432/ultrafast`. A test suite that needs a
   database creates its own database or schema (for example `CREATE DATABASE uf_tx_test`) so
