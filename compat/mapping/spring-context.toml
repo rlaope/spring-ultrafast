@@ -556,3 +556,183 @@ reason = "CGLIB proxy and private-method reflection"
 spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#methodSignatureNoEvent"
 status = "not-applicable"
 reason = "listener signature is checked by the #[event_listener] macro at compile time"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#getBeanForClass"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__get_bean_for_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#withSingletonSupplier"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__with_singleton_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#withScopedSupplier"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__with_scoped_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualBeanWithNullReturningSupplier"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_bean_with_null_returning_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualBeans"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualNamedBeans"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_named_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualBeanWithSupplier"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_bean_with_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualBeanWithSupplierAndCustomizer"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_bean_with_supplier_and_customizer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualNamedBeanWithSupplier"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_named_bean_with_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#individualNamedBeanWithSupplierAndCustomizer"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__individual_named_bean_with_supplier_and_customizer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshWithRuntimeFailureOnBeanCreationDisposeExistingBeans"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__refresh_with_runtime_failure_on_bean_creation_dispose_existing_beans"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#beanRegistrar"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__bean_registrar"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#beanRegistrarWithCircularReference"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__bean_registrar_with_circular_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#beanRegistrarWithDefinitionOverride"
+rust = "ultrafast-context::ported_generic_application_context_tests::generic_application_context_tests__bean_registrar_with_definition_override"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotSetsContextActive"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotRegistersEnvironment"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsBeanClassName"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsBeanClassNameOfIndexedConstructorArgumentInnerBeanDefinition"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsBeanClassNameOfGenericConstructorArgumentInnerBeanDefinition"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsBeanClassNameOfPropertyValueInnerBeanDefinition"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsTypedStringValueClassNameInProperty"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsTypedStringValueClassNameInIndexedConstructorArgument"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotLoadsTypedStringValueClassNameInGenericConstructorArgument"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotInvokesBeanFactoryPostProcessors"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotInvokesMergedBeanDefinitionPostProcessors"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotInvokesMergedBeanDefinitionPostProcessorsOnIndexedConstructorArgument"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotInvokesMergedBeanDefinitionPostProcessorsOnGenericConstructorArgument"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotInvokesMergedBeanDefinitionPostProcessorsOnPropertyValue"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotFreezeConfiguration"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotInvokesBeanPostProcessorContractOnMergedBeanDefinitionPostProcessors"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotFailsOnAnActiveContext"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotDoesNotInitializeFactoryBeansEarly"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotDoesNotInstantiateBean"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#refreshForAotRegisterProxyHint"
+status = "not-applicable"
+reason = "AOT refresh (refreshForAotProcessing, RuntimeHints, merged-definition class loading); ultrafast resolves the bean graph at compile time and has no AOT processing phase"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#configureApplicationStartupOnBeanFactory"
+status = "not-applicable"
+reason = "Java Flight Recorder ApplicationStartup (JVM metrics)"
+
+[[test]]
+spring = "org.springframework.context.support.GenericApplicationContextTests#importAwareBeanRegistrar"
+status = "not-applicable"
+reason = "ImportAware reads the importing class's annotation metadata via reflection"
