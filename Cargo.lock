@@ -2754,6 +2754,32 @@ dependencies = [
 [[package]]
 name = "ultrafast-messaging"
 version = "0.0.1"
+dependencies = [
+ "bytes",
+ "erased-serde",
+ "indexmap",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "ultrafast-context",
+ "ultrafast-expression",
+ "ultrafast-macros",
+ "ultrafast-messaging-macros",
+ "ultrafast-web",
+ "uuid",
+]
+
+[[package]]
+name = "ultrafast-messaging-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "ultrafast-orm"
