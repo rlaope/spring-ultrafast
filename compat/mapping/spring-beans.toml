@@ -1314,3 +1314,213 @@ status = "ported"
 spring = "org.springframework.beans.propertyeditors.CustomEditorTests#characterEditorSetAsTextWithStringLongerThanOneCharacter"
 rust = "ultrafast-beans::ported_property_text_conversion_tests::custom_editor_tests__character_editor_set_as_text_with_string_longer_than_one_character"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactorySupplierTests#getBeanWhenUsingRegularSupplier"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_factory_supplier_tests__get_bean_when_using_regular_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactorySupplierTests#getBeanWhenUsingInstanceSupplier"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_factory_supplier_tests__get_bean_when_using_instance_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactorySupplierTests#getBeanWhenUsingThrowableSupplier"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_factory_supplier_tests__get_bean_when_using_throwable_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactorySupplierTests#getBeanWhenUsingThrowableSupplierThatThrowsCheckedException"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_factory_supplier_tests__get_bean_when_using_throwable_supplier_that_throws_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanFactorySupplierTests#getBeanWhenUsingThrowableSupplierThatThrowsRuntimeException"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_factory_supplier_tests__get_bean_when_using_throwable_supplier_that_throws_runtime_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithBeanClassWithSimpleProperty"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_definition_builder_tests__builder_with_bean_class_with_simple_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithBeanClassAndInstanceSupplier"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_definition_builder_tests__builder_with_bean_class_and_instance_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithDependsOn"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_definition_builder_tests__builder_with_depends_on"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithPrimary"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_definition_builder_tests__builder_with_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanDefinitionBuilderTests#builderWithFallback"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_definition_builder_tests__builder_with_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#defaultFallback"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__default_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#enableFallback"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__enable_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#defaultLazyInit"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__default_lazy_init"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#enableLazyInit"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__enable_lazy_init"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#defaultAutowirable"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__default_autowirable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#notAutowirable"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__not_autowirable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#defaultOrder"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__default_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#customOrder"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__custom_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#defaultPrimary"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__default_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#enablePrimary"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__enable_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#defaultScope"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__default_scope"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#prototypeScope"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__prototype_scope"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#customScope"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__custom_scope"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#customSupplier"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__custom_supplier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.BeanRegistryAdapterTests#registerViaAnotherRegistrar"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::bean_registry_adapter_tests__register_via_another_registrar"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateDefaultWithIrrelevantDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_default_with_irrelevant_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateExplicitlyFalseWithIrrelevantDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_explicitly_false_with_irrelevant_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateWithFieldDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_with_field_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateExplicitlyFalseWithFieldDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_explicitly_false_with_field_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateWithConstructorDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_with_constructor_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateWithMethodDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_with_method_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireBeanFactoryTests#autowireCandidateWithMultipleCandidatesDescriptor"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::qualifier_annotation_autowire_bean_factory_tests__autowire_candidate_with_multiple_candidates_descriptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.LookupAnnotationTests#withGenericBean"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::lookup_annotation_tests__with_generic_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithUnresolvablePlaceholder"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_resource_configurer_tests__property_placeholder_configurer_with_unresolvable_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithIgnoreUnresolvablePlaceholder"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_resource_configurer_tests__property_placeholder_configurer_with_ignore_unresolvable_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithNestedPlaceholderInKey"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_resource_configurer_tests__property_placeholder_configurer_with_nested_placeholder_in_key"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithCircularReference"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_resource_configurer_tests__property_placeholder_configurer_with_circular_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithDefaultProperties"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_resource_configurer_tests__property_placeholder_configurer_with_default_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyResourceConfigurerTests#propertyPlaceholderConfigurerWithInlineDefault"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_resource_configurer_tests__property_placeholder_configurer_with_inline_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#customPlaceholderPrefixAndSuffix"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_placeholder_configurer_tests__custom_placeholder_prefix_and_suffix"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#trimValuesIsOffByDefault"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_placeholder_configurer_tests__trim_values_is_off_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.PropertyPlaceholderConfigurerTests#resolveFromLocalProperties"
+rust = "ultrafast-beans::ported_bean_definition_support_tests::property_placeholder_configurer_tests__resolve_from_local_properties"
+status = "ported"
