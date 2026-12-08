@@ -2239,3 +2239,73 @@ status = "ported"
 spring = "org.springframework.web.client.IntrospectingClientHttpResponseTests#noMessageBodyWhenStatus"
 rust = "ultrafast-web::ported_rest_template_tests::introspecting_client_http_response_tests__no_message_body_when_status"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#mapTemplateVariables"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__map_template_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#errorHandling"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__error_handling"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#getForObjectWithCustomUriTemplateHandler"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__get_for_object_with_custom_uri_template_handler"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#headForHeaders"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__head_for_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#postForLocation"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__post_for_location"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#postForLocationEntityCustomHeader"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__post_for_location_entity_custom_header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#getUnsupportedMediaType"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__get_unsupported_media_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#postForLocationNoLocation"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__post_for_location_no_location"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#put"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__put"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#headerAcceptAllOnPut"
+rust = "ultrafast-web::ported_rest_template_r1::rest_template_tests__header_accept_all_on_put"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#constructorPreconditions"
+status = "not-applicable"
+reason = "null converter list / null list elements (Java null); RestClientBuilder::codecs takes an owned HttpMessageCodecs, so neither can be passed"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#setMessageConvertersPreconditions"
+status = "not-applicable"
+reason = "null converter list / null list elements (Java null); RestClientBuilder::codecs takes an owned HttpMessageCodecs, so neither can be passed"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#varArgsNullTemplateVariable"
+status = "not-applicable"
+reason = "a null URI template variable (Java null); RestClient::uri takes &[&str]"
+
+[[test]]
+spring = "org.springframework.web.client.RestTemplateTests#mapNullTemplateVariable"
+status = "not-applicable"
+reason = "a null value in the URI variable map (Java null); expand_map takes &str values"
