@@ -826,3 +826,198 @@ reason = "Java method overloading; Rust has no overloaded methods"
 spring = "org.springframework.context.annotation.configuration.ConfigurationClassProcessingTests#configurationWithOverloadedBeanMismatchWithAsm"
 status = "not-applicable"
 reason = "ASM class-file reading of overloaded @Bean methods; Rust has no overloading or bytecode metadata"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjection"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__generics_based_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithScoped"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__generics_based_injection_with_scoped"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#circularDependency"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__circular_dependency"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#circularDependencyWithApplicationContext"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__circular_dependency_with_application_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#configWithFailingInit"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__config_with_failing_init"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#varargOnBeanMethod"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__vararg_on_bean_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#emptyVarargOnBeanMethod"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__empty_vararg_on_bean_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#collectionArgumentOnBeanMethod"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__collection_argument_on_bean_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#emptyCollectionArgumentOnBeanMethod"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__empty_collection_argument_on_bean_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#collectionInjectionFromSameConfigurationClass"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__collection_injection_from_same_configuration_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorOverridesNonApplicationBeanDefinitions"
+rust = "ultrafast-context::ported_configuration_class_post_processor_tests::configuration_class_post_processor_tests__post_processor_overrides_non_application_bean_definitions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsPresentBecauseSingletonSemanticsAreRespected"
+status = "not-applicable"
+reason = "CGLIB enhancement of @Configuration classes; ultrafast has no configuration-class proxies (bean methods are wired by the macro)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsPresentForAbstractConfigClassWithoutBeanMethods"
+status = "not-applicable"
+reason = "CGLIB enhancement of @Configuration classes; ultrafast has no configuration-class proxies (bean methods are wired by the macro)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsNotPresentForProxyBeanMethodsFlagSetToFalse"
+status = "not-applicable"
+reason = "CGLIB enhancement of @Configuration classes; ultrafast has no configuration-class proxies (bean methods are wired by the macro)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsNotPresentForStaticMethods"
+status = "not-applicable"
+reason = "CGLIB enhancement of @Configuration classes; ultrafast has no configuration-class proxies (bean methods are wired by the macro)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsNotPresentWithEmptyConfig"
+status = "not-applicable"
+reason = "CGLIB enhancement of @Configuration classes; ultrafast has no configuration-class proxies (bean methods are wired by the macro)"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsPresentBecauseSingletonSemanticsAreRespectedUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsNotPresentForProxyBeanMethodsFlagSetToFalseUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#enhancementIsNotPresentForStaticMethodsUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedConfigurationUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedConfigurationWithAttributeOverrideForBasePackageUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedConfigurationWithAttributeOverrideForExcludeFilterUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithExtendedConfigurationWithAttributeOverrideForExcludesFilterUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithComposedComposedConfigurationWithAttributeOverridesUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithMetaComponentScanConfigurationWithAttributeOverridesUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#postProcessorWorksWithMetaComponentScanConfigurationWithAttributeOverridesSubclassUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithScopedProxyUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#configWithDefaultMethodsUsingAsm"
+status = "not-applicable"
+reason = "ASM bytecode metadata reading of class names; ultrafast registers types at compile time"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithEarlyGenericsMatchingOnCglibProxy"
+status = "not-applicable"
+reason = "CGLIB proxies around generic beans; no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingOnCglibProxy"
+status = "not-applicable"
+reason = "CGLIB proxies around generic beans; no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingOnCglibProxyAndRawFactoryMethod"
+status = "not-applicable"
+reason = "CGLIB proxies around generic beans; no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingOnCglibProxyAndRawInstance"
+status = "not-applicable"
+reason = "CGLIB proxies around generic beans; no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithEarlyGenericsMatchingOnJdkProxy"
+status = "not-applicable"
+reason = "JDK dynamic proxies (java.lang.reflect.Proxy); no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingOnJdkProxy"
+status = "not-applicable"
+reason = "JDK dynamic proxies (java.lang.reflect.Proxy); no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingOnJdkProxyAndRawFactoryMethod"
+status = "not-applicable"
+reason = "JDK dynamic proxies (java.lang.reflect.Proxy); no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithLateGenericsMatchingOnJdkProxyAndRawInstance"
+status = "not-applicable"
+reason = "JDK dynamic proxies (java.lang.reflect.Proxy); no runtime proxies in ultrafast"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#configurationIntrospectionOfInnerClassesWorksWithDotNameSyntax"
+status = "not-applicable"
+reason = "Java binary class-name syntax (Outer.Inner vs Outer$Inner) for class loading"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#alreadyLoadedConfigurationClasses"
+status = "not-applicable"
+reason = "bean definitions by class-name string loaded through the ClassLoader"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithRawMatch"
+status = "not-applicable"
+reason = "Java raw types; Rust generic types have no raw form"
