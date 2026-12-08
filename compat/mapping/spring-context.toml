@@ -2186,3 +2186,13 @@ status = "ported"
 spring = "org.springframework.context.annotation.configuration.ConfigurationMetaAnnotationTests#customConfigurationStereotype"
 rust = "ultrafast-context::ported_spr_regression_tests::configuration_meta_annotation_tests__custom_configuration_stereotype"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#initMethodPublishesAsyncEvent"
+rust = "ultrafast-context::ported_application_context_event_more_tests::application_context_event_tests__init_method_publishes_async_event"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#listenersInApplicationContextWithPayloadEvents"
+rust = "ultrafast-context::ported_application_context_event_more_tests::application_context_event_tests__listeners_in_application_context_with_payload_events"
+status = "ported"
