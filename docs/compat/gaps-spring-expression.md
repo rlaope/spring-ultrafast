@@ -2,7 +2,11 @@
 
 Spring tests whose behaviour ultrafast-expression lacks or implements differently; the main run picks these up.
 
+- `org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#decrement02prefix` — `--sss` on a `short` field returns an `Integer` (14) — ultrafast returns `Short(14)`
+- `org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#increment02prefix` — `++sss` on a `short` field returns an `Integer` (16) — ultrafast returns `Short(16)`
+- `org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#incrementAllNodeTypes` — `true++` / `12++` / `--1222` and other non-assignable operands fail with `NOT_ASSIGNABLE` — ultrafast reports `OPERAND_NOT_INCREMENTABLE`/`OPERAND_NOT_DECREMENTABLE` for literals
 - `org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#collectionGrowingViaIndexer` — `listOfStrings[++index3]='def'` grows the list and `listOfStrings[2]` reads `""` with auto-grow on — missing API `ParserConfiguration` auto-grow options
+- `org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#comparison` — `T(java.util.Date) == Birthdate.Class` is true — missing type `java.util.Date` in the type registry (no `Birthdate` property on the Inventor fixture either)
 - `org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#createListsOnAttemptToIndexNull01` — with auto-grow, `list[3]` on a null `List<String>` field creates the list and grows it to 4 empty strings — missing API `ParserConfiguration` auto-grow options
 - `org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#createMapsOnAttemptToIndexNull` — with auto-grow, `map['a']` on a null `Map` field creates the map — missing API `ParserConfiguration` auto-grow options
 - `org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#createObjectsOnAttemptToReferenceNull` — with auto-grow, `wibble.bar` instantiates the null `Foo` field via its no-arg constructor — missing API `ParserConfiguration` auto-grow options

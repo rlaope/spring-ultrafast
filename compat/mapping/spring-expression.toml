@@ -2050,3 +2050,558 @@ reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the
 spring = "org.springframework.expression.spel.standard.SpelCompilerTests#changingRegisteredVariableTypeDoesNotResultInFailureInMixedMode"
 status = "not-applicable"
 reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListCreation"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_creation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListAndNesting"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_and_nesting"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListError"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListAndInstanceofOperator"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_and_instanceof_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListAndBetweenOperatorForIntegers"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_and_between_operator_for_integers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListAndBetweenOperatorForStrings"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_and_between_operator_for_strings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListAndBetweenOperatorForBigDecimals"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_and_between_operator_for_big_decimals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListAndBetweenOperatorWithNonMatchingTypes"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_and_between_operator_with_non_matching_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#projectionOnList"
+rust = "ultrafast-expression::ported_list_tests::list_tests__projection_on_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#projectionOnInlineList"
+rust = "ultrafast-expression::ported_list_tests::list_tests__projection_on_inline_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#selectionOnInlineList"
+rust = "ultrafast-expression::ported_list_tests::list_tests__selection_on_inline_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#selectionOnListWithNonBooleanSelectionCriteria"
+rust = "ultrafast-expression::ported_list_tests::list_tests__selection_on_list_with_non_boolean_selection_criteria"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#selectFirstOnList"
+rust = "ultrafast-expression::ported_list_tests::list_tests__select_first_on_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#selectLastOnList"
+rust = "ultrafast-expression::ported_list_tests::list_tests__select_last_on_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#setConstructionWithInlineList"
+rust = "ultrafast-expression::ported_list_tests::list_tests__set_construction_with_inline_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#constantRepresentation"
+rust = "ultrafast-expression::ported_list_tests::list_tests__constant_representation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ListTests#inlineListWriting"
+rust = "ultrafast-expression::ported_list_tests::list_tests__inline_list_writing"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#expressionLength"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__expression_length"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#maxExpressionLengthIsConfigurable"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__max_expression_length_is_configurable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#maxOperationsIsConfigurableViaSpelParserConfiguration"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__max_operations_is_configurable_via_spel_parser_configuration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#elvisOperator"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__elvis_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#safeNavigation"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__safe_navigation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#mixingOperators"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__mixing_operators"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#assignmentToVariableWithStandardEvaluationContext"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__assignment_to_variable_with_standard_evaluation_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#assignmentToVariableWithSimpleEvaluationContext"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__assignment_to_variable_with_simple_evaluation_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#operatorVariants"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__operator_variants"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#indexer03"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__indexer03"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#indexerError"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__indexer_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#stringType"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__string_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#numbers"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__numbers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#advancedNumerics"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__advanced_numerics"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#resolvingList"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__resolving_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#resolvingString"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__resolving_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MiscellaneousTests#caseInsensitiveNullLiterals"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__miscellaneous_tests__case_insensitive_null_literals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#insideSingleQuotes"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__inside_single_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#insideDoubleQuotes"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__inside_double_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#singleQuotesInsideSingleQuotes"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__single_quotes_inside_single_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#doubleQuotesInsideDoubleQuotes"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__double_quotes_inside_double_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#singleQuotesInsideDoubleQuotes"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__single_quotes_inside_double_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#doubleQuotesInsideSingleQuotes"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__double_quotes_inside_single_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$StringLiterals#inCompoundExpressions"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__string_literals__in_compound_expressions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorsInstanceof01"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operators_instanceof01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorsInstanceof04"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operators_instanceof04"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorsInstanceof05"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operators_instanceof05"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorsInstanceof06"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operators_instanceof06"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesTrue"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_true"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesFalse"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_false"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesWithInputConversion"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_with_input_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesWithNullInput"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_with_null_input"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesWithNullPattern"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_with_null_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesWithPatternAccessThreshold"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_with_pattern_access_threshold"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#matchesWithPatternLengthThreshold"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__matches_with_pattern_length_threshold"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#betweenOperator"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__between_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#betweenOperatorErrors"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__between_operator_errors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#betweenOperatorTracksEachComparison"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__between_operator_tracks_each_comparison"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests#propertyField"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__property_field"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests$NestedPropertiesTests#propertiesNested01"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__nested_properties_tests__properties_nested01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests$NestedPropertiesTests#propertiesNested02"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__nested_properties_tests__properties_nested02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests$NestedPropertiesTests#propertiesNested03"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__nested_properties_tests__properties_nested03"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodAndConstructorTests#methods01"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_and_constructor_tests__methods01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodAndConstructorTests#methods02"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_and_constructor_tests__methods02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodAndConstructorTests#constructorInvocation01"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_and_constructor_tests__constructor_invocation01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodAndConstructorTests#constructorInvocation05"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_and_constructor_tests__constructor_invocation05"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodAndConstructorTests#constructorInvocation06"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_and_constructor_tests__constructor_invocation06"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$UnaryOperatorTests#unaryMinus"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__unary_operator_tests__unary_minus"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$UnaryOperatorTests#unaryPlus"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__unary_operator_tests__unary_plus"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$UnaryOperatorTests#unaryNot01"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__unary_operator_tests__unary_not01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$UnaryOperatorTests#unaryNot02"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__unary_operator_tests__unary_not02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$UnaryOperatorTests#unaryNotWithNullValue"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__unary_operator_tests__unary_not_with_null_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$BinaryOperatorTests#andWithNullValueOnLeft"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__binary_operator_tests__and_with_null_value_on_left"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$BinaryOperatorTests#andWithNullValueOnRight"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__binary_operator_tests__and_with_null_value_on_right"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$BinaryOperatorTests#orWithNullValueOnLeft"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__binary_operator_tests__or_with_null_value_on_left"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$BinaryOperatorTests#orWithNullValueOnRight"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__binary_operator_tests__or_with_null_value_on_right"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PowerOperatorTests#powerOperatorWithBigDecimal"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__power_operator_tests__power_operator_with_big_decimal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PowerOperatorTests#powerOperatorWithBigDecimalUnderResultLimit"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__power_operator_tests__power_operator_with_big_decimal_under_result_limit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PowerOperatorTests#powerOperatorWithBigDecimalExceedingResultLimit"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__power_operator_tests__power_operator_with_big_decimal_exceeding_result_limit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PowerOperatorTests#powerOperatorWithBigInteger"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__power_operator_tests__power_operator_with_big_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PowerOperatorTests#powerOperatorWithBigIntegerUnderResultLimit"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__power_operator_tests__power_operator_with_big_integer_under_result_limit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PowerOperatorTests#powerOperatorWithBigIntegerExceedingResultLimit"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__power_operator_tests__power_operator_with_big_integer_exceeding_result_limit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TernaryOperatorTests#ternaryExpressionWithNullConditionType"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__ternary_operator_tests__ternary_expression_with_null_condition_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TernaryOperatorTests#ternaryExpressionWithInvalidConditionType"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__ternary_operator_tests__ternary_expression_with_invalid_condition_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TernaryOperatorTests#ternaryExpressionIsNotWritable"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__ternary_operator_tests__ternary_expression_is_not_writable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TernaryOperatorTests#ternaryExpressions"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__ternary_operator_tests__ternary_expressions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TernaryOperatorTests#ternaryExpressionsWithImplicitGrouping"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__ternary_operator_tests__ternary_expressions_with_implicit_grouping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TernaryOperatorTests#ternaryExpressionsWithExplicitGrouping"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__ternary_operator_tests__ternary_expressions_with_explicit_grouping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodConstructorAndFunctionInvocationTests#methodCallWithRootReferenceThroughParameter"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_constructor_and_function_invocation_tests__method_call_with_root_reference_through_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodConstructorAndFunctionInvocationTests#ctorCallWithRootReferenceThroughParameter"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_constructor_and_function_invocation_tests__ctor_call_with_root_reference_through_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodConstructorAndFunctionInvocationTests#fnCallWithRootReferenceThroughParameter"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_constructor_and_function_invocation_tests__fn_call_with_root_reference_through_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$MethodConstructorAndFunctionInvocationTests#methodCallWithRootReferenceThroughParameterThatIsAFunctionCall"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__method_constructor_and_function_invocation_tests__method_call_with_root_reference_through_parameter_that_is_a_function_call"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$VariableAndFunctionAccessTests#variableAccess"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__variable_and_function_access_tests__variable_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$VariableAndFunctionAccessTests#functionAccess"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__variable_and_function_access_tests__function_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TypeReferenceTests#typeReferences"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__type_reference_tests__type_references"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TypeReferenceTests#typeReferencesAndQualifiedIdentifierCaching"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__type_reference_tests__type_references_and_qualified_identifier_caching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TypeReferenceTests#typeReferencesPrimitive"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__type_reference_tests__type_references_primitive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$TypeReferenceTests#staticMethodReferences"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__type_reference_tests__static_method_references"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#increment01root"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__increment01root"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#increment02postfix"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__increment02postfix"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#increment03"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__increment03"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#increment04"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__increment04"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#decrement01root"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__decrement01root"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#decrement02postfix"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__decrement02postfix"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#decrement03"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__decrement03"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#decrement04"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__decrement04"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$IncrementAndDecrementTests#incrementAndDecrementTogether"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__increment_and_decrement_tests__increment_and_decrement_together"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorGT"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operator_gt"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorLT"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operator_lt"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorLE"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operator_le"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorGE01"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operator_ge01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$RelationalOperatorTests#relOperatorGE02"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__relational_operator_tests__rel_operator_ge02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests#propertyField_SPR7100"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__property_field_spr7100"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests#rogueTrailingDotCausesNPE_SPR6866"
+rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__rogue_trailing_dot_causes_npe_spr6866"
+status = "ported"
