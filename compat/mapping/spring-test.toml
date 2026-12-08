@@ -1,0 +1,442 @@
+# Spring Framework v7.0.11 (spring-test/src/test/java).
+# Exact partial-port caveats: crates/ultrafast-test/PORTS.md.
+
+[[test]]
+spring = "org.springframework.test.context.cache.LruContextCacheTests.PutWithLoadFunctionUnitTests#maxCacheSizeOne"
+rust = "ultrafast-test::ported_context_cache::lru_context_cache_tests__put_with_load_function_unit_tests__max_cache_size_one"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.context.cache.LruContextCacheTests.PutWithLoadFunctionUnitTests#maxCacheSizeThree"
+rust = "ultrafast-test::ported_context_cache::lru_context_cache_tests__put_with_load_function_unit_tests__max_cache_size_three"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.context.cache.LruContextCacheTests.PutWithLoadFunctionUnitTests#ensureLruOrderingIsUpdated"
+rust = "ultrafast-test::ported_context_cache::lru_context_cache_tests__put_with_load_function_unit_tests__ensure_lru_ordering_is_updated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.context.cache.LruContextCacheTests.PutWithLoadFunctionUnitTests#ensureEvictedContextsAreClosed"
+rust = "ultrafast-test::ported_context_cache::lru_context_cache_tests__put_with_load_function_unit_tests__ensure_evicted_contexts_are_closed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithValueMismatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_value_mismatch"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithDirectMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#utf8ValueWithDirectMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__utf8_value_with_direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithMatcher"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithMatcherAndMismatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_matcher_and_mismatch"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithJsonPrefixNotConfigured"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_json_prefix_not_configured"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithJsonWrongPrefix"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_json_wrong_prefix"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#valueWithJsonPrefix"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__value_with_json_prefix"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#prefixWithPayloadNotLongEnough"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__prefix_with_payload_not_long_enough"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#exists"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__exists"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#existsForAnEmptyArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__exists_for_an_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#existsForAnEmptyMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__exists_for_an_empty_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#existsNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__exists_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#doesNotExist"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__does_not_exist"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#doesNotExistNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__does_not_exist_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#doesNotExistForAnEmptyArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__does_not_exist_for_an_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#doesNotExistForAnEmptyMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__does_not_exist_for_an_empty_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isEmptyForAnEmptyString"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_empty_for_an_empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isEmptyForAnEmptyArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_empty_for_an_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isEmptyForAnEmptyMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_empty_for_an_empty_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForString"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForNumber"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_number"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForBoolean"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_boolean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForAnEmptyString"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_an_empty_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForAnEmptyArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_an_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNotEmptyForAnEmptyMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_not_empty_for_an_empty_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isArrayForAnEmptyArray"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_array_for_an_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isArrayNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_array_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isMapForAnEmptyMap"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_map_for_an_empty_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isMapNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_map_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isBoolean"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_boolean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isBooleanNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_boolean_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNumber"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_number"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isNumberNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_number_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isString"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.JsonPathResultMatchersTests#isStringNoMatch"
+rust = "ultrafast-test::ported_matchers::json_path_result_matchers_tests__is_string_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#typeMatches"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__type_matches"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#typeNoMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__type_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#string"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#stringMatcher"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__string_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#stringMatcherNoMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__string_matcher_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#bytes"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__bytes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#bytesNoMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__bytes_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#jsonLenientMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__json_lenient_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#jsonStrictMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__json_strict_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#jsonLenientNoMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__json_lenient_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#jsonStrictNoMatch"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__json_strict_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.ContentResultMatchersTests#jsonUtf8Match"
+rust = "ultrafast-test::ported_matchers::content_result_matchers_tests__json_utf8_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.MockMvcResultMatchersTests#redirect"
+rust = "ultrafast-test::ported_matchers::mock_mvc_result_matchers_tests__redirect"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.MockMvcResultMatchersTests#redirectWithNullAssertsNoRedirectOccurred"
+rust = "ultrafast-test::ported_matchers::mock_mvc_result_matchers_tests__redirect_with_null_asserts_no_redirect_occurred"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.MockMvcResultMatchersTests#redirectNonMatching"
+rust = "ultrafast-test::ported_matchers::mock_mvc_result_matchers_tests__redirect_non_matching"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.MockMvcResultMatchersTests#redirectNonMatchingBecauseNotRedirect"
+rust = "ultrafast-test::ported_matchers::mock_mvc_result_matchers_tests__redirect_non_matching_because_not_redirect"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.MockMvcResultMatchersTests#redirectWithNullNonMatchingBecauseRedirectOccurred"
+rust = "ultrafast-test::ported_matchers::mock_mvc_result_matchers_tests__redirect_with_null_non_matching_because_redirect_occurred"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.StatusResultMatchersTests#httpStatusCodeResultMatchers"
+rust = "ultrafast-test::ported_matchers::status_result_matchers_tests__http_status_code_result_matchers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.StatusResultMatchersTests#statusRanges"
+rust = "ultrafast-test::ported_matchers::status_result_matchers_tests__status_ranges"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.result.HeaderResultMatchersTests#matchDateFormattedWithHttpHeaders"
+rust = "ultrafast-test::ported_matchers::header_result_matchers_tests__match_date_formatted_with_http_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#uri"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__uri"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#requestUriWithEncoding"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__request_uri_with_encoding"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#requestUriWithDoubleSlashes"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__request_uri_with_double_slashes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#requestUriWithoutScheme"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__request_uri_without_scheme"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#emptyPath"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__empty_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#requestUriAndFragment"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__request_uri_and_fragment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#requestParameterFromQueryString"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__request_parameter_from_query_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#requestParameterFromQueryStringWithListValues"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__request_parameter_from_query_string_with_list_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#queryParameter"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__query_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#queryParameterMap"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__query_parameter_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#queryParameterWithListValues"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__query_parameter_with_list_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#queryParameterAndQueryString"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__query_parameter_and_query_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#formField"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__form_field"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#formFieldMap"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__form_field_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#formFieldsAreEncoded"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__form_fields_are_encoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#formFieldWithContent"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__form_field_with_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#formFieldWithIncompatibleMediaType"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__form_field_with_incompatible_media_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#acceptHeader"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__accept_header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#acceptHeaderWithInvalidValues"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__accept_header_with_invalid_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#body"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#header"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#headers"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilderTests#arbitraryMethod"
+rust = "ultrafast-test::ported_requests::mock_http_servlet_request_builder_tests__arbitrary_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.test.context.bean.override.mockito.MockitoBeanOverrideHandlerTests#isNotEqualToWithSameMetadataButDifferentSerializableFlag"
+status = "not-applicable"
+reason = "Mockito serializable Java proxies and reflective field metadata have no Rust counterpart."

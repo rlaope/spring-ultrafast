@@ -1,6 +1,6 @@
 [package]
 name = "ultrafast-test"
-description = "spring-ultrafast replacement for Spring Framework's spring-test module"
+description = "Spring-style test support for spring-ultrafast applications"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,3 +10,20 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+bytes = "1"
+form_urlencoded = "1"
+http = "1"
+httpdate = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = "1"
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "sync"] }
+ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-tx = { path = "../ultrafast-tx" }
+ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+ultrafast-jdbc = { path = "../ultrafast-jdbc" }

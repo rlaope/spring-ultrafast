@@ -1829,6 +1829,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "ultrafast",
+ "ultrafast-test",
  "ultrafast-webmvc",
  "validator",
 ]
@@ -3531,6 +3532,22 @@ dependencies = [
 [[package]]
 name = "ultrafast-test"
 version = "0.0.1"
+dependencies = [
+ "bytes",
+ "form_urlencoded",
+ "http",
+ "httpdate",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror",
+ "tokio",
+ "ultrafast-context",
+ "ultrafast-jdbc",
+ "ultrafast-tx",
+ "ultrafast-webmvc",
+]
 
 [[package]]
 name = "ultrafast-tx"
