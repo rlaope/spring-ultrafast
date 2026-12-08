@@ -1991,3 +1991,38 @@ status = "ported"
 spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualNamedBeanWithMixedConstructorArguments"
 rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_named_bean_with_mixed_constructor_arguments"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#autowireCandidateMetadataIsPropagated"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__autowire_candidate_metadata_is_propagated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#dependsOnMetadataIsPropagated"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__depends_on_metadata_is_propagated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#primaryMetadataIsPropagated"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__primary_metadata_is_propagated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#primaryMetadataIsFalseByDefault"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__primary_metadata_is_false_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#lazyMetadataIsPropagated"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__lazy_metadata_is_propagated"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#lazyMetadataIsFalseByDefault"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__lazy_metadata_is_false_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#eagerConfigurationProducesEagerBeanDefinitions"
+rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__eager_configuration_produces_eager_bean_definitions"
+status = "ported"
