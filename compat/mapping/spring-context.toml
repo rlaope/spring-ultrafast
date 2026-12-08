@@ -1276,3 +1276,63 @@ reason = "AOT code generation and a forked class loader"
 spring = "org.springframework.context.annotation.InitDestroyMethodLifecycleTests#jakartaAnnotationsWithPackagePrivateInitDestroyMethodsWithAotProcessingAndAotRuntime"
 status = "not-applicable"
 reason = "AOT code generation and a forked class loader"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#withNonEnumerablePropertySource"
+rust = "ultrafast-context::ported_property_sources_placeholder_configurer_tests::property_sources_placeholder_configurer_tests__with_non_enumerable_property_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredConfigurationMethodDependencies"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__autowired_configuration_method_dependencies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredConfigurationMethodDependenciesWithOptionalAndAvailable"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__autowired_configuration_method_dependencies_with_optional_and_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredConfigurationMethodDependenciesWithOptionalAndNotAvailable"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__autowired_configuration_method_dependencies_with_optional_and_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredConfigurationMethodDependenciesWithQualifier"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__autowired_configuration_method_dependencies_with_qualifier"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredSingleConstructorSupported"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__autowired_single_constructor_supported"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredAnnotatedConstructorSupported"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__autowired_annotated_constructor_supported"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#valueInjectionWithRecord"
+rust = "ultrafast-context::ported_autowired_configuration_tests::autowired_configuration_tests__value_injection_with_record"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#autowiredConfigurationDependencies"
+status = "not-applicable"
+reason = "XML application context (ClassPathXmlApplicationContext)"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#valueInjection"
+status = "not-applicable"
+reason = "XML application context with SpEL systemProperties[...] expressions"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#customPropertiesWithClassPathContext"
+status = "not-applicable"
+reason = "XML application context with util:properties"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#customPropertiesWithGenericContext"
+status = "not-applicable"
+reason = "XML bean definitions loaded through XmlBeanDefinitionReader"
