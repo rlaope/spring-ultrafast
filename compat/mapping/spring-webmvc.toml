@@ -1254,3 +1254,143 @@ status = "ported"
 spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#shouldNotServeMissingResourcePath"
 rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__should_not_serve_missing_resource_path"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethodTests#invokeAndHandle_VoidWithResponseStatus"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_invocable_handler_method_tests__invoke_and_handle__void_with_response_status"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethodTests#invokeAndHandle_DynamicReturnValue"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_invocable_handler_method_tests__invoke_and_handle__dynamic_return_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#shouldResolveHttpEntityArgument"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__should_resolve_http_entity_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#shouldFailResolvingWhenContentTypeNotSupported"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__should_fail_resolving_when_content_type_not_supported"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#shouldHandleReturnValue"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__should_handle_return_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#shouldFailHandlingWhenAcceptHeaderIllegal"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__should_fail_handling_when_accept_header_illegal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#shouldHandleResponseHeaderNoBody"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__should_handle_response_header_no_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#shouldHandleResponseHeaderAndBody"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__should_handle_response_header_and_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.HttpEntityMethodProcessorMockTests#varyHeader"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::http_entity_method_processor_mock_tests__vary_header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#responseBodyWildCardMediaType"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_annotation_controller_handler_method_tests__response_body_wild_card_media_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#relativePathDispatchingController"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_annotation_controller_handler_method_tests__relative_path_dispatching_controller"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#errorThrownFromHandlerMethod"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_annotation_controller_handler_method_tests__error_thrown_from_handler_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#equivalentMappingsWithSameMethodName"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_annotation_controller_handler_method_tests__equivalent_mappings_with_same_method_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#customAnnotationController"
+rust = "ultrafast-webmvc::ported_return_value_handling_tests::servlet_annotation_controller_handler_method_tests__custom_annotation_controller"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.SimpleUrlHandlerMappingTests#newlineInRequestShouldMatch"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::simple_url_handler_mapping_tests__newline_in_request_should_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.SimpleUrlHandlerMappingTests#resolvePatternFromMap"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::simple_url_handler_mapping_tests__resolve_pattern_from_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.SimpleUrlHandlerMappingTests#resolvePathWithParamFromMap"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::simple_url_handler_mapping_tests__resolve_path_with_param_from_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.SimpleUrlHandlerMappingTests#resolveParameterizedControllerFromMap"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::simple_url_handler_mapping_tests__resolve_parameterized_controller_from_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.PathMatchingUrlHandlerMappingTests#requestsWithHandlers"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::path_matching_url_handler_mapping_tests__requests_with_handlers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.PathMatchingUrlHandlerMappingTests#defaultMapping"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::path_matching_url_handler_mapping_tests__default_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.PathMatchingUrlHandlerMappingTests#mappingExposedInRequest"
+rust = "ultrafast-webmvc::ported_url_handler_mapping_tests::path_matching_url_handler_mapping_tests__mapping_exposed_in_request"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#postMappingOverridesConsumesFromTypeLevelAnnotation"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__post_mapping_overrides_consumes_from_type_level_annotation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#consumesWithOptionalRequestBody"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__consumes_with_optional_request_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#getMapping"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__get_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#postMapping"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__post_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#putMapping"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__put_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#deleteMapping"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__delete_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMappingTests#patchMapping"
+rust = "ultrafast-webmvc::ported_request_mapping_handler_mapping_tests::request_mapping_handler_mapping_tests__patch_mapping"
+status = "ported"
