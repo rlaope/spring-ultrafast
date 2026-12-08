@@ -804,3 +804,143 @@ status = "ported"
 spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertTests#usingSchema"
 rust = "ultrafast-jdbc::ported_simple_jdbc_insert_tests::simple_jdbc_insert_tests__using_schema"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#stringsWithStaticSqlAndFetchSizeAndMaxRows"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__strings_with_static_sql_and_fetch_size_and_max_rows"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#stringsWithEmptyPreparedStatementSetter"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__strings_with_empty_prepared_statement_setter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#sqlUpdateWithThreadConnection"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__sql_update_with_thread_connection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#closeConnectionOnRequest"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__close_connection_on_request"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithNoBatchSupport"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__batch_update_with_no_batch_support"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithPreparedStatementWithEmptyData"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__batch_update_with_prepared_statement_with_empty_data"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithListOfObjectArraysPlusTypeInfo"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__batch_update_with_list_of_object_arrays_plus_type_info"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#couldNotGetConnectionForOperationWithLazyExceptionTranslator"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__could_not_get_connection_for_operation_with_lazy_exception_translator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#couldNotGetConnectionInOperationWithExceptionTranslatorInitializedViaBeanProperty"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__could_not_get_connection_in_operation_with_exception_translator_initialized_via_bean_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#couldNotGetConnectionInOperationWithExceptionTranslatorInitializedInAfterPropertiesSet"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__could_not_get_connection_in_operation_with_exception_translator_initialized_in_after_properties_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#preparedStatementSetterSucceeds"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__prepared_statement_setter_succeeds"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#preparedStatementSetterFails"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__prepared_statement_setter_fails"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateTests#useCustomExceptionTranslator"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::jdbc_template_tests__use_custom_exception_translator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#templateConfiguration"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::named_parameter_jdbc_template_tests__template_configuration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#queryWithRowCallbackHandlerNoParameters"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::named_parameter_jdbc_template_tests__query_with_row_callback_handler_no_parameters"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#queryForStreamWithRowMapper"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::named_parameter_jdbc_template_tests__query_for_stream_with_row_mapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#updateWithTypedParameters"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::named_parameter_jdbc_template_tests__update_with_typed_parameters"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#batchUpdateWithSqlParameterSource"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::named_parameter_jdbc_template_tests__batch_update_with_sql_parameter_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#batchUpdateWithSqlParameterSourcePlusTypeInfo"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::named_parameter_jdbc_template_tests__batch_update_with_sql_parameter_source_plus_type_info"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.RowMapperTests#staticQueryWithRowMapper"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::row_mapper_tests__static_query_with_row_mapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.RowMapperTests#queryWithArgsAndRowMapper"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::row_mapper_tests__query_with_args_and_row_mapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.RowMapperTests#queryWithArgsAndTypesAndRowMapper"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::row_mapper_tests__query_with_args_and_types_and_row_mapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertIntegrationTests.DefaultSchemaTests.QuotedIdentifiersInSchemaTests#retrieveColumnNamesFromMetadata"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::simple_jdbc_insert_integration_tests__default_schema_tests__quoted_identifiers_in_schema_tests__retrieve_column_names_from_metadata"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertIntegrationTests.DefaultSchemaTests.QuotedIdentifiersInSchemaTests#usingColumnsAndQuotedIdentifiers"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::simple_jdbc_insert_integration_tests__default_schema_tests__quoted_identifiers_in_schema_tests__using_columns_and_quoted_identifiers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertIntegrationTests.CustomSchemaTests.QuotedIdentifiersInSchemaTests#usingColumnsWithSchemaName"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::simple_jdbc_insert_integration_tests__custom_schema_tests__quoted_identifiers_in_schema_tests__using_columns_with_schema_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertIntegrationTests.CustomSchemaTests.QuotedIdentifiersInSchemaTests#usingColumnsAndQuotedIdentifiersWithSchemaName"
+rust = "ultrafast-jdbc::ported_jdbc_template_more_tests::simple_jdbc_insert_integration_tests__custom_schema_tests__quoted_identifiers_in_schema_tests__using_columns_and_quoted_identifiers_with_schema_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#nullDataSourceProvidedToCtor"
+status = "not-applicable"
+reason = "Rust has no null references; NamedParameterJdbcTemplate::new takes an owned DataSource"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#nullJdbcTemplateProvidedToCtor"
+status = "not-applicable"
+reason = "Rust has no null references; from_jdbc_template takes an owned JdbcTemplate"

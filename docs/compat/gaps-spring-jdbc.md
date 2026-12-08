@@ -4,13 +4,21 @@ The main run picks these up: each line is a Spring spring-jdbc test whose behavi
 
 - `org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForObjectWithBigDecimal` — `queryForObject(sql, BigDecimal.class)` returns `22.5` exactly — missing API (no decimal `SqlValue`/`FromSql`; `numeric` columns are rejected as an unsupported type)
 - `org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForObjectWithBigInteger` — `queryForObject(sql, BigInteger.class)` — missing API (no arbitrary-precision integer `FromSql`)
+- `org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithBatchFailingHasUpdateCounts` — a failing batch reports `AggregatedBatchUpdateException` with the successful per-batch counts — missing API (batch updates stop at the first failing statement and return only the translated error)
+- `org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithBatchFailure` — `UncategorizedSQLException.getSql()` lists the failed statements (`B; D`) — ultrafast stops at the first failure and reports that statement only
 - `org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithCollectionOfObjects` — `batchUpdate(sql, collection, batchSize, setter)` returns per-batch count arrays — missing API (no batch size / `ParameterizedPreparedStatementSetter`)
+- `org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithNoBatchSupportAndSelect` — a SELECT inside a static batch fails with `InvalidDataAccessApiUsageException` — ultrafast executes it like any statement
 - `org.springframework.jdbc.core.JdbcTemplateTests#batchUpdateWithPreparedStatement` — `batchUpdate(sql, BatchPreparedStatementSetter)` — missing API (only `batch_update(sql, &[Vec<SqlValue>])`)
+- `org.springframework.jdbc.core.JdbcTemplateTests#beanProperties` — `ignoreWarnings` defaults to true and can be switched off — missing API (no SQL warning handling)
 - `org.springframework.jdbc.core.JdbcTemplateTests#caseInsensitiveResultsMap` — `call(...)` results map is case-insensitive when `resultsMapCaseInsensitive` is set — missing API (no `call`/stored procedures)
+- `org.springframework.jdbc.core.JdbcTemplateTests#connectionCallback` — `execute(ConnectionCallback)` hands out a close-suppressing `ConnectionProxy` — missing API (no connection callback)
 - `org.springframework.jdbc.core.JdbcTemplateTests#exceptionComesBack` — an exception thrown from a `RowCallbackHandler` propagates unchanged — `query_each` handlers return `DataAccessError` only (no arbitrary error type)
 - `org.springframework.jdbc.core.JdbcTemplateTests#stringsWithPreparedStatementSetter` — `query(sql, PreparedStatementSetter, rch)` — missing API (arguments are a `&[SqlValue]` slice, no setter callback)
+- `org.springframework.jdbc.core.RowMapperTests#preparedStatementCreatorWithRowMapper` — `query(PreparedStatementCreator, RowMapper)` — missing API (no statement creator callback)
+- `org.springframework.jdbc.core.RowMapperTests#preparedStatementSetterWithRowMapper` — `query(sql, PreparedStatementSetter, RowMapper)` — missing API (no statement setter callback)
 - `org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#executeWithTypedParameters` — `execute(sql, params, PreparedStatementCallback)` with `SqlParameterValue` types — missing API (no `execute` with a statement callback, no typed `SqlParameterValue`)
 - `org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#queryWithResultSetExtractor` — `query(sql, params, ResultSetExtractor)` — missing API (no `ResultSetExtractor`)
+- `org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#queryWithResultSetExtractorNoParameters` — `query(sql, ResultSetExtractor)` — missing API (no `ResultSetExtractor`)
 - `org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForLongWithParamBean` — `BeanPropertySqlParameterSource` over a bean — missing API (no bean-property parameter source)
 - `org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForLongWithParamBeanWithCollection` — `BeanPropertySqlParameterSource` with a collection property expanding `IN (:ids)` — missing API (no bean-property parameter source)
 - `org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForLongWithParamRecord` — `BeanPropertySqlParameterSource` over a record — missing API (no bean-property parameter source)
