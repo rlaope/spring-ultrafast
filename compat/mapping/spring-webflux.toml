@@ -1744,3 +1744,98 @@ reason = "ParameterizedTypeReference works around Java type erasure; Rust generi
 spring = "org.springframework.web.reactive.function.BodyInsertersTests#ofProducerWithSingle"
 status = "not-applicable"
 reason = "RxJava Single through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#servesResource"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__serves_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#supportsHeadRequests"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__supports_head_requests"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#supportsOptionsRequests"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__supports_options_requests"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#servesHtmlResources"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__serves_html_resources"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#getResourceWithFullPathAsPattern"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__get_resource_with_full_path_as_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#getMediaTypeWithFavorPathExtensionOff"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__get_media_type_with_favor_path_extension_off"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#unsupportedHttpMethod"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__unsupported_http_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceHandlingTests#resourceNotFound"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_handling_tests__resource_not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.HttpCachingTests#shouldRespondWithNotModifiedWhenModifiedSince"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__http_caching_tests__should_respond_with_not_modified_when_modified_since"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.HttpCachingTests#shouldRespondWithModifiedResource"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__http_caching_tests__should_respond_with_modified_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#getResourceFromAlternatePath"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__get_resource_from_alternate_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#getResourceFromSubDirectory"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__get_resource_from_sub_directory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#getResourceFromSubDirectoryOfAlternatePath"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__get_resource_from_sub_directory_of_alternate_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#shouldRejectInvalidPath"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__should_reject_invalid_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#resolvePathWithTraversal"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__resolve_path_with_traversal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#shouldNotServeDirectory"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__should_not_serve_directory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#servesResourcesFromFileSystem"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__serves_resources_from_file_system"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#shouldNotServeMissingResourcePath"
+rust = "ultrafast-webflux::ported_resource_web_handler_tests::resource_web_handler_tests__resource_location_tests__should_not_serve_missing_resource_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.resource.ResourceWebHandlerTests.ResourceLocationTests#shouldNotServeDirectoryInJarFile"
+status = "not-applicable"
+reason = "resources inside a JAR file (classpath jar: URLs); resources are plain filesystem paths"
