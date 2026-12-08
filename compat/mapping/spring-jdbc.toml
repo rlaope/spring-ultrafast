@@ -944,3 +944,18 @@ reason = "Rust has no null references; NamedParameterJdbcTemplate::new takes an 
 spring = "org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplateTests#nullJdbcTemplateProvidedToCtor"
 status = "not-applicable"
 reason = "Rust has no null references; from_jdbc_template takes an owned JdbcTemplate"
+
+[[test]]
+spring = "org.springframework.jdbc.support.JdbcTransactionManagerTests#transactionWithExceptionOnCommit"
+rust = "ultrafast-jdbc::ported_jdbc_transaction_manager_tests::jdbc_transaction_manager_tests__transaction_with_exception_on_commit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.JdbcTransactionManagerTests#transactionWithExceptionOnCommitAndRollbackOnCommitFailure"
+rust = "ultrafast-jdbc::ported_jdbc_transaction_manager_tests::jdbc_transaction_manager_tests__transaction_with_exception_on_commit_and_rollback_on_commit_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.JdbcTransactionManagerTests#transactionWithExceptionOnRollback"
+rust = "ultrafast-jdbc::ported_jdbc_transaction_manager_tests::jdbc_transaction_manager_tests__transaction_with_exception_on_rollback"
+status = "ported"

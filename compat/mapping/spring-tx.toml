@@ -794,3 +794,18 @@ status = "ported"
 spring = "org.springframework.transaction.interceptor.AbstractReactiveTransactionAspectTests#cannotCommitTransaction"
 rust = "ultrafast-tx::ported_reactive_transaction_aspect_tests::abstract_reactive_transaction_aspect_tests__cannot_commit_transaction"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.ChainedPersistenceExceptionTranslatorTests#empty"
+rust = "ultrafast-tx::ported_chained_persistence_exception_translator_tests::chained_persistence_exception_translator_tests__empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.ChainedPersistenceExceptionTranslatorTests#exceptionTranslationWithTranslation"
+rust = "ultrafast-tx::ported_chained_persistence_exception_translator_tests::chained_persistence_exception_translator_tests__exception_translation_with_translation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withEquivalentIntegerInstanceTwice"
+rust = "ultrafast-tx::ported_chained_persistence_exception_translator_tests::data_access_utils_tests__with_equivalent_integer_instance_twice"
+status = "ported"
