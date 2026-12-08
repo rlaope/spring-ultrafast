@@ -132,6 +132,17 @@ Spring tests below assert behaviour ultrafast-core does not implement (or implem
 - `org.springframework.core.io.ResourceTests.UrlResourceTests#filenameIsExtractedFromURL` — UrlResource (URL-backed resources incl. remote HTTP) — missing API: UrlResource
 - `org.springframework.core.io.ResourceTests.UrlResourceTests#filenameIsExtractedFromFilePath` — UrlResource (URL-backed resources incl. remote HTTP) — missing API: UrlResource
 - `org.springframework.core.io.ResourceTests.UrlResourceTests#factoryMethodsProduceEqualResources` — UrlResource (URL-backed resources incl. remote HTTP) — missing API: UrlResource
+- `org.springframework.util.ClassUtilsTests#getShortNameForNestedClass` — nested class short name is "Outer.Inner" — Rust has no nested types; TypeKey::short_name drops the module path
+- `org.springframework.util.ClassUtilsTests#getShortNameForObjectArrayClass` — short name of Object[] is "Object[]" — TypeKey::short_name renders Rust syntax ("[T]"), not Java array notation
+- `org.springframework.util.ClassUtilsTests#getShortNameForMultiDimensionalObjectArrayClass` — short name of Object[][] is "Object[][]" — TypeKey::short_name renders Rust syntax, not Java array notation
+- `org.springframework.util.ClassUtilsTests#getShortNameForMultiDimensionalPrimitiveArrayClass` — short name of byte[][][] is "byte[][][]" — TypeKey::short_name renders Rust syntax, not Java array notation
+- `org.springframework.util.ClassUtilsTests#getShortNameForPrimitiveArrayClass` — short name of byte[] is "byte[]" — TypeKey::short_name renders Rust syntax ("[u8]"), not Java array notation
+- `org.springframework.util.ClassUtilsTests#getQualifiedNameForMultiDimensionalPrimitiveArrayClass` — qualified name of byte[][] is "byte[][]" — TypeKey::name is Rust syntax
+- `org.springframework.util.ClassUtilsTests#getQualifiedNameForMultiDimensionalObjectArrayClass` — qualified name of Object[][] is "java.lang.Object[][]" — TypeKey::name is Rust syntax
+- `org.springframework.util.ClassUtilsTests#getQualifiedNameForObjectArrayClass` — qualified name of Object[] is "java.lang.Object[]" — TypeKey::name is Rust syntax
+- `org.springframework.util.ClassUtilsTests#getShortNameAsProperty` — decapitalized short name ("classUtilsTests") — missing API: no short-name-as-property helper
+- `org.springframework.util.ClassUtilsTests#getQualifiedNameForPrimitiveArrayClass` — qualified name of byte[] is "byte[]" — TypeKey::name is Rust syntax
+- `org.springframework.util.ClassUtilsTests#getQualifiedName` — qualified name is the dotted Java class name — TypeKey::name is the Rust type path (crate::module::Type)
 - `org.springframework.util.NumberUtilsTests#parseBigDecimalNumber3` — BigDecimal parsing and BigDecimal -> BigInteger conversion — missing API: no arbitrary-precision decimal type
 - `org.springframework.util.NumberUtilsTests#parseBigDecimalNumber2` — BigDecimal parsing and BigDecimal -> BigInteger conversion — missing API: no arbitrary-precision decimal type
 - `org.springframework.util.NumberUtilsTests#convertBigDecimalToBigInteger` — BigDecimal parsing and BigDecimal -> BigInteger conversion — missing API: no arbitrary-precision decimal type
