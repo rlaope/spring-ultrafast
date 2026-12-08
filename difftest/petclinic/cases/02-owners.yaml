@@ -1,0 +1,76 @@
+# PetClinic differential cases, part 2: owners. Runs after 01-read.yaml on the same fresh
+# databases, so the first created owner gets id 11 on both sides.
+
+- name: create owner with validation errors
+  method: POST
+  path: /owners/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=&lastName=Smith&address=&city=X&telephone=12ab"
+- name: create owner with too long values
+  method: POST
+  path: /owners/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=a&lastName=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&address=b&city=c&telephone=12345678901"
+- name: create owner with markup and accents is escaped in the form
+  method: POST
+  path: /owners/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=O%27Brien+%26+%3Cx%3E&lastName=%C3%9Cn%C3%AFc%C3%B8d%C3%A9&address=&city=D&telephone=1234567890"
+- name: create owner
+  method: POST
+  path: /owners/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=Ann&lastName=Smith&address=1+Main+St.&city=Springfield&telephone=1234567890"
+- name: created owner shows the flash message
+  path: /owners/11
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+- name: flash message is shown only once
+  path: /owners/11
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+- name: created owner without session
+  path: /owners/11
+- name: search finds the new owner
+  path: /owners?lastName=Smith
+- name: create owner with markup and accents
+  method: POST
+  path: /owners/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=Zo%C3%AB+%3Cb%3E%26%27%22&lastName=%C3%9Cn%C3%AFc%C3%B8d%C3%A9&address=x&city=y&telephone=1234567890"
+- name: owner with markup is escaped on the details page
+  path: /owners/12
+- name: owner with markup is escaped in the edit form
+  path: /owners/12/edit
+- name: search by non-ascii prefix
+  path: /owners?lastName=%C3%9C
+- name: owners list now has three pages
+  path: /owners?page=3
+- name: edit owner with validation errors
+  method: POST
+  path: /owners/1/edit
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=&lastName=X&address=a&city=b&telephone=123"
+- name: edit owner
+  method: POST
+  path: /owners/1/edit
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=George&lastName=Franklin&address=110+W.+Liberty+St.&city=Middleton&telephone=6085551023"
+- name: edited owner shows the flash message
+  path: /owners/1
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+- name: edit unknown owner
+  method: POST
+  path: /owners/999/edit
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "firstName=a&lastName=b&address=c&city=d&telephone=1234567890"
+- name: switch language to German
+  path: /?lang=de
+- name: German owner form
+  path: /owners/1/edit
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+- name: German validation messages
+  method: POST
+  path: /owners/new
+  headers: { Content-Type: application/x-www-form-urlencoded, Cookie: "JSESSIONID=<SESSION>" }
+  body: "firstName=&lastName=b&address=c&city=d&telephone=1"
+- name: switch language to Korean
+  path: /owners/find?lang=ko

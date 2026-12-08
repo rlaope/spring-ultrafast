@@ -1,0 +1,22 @@
+{#- Converted from spring-petclinic templates/error.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% set menu = 'error' %}
+{% block body %}
+  <img src="{{ url('/resources/images/pets.png') }}" />
+  <!-- Title: Something happened -->
+  <h2>{{ msg('somethingHappened') }}</h2>
+
+  <!-- Status-specific error message -->
+  <p>
+{%- if status == 404 %}
+    <span>{{ msg('error.404') }}</span>
+{%- elif status == 500 %}
+    <span>{{ msg('error.500') }}</span>
+{%- else %}
+    <span>{{ msg('error.general') }}</span>
+{%- endif %}
+  </p>
+
+  <!-- Exception message (for developers) -->
+  <p>{{ message }}</p>
+{% endblock %}

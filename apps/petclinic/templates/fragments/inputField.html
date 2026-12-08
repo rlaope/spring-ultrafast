@@ -1,0 +1,22 @@
+{#- Converted from spring-petclinic templates/fragments/inputField.html (Apache-2.0).
+    `form.values` holds the field values already escaped like Spring's th:field. -#}
+{% macro input(label, name, type, form, min=none) %}
+      <div class="{{ 'form-group has-error' if form.errors[name] else 'form-group' }}">
+        <label for="{{ name }}" class="col-sm-2 control-label">{{ label }}</label>
+        <div class="col-sm-10">
+          <div>
+{%- if type == 'text' %}
+            <input class="form-control" type="text" id="{{ name }}" name="{{ name }}" value="{{ form.values[name]|safe }}" />
+{%- elif type == 'date' %}
+            <input class="form-control" type="date"{% if min %} min="{{ min }}"{% endif %} id="{{ name }}" name="{{ name }}" value="{{ form.values[name]|safe }}" />
+{%- endif %}
+          </div>
+{%- if not form.errors[name] %}
+          <span class="fa fa-ok form-control-feedback" aria-hidden="true"></span>
+{%- else %}
+            <span class="fa fa-remove form-control-feedback" aria-hidden="true"></span>
+            <span class="help-inline">{% for e in form.errors[name] %}{% if not loop.first %}<br />{% endif %}{{ e }}{% endfor %}</span>
+{%- endif %}
+        </div>
+      </div>
+{% endmacro %}

@@ -1,0 +1,102 @@
+# PetClinic differential cases, part 1: read-only pages on the seeded data.
+# Files run in name order, cases in file order, against freshly reset databases.
+
+- name: welcome page
+  path: /
+- name: welcome page (browser accept)
+  path: /
+  headers: { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" }
+- name: find owners form
+  path: /owners/find
+- name: owners list page 1 (all owners)
+  path: /owners
+- name: owners list page 2
+  path: /owners?page=2
+- name: owners list empty lastName
+  path: /owners?lastName=
+- name: owners search with two results
+  path: /owners?lastName=Davis
+- name: owners search prefix
+  path: /owners?lastName=Da
+- name: owners search single result redirects
+  path: /owners?lastName=Franklin
+- name: owners search is case sensitive
+  path: /owners?lastName=davis
+- name: owners search not found
+  path: /owners?lastName=zzz
+- name: owners search with LIKE wildcard is escaped
+  path: /owners?lastName=%25
+- name: owners search with leading space is stripped
+  path: /owners?lastName=%20Davis
+- name: owners page out of range redirects
+  path: /owners?page=9
+- name: owners page zero redirects
+  path: /owners?page=0
+- name: owners page out of range keeps lastName
+  path: /owners?page=7&lastName=Davis
+- name: owners page with non-numeric value
+  path: /owners?page=abc
+- name: owner details with pets and visits
+  path: /owners/6
+- name: owner details single pet
+  path: /owners/1
+- name: owner details two pets same type
+  path: /owners/3
+- name: owner details unknown id
+  path: /owners/999
+- name: owner details unknown id (browser)
+  path: /owners/999
+  headers: { Accept: "text/html" }
+- name: owner details non-numeric id
+  path: /owners/abc
+- name: new owner form
+  path: /owners/new
+- name: edit owner form
+  path: /owners/1/edit
+- name: new pet form
+  path: /owners/1/pets/new
+- name: edit pet form
+  path: /owners/1/pets/1/edit
+- name: new visit form
+  path: /owners/6/pets/7/visits/new
+- name: new visit form for a pet of another owner
+  path: /owners/1/pets/2/visits/new
+- name: vets html page 1
+  path: /vets.html
+- name: vets html page 2
+  path: /vets.html?page=2
+- name: vets html page out of range
+  path: /vets.html?page=5
+- name: vets json
+  path: /vets
+- name: vets json with accept
+  path: /vets
+  headers: { Accept: application/json }
+- name: error page json
+  path: /oups
+- name: error page html
+  path: /oups
+  headers: { Accept: "text/html" }
+- name: unknown path json
+  path: /nope
+- name: unknown path html
+  path: /nope
+  headers: { Accept: "text/html" }
+- name: method not allowed
+  method: DELETE
+  path: /owners
+# Static resources. `Last-Modified` is the file time of each copy and is not compared.
+- name: stylesheet
+  path: /resources/css/petclinic.css
+  ignore_headers: [Last-Modified]
+- name: image
+  path: /resources/images/pets.png
+  ignore_headers: [Last-Modified]
+- name: bootstrap webjar
+  path: /webjars/bootstrap/5.3.9/dist/js/bootstrap.bundle.min.js
+  ignore_headers: [Last-Modified]
+- name: missing static resource
+  path: /resources/images/nope.png
+- name: font awesome webjar
+  path: /webjars/font-awesome/4.7.0/css/font-awesome.min.css
+  ignore_headers: [Last-Modified]

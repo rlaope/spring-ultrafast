@@ -1,0 +1,70 @@
+{#- Converted from spring-petclinic templates/vets/vetList.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% set menu = 'vets' %}
+{% block body %}
+
+  <h2>{{ msg('vets') }}</h2>
+
+  <table id="vets" class="table table-striped">
+    <thead>
+      <tr>
+        <th>{{ msg('name') }}</th>
+        <th>{{ msg('specialties') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+{%- for vet in listVets %}
+      <tr>
+        <td>{{ vet.firstName ~ ' ' ~ vet.lastName }}</td>
+        <td>
+          {% for specialty in vet.specialties %}<span >{{ specialty.name ~ ' ' }}</span>{% endfor %} {% if vet.nrOfSpecialties == 0 %}<span>{{ msg('none') }}</span>{% endif %}
+        </td>
+      </tr>
+{%- endfor %}
+    </tbody>
+  </table>
+{%- if totalPages > 1 %}
+  <div>
+    <span>{{ msg('pages') }}</span>
+    <span>[</span>
+{%- for i in range(1, totalPages + 1) %}
+    <span>
+{%- if currentPage != i %}
+      <a href="{{ url('/vets.html?page=' ~ i) }}">{{ i }}</a>
+{%- else %}
+      <span>{{ i }}</span>
+{%- endif %}
+    </span>
+{%- endfor %}
+    <span>]&nbsp;</span>
+    <span>
+{%- if currentPage > 1 %}
+      <a href="{{ url('/vets.html?page=1') }}" title="{{ msg('first') }}" class="fa fa-fast-backward"></a>
+{%- else %}
+      <span title="{{ msg('first') }}" class="fa fa-fast-backward"></span>
+{%- endif %}
+    </span>
+    <span>
+{%- if currentPage > 1 %}
+      <a href="{{ url('/vets.html?page=' ~ (currentPage - 1)) }}" title="{{ msg('previous') }}" class="fa fa-step-backward"></a>
+{%- else %}
+      <span title="{{ msg('previous') }}" class="fa fa-step-backward"></span>
+{%- endif %}
+    </span>
+    <span>
+{%- if currentPage < totalPages %}
+      <a href="{{ url('/vets.html?page=' ~ (currentPage + 1)) }}" title="{{ msg('next') }}" class="fa fa-step-forward"></a>
+{%- else %}
+      <span title="{{ msg('next') }}" class="fa fa-step-forward"></span>
+{%- endif %}
+    </span>
+    <span>
+{%- if currentPage < totalPages %}
+      <a href="{{ url('/vets.html?page=' ~ totalPages) }}" title="{{ msg('last') }}" class="fa fa-fast-forward"></a>
+{%- else %}
+      <span title="{{ msg('last') }}" class="fa fa-fast-forward"></span>
+{%- endif %}
+    </span>
+  </div>
+{%- endif %}
+{% endblock %}

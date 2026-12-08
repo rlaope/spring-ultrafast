@@ -1,0 +1,34 @@
+{#- Converted from spring-petclinic templates/pets/createOrUpdatePetForm.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% from "fragments/inputField" import input %}
+{% from "fragments/selectField" import select %}
+{% set menu = 'owners' %}
+{% block body %}
+
+  <h2>
+{%- if pet.new %}
+    {{ msg('new') }}
+{%- endif %}
+    <span>{{ msg('pet') }}</span>
+  </h2>
+  <form class="form-horizontal" method="post">
+    <input type="hidden" name="id" value="{{ pet.id }}" />
+    <div class="form-group has-feedback">
+      <div class="form-group">
+        <label class="col-sm-2 control-label">{{ msg('owner') }}</label>
+        <div class="col-sm-10">
+          <span >{{ owner.firstName ~ ' ' ~ owner.lastName }}</span>
+        </div>
+      </div>
+{{ input(msg('name'), 'name', 'text', form) }}
+{{ input(msg('birthDate'), 'birthDate', 'date', form) }}
+{{ select(msg('type'), 'type', types, form) }}
+    </div>
+    <div class="form-group">
+      <div class="col-sm-offset-2 col-sm-10">
+        <button class="btn btn-primary" type="submit">{{ msg('addNewPet') if pet.new else msg('editPet') }}</button>
+      </div>
+    </div>
+  </form>
+
+{% endblock %}

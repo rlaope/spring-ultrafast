@@ -1,0 +1,61 @@
+{#- Converted from spring-petclinic templates/pets/createOrUpdateVisitForm.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% from "fragments/inputField" import input %}
+{% set menu = 'owners' %}
+{% block body %}
+
+  <h2>
+{%- if visit.new %}
+    {{ msg('new') }}
+{%- endif %}
+    Visit
+  </h2>
+
+  <b>{{ msg('pet') }}</b>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>{{ msg('name') }}</th>
+        <th>{{ msg('birthDate') }}</th>
+        <th>{{ msg('type') }}</th>
+        <th>{{ msg('owner') }}</th>
+      </tr>
+    </thead>
+    <tr>
+      <td>{{ pet.name }}</td>
+      <td>{{ pet.birthDate }}</td>
+      <td>{{ pet.type.name if pet.type }}</td>
+      <td>{{ owner.firstName ~ ' ' ~ owner.lastName }}</td>
+    </tr>
+  </table>
+
+  <form class="form-horizontal" method="post">
+    <div class="form-group has-feedback">
+{{ input(msg('date'), 'date', 'date', form, min=minVisitDate) }}
+{{ input(msg('description'), 'description', 'text', form) }}
+    </div>
+
+    <div class="form-group">
+      <div class="col-sm-offset-2 col-sm-10">
+        <input type="hidden" name="petId" value="{{ pet.id }}" />
+        <button class="btn btn-primary" type="submit">{{ msg('addVisit') }}</button>
+      </div>
+    </div>
+  </form>
+
+  <br />
+  <b>{{ msg('previousVisits') }}</b>
+  <table class="table table-striped">
+    <tr>
+      <th>{{ msg('date') }}</th>
+      <th>{{ msg('description') }}</th>
+    </tr>
+{%- for v in pet.visits if not v.new %}
+    <tr>
+      <td>{{ v.date }}</td>
+      <td> {{ v.description }}</td>
+    </tr>
+{%- endfor %}
+  </table>
+
+{% endblock %}

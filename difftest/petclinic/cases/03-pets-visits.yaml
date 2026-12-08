@@ -1,0 +1,122 @@
+# PetClinic differential cases, part 3: pets and visits (after 02-owners.yaml; the first new
+# pet gets id 14, the first new visit id 5).
+
+- name: add pet with all fields missing
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=&birthDate=&type="
+- name: add pet with a duplicate name
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Leo&birthDate=2020-01-01&type=cat"
+- name: add pet with a duplicate name in another case
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=LEO&birthDate=2020-01-01&type=dog"
+- name: add pet with an invalid date
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Bo&birthDate=abc&type=dog"
+- name: add pet born in the future
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Bo&birthDate=2099-01-01&type=dog"
+- name: add pet with a too long name
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=1234567890123456789012345678901&birthDate=2020-01-01&type=dog"
+- name: add pet with a blank name and no type
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=%20%20&birthDate=2020-01-01"
+- name: add pet with an unknown type
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Bo&birthDate=2020-01-01&type=xyz"
+- name: add pet to an unknown owner
+  method: POST
+  path: /owners/99/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Bo&birthDate=2020-01-01&type=cat"
+- name: add pet
+  method: POST
+  path: /owners/1/pets/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Bella&birthDate=2021-05-04&type=dog"
+- name: owner shows the new pet and the flash message
+  path: /owners/1
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+- name: owners list shows the pets joined by comma
+  path: /owners?lastName=Franklin
+- name: edit pet form for the new pet
+  path: /owners/1/pets/14/edit
+- name: edit pet with a name used by another pet
+  method: POST
+  path: /owners/1/pets/14/edit
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=leo&birthDate=2021-05-04&type=dog"
+- name: edit pet with missing birth date
+  method: POST
+  path: /owners/6/pets/7/edit
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Max&birthDate=&type="
+- name: edit pet
+  method: POST
+  path: /owners/1/pets/14/edit
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "name=Bella+II&birthDate=2021-05-05&type=hamster"
+- name: owner shows the edited pet
+  path: /owners/1
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+# A pet of another owner: Java's `findPet` returns null and Thymeleaf fails while rendering
+# the form, after the response has started (500, empty body, no Content-Type). The Rust app
+# answers 500 with the Spring Boot error body instead; only the status is compared.
+- name: edit pet of another owner
+  path: /owners/1/pets/2/edit
+  ignore_body: true
+  ignore_headers: [Content-Type, Content-Language]
+- name: add visit without description
+  method: POST
+  path: /owners/6/pets/7/visits/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "date=2099-01-01&description="
+- name: add visit in the past
+  method: POST
+  path: /owners/6/pets/7/visits/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "date=2020-01-01&description=checkup"
+- name: add visit with an invalid date
+  method: POST
+  path: /owners/6/pets/7/visits/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "date=zz&description=checkup"
+- name: add visit with a too long description
+  method: POST
+  path: /owners/6/pets/7/visits/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "date=2099-01-01&description=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+- name: add visit
+  method: POST
+  path: /owners/6/pets/7/visits/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "date=2099-02-03&description=annual+checkup"
+- name: owner shows the new visit and the flash message
+  path: /owners/6
+  headers: { Cookie: "JSESSIONID=<SESSION>" }
+- name: visit form lists the previous visits
+  path: /owners/6/pets/7/visits/new
+- name: add visit for an unknown pet
+  method: POST
+  path: /owners/6/pets/99/visits/new
+  headers: { Content-Type: application/x-www-form-urlencoded }
+  body: "date=2099-02-03&description=x"
+- name: vets json is unchanged by the writes
+  path: /vets

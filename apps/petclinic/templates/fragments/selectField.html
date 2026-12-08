@@ -1,0 +1,20 @@
+{#- Converted from spring-petclinic templates/fragments/selectField.html (Apache-2.0). -#}
+{% macro select(label, name, items, form) %}
+      <div class="{{ 'form-group has-error' if form.errors[name] else 'form-group' }}">
+        <label for="{{ name }}" class="col-sm-2 control-label">{{ label }}</label>
+
+        <div class="col-sm-10">
+          <select id="{{ name }}" name="{{ name }}">
+{%- for item in items %}
+            <option value="{{ item }}"{% if item == form.selected %} selected="selected"{% endif %}>{{ item }}</option>
+{%- endfor %}
+          </select>
+{%- if not form.errors[name] %}
+          <span class="fa fa-ok form-control-feedback" aria-hidden="true"></span>
+{%- else %}
+            <span class="fa fa-remove form-control-feedback" aria-hidden="true"></span>
+            <span class="help-inline">{% for e in form.errors[name] %}{% if not loop.first %}<br />{% endif %}{{ e }}{% endfor %}</span>
+{%- endif %}
+        </div>
+      </div>
+{% endmacro %}

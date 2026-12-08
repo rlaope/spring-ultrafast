@@ -1,0 +1,36 @@
+{#- Converted from spring-petclinic templates/owners/findOwners.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% set menu = 'owners' %}
+{% block body %}
+
+  <h2>{{ msg('findOwners') }}</h2>
+
+  <form action="{{ url('/owners') }}" method="get" class="form-horizontal" id="search-owner-form">
+    <div class="form-group">
+      <div class="control-group" id="lastNameGroup">
+        <label class="col-sm-2 control-label">{{ msg('lastName') }}</label>
+        <div class="col-sm-10">
+          <input class="form-control" size="30" maxlength="80" id="lastName" name="lastName" value="{{ form.values.lastName|safe }}" />
+          <span class="help-inline">
+{%- if all_errors %}
+            <div>
+{%- for err in all_errors %}
+              <p>{{ err }}</p>
+{%- endfor %}
+            </div>
+{%- endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="col-sm-offset-2 col-sm-10">
+        <button type="submit" class="btn btn-primary">{{ msg('findOwner') }}</button>
+      </div>
+    </div>
+
+    <a class="btn btn-primary" href="{{ url('/owners/new') }}">{{ msg('addOwner') }}</a>
+
+  </form>
+
+{% endblock %}

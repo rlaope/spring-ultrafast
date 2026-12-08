@@ -1,0 +1,22 @@
+{#- Converted from spring-petclinic templates/owners/createOrUpdateOwnerForm.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% from "fragments/inputField" import input %}
+{% set menu = 'owners' %}
+{% block body %}
+
+  <h2>{{ msg('owner') }}</h2>
+  <form class="form-horizontal" id="add-owner-form" method="post">
+    <div class="form-group has-feedback">
+{{ input(msg('firstName'), 'firstName', 'text', form) }}
+{{ input(msg('lastName'), 'lastName', 'text', form) }}
+{{ input(msg('address'), 'address', 'text', form) }}
+{{ input(msg('city'), 'city', 'text', form) }}
+{{ input(msg('telephone'), 'telephone', 'text', form) }}
+    </div>
+    <div class="form-group">
+      <div class="col-sm-offset-2 col-sm-10">
+        <button class="btn btn-primary" type="submit">{{ msg('addOwner') if owner.new else msg('updateOwner') }}</button>
+      </div>
+    </div>
+  </form>
+{% endblock %}

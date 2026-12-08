@@ -1,0 +1,23 @@
+[package]
+name = "petclinic"
+description = "Spring PetClinic ported to spring-ultrafast: controllers, repositories, transactions and views on the ultrafast container"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ultrafast = { path = "../../crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc"] }
+ultrafast-webmvc = { path = "../../crates/ultrafast-webmvc" }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+bytes = "1"
+form_urlencoded = "1"
+getrandom = "0.2"
+minijinja = { version = "2", default-features = false, features = ["builtins", "macros", "multi_template", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+validator = { version = "0.20", features = ["derive"] }
+

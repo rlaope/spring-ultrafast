@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+{#- Converted from spring-petclinic templates/fragments/layout.html (Apache-2.0). -#}
+
+<html>
+
+<head>
+
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="shortcut icon" type="image/x-icon" href="{{ url('/resources/images/favicon.png') }}">
+  <title>{{ msg('layoutTitle') }}</title>
+  <link href="{{ url('/webjars/font-awesome/4.7.0/css/font-awesome.min.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url('/resources/css/petclinic.css') }}" />
+
+</head>
+
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark" role="navigation">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="{{ url('/') }}"><span></span></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="main-navbar" style>
+
+        <ul class="nav navbar-nav me-auto">
+{% for link, active, title, glyph, text in [
+     ['/', 'home', 'home page', 'home', 'home'],
+     ['/owners/find', 'owners', 'find owners', 'search', 'findOwners'],
+     ['/vets.html', 'vets', 'veterinarians', 'th-list', 'vets'],
+     ['/oups', 'error', 'trigger a RuntimeException to see how it is handled', 'exclamation-triangle', 'error'],
+   ] %}
+          <li class="nav-item">
+            <a class="{{ 'nav-link active' if active == menu else 'nav-link' }}" href="{{ url(link) }}" title="{{ title }}">
+              <span class="fa fa-{{ glyph }}"></span>
+              <span>{{ msg(text) }}</span>
+            </a>
+          </li>
+{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <div class="container-fluid">
+    <div class="container xd-container">
+
+      <body>
+{% block body %}{% endblock %}
+</body>
+
+      <br />
+      <br />
+      <div class="container">
+        <div class="row">
+          <div class="col-12 text-center">
+            <img src="{{ url('/resources/images/spring-logo.svg') }}" alt="VMware Tanzu Logo" class="logo">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url('/webjars/bootstrap/5.3.9/dist/js/bootstrap.bundle.min.js') }}"></script>
+
+</body>
+
+</html>

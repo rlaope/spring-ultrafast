@@ -1,0 +1,76 @@
+{#- Converted from spring-petclinic templates/owners/ownersList.html (Apache-2.0). -#}
+{% extends "fragments/layout" %}
+{% set menu = 'owners' %}
+{% block body %}
+
+  <h2>{{ msg('owners') }}</h2>
+
+  <table id="owners" class="table table-striped">
+    <thead>
+      <tr>
+        <th style="width: 150px;">{{ msg('name') }}</th>
+        <th style="width: 200px;">{{ msg('address') }}</th>
+        <th>{{ msg('city') }}</th>
+        <th style="width: 120px">{{ msg('telephone') }}</th>
+        <th>{{ msg('pets') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+{%- for owner in listOwners %}
+      <tr>
+        <td>
+          <a href="{{ url('/owners/' ~ owner.id) }}" >{{ owner.firstName ~ ' ' ~ owner.lastName }}</a></a>
+        </td>
+        <td >{{ owner.address }}</td>
+        <td >{{ owner.city }}</td>
+        <td >{{ owner.telephone }}</td>
+        <td><span >{{ owner.pets|map(attribute='name')|join(', ') }}</span></td>
+      </tr>
+{%- endfor %}
+    </tbody>
+  </table>
+{%- if totalPages > 1 %}
+  <div>
+    <span>{{ msg('pages') }}</span>
+    <span>[</span>
+{%- for i in range(1, totalPages + 1) %}
+    <span>
+{%- if currentPage != i %}
+      <a href="{{ url('/owners?page=' ~ i) }}">{{ i }}</a>
+{%- else %}
+      <span>{{ i }}</span>
+{%- endif %}
+    </span>
+{%- endfor %}
+    <span>]&nbsp;</span>
+    <span>
+{%- if currentPage > 1 %}
+      <a href="{{ url('/owners?page=1') }}" title="{{ msg('first') }}" class="fa fa-fast-backward"></a>
+{%- else %}
+      <span title="{{ msg('first') }}" class="fa fa-fast-backward"></span>
+{%- endif %}
+    </span>
+    <span>
+{%- if currentPage > 1 %}
+      <a href="{{ url('/owners?page=' ~ (currentPage - 1)) }}" title="{{ msg('previous') }}" class="fa fa-step-backward"></a>
+{%- else %}
+      <span title="{{ msg('previous') }}" class="fa fa-step-backward"></span>
+{%- endif %}
+    </span>
+    <span>
+{%- if currentPage < totalPages %}
+      <a href="{{ url('/owners?page=' ~ (currentPage + 1)) }}" title="{{ msg('next') }}" class="fa fa-step-forward"></a>
+{%- else %}
+      <span title="{{ msg('next') }}" class="fa fa-step-forward"></span>
+{%- endif %}
+    </span>
+    <span>
+{%- if currentPage < totalPages %}
+      <a href="{{ url('/owners?page=' ~ totalPages) }}" title="{{ msg('last') }}" class="fa fa-fast-forward"></a>
+{%- else %}
+      <span title="{{ msg('last') }}" class="fa fa-fast-forward"></span>
+{%- endif %}
+    </span>
+  </div>
+{%- endif %}
+{% endblock %}
