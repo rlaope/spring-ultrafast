@@ -2151,3 +2151,38 @@ reason = "TypeFilter implementing EnvironmentAware/ResourceLoaderAware/BeanClass
 spring = "org.springframework.context.annotation.ComponentScanAnnotationIntegrationTests#viaContextRegistration_FromPackageOfConfigClass"
 rust = "ultrafast-context::ported_component_scan_annotation_integration_tests::component_scan_annotation_integration_tests__via_context_registration__from_package_of_config_class"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.Spr11310Tests#orderedList"
+rust = "ultrafast-context::ported_spr_regression_tests::spr11310_tests__ordered_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.Spr11310Tests#orderedArray"
+rust = "ultrafast-context::ported_spr_regression_tests::spr11310_tests__ordered_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.SimpleThreadScopeTests#getFromScope"
+rust = "ultrafast-context::ported_spr_regression_tests::simple_thread_scope_tests__get_from_scope"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.SimpleThreadScopeTests#getMultipleInstances"
+rust = "ultrafast-context::ported_spr_regression_tests::simple_thread_scope_tests__get_multiple_instances"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.Spr12278Tests#componentSingleConstructor"
+rust = "ultrafast-context::ported_spr_regression_tests::spr12278_tests__component_single_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.Spr12278Tests#componentTwoConstructorsNoHint"
+rust = "ultrafast-context::ported_spr_regression_tests::spr12278_tests__component_two_constructors_no_hint"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.ConfigurationMetaAnnotationTests#customConfigurationStereotype"
+rust = "ultrafast-context::ported_spr_regression_tests::configuration_meta_annotation_tests__custom_configuration_stereotype"
+status = "ported"
