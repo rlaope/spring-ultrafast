@@ -79,6 +79,11 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.converter.StringHttpMessageConverterTests#writeOverrideRequestedContentType` — a `Content-Type` already set on the output message wins over the requested one — missing API (codecs have no output message/headers)
 - `org.springframework.http.converter.StringHttpMessageConverterTests#writeWithWildCardMediaType` — writing for `*/*` sets `text/plain;charset=ISO-8859-1` — `StringCodec` uses UTF-8 by default
 - `org.springframework.http.converter.StringHttpMessageConverterTests#repeatableWrites` — `supportsRepeatableWrites(body)` is true — missing API `HttpMessageCodec::supports_repeatable_writes`
+- `org.springframework.http.converter.json.GsonHttpMessageConverterTests#write` — writes the bean with `Content-Type: application/json;charset=UTF-8` — `JsonCodec::content_type_for` keeps `application/json` without a charset
+- `org.springframework.http.converter.json.GsonHttpMessageConverterTests#writeWithBaseType` — as `write`, through the base type: `Content-Type` has `charset=UTF-8` — `JsonCodec` adds no charset
+- `org.springframework.http.converter.json.GsonHttpMessageConverterTests#writeUTF16` — writes UTF-16BE for `charset=UTF-16BE` — `JsonCodec` writes UTF-8 only
+- `org.springframework.http.converter.json.GsonHttpMessageConverterTests#prefixJson` — `setPrefixJson(true)` writes `)]}', ` first — missing API (no JSON prefix)
+- `org.springframework.http.converter.json.GsonHttpMessageConverterTests#prefixJsonCustom` — `setJsonPrefix(")))")` — missing API (no JSON prefix)
 - `org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#canReadWithObjectMapperRegistrationForType` — `registerMappersForType` adds per-type mappers for `application/hal+json` — missing API (no per-type mapper registration)
 - `org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#canWrite` — `canWrite(MyBean, application/json;charset=ISO-8859-1)` is false and `MappingJacksonValue` is rejected — `JsonCodec::can_write` checks type/subtype only (no charset restriction)
 - `org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#classLevelJsonView` — `@JsonView` on the class limits serialized fields — missing API (no JSON view hints)
@@ -96,6 +101,27 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeOptional` — writing `Optional<MyParent>` keeps the `@type` polymorphic id — missing API (no polymorphic type info)
 - `org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeUTF16` — writes UTF-16BE bytes for `application/json;charset=UTF-16BE` — `JsonCodec` writes UTF-8 only
 - `org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeWithCustomized` — a customized `JsonMapper` is used for writing — missing API (`JsonCodec` has no mapper configuration)
+- `org.springframework.http.converter.json.JsonbHttpMessageConverterTests#write` — writes the bean with `Content-Type: application/json;charset=UTF-8` — `JsonCodec::content_type_for` keeps `application/json` without a charset
+- `org.springframework.http.converter.json.JsonbHttpMessageConverterTests#writeWithBaseType` — as `write`, through the base type: `Content-Type` has `charset=UTF-8` — `JsonCodec` adds no charset
+- `org.springframework.http.converter.json.JsonbHttpMessageConverterTests#writeUTF16` — writes UTF-16BE for `charset=UTF-16BE` — `JsonCodec` writes UTF-8 only
+- `org.springframework.http.converter.json.JsonbHttpMessageConverterTests#prefixJson` — `setPrefixJson(true)` writes `)]}', ` first — missing API (no JSON prefix)
+- `org.springframework.http.converter.json.JsonbHttpMessageConverterTests#prefixJsonCustom` — `setJsonPrefix(")))")` — missing API (no JSON prefix)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#canReadWithObjectMapperRegistrationForType` — `registerMappersForType` adds per-type mappers — missing API (no per-type mapper registration)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#canWrite` — `canWrite(MyBean, application/json;charset=ISO-8859-1)` is false — `JsonCodec::can_write` has no charset restriction
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#getSupportedMediaTypes` — per-type supported media types after `registerMappersForType` — missing API
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#writeUTF16` — writes UTF-16BE for `charset=UTF-16BE` — `JsonCodec` writes UTF-8 only
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#writeOptional` — writing `Optional<MyParent>` keeps the `@type` id — missing API (no polymorphic type info)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#prettyPrint` — `INDENT_OUTPUT` mapper writes indented JSON — missing API (no mapper configuration)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#prettyPrintWithSse` — indented JSON for SSE gets `data:` prefixes — missing API
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#prefixJson` — `setPrefixJson(true)` writes `)]}', ` first — missing API (no JSON prefix)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#prefixJsonCustom` — `setJsonPrefix` — missing API (no JSON prefix)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#fieldLevelJsonView` — `@JsonView` on fields — missing API (no JSON view hints)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#classLevelJsonView` — `@JsonView` on the class — missing API (no JSON view hints)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#filters` — Jackson `FilterProvider` hint — missing API (no serialization filters)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#readNonUnicode` — reads an ISO-8859-1 body per `charset` — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#readWithCustomized` — customized `ObjectMapper` for reading — missing API (no mapper configuration)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#writeWithCustomized` — customized `ObjectMapper` for writing — missing API (no mapper configuration)
+- `org.springframework.http.converter.json.MappingJackson2HttpMessageConverterTests#repeatableWrites` — `supportsRepeatableWrites` is true — missing API `HttpMessageCodec::supports_repeatable_writes`
 - `org.springframework.web.client.RestClientIntegrationTests#bufferContent` — `bufferContent` predicate buffers the response for repeated reads — missing API (no request interceptors / buffering)
 - `org.springframework.web.client.RestClientIntegrationTests#cookieAddsCookie` — `.cookie(name, value)` sends `Cookie: c1=v1a; c1=v1b; c2=v2a` — missing API `RequestSpec::cookie`
 - `org.springframework.web.client.RestClientIntegrationTests#cookieOverridesDefaultCookie` — a request cookie replaces a `defaultCookie` of the same name — missing API `RestClientBuilder::default_cookie` / `RequestSpec::cookie`
