@@ -2194,3 +2194,28 @@ status = "ported"
 spring = "org.springframework.http.HttpEntityTests#headerAreMutable"
 rust = "ultrafast-web::ported_http_entity_tests::http_entity_tests__header_are_mutable"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.DefaultUriBuilderFactoryTests#defaultSettings"
+rust = "ultrafast-web::ported_default_uri_builder_factory_tests::default_uri_builder_factory_tests__default_settings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.DefaultUriBuilderFactoryTests#defaultSettingsWithBuilder"
+rust = "ultrafast-web::ported_default_uri_builder_factory_tests::default_uri_builder_factory_tests__default_settings_with_builder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.DefaultUriBuilderFactoryTests#encodeTemplateAndValues"
+rust = "ultrafast-web::ported_default_uri_builder_factory_tests::default_uri_builder_factory_tests__encode_template_and_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.DefaultUriBuilderFactoryTests#pathWithTrailingSlash"
+rust = "ultrafast-web::ported_default_uri_builder_factory_tests::default_uri_builder_factory_tests__path_with_trailing_slash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.DefaultUriBuilderFactoryTests#pathWithDuplicateSlashes"
+rust = "ultrafast-web::ported_default_uri_builder_factory_tests::default_uri_builder_factory_tests__path_with_duplicate_slashes"
+status = "ported"

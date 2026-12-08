@@ -242,6 +242,19 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObjectWithJacksonJsonView` — `MappingJacksonValue` with a view (disabled in Spring) — missing API (no JSON view hints)
 - `org.springframework.web.client.RestTemplateIntegrationTests#jsonPostForObjectWithJacksonTypeInfoList` — a list of `@JsonTypeInfo` beans keeps the type ids — missing API (no polymorphic type info for `dyn` values)
 - `org.springframework.web.client.RestTemplateIntegrationTests#postWithoutBody` — `postForObject(url, null, String)` returns `null` — `ResponseSpec::body` errors on an empty body
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#baseUri` — `new DefaultUriBuilderFactory(baseUri)` merges the base URI (host, path, query) into each built URI — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#baseUriWithFullOverride` — a full URI template ignores the base URI — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#baseUriWithPathOverride` — `builder().replacePath` on a factory with a base URI — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#defaultUriVars` — `setDefaultUriVariables` supplies variables to every build — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#defaultUriVarsWithOverride` — per-build variables override defaults — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#defaultUriVarsWithEmptyVarArg` — `build()` with no args still applies default variables — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#defaultUriVarsSpr14147` — `expand(template, map)` merges default variables (incl. a `Long` value) — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#encodingValuesOnly` — `EncodingMode.VALUES_ONLY` encodes only variable values — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#encodingValuesOnlySpr14147` — `VALUES_ONLY` with default variables encodes `;` in values — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#encodingNone` — `EncodingMode.NONE` leaves template and values unencoded — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#parsePathWithDefaultSettings` — the base URI's path variables are expanded with the template's — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#parsePathIsTurnedOff` — `setParsePath(false)` with `URI_COMPONENT` encoding keeps `/` in values — missing API `DefaultUriBuilderFactory`
+- `org.springframework.web.util.DefaultUriBuilderFactoryTests#uriTemplateString` — `uriString(template).toUriString()` on a base URL keeps the template — missing API `DefaultUriBuilderFactory`
 - `org.springframework.web.util.UriComponentsBuilderTests#cloneAndMerge` — after `pathSegment("ps1")` a cloned builder's `path("p2")` yields `/p1/ps1/p2` — ultrafast's `path` appends without a separator: `/p1/ps1p2`
 - `org.springframework.web.util.UriComponentsBuilderTests#deepClone` — `uriVariables(map)` pre-expands variables and `cloneBuilder` deep-copies them — missing API `UriComponentsBuilder::uri_variables`
 - `org.springframework.web.util.UriComponentsBuilderTests#emptySegments` — `pathSegment("x").path("y")` gives `/abc/x/y` — ultrafast gives `/abc/xy` (no separator before a relative `path`)
