@@ -63,6 +63,22 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#readOnlyHttpHeadersRetainEntrySetOrder` — `readOnlyHttpHeaders(headers).headerSet()` keeps insertion order — missing API (no read-only headers)
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#removalFromEntrySetRemovesEntryFromUnderlyingMap` — `headerSet().removeIf` removes from the headers — missing API (no live entry-set view)
 - `org.springframework.http.HttpMethodTests#matches` — `HttpMethod.GET.matches("GET")` — missing API `HttpMethod::matches`
+- `org.springframework.http.converter.FormHttpMessageConverterTests#addSupportedMediaTypes` — `addSupportedMediaTypes(multipart/related)` extends the converter's types — missing API (`FormCodec` media types are fixed)
+- `org.springframework.http.converter.FormHttpMessageConverterTests#canWrite` — the form converter writes `application/x-www-form-urlencoded`, `multipart/*`, `*/*` and `null` — `FormCodec::writes` is false for every body kind
+- `org.springframework.http.converter.FormHttpMessageConverterTests#readForm` — `name+3` (no `=`) reads as a `null` value — `FormCodec` reads it as `""`
+- `org.springframework.http.converter.FormHttpMessageConverterTests#readInvalidFormWithNameThatWontUrlDecode` — a malformed `%` escape in a name is rejected (HttpMessageNotReadableException) — `FormCodec` keeps the raw `%` and returns `Ok`
+- `org.springframework.http.converter.FormHttpMessageConverterTests#readInvalidFormWithNameWithNoValueThatWontUrlDecode` — a malformed `%` escape in a value-less name is rejected — `FormCodec` returns `Ok`
+- `org.springframework.http.converter.FormHttpMessageConverterTests#readInvalidFormWithValueThatWontUrlDecode` — a malformed `%` escape in a value is rejected — `FormCodec` returns `Ok`
+- `org.springframework.http.converter.FormHttpMessageConverterTests#setSupportedMediaTypes` — `setSupportedMediaTypes` replaces the converter's types — missing API (`FormCodec` media types are fixed)
+- `org.springframework.http.converter.FormHttpMessageConverterTests#writeForm` — a `null` value writes the bare name (`&name+3`) — `FormCodec::write` (serde_urlencoded) drops the pair
+- `org.springframework.http.converter.FormHttpMessageConverterTests#writeMultipart` — writes a `multipart/form-data` body with boundary, file and JSON parts — missing API (no multipart writer)
+- `org.springframework.http.converter.FormHttpMessageConverterTests#writeMultipartCharset` — multipart part headers use the given charset — missing API (no multipart writer)
+- `org.springframework.http.converter.FormHttpMessageConverterTests#writeMultipartOrder` — multipart parts keep insertion order — missing API (no multipart writer)
+- `org.springframework.http.converter.FormHttpMessageConverterTests#writeMultipartWithSourceHttpMessageConverter` — multipart with an XML `Source` part — missing API (no multipart writer)
+- `org.springframework.http.converter.StringHttpMessageConverterTests#writeDefaultCharset` — with no content type the body is written as ISO-8859-1 and `Content-Type: text/plain;charset=ISO-8859-1` — `StringCodec` always writes UTF-8 and adds `charset=UTF-8`
+- `org.springframework.http.converter.StringHttpMessageConverterTests#writeOverrideRequestedContentType` — a `Content-Type` already set on the output message wins over the requested one — missing API (codecs have no output message/headers)
+- `org.springframework.http.converter.StringHttpMessageConverterTests#writeWithWildCardMediaType` — writing for `*/*` sets `text/plain;charset=ISO-8859-1` — `StringCodec` uses UTF-8 by default
+- `org.springframework.http.converter.StringHttpMessageConverterTests#repeatableWrites` — `supportsRepeatableWrites(body)` is true — missing API `HttpMessageCodec::supports_repeatable_writes`
 - `org.springframework.web.util.UriComponentsBuilderTests#cloneAndMerge` — after `pathSegment("ps1")` a cloned builder's `path("p2")` yields `/p1/ps1/p2` — ultrafast's `path` appends without a separator: `/p1/ps1p2`
 - `org.springframework.web.util.UriComponentsBuilderTests#deepClone` — `uriVariables(map)` pre-expands variables and `cloneBuilder` deep-copies them — missing API `UriComponentsBuilder::uri_variables`
 - `org.springframework.web.util.UriComponentsBuilderTests#emptySegments` — `pathSegment("x").path("y")` gives `/abc/x/y` — ultrafast gives `/abc/xy` (no separator before a relative `path`)

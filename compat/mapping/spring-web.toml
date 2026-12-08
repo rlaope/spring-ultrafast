@@ -1389,3 +1389,58 @@ status = "ported"
 spring = "org.springframework.http.server.DefaultPathContainerTests#pathSegmentParamsAreImmutable"
 rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__path_segment_params_are_immutable"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#canRead"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__can_read"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#canWrite"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__can_write"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#read"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__read"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#readWithContentLengthHeader"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__read_with_content_length_header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#readJson"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__read_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#readJsonApi"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__read_json_api"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#writeJson"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__write_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#writeJsonApi"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__write_json_api"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.StringHttpMessageConverterTests#writeUTF8"
+rust = "ultrafast-web::ported_http_message_converter_tests::string_http_message_converter_tests__write_utf8"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.FormHttpMessageConverterTests#canRead"
+rust = "ultrafast-web::ported_http_message_converter_tests::form_http_message_converter_tests__can_read"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.FormHttpMessageConverterTests#cannotReadMultipart"
+rust = "ultrafast-web::ported_http_message_converter_tests::form_http_message_converter_tests__cannot_read_multipart"
+status = "ported"
