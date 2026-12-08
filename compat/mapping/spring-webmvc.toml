@@ -1024,3 +1024,233 @@ status = "ported"
 spring = "org.springframework.web.servlet.mvc.method.annotation.ServletAnnotationControllerHandlerMethodTests#regularParameterAsStringArray"
 rust = "ultrafast-webmvc::ported_servlet_annotation_controller_tests::servlet_annotation_controller_handler_method_tests__regular_parameter_as_string_array"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgument"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentNotValid"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_not_valid"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentValid"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_valid"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentCannotRead"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_cannot_read"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentNoContentType"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_no_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentInvalidContentType"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_invalid_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentRequiredNoContent"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_required_no_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentNotGetRequests"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_not_get_requests"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentNotRequiredWithContent"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_not_required_with_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentNotRequiredNoContent"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_not_required_no_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentNotRequiredNoContentNoContentType"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_not_required_no_content_no_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentOptionalWithContent"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_optional_with_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentOptionalNoContent"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_optional_no_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#resolveArgumentOptionalNoContentNoContentType"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__resolve_argument_optional_no_content_no_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#handleReturnValue"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__handle_return_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessorMockTests#handleReturnValueNotAcceptableProduces"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::request_response_body_method_processor_mock_tests__handle_return_value_not_acceptable_produces"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.PathVariableMethodArgumentResolverTests#resolveArgument"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::path_variable_method_argument_resolver_tests__resolve_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.PathVariableMethodArgumentResolverTests#resolveArgumentNotRequired"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::path_variable_method_argument_resolver_tests__resolve_argument_not_required"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.PathVariableMethodArgumentResolverTests#resolveArgumentWrappedAsOptional"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::path_variable_method_argument_resolver_tests__resolve_argument_wrapped_as_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.PathVariableMethodArgumentResolverTests#handleMissingValue"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::path_variable_method_argument_resolver_tests__handle_missing_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.PathVariableMethodArgumentResolverTests#nullIfNotRequired"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::path_variable_method_argument_resolver_tests__null_if_not_required"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.PathVariableMethodArgumentResolverTests#wrapEmptyWithOptional"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::path_variable_method_argument_resolver_tests__wrap_empty_with_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletCookieValueMethodArgumentResolverTests#resolveCookieStringArgument"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::servlet_cookie_value_method_argument_resolver_tests__resolve_cookie_string_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.annotation.ServletCookieValueMethodArgumentResolverTests#resolveCookieWithEncodingTurnedOff"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::servlet_cookie_value_method_argument_resolver_tests__resolve_cookie_with_encoding_turned_off"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.CorsRegistryTests#noMapping"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::cors_registry_tests__no_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.CorsRegistryTests#multipleMappings"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::cors_registry_tests__multiple_mappings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.CorsRegistryTests#customizedMapping"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::cors_registry_tests__customized_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.CorsRegistryTests#allowCredentials"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::cors_registry_tests__allow_credentials"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.CorsRegistryTests#combine"
+rust = "ultrafast-webmvc::ported_argument_resolver_tests::cors_registry_tests__combine"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#servesResource"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__serves_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#supportsHeadRequests"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__supports_head_requests"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#supportsOptionsRequests"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__supports_options_requests"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#servesHtmlResources"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__serves_html_resources"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#getMediaTypeWithFavorPathExtensionOff"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__get_media_type_with_favor_path_extension_off"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#unsupportedHttpMethod"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__unsupported_http_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceHandlingTests#resourceNotFound"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__resource_not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$RangeRequestTests#supportsRangeRequest"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__supports_range_request"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$HttpCachingTests#defaultCachingHeaders"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__default_caching_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$HttpCachingTests#shouldRespondWithModifiedResource"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__should_respond_with_modified_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#servesResourcesFromAlternatePath"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__serves_resources_from_alternate_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#servesResourcesFromSubDirectory"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__serves_resources_from_sub_directory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#servesResourcesFromSubDirectoryOfAlternatePath"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__serves_resources_from_sub_directory_of_alternate_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#shouldRejectPathWithTraversal"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__should_reject_path_with_traversal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#ignoreInvalidEscapeSequence"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__ignore_invalid_escape_sequence"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#shouldNotServeDirectory"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__should_not_serve_directory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.resource.ResourceHttpRequestHandlerTests$ResourceLocationTests#shouldNotServeMissingResourcePath"
+rust = "ultrafast-webmvc::ported_resource_handler_tests::resource_http_request_handler_tests__should_not_serve_missing_resource_path"
+status = "ported"
