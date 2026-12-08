@@ -1,0 +1,54 @@
+[package]
+name = "ultrafast-benches"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+publish = false
+description = "Criterion micro benchmarks for spring-ultrafast (not a workspace member)"
+
+# Not a member of the root workspace: criterion and its dependency tree stay out of the
+# root Cargo.lock. Build it only from this directory.
+[workspace]
+
+[dependencies]
+
+[dev-dependencies]
+bytes = "1"
+criterion = { version = "0.7", default-features = false, features = ["async_tokio", "cargo_bench_support"] }
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["rt", "macros"] }
+ultrafast-beans = { path = "../crates/ultrafast-beans" }
+ultrafast-context = { path = "../crates/ultrafast-context" }
+ultrafast-expression = { path = "../crates/ultrafast-expression" }
+ultrafast-tx = { path = "../crates/ultrafast-tx" }
+ultrafast-web = { path = "../crates/ultrafast-web" }
+ultrafast-webmvc = { path = "../crates/ultrafast-webmvc" }
+
+[[bench]]
+name = "bean_lookup"
+harness = false
+
+[[bench]]
+name = "context_refresh"
+harness = false
+
+[[bench]]
+name = "path_pattern"
+harness = false
+
+[[bench]]
+name = "dispatch"
+harness = false
+
+[[bench]]
+name = "spel"
+harness = false
+
+[[bench]]
+name = "json_codec"
+harness = false
+
+[[bench]]
+name = "transactional"
+harness = false
