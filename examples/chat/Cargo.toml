@@ -1,0 +1,22 @@
+[package]
+name = "chat"
+description = "spring-ultrafast example: STOMP chat over WebSocket (simple broker, #[message_mapping], SimpMessagingTemplate) plus a raw #[websocket] echo handler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ultrafast = { path = "../../crates/ultrafast", features = ["webmvc", "web", "messaging", "websocket"] }
+ultrafast-messaging = { path = "../../crates/ultrafast-messaging" }
+ultrafast-webmvc = { path = "../../crates/ultrafast-webmvc" }
+ultrafast-websocket = { path = "../../crates/ultrafast-websocket" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "net"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake"] }

@@ -1,0 +1,12 @@
+{
+  "name": "chat-stomp-e2e",
+  "private": true,
+  "description": "STOMP e2e for examples/chat with @stomp/stompjs (Node >= 22: global WebSocket)",
+  "type": "module",
+  "scripts": {
+    "e2e": "node stomp-e2e.mjs"
+  },
+  "dependencies": {
+    "@stomp/stompjs": "7.5.0"
+  }
+}

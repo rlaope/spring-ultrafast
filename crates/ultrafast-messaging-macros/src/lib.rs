@@ -425,3 +425,110 @@ param_attr! {
     destination_variable: "Spring: `@DestinationVariable(name)`. Read by `#[message_controller]`.",
     header: "Spring: `@Header(name)`: a native or message header. Read by `#[message_controller]`.",
 }
+
+// ------------------------------------------------------------------------------ #[websocket]
+
+/// Path to `ultrafast-websocket` from the calling crate.
+fn websocket_path() -> TokenStream2 {
+    use proc_macro_crate::{FoundCrate, crate_name};
+    match crate_name("ultrafast-websocket") {
+        Ok(FoundCrate::Name(n)) => {
+            let id = format_ident!("{}", n);
+            return quote!(::#id);
+        }
+        Ok(FoundCrate::Itself) => return quote!(crate),
+        Err(_) => {}
+    }
+    match crate_name("ultrafast") {
+        Ok(FoundCrate::Name(n)) => {
+            let id = format_ident!("{}", n);
+            quote!(::#id::websocket)
+        }
+        _ => quote!(::ultrafast_websocket),
+    }
+}
+
+/// Spring: a `WebSocketHandler` registered with `registry.addHandler(handler, "/ws")`.
+/// `#[websocket("/ws")]` (several paths allowed, plus `allowed_origins("https://a.example")`
+/// and `allowed_origin_patterns("https://*.example")`) on a struct that implements
+/// `WebSocketHandler` registers it as a bean and maps it on the web server's port.
+#[proc_macro_attribute]
+pub fn websocket(args: TokenStream, item: TokenStream) -> TokenStream {
+    websocket_impl(args.into(), item.into())
+        .unwrap_or_else(|e| e.to_compile_error())
+        .into()
+}
+
+fn websocket_impl(args: TokenStream2, item: TokenStream2) -> syn::Result<TokenStream2> {
+    let s: ItemStruct = syn::parse2(item)?;
+    let ws = websocket_path();
+    let exprs = syn::parse::Parser::parse2(Punctuated::<Expr, Token![,]>::parse_terminated, args)?;
+    let mut paths = Vec::new();
+    let mut origins = Vec::new();
+    let mut patterns = Vec::new();
+    for e in exprs {
+        match e {
+            Expr::Lit(ExprLit {
+                lit: Lit::Str(l), ..
+            }) => paths.push(l.value()),
+            Expr::Call(c) => {
+                let name = match &*c.func {
+                    Expr::Path(p) => p.path.get_ident().map(|i| i.to_string()),
+                    _ => None,
+                };
+                let mut vals = Vec::new();
+                for a in &c.args {
+                    match a {
+                        Expr::Lit(ExprLit {
+                            lit: Lit::Str(l), ..
+                        }) => vals.push(l.value()),
+                        other => {
+                            return Err(syn::Error::new(other.span(), "expected a string literal"));
+                        }
+                    }
+                }
+                match name.as_deref() {
+                    Some("allowed_origins") => origins = vals,
+                    Some("allowed_origin_patterns") => patterns = vals,
+                    _ => {
+                        return Err(syn::Error::new(
+                            c.span(),
+                            "expected allowed_origins(..) or allowed_origin_patterns(..)",
+                        ));
+                    }
+                }
+            }
+            other => {
+                return Err(syn::Error::new(
+                    other.span(),
+                    "expected a path string, allowed_origins(..) or allowed_origin_patterns(..)",
+                ));
+            }
+        }
+    }
+    if paths.is_empty() {
+        return Err(syn::Error::new(
+            s.ident.span(),
+            "#[websocket] needs at least one path, e.g. #[websocket(\"/ws\")]",
+        ));
+    }
+    let ident = &s.ident;
+    Ok(quote! {
+        #[#ws::__private::component(provides(dyn #ws::WebSocketEndpoint))]
+        #s
+        impl #ws::WebSocketEndpoint for #ident {
+            fn paths(&self) -> ::std::vec::Vec<::std::string::String> {
+                ::std::vec![#(::std::string::String::from(#paths)),*]
+            }
+            fn allowed_origins(&self) -> ::std::vec::Vec<::std::string::String> {
+                ::std::vec![#(::std::string::String::from(#origins)),*]
+            }
+            fn allowed_origin_patterns(&self) -> ::std::vec::Vec<::std::string::String> {
+                ::std::vec![#(::std::string::String::from(#patterns)),*]
+            }
+            fn handler(self: #ws::__private::Arc<Self>) -> #ws::__private::Arc<dyn #ws::WebSocketHandler> {
+                self
+            }
+        }
+    })
+}

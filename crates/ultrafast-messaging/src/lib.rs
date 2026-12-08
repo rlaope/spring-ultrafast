@@ -76,8 +76,8 @@ pub use broker::{
     TaskScheduler, ThreadTaskScheduler,
 };
 pub use channel::{
-    ChannelInterceptor, ExecutorSubscribableChannel, MessageChannel, MessageHandler,
-    StubMessageChannel, SubscribableChannel,
+    ChannelInterceptor, ExecutorSubscribableChannel, ImmutableMessageChannelInterceptor,
+    MessageChannel, MessageHandler, StubMessageChannel, SubscribableChannel,
 };
 pub use converter::{
     ByteArrayMessageConverter, CompositeMessageConverter, JsonMessageConverter, MessageConverter,

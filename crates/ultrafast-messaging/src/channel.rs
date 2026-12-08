@@ -38,6 +38,39 @@ pub trait MessageChannel: Send + Sync {
     ) -> Result<bool, MessagingException> {
         self.send(message)
     }
+
+    /// Whether an [`ImmutableMessageChannelInterceptor`] is configured, so producers may
+    /// leave headers mutable until it seals them (Spring: `StompSubProtocolHandler`'s
+    /// `detectImmutableMessageInterceptor`).
+    fn has_immutable_message_interceptor(&self) -> bool {
+        false
+    }
+}
+
+/// Spring: `org.springframework.messaging.support.ImmutableMessageChannelInterceptor`: makes
+/// the message headers immutable in `preSend`, so code before it (earlier interceptors) may
+/// still modify them.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ImmutableMessageChannelInterceptor;
+
+impl ChannelInterceptor for ImmutableMessageChannelInterceptor {
+    fn pre_send(
+        &self,
+        message: Message<Bytes>,
+        _channel: &dyn MessageChannel,
+    ) -> Option<Message<Bytes>> {
+        if let Some(a) = crate::accessor::MessageHeaderAccessor::get_accessor(message.get_headers())
+        {
+            if a.is_mutable() {
+                a.set_immutable();
+            }
+        }
+        Some(message)
+    }
+
+    fn is_immutable_message_interceptor(&self) -> bool {
+        true
+    }
 }
 
 /// Spring: `org.springframework.messaging.SubscribableChannel`.
@@ -87,6 +120,10 @@ pub trait ChannelInterceptor: Send + Sync {
         _handler: &Arc<dyn MessageHandler>,
         _ex: Option<&MessagingException>,
     ) {
+    }
+    /// `true` only for [`ImmutableMessageChannelInterceptor`] (Spring: an `instanceof` check).
+    fn is_immutable_message_interceptor(&self) -> bool {
+        false
     }
 }
 
@@ -281,6 +318,12 @@ impl SendTask {
 }
 
 impl MessageChannel for ExecutorSubscribableChannel {
+    fn has_immutable_message_interceptor(&self) -> bool {
+        self.interceptors()
+            .iter()
+            .any(|i| i.is_immutable_message_interceptor())
+    }
+
     /// Spring: `AbstractMessageChannel#send`: `preSend` interceptors, dispatch, `postSend`,
     /// `afterSendCompletion`; a non-messaging failure becomes a `MessageDeliveryException`.
     fn send(&self, message: Message<Bytes>) -> Result<bool, MessagingException> {
