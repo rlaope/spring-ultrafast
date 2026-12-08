@@ -3050,3 +3050,268 @@ status = "ported"
 spring = "org.springframework.expression.spel.SpelDocumentationTests$ExpressionTemplating#templating"
 rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__expression_templating__templating"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#assignmentOperator"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__assignment_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setValueFailsWhenLeftOperandIsNotAssignable"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_value_fails_when_left_operand_is_not_assignable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setValueFailsWhenLeftOperandCannotBeIndexed"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_value_fails_when_left_operand_cannot_be_indexed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setListElementFailsWhenIndexIsOutOfBounds"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_list_element_fails_when_index_is_out_of_bounds"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setProperty"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setPropertyWithTypeConversion"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_property_with_type_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setPropertyWithTypeConversionViaSetterMethod"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_property_with_type_conversion_via_setter_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setNestedProperty"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_nested_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElement"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setNestedPropertyInArrayElement"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_nested_property_in_array_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElementToPrimitiveFromWrapper"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element_to_primitive_from_wrapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElementToPrimitiveFromSingleElementPrimitiveArray"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element_to_primitive_from_single_element_primitive_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElementToPrimitiveFromSingleElementWrapperArray"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element_to_primitive_from_single_element_wrapper_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElementToPrimitiveFromSingleElementWrapperList"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element_to_primitive_from_single_element_wrapper_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElementToPrimitiveFromStringFailsWithTypeConversionError"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element_to_primitive_from_string_fails_with_type_conversion_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setArrayElementToPrimitiveFromEmptyCollectionFailsWithTypeConversionError"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_array_element_to_primitive_from_empty_collection_fails_with_type_conversion_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setListElement"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_list_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setNestedPropertyInListElement"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_nested_property_in_list_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#setMapElement"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__set_map_element"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SetValueTests#isWritableForInvalidExpressions"
+rust = "ultrafast-expression::ported_set_value_tests::set_value_tests__is_writable_for_invalid_expressions"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#simpleAccess"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__simple_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#stringClass"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__string_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#nonExistentMethods"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__non_existent_methods"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#widening"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__widening"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#argumentConversion"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__argument_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#invocationOnNullContextObject"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__invocation_on_null_context_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#methodOfJavaLangClass"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__method_of_java_lang_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#methodOfJavaLangObject"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__method_of_java_lang_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MethodInvocationTests#methodOfJavaLangObjectDeclaredInNonPublicType"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::method_invocation_tests__method_of_java_lang_object_declared_in_non_public_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#simpleAccess01"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__simple_access01"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#simpleAccess02"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__simple_access02"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#simpleAccess03"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__simple_access03"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#nonExistentPropertiesAndMethods"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__non_existent_properties_and_methods"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#accessingOnNullObject"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__accessing_on_null_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#addingSpecificPropertyAccessor"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__adding_specific_property_accessor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#accessingPropertyOfJavaLangClass"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__accessing_property_of_java_lang_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#shouldAlwaysUsePropertyAccessorFromEvaluationContext"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__should_always_use_property_accessor_from_evaluation_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#standardGetClassAccess"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__standard_get_class_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyReadOnly"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_read_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyReadOnlyWithRecordStyle"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_read_only_with_record_style"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyReadWrite"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_read_write"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyReadWriteWithRootObject"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_read_write_with_root_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyAccessWithoutMethodResolver"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_access_without_method_resolver"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyAccessWithInstanceMethodResolver"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_access_with_instance_method_resolver"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.PropertyAccessTests#propertyAccessWithArrayIndexOutOfBounds"
+rust = "ultrafast-expression::ported_method_and_property_access_tests::property_access_tests__property_access_with_array_index_out_of_bounds"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#directMapAccess"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__direct_map_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#mapAccessThroughIndexer"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__map_access_through_indexer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#mapAccessThroughIndexerForNonexistentKey"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__map_access_through_indexer_for_nonexistent_key"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#variableMapAccess"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__variable_map_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#mapAccessOnRoot"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__map_access_on_root"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#mapAccessOnProperty"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__map_access_on_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#mapAccessor"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__map_accessor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapAccessTests#nullAwareMapAccessor"
+rust = "ultrafast-expression::ported_map_access_tests::map_access_tests__null_aware_map_accessor"
+status = "ported"
