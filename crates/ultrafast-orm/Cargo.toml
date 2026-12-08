@@ -11,6 +11,7 @@ authors.workspace = true
 
 [dependencies]
 ultrafast-jdbc = { path = "../ultrafast-jdbc" }
+ultrafast-orm-macros = { path = "../ultrafast-orm-macros" }
 
 [dev-dependencies]
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }

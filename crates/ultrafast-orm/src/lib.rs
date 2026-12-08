@@ -3,6 +3,7 @@
 //! Compile-time entity mapping and transaction-aware access via `ultrafast-jdbc`.
 
 pub use ultrafast_jdbc as jdbc;
+pub use ultrafast_orm_macros::entity;
 
 mod repository;
 mod sql;
@@ -23,4 +24,14 @@ pub trait Entity: Sized {
     const MAPPING: EntityMapping;
     fn from_row(row: &jdbc::Row<'_>) -> Result<Self, jdbc::DataAccessError>;
     fn values(&self) -> Vec<jdbc::SqlValue>;
+}
+
+/// Spring Data entity information: typed access to a mapped primary key.
+pub trait MappedEntity: Entity {
+    /// Type of the primary key, excluding the `Option` used for unassigned keys.
+    type Id: Clone + Into<jdbc::SqlValue> + jdbc::FromSql + Send + Sync;
+    /// Returns the assigned primary key, if any.
+    fn key(&self) -> Option<Self::Id>;
+    /// Stores a primary key after a successful insert.
+    fn set_id(&mut self, id: Self::Id);
 }
