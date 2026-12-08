@@ -18,10 +18,10 @@ struct Pojo {
     bar: String,
 }
 
-fn pojo(foo: &str, bar: &str) -> Pojo {
+fn pojo(foo_value: &str, bar_value: &str) -> Pojo {
     Pojo {
-        foo: foo.into(),
-        bar: bar.into(),
+        foo: foo_value.into(),
+        bar: bar_value.into(),
     }
 }
 
