@@ -1,0 +1,286 @@
+# Ledger for spring-context-support (format: compat/README.md). Generated from the Rust test names, each checked against the Spring v7.0.11 test source.
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheTests#loadingCacheGet"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_tests__loading_cache_get"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheTests#loadingCacheGetWithType"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_tests__loading_cache_get_with_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheTests#loadingCacheGetWithWrongType"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_tests__loading_cache_get_with_wrong_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheTests#putIfAbsentNullValue"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_tests__put_if_absent_null_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.testfixture.cache.AbstractValueAdaptingCacheTests#cachePutNullValueAllowNullFalse"
+rust = "ultrafast-context-support::cache_tests::abstract_value_adapting_cache_tests__cache_put_null_value_allow_null_false"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheManagerTests#dynamicMode"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_manager_tests__dynamic_mode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheManagerTests#staticMode"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_manager_tests__static_mode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheManagerTests#setCacheNameNullRestoreDynamicMode"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_manager_tests__set_cache_name_null_restore_dynamic_mode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheManagerTests#changeCaffeineSpecRecreateCache"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_manager_tests__change_caffeine_spec_recreate_cache"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheManagerTests#changeCacheSpecificationRecreateCache"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_manager_tests__change_cache_specification_recreate_cache"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.caffeine.CaffeineCacheManagerTests#customCacheRegistration"
+rust = "ultrafast-context-support::cache_tests::caffeine_cache_manager_tests__custom_cache_registration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#getTargetCache"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__get_target_cache"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#regularOperationsOnTarget"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__regular_operations_on_target"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#putNonTransactional"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__put_non_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#putIfAbsentNonTransactional"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__put_if_absent_non_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#evictNonTransactional"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__evict_non_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#evictIfPresentNonTransactional"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__evict_if_present_non_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#clearNonTransactional"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__clear_non_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.TransactionAwareCacheDecoratorTests#invalidateNonTransactional"
+rust = "ultrafast-context-support::cache_tests::transaction_aware_cache_decorator_tests__invalidate_non_transactional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.AbstractTransactionSupportingCacheManagerTests#getOnExistingCache"
+rust = "ultrafast-context-support::cache_tests::abstract_transaction_supporting_cache_manager_tests__get_on_existing_cache"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.AbstractTransactionSupportingCacheManagerTests#getOnNewCache"
+rust = "ultrafast-context-support::cache_tests::abstract_transaction_supporting_cache_manager_tests__get_on_new_cache"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.cache.transaction.AbstractTransactionSupportingCacheManagerTests#getOnUnknownCache"
+rust = "ultrafast-context-support::cache_tests::abstract_transaction_supporting_cache_manager_tests__get_on_unknown_cache"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#matchAll"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__match_all"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#matchLastSecond"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__match_last_second"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#matchSpecificSecond"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__match_specific_second"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementSecondByOne"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_second_by_one"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementSecondAndRollover"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_second_and_rollover"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#secondRange"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__second_range"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementMinute"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_minute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementHourAndRollover"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_hour_and_rollover"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementDayOfMonthAndRollover"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_day_of_month_and_rollover"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#dailyTriggerInShortMonth"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__daily_trigger_in_short_month"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#dailyTriggerInLongMonth"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__daily_trigger_in_long_month"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#monthlyTriggerInLongMonth"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__monthly_trigger_in_long_month"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#monthlyTriggerInShortMonth"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__monthly_trigger_in_short_month"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementDayOfWeekByOne"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_day_of_week_by_one"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#incrementDayOfWeekAndRollover"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__increment_day_of_week_and_rollover"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#specificDate"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__specific_date"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#leapYearSpecificDate"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__leap_year_specific_date"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#weekDaySequence"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__week_day_sequence"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#monthSequence"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__month_sequence"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#fixedDays"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__fixed_days"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#friday13th"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__friday13th"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#everyTenDays"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__every_ten_days"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#yearly"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__yearly"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#sundayToFriday"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__sunday_to_friday"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronExpressionTests#isValidExpression"
+rust = "ultrafast-context-support::cron_expression_tests::cron_expression_tests__is_valid_expression"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronTriggerTests#incrementSecondWithPreviousExecutionTooEarly"
+rust = "ultrafast-context-support::cron_expression_tests::cron_trigger_tests__increment_second_with_previous_execution_too_early"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronTriggerTests#equalsAndHashCodeConsiderZoneId"
+rust = "ultrafast-context-support::cron_expression_tests::cron_trigger_tests__equals_and_hash_code_consider_zone_id"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.scheduling.support.CronTriggerTests#whitespace"
+rust = "ultrafast-context-support::cron_expression_tests::cron_trigger_tests__whitespace"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#uninitialized"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__uninitialized"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#setNull"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__set_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#setEmpty"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__set_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#allWhitespace"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__all_whitespace"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#simpleGoodAddress"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__simple_good_address"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#excessWhitespace"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__excess_whitespace"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.mail.javamail.InternetAddressEditorTests#simpleBadAddress"
+rust = "ultrafast-context-support::mail_tests::internet_address_editor_tests__simple_bad_address"
+status = "ported"
