@@ -1436,3 +1436,48 @@ status = "ported"
 spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#multipleDefinedBeanFactoryPostProcessors"
 rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__multiple_defined_bean_factory_post_processors"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.ApplicationContextLifecycleTests#beansStart"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::application_context_lifecycle_tests__beans_start"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.ApplicationContextLifecycleTests#beansStop"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::application_context_lifecycle_tests__beans_stop"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.ApplicationContextLifecycleTests#startOrder"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::application_context_lifecycle_tests__start_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.ApplicationContextLifecycleTests#stopOrder"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::application_context_lifecycle_tests__stop_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.ApplicationContextLifecycleTests#autoStartup"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::application_context_lifecycle_tests__auto_startup"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.ApplicationContextLifecycleTests#cancelledRefresh"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::application_context_lifecycle_tests__cancelled_refresh"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.PrimitiveBeanLookupAndAutowiringTests#primitiveLookupByName"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::primitive_bean_lookup_and_autowiring_tests__primitive_lookup_by_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.PrimitiveBeanLookupAndAutowiringTests#primitiveLookupByType"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::primitive_bean_lookup_and_autowiring_tests__primitive_lookup_by_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.PrimitiveBeanLookupAndAutowiringTests#primitiveAutowiredInjection"
+rust = "ultrafast-context::ported_application_context_lifecycle_tests::primitive_bean_lookup_and_autowiring_tests__primitive_autowired_injection"
+status = "ported"
