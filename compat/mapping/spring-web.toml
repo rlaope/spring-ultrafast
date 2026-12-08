@@ -1524,3 +1524,88 @@ status = "ported"
 spring = "org.springframework.web.client.RestClientIntegrationTests#defaultHeaders"
 rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__default_headers"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#canRead"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__can_read"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#canReadAndWriteMicroformats"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__can_read_and_write_microformats"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readTyped"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_typed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readUntyped"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_untyped"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readUnresolable"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_unresolable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#write"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__write"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeWithBaseType"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__write_with_base_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readInvalidJson"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_invalid_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readValidJsonWithUnknownProperty"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_valid_json_with_unknown_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readAndWriteGenerics"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_and_write_generics"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readAndWriteParameterizedType"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_and_write_parameterized_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeParameterizedBaseType"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__write_parameterized_base_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeSubType"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__write_sub_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeSubTypeList"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__write_sub_type_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readWithNoDefaultConstructor"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_with_no_default_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#readAscii"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__read_ascii"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.converter.json.JacksonJsonHttpMessageConverterTests#writeAscii"
+rust = "ultrafast-web::ported_jackson_json_http_message_converter_tests::jackson_json_http_message_converter_tests__write_ascii"
+status = "ported"
