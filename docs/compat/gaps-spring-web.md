@@ -79,6 +79,34 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.converter.StringHttpMessageConverterTests#writeOverrideRequestedContentType` — a `Content-Type` already set on the output message wins over the requested one — missing API (codecs have no output message/headers)
 - `org.springframework.http.converter.StringHttpMessageConverterTests#writeWithWildCardMediaType` — writing for `*/*` sets `text/plain;charset=ISO-8859-1` — `StringCodec` uses UTF-8 by default
 - `org.springframework.http.converter.StringHttpMessageConverterTests#repeatableWrites` — `supportsRepeatableWrites(body)` is true — missing API `HttpMessageCodec::supports_repeatable_writes`
+- `org.springframework.web.client.RestClientIntegrationTests#bufferContent` — `bufferContent` predicate buffers the response for repeated reads — missing API (no request interceptors / buffering)
+- `org.springframework.web.client.RestClientIntegrationTests#cookieAddsCookie` — `.cookie(name, value)` sends `Cookie: c1=v1a; c1=v1b; c2=v2a` — missing API `RequestSpec::cookie`
+- `org.springframework.web.client.RestClientIntegrationTests#cookieOverridesDefaultCookie` — a request cookie replaces a `defaultCookie` of the same name — missing API `RestClientBuilder::default_cookie` / `RequestSpec::cookie`
+- `org.springframework.web.client.RestClientIntegrationTests#cookiesCanRemoveCookie` — `.cookies(c -> c.remove("foo"))` — missing API `RequestSpec::cookies`
+- `org.springframework.web.client.RestClientIntegrationTests#defaultRequest` — `mutate().defaultRequest(r -> r.header(...))` applies to every request — missing API `RestClient::mutate` / `default_request`
+- `org.springframework.web.client.RestClientIntegrationTests#defaultRequestOverride` — a per-request `accept` overrides the default request's — missing API `default_request`
+- `org.springframework.web.client.RestClientIntegrationTests#exchangeFor404` — `exchange((req, res) -> ...)` sees the 404 without throwing — missing API `RequestSpec::exchange`
+- `org.springframework.web.client.RestClientIntegrationTests#exchangeForJson` — `exchange` with a JSON body — missing API `RequestSpec::exchange`
+- `org.springframework.web.client.RestClientIntegrationTests#exchangeForJsonArray` — `exchange` with a JSON array body — missing API `RequestSpec::exchange`
+- `org.springframework.web.client.RestClientIntegrationTests#exchangeForPlainText` — `exchange` with a text body — missing API `RequestSpec::exchange`
+- `org.springframework.web.client.RestClientIntegrationTests#exchangeForRequiredValue` — `exchangeForRequiredValue` fails on a null result — missing API `RequestSpec::exchange_for_required_value`
+- `org.springframework.web.client.RestClientIntegrationTests#filterForErrorHandling` — an interceptor maps error responses to a custom exception — missing API (no request interceptors)
+- `org.springframework.web.client.RestClientIntegrationTests#postForm` — a `MultiValueMap` body with `multipart/form-data` is written as multipart parts — missing API (no multipart writer; `body` needs a codec for the content type)
+- `org.springframework.web.client.RestClientIntegrationTests#postStreamingBody` — a `StreamingHttpOutputMessage.Body` streams the request body — missing API (bodies are serde values only)
+- `org.springframework.web.client.RestClientIntegrationTests#postUserAsJsonWithJsonView` — `@JsonView` hint limits the serialized fields — missing API (no JSON view hints)
+- `org.springframework.web.client.RestClientIntegrationTests#relativeUri` — `uri(new URI(null, null, "/foo bar", null))` sends target `/foo%20bar` — missing API (`uri` takes a template string and does not encode literal parts)
+- `org.springframework.web.client.RestClientIntegrationTests#requestInitializer` — a `ClientHttpRequestInitializer` adds headers — missing API (no request initializers)
+- `org.springframework.web.client.RestClientIntegrationTests#requestInterceptor` — a `ClientHttpRequestInterceptor` adds headers — missing API (no request interceptors)
+- `org.springframework.web.client.RestClientIntegrationTests#requestInterceptorWithResponseBuffering` — interceptor plus response buffering — missing API (no request interceptors)
+- `org.springframework.web.client.RestClientIntegrationTests#retrieve555UnknownStatus` — an unknown 5xx status maps to `HttpServerErrorException` with message `555 Server Error: "…"` — ultrafast's error has an empty reason for unknown codes (`555 : "…"`)
+- `org.springframework.web.client.RestClientIntegrationTests#retrieveDefaultCookiesAsCookieHeader` — `defaultCookie` values are sent as one `Cookie` header — missing API `RestClientBuilder::default_cookie`
+- `org.springframework.web.client.RestClientIntegrationTests#retrieveJsonEmpty` — an empty JSON body reads as `null` — `ResponseSpec::body` returns `Err("empty response body")`
+- `org.springframework.web.client.RestClientIntegrationTests#sendNullHeaderValue` — `httpRequest(r -> r.getHeaders().add("X", null))` sends no value — missing API `RequestSpec::http_request`
+- `org.springframework.web.client.RestClientIntegrationTests#statusHandler` — `onStatus(predicate, handler)` throws a custom exception — missing API `ResponseSpec::on_status`
+- `org.springframework.web.client.RestClientIntegrationTests#statusHandlerIOException` — an `onStatus` handler throwing IOException is wrapped — missing API `ResponseSpec::on_status`
+- `org.springframework.web.client.RestClientIntegrationTests#statusHandlerParameterizedTypeReference` — `onStatus` with a generic body type — missing API `ResponseSpec::on_status`
+- `org.springframework.web.client.RestClientIntegrationTests#statusHandlerSuppressedErrorSignal` — an `onStatus` handler that does nothing suppresses the error — missing API `ResponseSpec::on_status`
+- `org.springframework.web.client.RestClientIntegrationTests#statusHandlerSuppressedErrorSignalWithEntity` — as above, returning the error entity — missing API `ResponseSpec::on_status`
 - `org.springframework.web.util.UriComponentsBuilderTests#cloneAndMerge` — after `pathSegment("ps1")` a cloned builder's `path("p2")` yields `/p1/ps1/p2` — ultrafast's `path` appends without a separator: `/p1/ps1p2`
 - `org.springframework.web.util.UriComponentsBuilderTests#deepClone` — `uriVariables(map)` pre-expands variables and `cloneBuilder` deep-copies them — missing API `UriComponentsBuilder::uri_variables`
 - `org.springframework.web.util.UriComponentsBuilderTests#emptySegments` — `pathSegment("x").path("y")` gives `/abc/x/y` — ultrafast gives `/abc/xy` (no separator before a relative `path`)

@@ -1444,3 +1444,83 @@ status = "ported"
 spring = "org.springframework.http.converter.FormHttpMessageConverterTests#cannotReadMultipart"
 rust = "ultrafast-web::ported_http_message_converter_tests::form_http_message_converter_tests__cannot_read_multipart"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieve"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJson"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonWithParameterizedTypeReference"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_with_parameterized_type_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonWithListParameterizedTypeReference"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_with_list_parameterized_type_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonAsResponseEntity"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_as_response_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonAsBodilessEntity"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_as_bodiless_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonArray"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonArrayAsResponseEntityList"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_array_as_response_entity_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieveJsonAsSerializedText"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve_json_as_serialized_text"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieve404"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve404"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieve404WithBody"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve404_with_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieve500"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve500"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieve500AsEntity"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve500_as_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#retrieve500AsBodilessEntity"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__retrieve500_as_bodiless_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#postPojoAsJson"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__post_pojo_as_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.client.RestClientIntegrationTests#defaultHeaders"
+rust = "ultrafast-web::ported_rest_client_integration_tests::rest_client_integration_tests__default_headers"
+status = "ported"
