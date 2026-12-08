@@ -1,7 +1,10 @@
 use std::marker::PhantomData;
 
-use crate::jdbc::{DataAccessError, JdbcTemplate, Row, SqlValue};
-use crate::{Entity, RepositorySql};
+use crate::jdbc::{
+    DataAccessError, FromSql, JdbcTemplate, MapSqlParameterSource, NamedParameterJdbcTemplate, Row,
+    SqlValue,
+};
+use crate::{Entity, Filter, MappedEntity, Order, Page, Pageable, RepositorySql};
 
 /// Repository over the app's existing `JdbcTemplate`, preserving connection and transaction scope.
 /// Rows own their data; bind values are owned for the duration of each asynchronous JDBC call.
@@ -80,6 +83,127 @@ impl<E: Entity> Repository<E> {
             }
             None => self.find_by_id(id).await.map(|row| row.is_some()),
         }
+    }
+
+    /// Spring Data findAll(Pageable), without an imposed order.
+    pub async fn find_all_paged(&self, page: Pageable) -> Result<Page<E>, DataAccessError> {
+        self.derived_page(Vec::new(), None, page).await
+    }
+
+    /// Spring Data derived multi-row query.
+    #[doc(hidden)]
+    pub async fn derived_query(
+        &self,
+        filters: Vec<Filter>,
+        order: Option<Order>,
+    ) -> Result<Vec<E>, DataAccessError> {
+        let (sql, _, args) = self.sql.derived(E::MAPPING, filters, order)?;
+        self.jdbc.query(&sql, &map::<E>, &args).await
+    }
+
+    /// Spring Data derived zero-or-one-row query; multiple rows are an error.
+    #[doc(hidden)]
+    pub async fn derived_one(
+        &self,
+        filters: Vec<Filter>,
+        order: Option<Order>,
+    ) -> Result<Option<E>, DataAccessError> {
+        let (sql, _, args) = self.sql.derived(E::MAPPING, filters, order)?;
+        optional(self.jdbc.query_for_object(&sql, &map::<E>, &args).await)
+    }
+
+    /// Spring Data derived query with a count when the page cannot determine its total.
+    #[doc(hidden)]
+    pub async fn derived_page(
+        &self,
+        filters: Vec<Filter>,
+        order: Option<Order>,
+        page: Pageable,
+    ) -> Result<Page<E>, DataAccessError> {
+        let (mut sql, count, args) = self.sql.derived(E::MAPPING, filters, order)?;
+        sql.push_str(" LIMIT ? OFFSET ?");
+        let mut bindings = args.clone();
+        bindings.extend([page.size().into(), page.offset().into()]);
+        let content = self.jdbc.query(&sql, &map::<E>, &bindings).await?;
+        Page::from_content(content, page, self.jdbc.query_for_i64(&count, &args)).await
+    }
+
+    /// Spring Data countBy: count matching rows.
+    #[doc(hidden)]
+    pub async fn derived_count(&self, filters: Vec<Filter>) -> Result<i64, DataAccessError> {
+        let (_, count, args) = self.sql.derived(E::MAPPING, filters, None)?;
+        self.jdbc.query_for_i64(&count, &args).await
+    }
+
+    /// Spring Data existsBy: stop as soon as a matching row exists.
+    #[doc(hidden)]
+    pub async fn derived_exists(&self, filters: Vec<Filter>) -> Result<bool, DataAccessError> {
+        let (sql, _, args) = self.sql.derived(E::MAPPING, filters, None)?;
+        self.jdbc
+            .query_for_value(&format!("SELECT EXISTS ({sql})"), &args)
+            .await
+    }
+
+    fn named(&self) -> NamedParameterJdbcTemplate {
+        NamedParameterJdbcTemplate::from_jdbc_template(self.jdbc.clone())
+    }
+
+    /// Spring Data @Query: map a SQL result using named parameter bindings.
+    pub async fn named_query(
+        &self,
+        sql: &str,
+        params: &MapSqlParameterSource,
+    ) -> Result<Vec<E>, DataAccessError> {
+        self.named().query(sql, params, &map::<E>).await
+    }
+
+    /// Spring Data @Query: map a single row or absence from named SQL.
+    pub async fn named_one(
+        &self,
+        sql: &str,
+        params: &MapSqlParameterSource,
+    ) -> Result<Option<E>, DataAccessError> {
+        optional(self.named().query_for_object(sql, params, &map::<E>).await)
+    }
+
+    /// Spring Data @Query: read a scalar SQL result using named bindings.
+    pub async fn named_value<T: FromSql>(
+        &self,
+        sql: &str,
+        params: &MapSqlParameterSource,
+    ) -> Result<T, DataAccessError> {
+        self.named().query_for_value(sql, params).await
+    }
+}
+
+impl<E: MappedEntity> Repository<E> {
+    /// Spring Data save: assign returned keys on insert and explicitly update existing rows.
+    /// Assigned-key entities use PostgreSQL upsert; generated keys must already exist on update.
+    pub async fn save(&self, entity: &mut E) -> Result<(), DataAccessError> {
+        if !E::MAPPING.generated {
+            if entity.key().is_none() {
+                return Err(invalid("an assigned primary key cannot be null"));
+            }
+            return self
+                .jdbc
+                .update(&self.sql.upsert(), &checked_values(entity)?)
+                .await
+                .map(|_| ());
+        }
+        if entity.key().is_none() {
+            entity.set_id(E::Id::from_sql(self.insert(entity).await?)?);
+        } else if !self.update(entity).await? {
+            return Err(DataAccessError::EmptyResult { expected: 1 });
+        }
+        Ok(())
+    }
+}
+
+fn optional<T>(result: Result<T, DataAccessError>) -> Result<Option<T>, DataAccessError> {
+    match result {
+        Ok(value) => Ok(Some(value)),
+        Err(DataAccessError::EmptyResult { .. }) => Ok(None),
+        Err(err) => Err(err),
     }
 }
 

@@ -96,6 +96,28 @@ impl RepositorySql {
         sql
     }
 
+    /// Spring Data save with an assigned primary key: atomically insert or update.
+    pub(crate) fn upsert(&self) -> String {
+        let assignments: Vec<_> = self
+            .mapping
+            .columns
+            .iter()
+            .enumerate()
+            .filter(|(idx, _)| *idx != self.id_index)
+            .map(|(_, col)| format!("{col} = EXCLUDED.{col}"))
+            .collect();
+        let action = if assignments.is_empty() {
+            "DO NOTHING".into()
+        } else {
+            format!("DO UPDATE SET {}", assignments.join(", "))
+        };
+        format!(
+            "{} ON CONFLICT ({}) {action}",
+            self.insert(),
+            self.mapping.id
+        )
+    }
+
     /// Updates non-key columns in declaration order, then binds the id.
     /// An entity with no mutable columns has no update statement.
     pub fn update(&self) -> Option<String> {

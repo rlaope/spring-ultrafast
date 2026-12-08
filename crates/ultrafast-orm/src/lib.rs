@@ -3,9 +3,17 @@
 //! Compile-time entity mapping and transaction-aware access via `ultrafast-jdbc`.
 
 pub use ultrafast_jdbc as jdbc;
-pub use ultrafast_orm_macros::entity;
+pub use ultrafast_orm_macros::{entity, repository_trait};
 
+extern crate self as ultrafast_orm;
+
+mod page;
+mod query;
 mod repository;
+pub use page::{Page, Pageable};
+pub use query::escape_like;
+#[doc(hidden)]
+pub use query::{Filter, Order};
 mod sql;
 pub use repository::Repository;
 pub use sql::RepositorySql;

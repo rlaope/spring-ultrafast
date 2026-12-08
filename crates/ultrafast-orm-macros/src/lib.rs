@@ -6,6 +6,20 @@ use proc_macro2::TokenStream as Tokens;
 use quote::{format_ident, quote};
 use syn::{Error, Fields, GenericArgument, ItemStruct, LitStr, PathArguments, Result, Type};
 
+mod repository;
+
+/// Spring Data `Repository`: generate a `<Trait>Impl` with CRUD and query methods.
+/// Derive equality or `starting_with` filters, `and`, and a single `order_by` from
+/// Rust field names. `#[query("...")]` uses SQL with named parameters, not JPQL.
+#[proc_macro_attribute]
+pub fn repository_trait(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let target = syn::parse_macro_input!(attr as repository::Target);
+    let trait_item = syn::parse_macro_input!(item as syn::ItemTrait);
+    repository::expand(target, trait_item)
+        .unwrap_or_else(Error::into_compile_error)
+        .into()
+}
+
 fn runtime() -> Tokens {
     match crate_name("ultrafast-orm") {
         Ok(FoundCrate::Name(name)) => {
@@ -97,6 +111,7 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
     let mut columns = Vec::new();
     let mut reads = Vec::new();
     let mut values = Vec::new();
+    let mut fields_to_columns = Vec::new();
     let mut key = None;
     let mut seen = std::collections::HashSet::new();
     for field in &mut fields.named {
@@ -134,7 +149,13 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
         if !seen.insert(col.value()) {
             return Err(Error::new_spanned(col, "duplicate mapped column"));
         }
-        let index = columns.len();
+        let column_const =
+            format_ident!("__orm_column_{}", name.to_string().trim_start_matches("r#"));
+        fields_to_columns.push(quote! {
+            #[doc(hidden)]
+            #[allow(non_upper_case_globals)]
+            pub const #column_const: &'static str = #col;
+        });
         if id {
             let optional = inner(&field.ty, "Option");
             if key.is_some() || generated && optional.is_none() {
@@ -153,8 +174,8 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
         } else if generated {
             return Err(Error::new_spanned(name, "generated_value requires #[id]"));
         }
-        columns.push(col);
-        reads.push(quote!(#name: row.get(#index)?));
+        columns.push(col.clone());
+        reads.push(quote!(#name: row.get_by_name(#col)?));
         values.push(quote!(#rt::jdbc::SqlValue::from(self.#name.clone())));
     }
     let Some((key_field, key_column, optional, declared, generated)) = key else {
@@ -175,6 +196,7 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
     };
     Ok(quote! {
         #item
+        impl #ident { #(#fields_to_columns)* }
         impl #rt::Entity for #ident {
             const MAPPING: #rt::EntityMapping = #rt::EntityMapping {
                 table: #table, columns: &[#(#columns),*], id: #key_column, generated: #generated,
