@@ -142,6 +142,13 @@ pub(super) struct Entity {
     pub fields: BTreeMap<String, String>,
     pub id: String,
     pub partial: bool,
+    pub versioned: bool,
+}
+
+impl Entity {
+    pub fn writes_blocked(&self) -> bool {
+        self.partial || self.versioned
+    }
 }
 
 struct Shape<'a> {
@@ -150,13 +157,16 @@ struct Shape<'a> {
     incomplete: bool,
 }
 
+fn record_components<'a>(decl: &Decl<'a>) -> impl Iterator<Item = Node<'a>> {
+    decl.node
+        .child_by_field_name("parameters")
+        .into_iter()
+        .flat_map(children)
+}
+
 fn direct_fields<'a>(decl: &'a Decl<'a>) -> Vec<JavaField<'a>> {
     if decl.node.kind() == "record_declaration" {
-        return decl
-            .node
-            .child_by_field_name("parameters")
-            .into_iter()
-            .flat_map(children)
+        return record_components(decl)
             .filter(|n| n.kind() == "formal_parameter")
             .map(|node| JavaField {
                 owner: decl,
@@ -178,12 +188,12 @@ fn direct_fields<'a>(decl: &'a Decl<'a>) -> Vec<JavaField<'a>> {
         .collect()
 }
 
-fn inherited<'a>(
+fn mapped_superclasses<'a>(
     program: &'a Program<'a>,
     decl: &'a Decl<'a>,
     report: &mut Report,
     seen: &mut BTreeSet<String>,
-) -> (Vec<JavaField<'a>>, bool) {
+) -> (Vec<&'a Decl<'a>>, bool) {
     let Some(parent) = decl.node.child_by_field_name("superclass") else {
         return (Vec::new(), false);
     };
@@ -196,9 +206,9 @@ fn inherited<'a>(
             .annotation("MappedSuperclass")
             .is_some_and(Annotation::marker)
         {
-            let (mut fields, partial) = inherited(program, parent, report, seen);
-            fields.extend(direct_fields(parent));
-            return (fields, partial);
+            let (mut ancestors, incomplete) = mapped_superclasses(program, parent, report, seen);
+            ancestors.push(parent);
+            return (ancestors, incomplete);
         }
     }
     report.add(decl.source, parent, "Superclass is not a local @MappedSuperclass; inheritance and inherited behavior are not migrated.");
@@ -232,6 +242,32 @@ fn cloneable(ty: &str) -> bool {
                 .and_then(|s| s.strip_suffix('>'))
                 .is_some_and(cloneable)
         })
+}
+
+fn is_version_annotation(ann: Annotation<'_>) -> bool {
+    matches!(
+        ann.name(),
+        "Version" | "OptimisticLock" | "OptimisticLocking"
+    )
+}
+
+fn version_metadata(hierarchy: &[&Decl<'_>], report: &mut Report) -> bool {
+    let mut versioned = false;
+    for decl in hierarchy {
+        let source = decl.source;
+        let members = children(decl.body)
+            .filter(|node| matches!(node.kind(), "field_declaration" | "method_declaration"));
+        for ann in std::iter::once(decl.node)
+            .chain(members)
+            .chain(record_components(decl))
+            .flat_map(|node| annotations(source, node))
+            .filter(|ann| is_version_annotation(*ann))
+        {
+            versioned = true;
+            ann.report(report, "Optimistic version metadata is not migrated; generated repository writes are disabled until locking semantics are implemented.");
+        }
+    }
+    versioned
 }
 
 fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report) -> Shape<'a> {
@@ -278,11 +314,21 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
         );
         is_entity = false;
     }
-    let (mut all, mut incomplete) = inherited(program, decl, report, &mut BTreeSet::new());
+    let (mut hierarchy, mut incomplete) =
+        mapped_superclasses(program, decl, report, &mut BTreeSet::new());
     if incomplete {
         is_entity = false;
     }
-    all.extend(direct_fields(decl));
+    hierarchy.push(decl);
+    let versioned = version_metadata(&hierarchy, report);
+    if decl.node.kind() == "record_declaration" {
+        for component in record_components(decl).filter(|n| n.kind() != "formal_parameter") {
+            report.add(decl.source, component, "Unsupported record component, including varargs; the generated constructor cannot build a complete record.");
+            incomplete = true;
+            is_entity = false;
+        }
+    }
+    let all = hierarchy.into_iter().flat_map(direct_fields);
     let mut names = BTreeSet::new();
     let mut columns = BTreeSet::new();
     let mut result = Vec::new();
@@ -401,6 +447,7 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
                 }
                 "Autowired" if bean && ann.marker() && ty.starts_with("std::sync::Arc<") => {}
                 "Getter" if ann.marker() => {}
+                _ if is_version_annotation(ann) => {} // Reported on the original member above.
                 _ => ann.report(report, "Unsupported field/record component annotation."),
             }
         }
@@ -475,6 +522,7 @@ fn fields<'a>(program: &'a Program<'a>, decl: &'a Decl<'a>, report: &mut Report)
                     .unwrap_or(&id.ty)
                     .to_owned(),
                 partial: projection,
+                versioned,
             })
         }
     } else {
@@ -597,6 +645,20 @@ fn class_constructor<'a>(decl: &Decl<'a>, shapes: &mut Shape<'a>, report: &mut R
         })
 }
 
+fn type_annotation_packages(name: &str) -> &'static [&'static str] {
+    match name {
+        "Controller" | "Service" | "Component" | "Repository" => {
+            &["org.springframework.stereotype"]
+        }
+        "RestController" | "RequestMapping" => &["org.springframework.web.bind.annotation"],
+        "Transactional" => &["org.springframework.transaction.annotation"],
+        "Data" | "Getter" | "RequiredArgsConstructor" => &["lombok"],
+        "Entity" | "Table" | "MappedSuperclass" => &["jakarta.persistence", "javax.persistence"],
+        "Deprecated" | "SuppressWarnings" => &["java.lang"],
+        _ => &[],
+    }
+}
+
 fn render_class<'a>(
     out: &mut String,
     program: &Program<'a>,
@@ -625,6 +687,14 @@ fn render_class<'a>(
     let mut required_args = false;
     let mut bean_safety = true;
     for ann in annotations(source, decl.node) {
+        if controller {
+            let packages = type_annotation_packages(ann.name());
+            if packages.is_empty() || !program.annotation_in(decl, ann, packages) {
+                ann.report(report, "Controller registration withheld: this type annotation may change its mapping or activation conditions.");
+                bean_safety = false;
+                continue;
+            }
+        }
         match ann.name() {
             "Transactional" => {
                 has_class_tx = true;
@@ -649,7 +719,8 @@ fn render_class<'a>(
                 && bean_ann.is_some_and(|picked| picked.node == ann.node) => {}
             _ => {
                 ann.report(report, "Unsupported type annotation.");
-                // A class condition such as @Profile or a composed mapping may change exposure.
+                // Preserve the existing bean-condition guard for non-controller stereotypes;
+                // a second type mapping also cannot be merged with the first.
                 bean_safety &= !matches!(
                     ann.name(),
                     "Profile" | "Conditional" | "ControllerAdvice" | "RestControllerAdvice"

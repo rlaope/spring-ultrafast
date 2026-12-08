@@ -56,7 +56,7 @@ pub(super) struct Annotation<'a> {
 
 impl<'a> Annotation<'a> {
     pub fn name(self) -> &'a str {
-        simple(self.source.field(self.node, "name"))
+        simple(self.source.field(self.node, "name")).trim()
     }
 
     pub fn args(self) -> Option<BTreeMap<&'a str, Node<'a>>> {
@@ -181,6 +181,8 @@ pub(super) struct Decl<'a> {
     pub rust: String,
     package: String,
     imports: Vec<&'a str>,
+    static_imports: Vec<&'a str>,
+    wildcard_imports: Vec<&'a str>,
 }
 
 impl<'a> Decl<'a> {
@@ -194,11 +196,13 @@ impl<'a> Decl<'a> {
 
 pub(super) struct Program<'a> {
     pub decls: Vec<Decl<'a>>,
+    local_annotations: BTreeMap<String, BTreeSet<&'a str>>,
 }
 
 impl<'a> Program<'a> {
     pub fn new(sources: &'a [Source], report: &mut Report) -> Self {
         let mut decls = Vec::new();
+        let mut local_annotations = BTreeMap::<_, BTreeSet<_>>::new();
         let mut reserved = BTreeSet::from_iter(
             [
                 "MigrationError",
@@ -227,6 +231,8 @@ impl<'a> Program<'a> {
             }
             let mut package = String::new();
             let mut imports = Vec::new();
+            let mut static_imports = Vec::new();
+            let mut wildcard_imports = Vec::new();
             for node in children(root) {
                 match node.kind() {
                     "package_declaration" => {
@@ -243,10 +249,16 @@ impl<'a> Program<'a> {
                         if let Some(name) = children(node)
                             .find(|n| matches!(n.kind(), "identifier" | "scoped_identifier"))
                         {
-                            let raw = source.text(node);
-                            if !raw.split_whitespace().any(|s| s == "static") && !raw.contains('*')
+                            let import = source.text(name);
+                            if child(node, "asterisk").is_some() {
+                                wildcard_imports.push(import);
+                            } else if node
+                                .children(&mut node.walk())
+                                .any(|n| n.kind() == "static")
                             {
-                                imports.push(source.text(name));
+                                static_imports.push(import);
+                            } else {
+                                imports.push(import);
                             }
                         }
                     }
@@ -278,14 +290,71 @@ impl<'a> Program<'a> {
                             rust,
                             package: package.clone(),
                             imports: imports.clone(),
+                            static_imports: static_imports.clone(),
+                            wildcard_imports: wildcard_imports.clone(),
                         });
+                    }
+                    "annotation_type_declaration" => {
+                        local_annotations
+                            .entry(package.clone())
+                            .or_default()
+                            .insert(source.field(node, "name"));
+                        report.add(source, node, "Unsupported top-level Java declaration.");
                     }
                     "package_declaration" | "import_declaration" => {}
                     _ => report.add(source, node, "Unsupported top-level Java declaration."),
                 }
             }
         }
-        Self { decls }
+        Self {
+            decls,
+            local_annotations,
+        }
+    }
+
+    pub fn annotation_in(&self, from: &Decl<'_>, ann: Annotation<'_>, packages: &[&str]) -> bool {
+        let raw = compact(ann.source.field(ann.node, "name"));
+        let simple = ann.name();
+        let matches_package = |qualified: &str| {
+            qualified
+                .rsplit_once('.')
+                .is_some_and(|(package, _)| packages.contains(&package))
+        };
+        if raw.contains('.') {
+            return matches_package(&raw);
+        }
+        if let Some(import) = from
+            .imports
+            .iter()
+            .chain(&from.static_imports)
+            .find(|import| self::simple(import).trim() == simple)
+        {
+            return matches_package(&compact(import));
+        }
+        if self
+            .local_annotations
+            .get(&from.package)
+            .is_some_and(|names| names.contains(simple))
+        {
+            return packages.contains(&from.package.as_str());
+        }
+        if from.wildcard_imports.iter().any(|import| {
+            let package = compact(import);
+            !packages.contains(&package.as_str())
+                && self
+                    .local_annotations
+                    .get(&package)
+                    .is_some_and(|names| names.contains(simple))
+        }) {
+            return false;
+        }
+        // Also accept bare names in source snippets without a conflicting import.
+        from.wildcard_imports.is_empty()
+            || packages.contains(&"java.lang")
+            || from
+                .wildcard_imports
+                .iter()
+                .any(|import| packages.contains(&compact(import).as_str()))
     }
 
     pub fn resolve(&self, from: &Decl<'_>, java: &str) -> Option<usize> {

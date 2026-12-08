@@ -159,6 +159,10 @@ pub(super) fn render(
         let mut sql = None;
         for ann in annotations(source, node) {
             match ann.name() {
+                "Modifying" if entity.is_some_and(|shape| shape.versioned) => {
+                    valid = false;
+                    ann.report(report, "Repository write withheld: optimistic version metadata requires a manual port.");
+                }
                 "Transactional" => {
                     tx = spring::transaction(ann, report);
                     valid &= tx.is_some();
@@ -192,6 +196,14 @@ pub(super) fn render(
             rust.as_str(),
             "new" | "save" | "find_by_id" | "find_all" | "find_all_paged" | "delete" | "rows"
         );
+        if snake == "delete_by_id" && entity.is_some_and(|shape| shape.versioned) {
+            valid = false;
+            report.add(
+                source,
+                node,
+                "Repository write withheld: optimistic version metadata requires a manual port.",
+            );
+        }
         let core = entity
             .filter(|_| valid && sql.is_none())
             .and_then(|e| core_method(&snake, &args, &ret, entity_name, e));
@@ -264,7 +276,14 @@ pub(super) fn render(
                 out,
                 "        async fn {}({}) -> Result<{}, ultrafast::orm::jdbc::DataAccessError>;",
                 method.name,
-                signature(&method.args, false),
+                signature(
+                    &method.args,
+                    if method.sql.is_some() {
+                        Signature::Original
+                    } else {
+                        Signature::Derived
+                    }
+                ),
                 method.ret
             );
         }
@@ -280,7 +299,7 @@ pub(super) fn render(
             out,
             "        /// Spring Data operation.\n        async fn {}({}) -> Result<{}, MigrationError>;",
             method.name,
-            signature(&method.args, false),
+            signature(&method.args, Signature::Original),
             method.ret
         );
     }
@@ -312,7 +331,14 @@ pub(super) fn render(
             out,
             "        async fn {}({}) -> Result<{}, MigrationError> {{ {} }}",
             method.name,
-            signature(&method.args, method.body.starts_with("Err(")),
+            signature(
+                &method.args,
+                if method.body.starts_with("Err(") {
+                    Signature::Stub
+                } else {
+                    Signature::Original
+                }
+            ),
             method.ret,
             method.body
         );
@@ -320,13 +346,25 @@ pub(super) fn render(
     let _ = writeln!(out, "    }}\n}}\npub use {module}::{{{rust}, {rust}Impl}};");
 }
 
-fn signature(args: &[Arg], stub: bool) -> String {
+enum Signature {
+    Original,
+    Derived,
+    Stub,
+}
+
+fn signature(args: &[Arg], kind: Signature) -> String {
     let mut signature = "&self".to_owned();
     for arg in args {
-        let name = if stub {
-            format!("_{}", arg.name.trim_start_matches("r#"))
-        } else {
-            arg.name.clone()
+        let ident = arg.name.trim_start_matches("r#");
+        let name = match kind {
+            Signature::Stub => format!("_{ident}"),
+            // The pinned ORM derives `let filters = ...` before using the Pageable.
+            // Only derived queries bind positionally; named SQL must keep its identifiers.
+            Signature::Derived if arg.ty == "ultrafast::orm::Pageable" && ident == "filters" => {
+                let mut used = args.iter().map(|a| a.name.clone()).collect();
+                unique("__uf_page", &mut used)
+            }
+            _ => arg.name.clone(),
         };
         let _ = write!(signature, ", {name}: {}", arg.ty);
     }
@@ -351,7 +389,7 @@ fn core_method(
         {
             format!("find_all_paged({})", page.name)
         }
-        ("delete_by_id", [id]) if !shape.partial && id.ty == shape.id && ret == "()" => {
+        ("delete_by_id", [id]) if !shape.writes_blocked() && id.ty == shape.id && ret == "()" => {
             return Some(format!("self.queries.delete({}).await?; Ok(())", id.name));
         }
         _ => return None,
@@ -428,12 +466,19 @@ fn inherit(
             "Spring Data Sort is not generated; Pageable covers unsorted queries only.",
         );
     }
-    if entity.partial && matches!(base, "JpaRepository" | "CrudRepository") {
-        report.add(decl.source, node, "Inherited writes are disabled for a partial entity mapping: implement omitted associations and write behavior before enabling writes.");
+    if matches!(base, "JpaRepository" | "CrudRepository") {
+        if entity.partial {
+            report.add(decl.source, node, "Inherited writes are disabled for a partial entity mapping: implement omitted associations and write behavior before enabling writes.");
+        }
+        if entity.versioned {
+            report.add(decl.source, node, "Inherited writes are disabled: implement optimistic version checks before enabling writes.");
+        }
     }
     for (name, args, ret, body) in inherited {
         if used.insert(name.into()) {
-            let body = if unsafe_type || entity.partial && matches!(name, "save" | "delete_by_id") {
+            let body = if unsafe_type
+                || entity.writes_blocked() && matches!(name, "save" | "delete_by_id")
+            {
                 unported(location)
             } else {
                 body.into()
