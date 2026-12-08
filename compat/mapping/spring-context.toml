@@ -1406,3 +1406,33 @@ reason = "inspects PayloadApplicationEvent#getResolvableType (runtime generic ty
 spring = "org.springframework.context.event.PayloadApplicationEventTests#payloadApplicationEventWithType"
 status = "not-applicable"
 reason = "inspects PayloadApplicationEvent#getResolvableType with an explicit ResolvableType (runtime generic type reflection)"
+
+[[test]]
+spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#registeredBeanFactoryPostProcessor"
+rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__registered_bean_factory_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#definedBeanFactoryPostProcessor"
+rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__defined_bean_factory_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#beanFactoryPostProcessorNotExecutedByBeanFactory"
+rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__bean_factory_post_processor_not_executed_by_bean_factory"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#beanDefinitionRegistryPostProcessor"
+rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__bean_definition_registry_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#beanFactoryPostProcessorAsApplicationListener"
+rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__bean_factory_post_processor_as_application_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.BeanFactoryPostProcessorTests#multipleDefinedBeanFactoryPostProcessors"
+rust = "ultrafast-context::ported_bean_factory_post_processor_tests::bean_factory_post_processor_tests__multiple_defined_bean_factory_post_processors"
+status = "ported"
