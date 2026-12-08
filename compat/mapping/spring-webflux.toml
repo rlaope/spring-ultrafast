@@ -1069,3 +1069,363 @@ reason = "ParameterizedTypeReference works around Java type erasure; Rust generi
 spring = "org.springframework.web.reactive.function.client.DefaultClientRequestBuilderTests#bodyParameterizedTypeReference"
 status = "not-applicable"
 reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBody"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithCompletableFuture"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body_with_completable_future"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithMono"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithMonoResponseEntity"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body_with_mono_response_entity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithList"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body_with_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithPublisher"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body_with_publisher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithFlux"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_response_body_with_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransform"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_transform"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithCompletableFuture"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_transform_with_completable_future"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithMono"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_transform_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithPublisher"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_transform_with_publisher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithFlux"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_transform_with_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithFluxDelayed"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_transform_with_flux_delayed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithPublisherJson"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_create_with_publisher_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithMono"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_create_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithFluxJson"
+rust = "ultrafast-webflux::ported_message_conversion_tests::request_mapping_message_conversion_integration_tests__person_create_with_flux_json"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#byteBufferResponseBodyWithObservable"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#byteBufferResponseBodyWithFlowable"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithSingle"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithObservable"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithSingle"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithMaybe"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithObservable"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personTransformWithFlowable"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithSingle"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithObservableJson"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithObservableXml"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithFlowableJson"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateWithFlowableXml"
+status = "not-applicable"
+reason = "RxJava types (Observable, Single, Maybe, Flowable, Completable) through ReactiveAdapterRegistry; Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personResponseBodyWithMonoDeclaredAsObject"
+status = "not-applicable"
+reason = "return type declared as Object holding a Mono, resolved by runtime type inspection; Rust return types are static"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestMappingMessageConversionIntegrationTests#personCreateViaDefaultMethodWithGenerics"
+status = "not-applicable"
+reason = "interface default method with a generic @RequestBody parameter resolved through Java generics reflection"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#doesNotSupportParameterWithDefaultResolutionTurnedOff"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#doesNotSupportReactiveWrapper"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.PathVariableMethodArgumentResolverTests#supportsParameter"
+status = "not-applicable"
+reason = "inspects MethodParameter annotations/types via reflection (supportsParameter); #[rest_controller] picks the resolver at compile time"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#fromProducer"
+status = "not-applicable"
+reason = "ReactiveAdapterRegistry producer (RxJava Single); Rust has Future/Stream only"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#fromPublisher"
+status = "not-applicable"
+reason = "ParameterizedTypeReference works around Java type erasure; Rust generics carry the type"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#withPathResource"
+status = "not-applicable"
+reason = "constructor accepts the deprecated org.springframework.core.io.PathResource type; locations are plain paths here"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#withFileSystemResource"
+status = "not-applicable"
+reason = "constructor accepts a FileSystemResource type; locations are plain paths here"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#resolveWithQueryString"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_param_method_argument_resolver_tests__resolve_with_query_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#resolveDefaultValue"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_param_method_argument_resolver_tests__resolve_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#resolveAndConvertNullValue"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_param_method_argument_resolver_tests__resolve_and_convert_null_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#missingRequestParam"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_param_method_argument_resolver_tests__missing_request_param"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#resolveEmptyValueToDefault"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_param_method_argument_resolver_tests__resolve_empty_value_to_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestParamMethodArgumentResolverTests#resolveOptionalParamValue"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_param_method_argument_resolver_tests__resolve_optional_param_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMethodArgumentResolverTests#resolveStringArgument"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_header_method_argument_resolver_tests__resolve_string_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMethodArgumentResolverTests#resolveDefaultValue"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_header_method_argument_resolver_tests__resolve_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestHeaderMethodArgumentResolverTests#notFound"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_header_method_argument_resolver_tests__not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.PathVariableMethodArgumentResolverTests#resolveArgument"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::path_variable_method_argument_resolver_tests__resolve_argument"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#stringBody"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_body_method_argument_resolver_tests__string_body"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#emptyBodyWithoutContentType"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::request_body_method_argument_resolver_tests__empty_body_without_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#fromObject"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__from_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#etag"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__etag"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#headers"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#cookies"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__cookies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#cacheControlTag"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__cache_control_tag"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#bodyInserter"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__body_inserter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#notModifiedEtag"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__not_modified_etag"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#notModifiedLastModified"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__not_modified_last_modified"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#status"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__status"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#allow"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__allow"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#contentLength"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__content_length"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#contentType"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#lastModified"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__last_modified"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.DefaultEntityResponseBuilderTests#varyBy"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::default_entity_response_builder_tests__vary_by"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.ResourceHandlerFunctionTests#get"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::resource_handler_function_tests__get"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.ResourceHandlerFunctionTests#head"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::resource_handler_function_tests__head"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.ResourceHandlerFunctionTests#options"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::resource_handler_function_tests__options"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#normal"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::path_resource_lookup_function_tests__normal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#notFound"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::path_resource_lookup_function_tests__not_found"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#composeResourceLookupFunction"
+rust = "ultrafast-webflux::ported_resolver_resource_tests::path_resource_lookup_function_tests__compose_resource_lookup_function"
+status = "ported"
