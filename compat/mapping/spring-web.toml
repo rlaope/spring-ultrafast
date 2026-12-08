@@ -1909,3 +1909,133 @@ status = "ported"
 spring = "org.springframework.http.converter.json.ProblemDetailJacksonMixinTests#readCustomProperty"
 rust = "ultrafast-web::ported_uri_template_tests::problem_detail_jackson_mixin_tests__read_custom_property"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#decode"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__decode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeToMono"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__decode_to_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeEmptyArrayToFlux"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__decode_empty_array_to_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#invalidData"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__invalid_data"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeWithNullLiteral"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__decode_with_null_literal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#noDefaultConstructor"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__no_default_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#codecException"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__codec_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#customDeserializer"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__custom_deserializer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeAscii"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_decoder_tests__decode_ascii"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#decode"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__decode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeToMono"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__decode_to_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeEmptyArrayToFlux"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__decode_empty_array_to_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#invalidData"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__invalid_data"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeWithNullLiteral"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__decode_with_null_literal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#noDefaultConstructor"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__no_default_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#codecException"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__codec_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#customDeserializer"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__custom_deserializer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeAscii"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_decoder_tests__decode_ascii"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeNonStream"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_encoder_tests__encode_non_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeNonStreamEmpty"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_encoder_tests__encode_non_stream_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeWithType"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_encoder_tests__encode_with_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeAscii"
+rust = "ultrafast-web::ported_json_codec_tests::jackson_json_encoder_tests__encode_ascii"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeNonStream"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_encoder_tests__encode_non_stream"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeNonStreamEmpty"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_encoder_tests__encode_non_stream_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeWithType"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_encoder_tests__encode_with_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeAscii"
+rust = "ultrafast-web::ported_json_codec_tests::jackson2_json_encoder_tests__encode_ascii"
+status = "ported"

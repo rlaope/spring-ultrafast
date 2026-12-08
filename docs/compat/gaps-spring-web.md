@@ -63,6 +63,58 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#readOnlyHttpHeadersRetainEntrySetOrder` — `readOnlyHttpHeaders(headers).headerSet()` keeps insertion order — missing API (no read-only headers)
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#removalFromEntrySetRemovesEntryFromUnderlyingMap` — `headerSet().removeIf` removes from the headers — missing API (no live entry-set view)
 - `org.springframework.http.HttpMethodTests#matches` — `HttpMethod.GET.matches("GET")` — missing API `HttpMethod::matches`
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#canDecode` — decodes `application/x-ndjson`, rejects `String` and `application/xml` — `JsonCodec` does not list NDJSON and reads every `BodyKind` (including text)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#canDecodeWithObjectMapperRegistrationForType` — per-type mapper registration narrows decodable types — missing API (no per-type mapper registration)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#canDecodeWithProvidedMimeType` — a decoder built with `text/javascript` reports only that type — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodableMimeTypesIsImmutable` — `getDecodableMimeTypes()` is unmodifiable — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodableMimeTypesWithObjectMapperRegistration` — per-type decodable types after registration — missing API (no per-type mapper registration)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeToFluxWithListElements` — a stream of two JSON arrays decodes to two `List` elements — missing API (no streaming decoder)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#fieldLevelJsonView` — `@JsonView` hint on fields when decoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#classLevelJsonView` — `@JsonView` hint on the class when decoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#bigDecimalFlux` — `[ 1E+2 ]` decodes to `BigDecimal("1E+2")` keeping the scale — missing API (no arbitrary-precision decimal)
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeNonUtf8Encoding` — decodes a UTF-16 body per `charset=utf-16` — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeNonUnicode` — decodes an ISO-8859-1 body per `charset` — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#decodeMonoNonUtf8Encoding` — decodes a UTF-16 body to a Mono — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.codec.json.Jackson2JsonDecoderTests#cancelWhileDecoding` — cancelling the decoded Flux releases buffers — missing API (no streaming decoder)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#canEncode` — encodes for NDJSON, rejects `String`, `application/octet-stream` and `charset=ISO-8859-1` — `JsonCodec` writes every `BodyKind`, lists no NDJSON and has no charset restriction
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#canNotEncode` — `String` and `application/xml` are not encodable — `JsonCodec::writes` is true for `BodyKind::Text`
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#encode` — a Flux encoded as `application/x-ndjson` gives one JSON line per element — missing API (no NDJSON/streaming encoder)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#canEncodeWithCustomMimeType` — an encoder built with `text/javascript` reports only that type — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodableMimeTypesIsImmutable` — `getEncodableMimeTypes()` is unmodifiable — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeNonStreamWithErrorAsFirstSignal` — an error as the first Flux signal is propagated — missing API (no streaming encoder)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeStreamWithCustomStreamingType` — a custom streaming media type writes one element per line — missing API (no streaming encoder)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#fieldLevelJsonView` — `@JsonView` hint on fields when encoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#classLevelJsonView` — `@JsonView` hint on the class when encoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#encodeWithFlushAfterWriteOff` — encoding with `FLUSH_AFTER_WRITE_VALUE` disabled — missing API (no mapper configuration)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#jacksonValue` — `MappingJacksonValue` wrapper with a view — missing API (no `MappingJacksonValue`)
+- `org.springframework.http.codec.json.Jackson2JsonEncoderTests#jacksonValueUnwrappedBeforeObjectMapperSelection` — `MappingJacksonValue` is unwrapped before choosing a mapper — missing API (no `MappingJacksonValue`)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#canDecode` — decodes `application/x-ndjson`, rejects `String` and `application/xml` — `JsonCodec` does not list NDJSON and reads every `BodyKind` (including text)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#canDecodeWithObjectMapperRegistrationForType` — per-type mapper registration narrows decodable types — missing API (no per-type mapper registration)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#canDecodeWithProvidedMimeType` — a decoder built with `text/javascript` reports only that type — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#decodableMimeTypesIsImmutable` — `getDecodableMimeTypes()` is unmodifiable — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#decodableMimeTypesWithObjectMapperRegistration` — per-type decodable types after registration — missing API (no per-type mapper registration)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeToFluxWithListElements` — a stream of two JSON arrays decodes to two `List` elements — missing API (no streaming decoder)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#fieldLevelJsonView` — `@JsonView` hint on fields when decoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#classLevelJsonView` — `@JsonView` hint on the class when decoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#bigDecimalFlux` — `[ 1E+2 ]` decodes to `BigDecimal("1E+2")` keeping the scale — missing API (no arbitrary-precision decimal)
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeNonUtf8Encoding` — decodes a UTF-16 body per `charset=utf-16` — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeNonUnicode` — decodes an ISO-8859-1 body per `charset` — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#decodeMonoNonUtf8Encoding` — decodes a UTF-16 body to a Mono — `JsonCodec` reads UTF-8 only
+- `org.springframework.http.codec.json.JacksonJsonDecoderTests#cancelWhileDecoding` — cancelling the decoded Flux releases buffers — missing API (no streaming decoder)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#canEncode` — encodes for NDJSON, rejects `String`, `application/octet-stream` and `charset=ISO-8859-1` — `JsonCodec` writes every `BodyKind`, lists no NDJSON and has no charset restriction
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#canNotEncode` — `String` and `application/xml` are not encodable — `JsonCodec::writes` is true for `BodyKind::Text`
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#encode` — a Flux encoded as `application/x-ndjson` gives one JSON line per element — missing API (no NDJSON/streaming encoder)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#canEncodeWithCustomMimeType` — an encoder built with `text/javascript` reports only that type — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#encodableMimeTypesIsImmutable` — `getEncodableMimeTypes()` is unmodifiable — missing API (`JsonCodec` media types are fixed)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeNonStreamWithErrorAsFirstSignal` — an error as the first Flux signal is propagated — missing API (no streaming encoder)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeStreamWithCustomStreamingType` — a custom streaming media type writes one element per line — missing API (no streaming encoder)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#fieldLevelJsonView` — `@JsonView` hint on fields when encoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#classLevelJsonView` — `@JsonView` hint on the class when encoding — missing API (no JSON view hints)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#encodeWithFlushAfterWriteOff` — encoding with `FLUSH_AFTER_WRITE_VALUE` disabled — missing API (no mapper configuration)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#fieldLevelJsonViewStream` — `@JsonView` hint on fields for a stream — missing API (no JSON view hints / streaming encoder)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#filterProvider` — Jackson `FilterProvider` hint — missing API (no serialization filters)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#filterProviderStream` — Jackson `FilterProvider` hint for a stream — missing API (no serialization filters)
+- `org.springframework.http.codec.json.JacksonJsonEncoderTests#releasesBufferRecyclerToPool` — Jackson's buffer recycler goes back to its pool — missing API (serde_json has no buffer recycler)
 - `org.springframework.http.converter.FormHttpMessageConverterTests#addSupportedMediaTypes` — `addSupportedMediaTypes(multipart/related)` extends the converter's types — missing API (`FormCodec` media types are fixed)
 - `org.springframework.http.converter.FormHttpMessageConverterTests#canWrite` — the form converter writes `application/x-www-form-urlencoded`, `multipart/*`, `*/*` and `null` — `FormCodec::writes` is false for every body kind
 - `org.springframework.http.converter.FormHttpMessageConverterTests#readForm` — `name+3` (no `=`) reads as a `null` value — `FormCodec` reads it as `""`
