@@ -1021,3 +1021,88 @@ reason = "bean definitions by class-name string loaded through the ClassLoader"
 spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#genericsBasedInjectionWithRawMatch"
 status = "not-applicable"
 reason = "Java raw types; Rust generic types have no raw form"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldWithSingleNonQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_with_single_non_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredMethodParameterWithSingleNonQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_method_parameter_with_single_non_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredConstructorArgumentWithSingleNonQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_constructor_argument_with_single_non_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldWithSingleQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_with_single_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredMethodParameterWithSingleQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_method_parameter_with_single_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredConstructorArgumentWithSingleQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_constructor_argument_with_single_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldWithMultipleNonQualifiedCandidates"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_with_multiple_non_qualified_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredMethodParameterWithMultipleNonQualifiedCandidates"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_method_parameter_with_multiple_non_qualified_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredConstructorArgumentWithMultipleNonQualifiedCandidates"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_constructor_argument_with_multiple_non_qualified_candidates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldResolvesQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_resolves_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredMethodParameterResolvesQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_method_parameter_resolves_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredConstructorArgumentResolvesQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_constructor_argument_resolves_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldResolvesMetaQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_resolves_meta_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredMethodParameterWithStaticallyQualifiedCandidate"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_method_parameter_with_statically_qualified_candidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredMethodParameterWithStaticallyQualifiedCandidateAmongOthers"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_method_parameter_with_statically_qualified_candidate_among_others"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldResolvesWithBaseQualifierAndNonDefaultValue"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_resolves_with_base_qualifier_and_non_default_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.support.QualifierAnnotationAutowireContextTests#autowiredFieldDoesNotResolveWithBaseQualifierAndNonDefaultValueAndMultipleMatchingCandidates"
+rust = "ultrafast-context::ported_qualifier_annotation_autowire_context_tests::qualifier_annotation_autowire_context_tests__autowired_field_does_not_resolve_with_base_qualifier_and_non_default_value_and_multiple_matching_candidates"
+status = "ported"
