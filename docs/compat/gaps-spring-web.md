@@ -63,6 +63,9 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#readOnlyHttpHeadersRetainEntrySetOrder` — `readOnlyHttpHeaders(headers).headerSet()` keeps insertion order — missing API (no read-only headers)
 - `org.springframework.http.HttpHeadersTests.MapEntriesTests#removalFromEntrySetRemovesEntryFromUnderlyingMap` — `headerSet().removeIf` removes from the headers — missing API (no live entry-set view)
 - `org.springframework.http.HttpMethodTests#matches` — `HttpMethod.GET.matches("GET")` — missing API `HttpMethod::matches`
+- `org.springframework.http.codec.FormHttpMessageReaderTests#readFormAsMono` — `name+3` (no `=`) reads as a `null` value — `FormCodec` reads it as `""`
+- `org.springframework.http.codec.FormHttpMessageReaderTests#readFormAsFlux` — as `readFormAsMono`, via a Flux — `FormCodec` reads `name+3` as `""`
+- `org.springframework.http.codec.FormHttpMessageWriterTests#writeForm` — a `null` value writes the bare name (`&name+3`) and sets Content-Type/Length — `FormCodec::write` drops the pair
 - `org.springframework.http.codec.json.Jackson2JsonDecoderTests#canDecode` — decodes `application/x-ndjson`, rejects `String` and `application/xml` — `JsonCodec` does not list NDJSON and reads every `BodyKind` (including text)
 - `org.springframework.http.codec.json.Jackson2JsonDecoderTests#canDecodeWithObjectMapperRegistrationForType` — per-type mapper registration narrows decodable types — missing API (no per-type mapper registration)
 - `org.springframework.http.codec.json.Jackson2JsonDecoderTests#canDecodeWithProvidedMimeType` — a decoder built with `text/javascript` reports only that type — missing API (`JsonCodec` media types are fixed)
@@ -186,6 +189,7 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.web.client.DefaultResponseErrorHandlerTests#handleErrorForCustomClientError` — status 499 raises HttpClientErrorException with status text, headers and body — missing API (no `ResponseErrorHandler`)
 - `org.springframework.web.client.DefaultResponseErrorHandlerTests#handleErrorForCustomServerError` — status 599 raises HttpServerErrorException with status text, headers and body — missing API (no `ResponseErrorHandler`)
 - `org.springframework.web.client.DefaultResponseErrorHandlerTests#bodyAvailableAfterHasErrorForUnknownStatusCode` — `hasError` does not consume or close the response body — missing API (no `ResponseErrorHandler` over a response stream)
+- `org.springframework.web.client.DefaultRestClientTests#streamingBody` — `requiredBody(InputStream.class)` / `toEntity(InputStream.class)` return the open response stream — missing API (bodies are fully buffered; no stream body type)
 - `org.springframework.web.client.RestClientIntegrationTests#bufferContent` — `bufferContent` predicate buffers the response for repeated reads — missing API (no request interceptors / buffering)
 - `org.springframework.web.client.RestClientIntegrationTests#cookieAddsCookie` — `.cookie(name, value)` sends `Cookie: c1=v1a; c1=v1b; c2=v2a` — missing API `RequestSpec::cookie`
 - `org.springframework.web.client.RestClientIntegrationTests#cookieOverridesDefaultCookie` — a request cookie replaces a `defaultCookie` of the same name — missing API `RestClientBuilder::default_cookie` / `RequestSpec::cookie`
