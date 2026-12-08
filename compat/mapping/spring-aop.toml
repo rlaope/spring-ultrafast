@@ -149,3 +149,773 @@ reason = "Rust has no class inheritance; 'Type+' subtype patterns have nothing t
 spring = "org.springframework.aop.aspectj.TypePatternClassFilterTests#hashCodeBehavior"
 status = "not-applicable"
 reason = "Java hashCode contract; equality is covered by the ported equals test"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#defaultMatchesAll"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__default_matches_all"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#single"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__single"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#staticMethodMatcherUnion"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__static_method_matcher_union"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#unionEquals"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__union_equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateMethodMatcher"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__negate_method_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateTrueMethodMatcher"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__negate_true_method_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateTrueMethodMatcherAppliedTwice"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__negate_true_method_matcher_applied_twice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateIsNotEqualsToOriginalMatcher"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__negate_is_not_equals_to_original_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateOnSameMatcherIsEquals"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::method_matchers_tests__negate_on_same_matcher_is_equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateClassFilter"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::class_filters_tests__negate_class_filter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateTrueClassFilter"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::class_filters_tests__negate_true_class_filter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateTrueClassFilterAppliedTwice"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::class_filters_tests__negate_true_class_filter_applied_twice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateIsNotEqualsToOriginalFilter"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::class_filters_tests__negate_is_not_equals_to_original_filter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateOnSameFilterIsEquals"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::class_filters_tests__negate_on_same_filter_is_equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#trueCase"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::pointcuts_tests__true_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#matches"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::pointcuts_tests__matches"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#unionOfSettersAndGetters"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::pointcuts_tests__union_of_setters_and_getters"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#unionOfSpecificGetters"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::pointcuts_tests__union_of_specific_getters"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#unionOfAllSettersAndSubclassSetters"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::pointcuts_tests__union_of_all_setters_and_subclass_setters"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#simpleIntersection"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::pointcuts_tests__simple_intersection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ComposablePointcutTests#matchAll"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::composable_pointcut_tests__match_all"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ComposablePointcutTests#unionMethodMatcher"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::composable_pointcut_tests__union_method_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.ComposablePointcutTests#intersectionMethodMatcher"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::composable_pointcut_tests__intersection_method_matcher"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.NameMatchMethodPointcutTests#isMatch"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::name_match_method_pointcut_tests__is_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.RootClassFilterTests#equals"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::root_class_filter_tests__equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#matchAnnotationOnClassWithExactPackageWildcard"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::aspect_j_expression_pointcut_tests__match_annotation_on_class_with_exact_package_wildcard"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#pointcutCanNeverApply"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::aop_utils_tests__pointcut_can_never_apply"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#pointcutAlwaysApplies"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::aop_utils_tests__pointcut_always_applies"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#pointcutAppliesToOneMethodOnObject"
+rust = "ultrafast-aop::ported_pointcut_algebra_tests::aop_utils_tests__pointcut_applies_to_one_method_on_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#namedPointcutAspectWithoutFQN"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__named_pointcut_aspect_without_f_q_n"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#namedPointcutAspectWithFQN"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__named_pointcut_aspect_with_f_q_n"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#namedPointcutFromAspectLibrary"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__named_pointcut_from_aspect_library"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#aspectMethodThrowsExceptionLegalOnSignature"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__aspect_method_throws_exception_legal_on_signature"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#twoAdvicesOnOneAspect"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__two_advices_on_one_aspect"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#afterAdviceTypes"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__after_advice_types"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#nonAbstractParentAspect"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__non_abstract_parent_aspect"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#failureWithoutExplicitDeclarePrecedence"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_aspect_j_advisor_factory_tests__failure_without_explicit_declare_precedence"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#withSimpleAspect"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_proxy_factory_tests__with_simple_aspect"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#proxiedVarargsWithEnumArray"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_proxy_factory_tests__proxied_varargs_with_enum_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#unproxiedVarargsWithEnumArray"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_proxy_factory_tests__unproxied_varargs_with_enum_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#simpleAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_expression_pointcut_tests__simple_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.NameMatchMethodPointcutTests#methodNamePatternsMappedIndividually"
+rust = "ultrafast-aop::ported_advice_weaving_tests::name_match_method_pointcut_tests__method_name_patterns_mapped_individually"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#sameAspectOneOfEach"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__same_aspect_one_of_each"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#higherAdvisorPrecedenceNoAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__higher_advisor_precedence_no_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#lowerAdvisorPrecedenceNoAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__lower_advisor_precedence_no_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.MethodInvocationProceedingJoinPointTests#canGetMethodSignatureFromJoinPoint"
+rust = "ultrafast-aop::ported_advice_weaving_tests::method_invocation_proceeding_join_point_tests__can_get_method_signature_from_join_point"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.MethodInvocationProceedingJoinPointTests#canGetStaticPartFromJoinPoint"
+rust = "ultrafast-aop::ported_advice_weaving_tests::method_invocation_proceeding_join_point_tests__can_get_static_part_from_join_point"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.MethodInvocationProceedingJoinPointTests#canGetSourceLocationFromJoinPoint"
+rust = "ultrafast-aop::ported_advice_weaving_tests::method_invocation_proceeding_join_point_tests__can_get_source_location_from_join_point"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.MethodInvocationProceedingJoinPointTests#toShortAndLongStringFormedCorrectly"
+rust = "ultrafast-aop::ported_advice_weaving_tests::method_invocation_proceeding_join_point_tests__to_short_and_long_string_formed_correctly"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.AbstractProxyExceptionHandlingTests$WhenThereIsOneInterceptorTests#targetThrowsDeclaredCheckedException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_proxy_exception_handling_tests__when_there_is_one_interceptor_tests__target_throws_declared_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.AbstractProxyExceptionHandlingTests$WhenThereIsOneInterceptorTests#targetThrowsUncheckedException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_proxy_exception_handling_tests__when_there_is_one_interceptor_tests__target_throws_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassProceed"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_proceed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationString"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationResult"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedInvocation"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_invocation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedUncheckedException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedCheckedException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.adapter.ThrowsAdviceInterceptorTests#notInvoked"
+rust = "ultrafast-aop::ported_advice_weaving_tests::throws_advice_interceptor_tests__not_invoked"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.adapter.ThrowsAdviceInterceptorTests#handlerMethodThrowsException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::throws_advice_interceptor_tests__handler_method_throws_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#sameAspectNoAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__same_aspect_no_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.NameMatchMethodPointcutTests#methodNamePatternsMappedAsVarargs"
+rust = "ultrafast-aop::ported_advice_weaving_tests::name_match_method_pointcut_tests__method_name_patterns_mapped_as_varargs"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassNullableValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_nullable_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassNullableValueNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_nullable_value_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationAnyAdviceReturnValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_any_advice_return_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassPrimitiveValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_primitive_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassPrimitiveValueProceed"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_primitive_value_proceed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassPrimitiveValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_primitive_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassPrimitiveValueNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_primitive_value_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassNullableValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_nullable_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassNullableValueNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_nullable_value_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableGenericValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_generic_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNestedValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nested_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableNestedValueClassPrimitiveValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_nested_value_class_primitive_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableNestedValueClassNullableValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_nested_value_class_nullable_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableNonNullGenericValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_non_null_generic_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationNullableResult"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingValueClassProceed"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_value_class_proceed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingGeneric"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_generic"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationPrivateValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_private_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassNullableValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_nullable_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassNullableValueNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_nullable_value_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationAnyAdviceReturnValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_any_advice_return_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassPrimitiveValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_primitive_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassPrimitiveValueProceed"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_primitive_value_proceed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassPrimitiveValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_primitive_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassPrimitiveValueNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_primitive_value_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassNullableValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_nullable_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassNullableValueNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_nullable_value_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableGenericValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_generic_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNestedValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nested_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableNestedValueClassPrimitiveValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_nested_value_class_primitive_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableNestedValueClassNullableValue"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_nested_value_class_nullable_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableNonNullGenericValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_non_null_generic_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableResult"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingValueClassProceed"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_value_class_proceed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingGeneric"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_generic"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationPrivateValueClass"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_private_value_class"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingGenericParameter"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_generic_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverloadingGenericParameter"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overloading_generic_parameter"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassProceed"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_proceed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationResult"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationNullableValueClassNull"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_nullable_value_class_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.AbstractProxyExceptionHandlingTests$WhenThereAreNoInterceptorsTests#targetThrowsDeclaredCheckedException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_proxy_exception_handling_tests__when_there_are_no_interceptors_tests__target_throws_declared_checked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.AbstractProxyExceptionHandlingTests$WhenThereAreNoInterceptorsTests#targetThrowsUncheckedException"
+rust = "ultrafast-aop::ported_advice_weaving_tests::abstract_proxy_exception_handling_tests__when_there_are_no_interceptors_tests__target_throws_unchecked_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#higherAdvisorPrecedenceAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__higher_advisor_precedence_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#lowerAdvisorPrecedenceAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__lower_advisor_precedence_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#sameAspectAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__same_aspect_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#sameAdvisorPrecedenceDifferentAspectNoAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__same_advisor_precedence_different_aspect_no_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.autoproxy.AspectJPrecedenceComparatorTests#sameAdvisorPrecedenceDifferentAspectAfterAdvice"
+rust = "ultrafast-aop::ported_advice_weaving_tests::aspect_j_precedence_comparator_tests__same_advisor_precedence_different_aspect_after_advice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TrickyAspectJPointcutExpressionTests#manualProxyJavaWithUnconditionalPointcut"
+rust = "ultrafast-aop::ported_advice_weaving_tests::tricky_aspect_j_pointcut_expression_tests__manual_proxy_java_with_unconditional_pointcut"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TrickyAspectJPointcutExpressionTests#manualProxyJavaWithDynamicPointcut"
+rust = "ultrafast-aop::ported_advice_weaving_tests::tricky_aspect_j_pointcut_expression_tests__manual_proxy_java_with_dynamic_pointcut"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.NameMatchMethodPointcutTests#noMappedMethodNamePatterns"
+rust = "ultrafast-aop::ported_advice_weaving_tests::name_match_method_pointcut_tests__no_mapped_method_name_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.JdkDynamicAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingAny"
+rust = "ultrafast-aop::ported_advice_weaving_tests::jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_any"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationValueClassOverridingAny"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_value_class_overriding_any"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#proxiedSuspendedInvocationString"
+rust = "ultrafast-aop::ported_advice_weaving_tests::cglib_aop_proxy_kotlin_tests__proxied_suspended_invocation_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#methodMatcherTrueSerializable"
+status = "not-applicable"
+reason = "Java serialization; pointcuts are compile-time values"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#dynamicAndStaticMethodMatcherIntersection"
+status = "not-applicable"
+reason = "args() is matched on declared types at compile time; there are no runtime (dynamic) method matchers or proxies"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateHasNotSameHashCodeAsOriginalMatcher"
+status = "not-applicable"
+reason = "Java hashCode contract; equality is covered by the ported negate equals tests"
+
+[[test]]
+spring = "org.springframework.aop.support.MethodMatchersTests#negateOnSameMatcherHasSameHashCode"
+status = "not-applicable"
+reason = "Java hashCode contract; equality is covered by the ported negate equals tests"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateHasNotSameHashCodeAsOriginalFilter"
+status = "not-applicable"
+reason = "Java hashCode contract; equality is covered by the ported negate equals tests"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#negateOnSameFilterHasSameHashCode"
+status = "not-applicable"
+reason = "Java hashCode contract; equality is covered by the ported negate equals tests"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#union"
+status = "not-applicable"
+reason = "RootClassFilter matches subclasses (RuntimeException of Exception); Rust has no class inheritance"
+
+[[test]]
+spring = "org.springframework.aop.support.ClassFiltersTests#intersection"
+status = "not-applicable"
+reason = "RootClassFilter matches subclasses (NestedRuntimeException); Rust has no class inheritance"
+
+[[test]]
+spring = "org.springframework.aop.support.PointcutsTests#intersectionOfSpecificGettersAndSubclassGetters"
+status = "not-applicable"
+reason = "RootClassFilter matching of subclasses (MyTestBeanSubclass); Rust has no class inheritance"
+
+[[test]]
+spring = "org.springframework.aop.support.ComposablePointcutTests#filterByClass"
+status = "not-applicable"
+reason = "RootClassFilter matches subclasses (NestedRuntimeException of Exception); Rust has no class inheritance"
+
+[[test]]
+spring = "org.springframework.aop.support.NameMatchMethodPointcutTests#serializable"
+status = "not-applicable"
+reason = "Java serialization of a proxy"
+
+[[test]]
+spring = "org.springframework.aop.support.RootClassFilterTests#matches"
+status = "not-applicable"
+reason = "RootClassFilter matches subclasses (RuntimeException of Exception); Rust has no class inheritance"
+
+[[test]]
+spring = "org.springframework.aop.support.RootClassFilterTests#hashCodeBehavior"
+status = "not-applicable"
+reason = "Java hashCode contract; equality is covered by the ported equals test"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#canonicalFrameworkClassesStillCanonicalOnDeserialization"
+status = "not-applicable"
+reason = "Java serialization"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#invokeJoinpointUsingReflection"
+status = "not-applicable"
+reason = "reflective Method.invoke; advice is inlined at compile time"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#mostSpecificMethodBetweenJdkProxyAndTarget"
+status = "not-applicable"
+reason = "JDK proxy classes; no runtime proxies, advice is woven at compile time"
+
+[[test]]
+spring = "org.springframework.aop.support.AopUtilsTests#mostSpecificMethodBetweenCglibProxyAndTarget"
+status = "not-applicable"
+reason = "CGLIB proxy classes; no runtime proxies, advice is woven at compile time"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#annotationOnCglibProxyMethod"
+status = "not-applicable"
+reason = "CGLIB proxy class as target class; no runtime proxies, advice is woven at compile time"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#notAnnotationOnCglibProxyMethod"
+status = "not-applicable"
+reason = "CGLIB proxy class as target class; no runtime proxies, advice is woven at compile time"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#annotationOnDynamicProxyMethod"
+status = "not-applicable"
+reason = "JDK dynamic proxy class as target class; no runtime proxies, advice is woven at compile time"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.AspectJExpressionPointcutTests#notAnnotationOnDynamicProxyMethod"
+status = "not-applicable"
+reason = "JDK dynamic proxy class as target class; no runtime proxies, advice is woven at compile time"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AbstractAspectJAdvisorFactoryTests#aspectMethodThrowsExceptionIllegalOnSignature"
+status = "not-applicable"
+reason = "UndeclaredThrowableException wrapping of checked exceptions is a JDK proxy artefact"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#serializable"
+status = "not-applicable"
+reason = "Java serialization of a proxy"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#withInstance"
+status = "not-applicable"
+reason = "asserts the proxy survives Java serialization"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#withNonAspect"
+status = "not-applicable"
+reason = "a non-aspect type is rejected at compile time (the Aspect trait bound), not by a runtime IllegalArgumentException"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.annotation.AspectProxyFactoryTests#withInstanceWithNonAspect"
+status = "not-applicable"
+reason = "a non-aspect type is rejected at compile time (the Aspect trait bound), not by a runtime IllegalArgumentException"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TrickyAspectJPointcutExpressionTests#manualProxyJavaWithDynamicPointcutAndProxyTargetClass"
+status = "not-applicable"
+reason = "proxyTargetClass selects a CGLIB proxy; no runtime proxies (the @within case is ported as manualProxyJavaWithDynamicPointcut)"
+
+[[test]]
+spring = "org.springframework.aop.aspectj.TrickyAspectJPointcutExpressionTests#manualProxyJavaWithStaticPointcutAndTwoClassLoaders"
+status = "not-applicable"
+reason = "JVM class loaders"
+
+[[test]]
+spring = "org.springframework.aop.framework.AbstractProxyExceptionHandlingTests$WhenThereIsOneInterceptorTests#targetThrowsUndeclaredCheckedException"
+status = "not-applicable"
+reason = "sneaky-thrown undeclared checked exception wrapped in UndeclaredThrowableException is a JVM proxy artefact"
+
+[[test]]
+spring = "org.springframework.aop.framework.AbstractProxyExceptionHandlingTests$WhenThereAreNoInterceptorsTests#targetThrowsUndeclaredCheckedException"
+status = "not-applicable"
+reason = "sneaky-thrown undeclared checked exception wrapped in UndeclaredThrowableException is a JVM proxy artefact"
+
+[[test]]
+spring = "org.springframework.aop.framework.adapter.ThrowsAdviceInterceptorTests#noHandlerMethods"
+status = "not-applicable"
+reason = "throws-advice handler methods are found by reflection; advice signatures are checked at compile time"
+
+[[test]]
+spring = "org.springframework.aop.framework.CglibAopProxyKotlinTests#jvmDefault"
+status = "not-applicable"
+reason = "JVM default interface methods on a CGLIB proxy"
