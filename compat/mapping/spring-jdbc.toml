@@ -564,3 +564,243 @@ reason = "JDBC SQLWarning chains do not exist in sqlx/PostgreSQL wire protocol r
 spring = "org.springframework.jdbc.core.JdbcTemplateTests#ignoredWarning"
 status = "not-applicable"
 reason = "JDBC SQLWarning chains do not exist in sqlx"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateBadSqlGrammar"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_bad_sql_grammar"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDataIntegrityViolation"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_data_integrity_violation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKey"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeyOracle"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_oracle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeyMySQL"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_my_s_q_l"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeyMSSQL1"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_m_s_s_q_l1"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeyMSSQL2"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_m_s_s_q_l2"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeySapHana"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_sap_hana"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeyInformix1"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_informix1"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDuplicateKeyInformix2"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_duplicate_key_informix2"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateDataAccessResourceFailure"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_data_access_resource_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateTransientDataAccessResourceFailure"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_transient_data_access_resource_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translatePessimisticLockingFailure"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_pessimistic_locking_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateCannotAcquireLock"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_cannot_acquire_lock"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateQueryTimeout"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_query_timeout"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#translateUncategorized"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__translate_uncategorized"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.SQLStateSQLExceptionTranslatorTests#invalidSqlStateCode"
+rust = "ultrafast-jdbc::ported_sql_state_translator_tests::s_q_l_state_s_q_l_exception_translator_tests__invalid_sql_state_code"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForIntPrimitive"
+rust = "ultrafast-jdbc::ported_jdbc_template_query_tests::jdbc_template_query_tests__query_for_int_primitive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForLongPrimitive"
+rust = "ultrafast-jdbc::ported_jdbc_template_query_tests::jdbc_template_query_tests__query_for_long_primitive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForListWithArgsAndSingleRowAndColumn"
+rust = "ultrafast-jdbc::ported_jdbc_template_query_tests::jdbc_template_query_tests__query_for_list_with_args_and_single_row_and_column"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForListWithArgsAndIntegerElementAndSingleRowAndColumn"
+rust = "ultrafast-jdbc::ported_jdbc_template_query_tests::jdbc_template_query_tests__query_for_list_with_args_and_integer_element_and_single_row_and_column"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForMapWithArgsAndSingleRowAndColumn"
+rust = "ultrafast-jdbc::ported_jdbc_template_query_tests::jdbc_template_query_tests__query_for_map_with_args_and_single_row_and_column"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.JdbcTemplateQueryTests#queryForStreamWithArgsAndRowMapper"
+rust = "ultrafast-jdbc::ported_jdbc_template_query_tests::jdbc_template_query_tests__query_for_stream_with_args_and_row_mapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForListWithParamMap"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_list_with_param_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForListWithParamMapAndEmptyResult"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_list_with_param_map_and_empty_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForListWithParamMapAndSingleRowAndColumn"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_list_with_param_map_and_single_row_and_column"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForListWithParamMapAndIntegerElementAndSingleRowAndColumn"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_list_with_param_map_and_integer_element_and_single_row_and_column"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForMapWithParamMapAndSingleRowAndColumn"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_map_with_param_map_and_single_row_and_column"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForObjectWithParamMapAndRowMapper"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_object_with_param_map_and_row_mapper"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForObjectWithMapAndInteger"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_object_with_map_and_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForObjectWithParamMapAndInteger"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_object_with_param_map_and_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForObjectWithParamMapAndList"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_object_with_param_map_and_list"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.namedparam.NamedParameterQueryTests#queryForIntWithParamMap"
+rust = "ultrafast-jdbc::ported_named_parameter_query_tests::named_parameter_query_tests__query_for_int_with_param_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#transactionRollbackWithAutoCommitFalse"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__transaction_rollback_with_auto_commit_false"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#participatingTransactionWithRollbackOnlyAndFailEarly"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__participating_transaction_with_rollback_only_and_fail_early"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#propagationRequiresNewWithExistingTransactionAndUnrelatedDataSource"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__propagation_requires_new_with_existing_transaction_and_unrelated_data_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#propagationRequiresNewWithExistingTransactionAndUnrelatedFailingDataSource"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__propagation_requires_new_with_existing_transaction_and_unrelated_failing_data_source"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#transactionWithDefaultReadOnly"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__transaction_with_default_read_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#transactionWithEnforceReadOnly"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__transaction_with_enforce_read_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#existingTransactionWithPropagationNestedAndRequiredRollback"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__existing_transaction_with_propagation_nested_and_required_rollback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#existingTransactionWithPropagationNestedAndRequiredRollbackOnly"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__existing_transaction_with_propagation_nested_and_required_rollback_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#transactionWithExceptionOnCommit"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__transaction_with_exception_on_commit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#transactionWithExceptionOnCommitAndRollbackOnCommitFailure"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__transaction_with_exception_on_commit_and_rollback_on_commit_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.datasource.DataSourceTransactionManagerTests#transactionWithExceptionOnRollback"
+rust = "ultrafast-jdbc::ported_data_source_transaction_manager_tests::data_source_transaction_manager_tests__transaction_with_exception_on_rollback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertTests#missingTableName"
+rust = "ultrafast-jdbc::ported_simple_jdbc_insert_tests::simple_jdbc_insert_tests__missing_table_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertTests#retrieveColumnNamesFromMetadata"
+rust = "ultrafast-jdbc::ported_simple_jdbc_insert_tests::simple_jdbc_insert_tests__retrieve_column_names_from_metadata"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertTests#usingColumns"
+rust = "ultrafast-jdbc::ported_simple_jdbc_insert_tests::simple_jdbc_insert_tests__using_columns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.core.simple.SimpleJdbcInsertTests#usingSchema"
+rust = "ultrafast-jdbc::ported_simple_jdbc_insert_tests::simple_jdbc_insert_tests__using_schema"
+status = "ported"
