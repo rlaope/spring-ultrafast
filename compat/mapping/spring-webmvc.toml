@@ -369,3 +369,288 @@ status = "ported"
 spring = "org.springframework.web.servlet.mvc.condition.ProducesRequestConditionTests#getMatchingCondition"
 rust = "ultrafast-webmvc::request_condition_tests::produces_request_condition_tests__get_matching_condition"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#prependSlash"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__prepend_slash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#prependNonEmptyPatternsOnly"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__prepend_non_empty_patterns_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#getDirectUrls"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__get_direct_urls"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#combineOnePatternWithEmptySet"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__combine_one_pattern_with_empty_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#combineMultiplePatterns"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__combine_multiple_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#matchDirectPath"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__match_direct_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#matchPattern"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__match_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#matchSortPatterns"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__match_sort_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#matchPatternContainsExtension"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__match_pattern_contains_extension"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#matchWithEmptyPatterns"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__match_with_empty_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#compareEqualPatterns"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__compare_equal_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#comparePatternSpecificity"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__compare_pattern_specificity"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.condition.PathPatternsRequestConditionTests#compareNumberOfMatchingPatterns"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::path_patterns_request_condition_tests__compare_number_of_matching_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#matchPatternsCondition"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__match_patterns_condition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#matchParamsCondition"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__match_params_condition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#matchHeadersCondition"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__match_headers_condition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#matchConsumesCondition"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__match_consumes_condition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#matchProducesCondition"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__match_produces_condition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#matchCustomCondition"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__match_custom_condition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#compareToWithImplicitVsExplicitHttpMethodDeclaration"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__compare_to_with_implicit_vs_explicit_http_method_declaration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#compareToWithHttpHeadMapping"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__compare_to_with_http_head_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#equalsMethod"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__equals_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoTests#preFlightRequest"
+rust = "ultrafast-webmvc::ported_request_mapping_info_tests::request_mapping_info_tests__pre_flight_request"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getDirectPaths"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_direct_paths"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerDirectMatch"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerGlobMatch"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_glob_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerEmptyPathMatch"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_empty_path_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerBestMatch"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_best_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerRequestMethodNotAllowed"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_request_method_not_allowed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerRequestMethodMatchFalsePositive"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_request_method_match_false_positive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerMediaTypeNotSupported"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_media_type_not_supported"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerMediaTypeNotSupportedWithParseError"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_media_type_not_supported_with_parse_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerHttpOptions"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_http_options"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerMediaTypeNotAccepted"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_media_type_not_accepted"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerUnsatisfiedServletRequestParameterException"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_unsatisfied_servlet_request_parameter_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#getHandlerMappedInterceptors"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__get_handler_mapped_interceptors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#handleMatchUriTemplateVariables"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__handle_match_uri_template_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#handleMatchUriTemplateVariablesDecode"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__handle_match_uri_template_variables_decode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMappingTests#handleNoMatchWithoutPartialMatches"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::request_mapping_info_handler_mapping_tests__handle_no_match_without_partial_matches"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.HandlerMethodMappingTests#registerDuplicates"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::handler_method_mapping_tests__register_duplicates"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.HandlerMethodMappingTests#directMatch"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::handler_method_mapping_tests__direct_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.HandlerMethodMappingTests#patternMatch"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::handler_method_mapping_tests__pattern_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.HandlerMethodMappingTests#abortInterceptorInPreFlightRequestWithCorsConfig"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::handler_method_mapping_tests__abort_interceptor_in_pre_flight_request_with_cors_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#noPatterns"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__no_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#includePattern"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__include_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#includePatternWithMatrixVariables"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__include_pattern_with_matrix_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#excludePattern"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__exclude_pattern"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#includeAndExcludePatterns"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__include_and_exclude_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#preHandle"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__pre_handle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#postHandle"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__post_handle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.handler.MappedInterceptorTests#afterCompletion"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::mapped_interceptor_tests__after_completion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.InterceptorRegistryTests#addInterceptor"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::interceptor_registry_tests__add_interceptor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.InterceptorRegistryTests#addTwoInterceptors"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::interceptor_registry_tests__add_two_interceptors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.InterceptorRegistryTests#addInterceptorsWithUrlPatterns"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::interceptor_registry_tests__add_interceptors_with_url_patterns"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.InterceptorRegistryTests#addInterceptorWithExcludePathPatternOnly"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::interceptor_registry_tests__add_interceptor_with_exclude_path_pattern_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.InterceptorRegistryTests#orderedInterceptors"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::interceptor_registry_tests__ordered_interceptors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.servlet.config.annotation.InterceptorRegistryTests#nonOrderedInterceptors"
+rust = "ultrafast-webmvc::ported_handler_mapping_tests::interceptor_registry_tests__non_ordered_interceptors"
+status = "ported"
