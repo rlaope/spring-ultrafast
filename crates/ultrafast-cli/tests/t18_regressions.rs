@@ -286,6 +286,11 @@ class CustomColumn {
     assert!(rust.contains("Ok(\"qualified\".to_owned())"));
     assert!(!rust.contains("/custom-getter"));
     assert!(!rust.contains("/custom-mapping"));
+    assert!(
+        rust.contains("#[ultrafast::webmvc::rest_controller]\nimpl CustomMappingController {\n}")
+    );
+    assert!(!rust.contains("#[ultrafast::webmvc::rest_controller]\npub struct CustomGetter"));
+    assert!(!rust.contains("#[ultrafast::webmvc::rest_controller]\nimpl CustomGetter"));
     assert!(!rust.contains("entity(table = \"custom_column\")"));
     assert!(report.contains("@example.external. /* column trivia */ Column"));
     assert!(rust.contains("GeneratedQueries::find_by_title(&self.queries, title)"));

@@ -1136,9 +1136,12 @@ fn render_class<'a>(
         }
     }
     out.push_str("}\n");
+    // The MVC struct macro provides these traits even when no handler survived
+    // conversion. Pair it with the impl macro, which emits an empty handler list
+    // in that case. An unsafe type whose bean was withheld gets neither macro.
     if let Some(route_macro) = bean_ann
+        .filter(|_| controller && bean_attr.is_some())
         .and_then(|ann| spring::stereotype(ann.name()))
-        .filter(|_| !handlers.is_empty())
     {
         let _ = writeln!(out, "#[{route_macro}]\nimpl {rust} {{");
         for (mapping, handler, fn_name, args, implementation, return_type) in handlers {
