@@ -2169,3 +2169,28 @@ status = "ported"
 spring = "org.springframework.http.codec.EncoderHttpMessageWriterTests#emptyBodyWritten"
 rust = "ultrafast-web::ported_encoder_http_message_writer_tests::encoder_http_message_writer_tests__empty_body_written"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpEntityTests#noHeaders"
+rust = "ultrafast-web::ported_http_entity_tests::http_entity_tests__no_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpEntityTests#httpHeaders"
+rust = "ultrafast-web::ported_http_entity_tests::http_entity_tests__http_headers"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpEntityTests#multiValueMap"
+rust = "ultrafast-web::ported_http_entity_tests::http_entity_tests__multi_value_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpEntityTests#equals"
+rust = "ultrafast-web::ported_http_entity_tests::http_entity_tests__equals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpEntityTests#headerAreMutable"
+rust = "ultrafast-web::ported_http_entity_tests::http_entity_tests__header_are_mutable"
+status = "ported"

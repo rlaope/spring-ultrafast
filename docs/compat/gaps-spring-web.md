@@ -2,6 +2,9 @@
 
 The main run picks these up: each line is a Spring spring-web test whose behaviour ultrafast-web does not implement (or implements differently), so it was not ported.
 
+- `org.springframework.http.HttpEntityTests#responseEntity` — an `HttpEntity` never equals a `ResponseEntity` with the same body/headers — missing API (no separate `HttpEntity` type)
+- `org.springframework.http.HttpEntityTests#requestEntity` — an `HttpEntity` never equals a `RequestEntity`; two equal `RequestEntity`s are equal — missing API (no `HttpEntity` / `RequestEntity`)
+- `org.springframework.http.HttpEntityTests#mutateEmptyInstanceHeaders` — copying `HttpEntity.EMPTY`'s headers and adding one leaves `EMPTY` untouched — missing API (no `HttpEntity.EMPTY`)
 - `org.springframework.http.HttpHeadersTests#accept` — `setAccept(List<MediaType>)` writes `"text/html, text/plain"` and `getAccept` returns the list — missing API `HttpHeaders::set_accept`
 - `org.springframework.http.HttpHeadersTests#acceptCharsetWildcard` — `getAcceptCharset` parses `ISO-8859-1,utf-8;q=0.7,*;q=0.7` and drops `*` — missing API `HttpHeaders::get_accept_charset`
 - `org.springframework.http.HttpHeadersTests#acceptCharsets` — `setAcceptCharset` writes `"utf-8, iso-8859-1"` and reads it back — missing API `HttpHeaders::set_accept_charset` / `get_accept_charset`
