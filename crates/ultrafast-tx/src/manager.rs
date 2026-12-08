@@ -881,10 +881,10 @@ fn cleanup_after_completion<M: TransactionManagerSpi + ?Sized>(m: &M, status: &T
     if status.new_synchronization {
         sync::clear();
     }
-    if status.is_new_transaction() {
-        if let Some(tx) = &status.transaction {
-            m.do_cleanup_after_completion(tx);
-        }
+    if status.is_new_transaction()
+        && let Some(tx) = &status.transaction
+    {
+        m.do_cleanup_after_completion(tx);
     }
     let suspended = status
         .suspended

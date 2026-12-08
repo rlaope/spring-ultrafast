@@ -510,10 +510,10 @@ fn write_values(
     let codecs = context.codecs.clone();
     let json = MediaType::application_json();
     let encode = move |v: &BodyValue| -> Result<Vec<u8>, HandlerError> {
-        if kind == BodyKind::Text {
-            if let Ok(serde_json::Value::String(s)) = serde_json::to_value(v.as_ref()) {
-                return Ok(s.into_bytes());
-            }
+        if kind == BodyKind::Text
+            && let Ok(serde_json::Value::String(s)) = serde_json::to_value(v.as_ref())
+        {
+            return Ok(s.into_bytes());
         }
         let codec = codecs
             .writer(BodyKind::Object, &json)

@@ -414,14 +414,14 @@ fn parse_media_expressions(
     };
     for h in headers {
         let e = NameValueExpression::parse(h, false);
-        if e.name.eq_ignore_ascii_case(header_name) {
-            if let Some(v) = &e.value {
-                for m in MediaType::parse_media_types(v).map_err(|x| x.to_string())? {
-                    push(MediaTypeExpression {
-                        media_type: m,
-                        negated: e.negated,
-                    });
-                }
+        if e.name.eq_ignore_ascii_case(header_name)
+            && let Some(v) = &e.value
+        {
+            for m in MediaType::parse_media_types(v).map_err(|x| x.to_string())? {
+                push(MediaTypeExpression {
+                    media_type: m,
+                    negated: e.negated,
+                });
             }
         }
     }

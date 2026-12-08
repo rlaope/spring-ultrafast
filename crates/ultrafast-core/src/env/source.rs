@@ -209,10 +209,10 @@ impl SystemEnvironmentPropertySource {
             return n;
         }
         let upper = name.to_uppercase();
-        if upper != name {
-            if let Some(n) = self.check(&upper) {
-                return n;
-            }
+        if upper != name
+            && let Some(n) = self.check(&upper)
+        {
+            return n;
         }
         name.to_string()
     }

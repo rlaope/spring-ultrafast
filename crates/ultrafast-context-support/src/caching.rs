@@ -46,10 +46,10 @@ impl BeanPostProcessor for CacheManagerPostProcessor {
         } else {
             def.view(key).map(|v| (v.cast)(&bean))
         };
-        if let Some(inst) = found {
-            if let Some(m) = ultrafast_context::beans::downcast::<dyn CacheManager>(&inst) {
-                register_cache_manager(name, &m);
-            }
+        if let Some(inst) = found
+            && let Some(m) = ultrafast_context::beans::downcast::<dyn CacheManager>(&inst)
+        {
+            register_cache_manager(name, &m);
         }
         Ok(bean)
     }

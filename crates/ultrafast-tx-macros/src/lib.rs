@@ -406,10 +406,10 @@ pub fn transactional(attr: TokenStream, item: TokenStream) -> TokenStream {
                     }
                     None => None,
                 };
-                if let Some(a) = chosen {
-                    if let Err(e) = rewrite(&mut m.attrs, &m.sig, &mut m.block, &a) {
-                        return e.to_compile_error().into();
-                    }
+                if let Some(a) = chosen
+                    && let Err(e) = rewrite(&mut m.attrs, &m.sig, &mut m.block, &a)
+                {
+                    return e.to_compile_error().into();
                 }
             }
             quote!(#imp).into()

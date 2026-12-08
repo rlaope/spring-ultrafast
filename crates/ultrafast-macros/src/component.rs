@@ -529,23 +529,22 @@ enum Wrap {
 
 /// `T` / `Arc<T>` / `Result<T, E>` / `Result<Arc<T>, E>` -> (bean type, wrapping).
 fn bean_return(ret: &Type) -> syn::Result<(Type, Wrap)> {
-    if let Type::Path(p) = ret {
-        if let Some(seg) = p.path.segments.last() {
-            if seg.ident == "Result" {
-                if let syn::PathArguments::AngleBracketed(a) = &seg.arguments {
-                    if let Some(syn::GenericArgument::Type(ok)) = a.args.first() {
-                        return Ok(match arc_inner(ok) {
-                            Some(inner) => (inner.clone(), Wrap::Result),
-                            None => (ok.clone(), Wrap::OwnedResult),
-                        });
-                    }
-                }
-                return Err(syn::Error::new(
-                    ret.span(),
-                    "cannot read the Ok type of this Result",
-                ));
-            }
+    if let Type::Path(p) = ret
+        && let Some(seg) = p.path.segments.last()
+        && seg.ident == "Result"
+    {
+        if let syn::PathArguments::AngleBracketed(a) = &seg.arguments
+            && let Some(syn::GenericArgument::Type(ok)) = a.args.first()
+        {
+            return Ok(match arc_inner(ok) {
+                Some(inner) => (inner.clone(), Wrap::Result),
+                None => (ok.clone(), Wrap::OwnedResult),
+            });
         }
+        return Err(syn::Error::new(
+            ret.span(),
+            "cannot read the Ok type of this Result",
+        ));
     }
     Ok(match arc_inner(ret) {
         Some(inner) => (inner.clone(), Wrap::Arc),

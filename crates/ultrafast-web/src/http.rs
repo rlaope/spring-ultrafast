@@ -732,10 +732,10 @@ impl MediaType {
                 None => mt.parameters.push((k.to_string(), v.to_string())),
             }
         }
-        if let Some(cs) = mt.get_parameter("charset") {
-            if known_charset(cs).is_none() {
-                return Err(format!("unsupported charset '{}'", unquote(cs)));
-            }
+        if let Some(cs) = mt.get_parameter("charset")
+            && known_charset(cs).is_none()
+        {
+            return Err(format!("unsupported charset '{}'", unquote(cs)));
         }
         Ok(mt)
     }
@@ -813,14 +813,14 @@ impl MediaType {
                 }
                 let p: String = bytes[cidx + 1..next].iter().collect();
                 let p = p.trim();
-                if !p.is_empty() {
-                    if let Some(eq) = p.find('=') {
-                        let a = p[..eq].trim().to_string();
-                        let v = p[eq + 1..].trim().to_string();
-                        match params.iter_mut().find(|(k, _)| *k == a) {
-                            Some(e) => e.1 = v,
-                            None => params.push((a, v)),
-                        }
+                if !p.is_empty()
+                    && let Some(eq) = p.find('=')
+                {
+                    let a = p[..eq].trim().to_string();
+                    let v = p[eq + 1..].trim().to_string();
+                    match params.iter_mut().find(|(k, _)| *k == a) {
+                        Some(e) => e.1 = v,
+                        None => params.push((a, v)),
                     }
                 }
                 cidx = next;

@@ -758,10 +758,10 @@ impl DefaultListableBeanFactory {
         }
         OrderComparator::INSTANCE.sort(&mut entries, |(o, _)| *o);
         let out: Vec<_> = entries.into_iter().map(|(_, b)| b).collect();
-        if out.is_empty() {
-            if let Some(p) = &self.inner.parent {
-                return p.inject_all::<T>(qualifier);
-            }
+        if out.is_empty()
+            && let Some(p) = &self.inner.parent
+        {
+            return p.inject_all::<T>(qualifier);
         }
         Ok(out)
     }
@@ -860,10 +860,10 @@ impl DefaultListableBeanFactory {
     // ---------------------------------------------------------------- creation
 
     fn note_dependency(&self, bean: &str) {
-        if let Some(cur) = self.current_creation() {
-            if cur != bean {
-                self.register_dependent_bean(bean, &cur);
-            }
+        if let Some(cur) = self.current_creation()
+            && cur != bean
+        {
+            self.register_dependent_bean(bean, &cur);
         }
     }
 

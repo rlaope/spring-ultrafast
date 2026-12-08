@@ -293,11 +293,11 @@ pub fn application(args: TokenStream, item: TokenStream) -> TokenStream {
     let cx = util::context_path();
     let ident = &s.ident;
     let mut errors = proc_macro2::TokenStream::new();
-    if !args.skip_graph_check {
-        if let Some(root) = source_file() {
-            for msg in graph::check(&root) {
-                errors.extend(quote!(::core::compile_error!(#msg);));
-            }
+    if !args.skip_graph_check
+        && let Some(root) = source_file()
+    {
+        for msg in graph::check(&root) {
+            errors.extend(quote!(::core::compile_error!(#msg);));
         }
     }
     let embedded = embedded_config();

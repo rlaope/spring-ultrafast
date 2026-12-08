@@ -439,10 +439,10 @@ fn param_expr(spec: &ParamSpec, pname: &str, ty: &Type, wm: &TokenStream2) -> To
             }
         }
         None => {
-            if let Type::Reference(r) = ty {
-                if last_ident(&r.elem).as_deref() == Some("Request") {
-                    return quote!(&*__inv.request);
-                }
+            if let Type::Reference(r) = ty
+                && last_ident(&r.elem).as_deref() == Some("Request")
+            {
+                return quote!(&*__inv.request);
             }
             quote!(<#ty as #a::FromRequest>::from_request(&__inv)?)
         }

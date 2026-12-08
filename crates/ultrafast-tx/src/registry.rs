@@ -137,12 +137,11 @@ impl BeanPostProcessor for TransactionManagerPostProcessor {
         } else {
             def.view(key).map(|v| (v.cast)(&bean))
         };
-        if let Some(inst) = found {
-            if let Some(tm) =
+        if let Some(inst) = found
+            && let Some(tm) =
                 ultrafast_context::beans::downcast::<dyn PlatformTransactionManager>(&inst)
-            {
-                register_transaction_manager(name, &tm);
-            }
+        {
+            register_transaction_manager(name, &tm);
         }
         Ok(bean)
     }

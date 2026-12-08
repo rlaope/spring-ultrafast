@@ -114,10 +114,10 @@ impl BeanPostProcessor for AsyncExecutorPostProcessor {
         } else {
             def.view(key).map(|v| (v.cast)(&bean))
         };
-        if let Some(inst) = found {
-            if let Some(e) = ultrafast_context::beans::downcast::<dyn AsyncExecutor>(&inst) {
-                register_async_executor(name, &e);
-            }
+        if let Some(inst) = found
+            && let Some(e) = ultrafast_context::beans::downcast::<dyn AsyncExecutor>(&inst)
+        {
+            register_async_executor(name, &e);
         }
         Ok(bean)
     }

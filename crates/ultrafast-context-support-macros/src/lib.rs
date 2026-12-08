@@ -576,16 +576,16 @@ pub fn async_method(attr: TokenStream, item: TokenStream) -> TokenStream {
         Err(e) => return e.to_compile_error().into(),
     };
     for a in &f.sig.inputs {
-        if let FnArg::Receiver(r) = a {
-            if r.reference.is_some() {
-                return syn::Error::new_spanned(
-                    r,
-                    "#[async_method] needs an owned receiver (`self: Arc<Self>`) because the \
+        if let FnArg::Receiver(r) = a
+            && r.reference.is_some()
+        {
+            return syn::Error::new_spanned(
+                r,
+                "#[async_method] needs an owned receiver (`self: Arc<Self>`) because the \
                      body runs on another task",
-                )
-                .to_compile_error()
-                .into();
-            }
+            )
+            .to_compile_error()
+            .into();
         }
     }
     let cs = cs_path();

@@ -226,10 +226,10 @@ impl ConnectionHolder {
 impl Drop for ConnectionHolder {
     fn drop(&mut self) {
         // A connection that is still inside a transaction must never be reused.
-        if self.transaction_active.load(Ordering::SeqCst) {
-            if let Some(c) = self.conn.get_mut().as_mut() {
-                c.close_on_drop();
-            }
+        if self.transaction_active.load(Ordering::SeqCst)
+            && let Some(c) = self.conn.get_mut().as_mut()
+        {
+            c.close_on_drop();
         }
     }
 }
@@ -417,13 +417,13 @@ impl TransactionManagerSpi for DataSourceTransactionManager {
         if let Some(h) = t.holder.lock().unwrap_or_else(|p| p.into_inner()).take() {
             // Spring: DataSourceUtils.releaseConnection. A connection still inside a
             // transaction (cancelled scope, failed commit) is closed instead of reused.
-            if let Ok(mut g) = h.conn.try_lock() {
-                if let Some(mut c) = g.take() {
-                    if h.is_transaction_active() {
-                        c.close_on_drop();
-                    }
-                    drop(c);
+            if let Ok(mut g) = h.conn.try_lock()
+                && let Some(mut c) = g.take()
+            {
+                if h.is_transaction_active() {
+                    c.close_on_drop();
                 }
+                drop(c);
             }
         }
     }

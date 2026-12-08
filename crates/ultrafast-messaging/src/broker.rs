@@ -223,12 +223,12 @@ impl DefaultSubscriptionRegistry {
     }
 
     fn remove_from_cache(st: &mut RegistryState, destination: &str, session: &str, sub: &str) {
-        if let Some(m) = st.cache.get_mut(destination) {
-            if let Some(ids) = m.get_mut(session) {
-                ids.retain(|s| s != sub);
-                if ids.is_empty() {
-                    m.shift_remove(session);
-                }
+        if let Some(m) = st.cache.get_mut(destination)
+            && let Some(ids) = m.get_mut(session)
+        {
+            ids.retain(|s| s != sub);
+            if ids.is_empty() {
+                m.shift_remove(session);
             }
         }
     }
@@ -295,10 +295,10 @@ impl SubscriptionRegistry for DefaultSubscriptionRegistry {
         if sub.is_pattern {
             let dests: Vec<String> = st.cache.keys().cloned().collect();
             for d in dests {
-                if self.path_matcher.matches(&sub.destination, &d) {
-                    if let Some(m) = st.cache.get_mut(&d) {
-                        add_match(m, &session, &sub.id);
-                    }
+                if self.path_matcher.matches(&sub.destination, &d)
+                    && let Some(m) = st.cache.get_mut(&d)
+                {
+                    add_match(m, &session, &sub.id);
                 }
             }
         } else if let Some(m) = st.cache.get_mut(&sub.destination) {
@@ -371,10 +371,10 @@ impl SubscriptionRegistry for DefaultSubscriptionRegistry {
                 continue;
             };
             for id in ids {
-                if let Some(sub) = subs.get(&id) {
-                    if Self::evaluate(&sub.selector, message) {
-                        add_match(&mut out, &session, &sub.id);
-                    }
+                if let Some(sub) = subs.get(&id)
+                    && Self::evaluate(&sub.selector, message)
+                {
+                    add_match(&mut out, &session, &sub.id);
                 }
             }
         }
@@ -578,10 +578,10 @@ impl SimpleBrokerMessageHandler {
         &self,
         heartbeat: Option<[i64; 2]>,
     ) -> Result<(), MessagingException> {
-        if let Some([a, b]) = heartbeat {
-            if a < 0 || b < 0 {
-                return Err(illegal_argument(format!("Invalid heart-beat: [{a}, {b}]")));
-            }
+        if let Some([a, b]) = heartbeat
+            && (a < 0 || b < 0)
+        {
+            return Err(illegal_argument(format!("Invalid heart-beat: [{a}, {b}]")));
         }
         *self
             .inner

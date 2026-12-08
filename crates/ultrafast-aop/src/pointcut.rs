@@ -194,15 +194,14 @@ impl<'a> Parser<'a> {
     }
     fn eat_word(&mut self, w: &str) -> bool {
         self.ws();
-        if let Some(after) = self.src[self.i..].strip_prefix(w) {
-            if after
+        if let Some(after) = self.src[self.i..].strip_prefix(w)
+            && after
                 .chars()
                 .next()
                 .is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
-            {
-                self.i += w.len();
-                return true;
-            }
+        {
+            self.i += w.len();
+            return true;
         }
         false
     }

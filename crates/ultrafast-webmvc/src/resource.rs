@@ -112,10 +112,11 @@ impl ResourceHandler {
         let decoded = ultrafast_web::util::uri_decode(&path).ok()?;
         for loc in self.locations.iter() {
             let candidate = loc.join(&decoded);
-            if let (Ok(base), Ok(file)) = (loc.canonicalize(), candidate.canonicalize()) {
-                if file.starts_with(&base) && file.is_file() {
-                    return Some(file);
-                }
+            if let (Ok(base), Ok(file)) = (loc.canonicalize(), candidate.canonicalize())
+                && file.starts_with(&base)
+                && file.is_file()
+            {
+                return Some(file);
             }
         }
         None
@@ -163,12 +164,11 @@ pub fn serve_file(req: &Request, file: &Path) -> Result<Reply, HandlerError> {
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| UNIX_EPOCH + std::time::Duration::from_secs(d.as_secs()));
-    if let (Some(m), Some(since)) = (modified, req.header("If-Modified-Since")) {
-        if let Ok(since) = httpdate::parse_http_date(since) {
-            if m <= since {
-                return Ok(Reply::empty().with_status(304u16));
-            }
-        }
+    if let (Some(m), Some(since)) = (modified, req.header("If-Modified-Since"))
+        && let Ok(since) = httpdate::parse_http_date(since)
+        && m <= since
+    {
+        return Ok(Reply::empty().with_status(304u16));
     }
     let bytes = std::fs::read(file)?;
     let mut reply = Reply::bytes(bytes, Some(media_type_for(file)));

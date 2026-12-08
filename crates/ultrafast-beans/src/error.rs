@@ -97,10 +97,10 @@ impl BeansError {
 
     /// Wraps an error raised while creating `name`, unless it already names `name`.
     pub fn creating(name: &str, cause: BeansError) -> BeansError {
-        if let BeansError::BeanCreation { name: n, .. } = &cause {
-            if n == name {
-                return cause;
-            }
+        if let BeansError::BeanCreation { name: n, .. } = &cause
+            && n == name
+        {
+            return cause;
         }
         BeansError::BeanCreation {
             name: name.to_string(),

@@ -274,10 +274,11 @@ impl PetController {
         let types = self.types.find_pet_types().await?;
         let (pet, mut result) = bind_pet(&web, Pet::default(), &types);
         let lang = web.lang().to_string();
-        if let Some(name) = pet.name.as_deref().filter(|n| !n.trim().is_empty()) {
-            if pet.is_new() && owner.get_pet_by_name(name, true).is_some() {
-                result.reject_value("name", "duplicate", "already exists", &lang);
-            }
+        if let Some(name) = pet.name.as_deref().filter(|n| !n.trim().is_empty())
+            && pet.is_new()
+            && owner.get_pet_by_name(name, true).is_some()
+        {
+            result.reject_value("name", "duplicate", "already exists", &lang);
         }
         if pet
             .birth_date
@@ -334,12 +335,11 @@ impl PetController {
             .ok_or_else(|| PetclinicError::Runtime(format!("Pet with id {pet_id} not found")))?;
         let (pet, mut result) = bind_pet(&web, loaded, &types);
         let lang = web.lang().to_string();
-        if let Some(name) = pet.name.as_deref().filter(|n| !n.trim().is_empty()) {
-            if let Some(existing) = owner.get_pet_by_name(name, false) {
-                if existing.id != pet.id {
-                    result.reject_value("name", "duplicate", "already exists", &lang);
-                }
-            }
+        if let Some(name) = pet.name.as_deref().filter(|n| !n.trim().is_empty())
+            && let Some(existing) = owner.get_pet_by_name(name, false)
+            && existing.id != pet.id
+        {
+            result.reject_value("name", "duplicate", "already exists", &lang);
         }
         if pet
             .birth_date

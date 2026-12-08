@@ -61,14 +61,14 @@ impl ServerHttpRequest {
 /// Splits a `Host` value into name and port (`80` when absent). Handles `[::1]:8080`.
 fn split_host(host: &str) -> (String, i32) {
     let host = host.trim();
-    if let Some(rest) = host.strip_prefix('[') {
-        if let Some((name, after)) = rest.split_once(']') {
-            let port = after
-                .strip_prefix(':')
-                .and_then(|p| p.parse().ok())
-                .unwrap_or(80);
-            return (name.to_string(), port);
-        }
+    if let Some(rest) = host.strip_prefix('[')
+        && let Some((name, after)) = rest.split_once(']')
+    {
+        let port = after
+            .strip_prefix(':')
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(80);
+        return (name.to_string(), port);
     }
     match host.rsplit_once(':') {
         Some((n, p)) => (n.to_string(), p.parse().unwrap_or(80)),

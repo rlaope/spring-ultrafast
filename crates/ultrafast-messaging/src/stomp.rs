@@ -491,11 +491,11 @@ impl StompHeaderAccessor {
     }
 
     fn protect_passcode(&self) {
-        if let Some(v) = self.get_first_native_header(Self::STOMP_PASSCODE_HEADER) {
-            if v != "PROTECTED" {
-                self.put(Self::CREDENTIALS_HEADER, Some(HeaderValue::Secret(v)));
-                self.set_native_header(Self::STOMP_PASSCODE_HEADER, Some("PROTECTED"));
-            }
+        if let Some(v) = self.get_first_native_header(Self::STOMP_PASSCODE_HEADER)
+            && v != "PROTECTED"
+        {
+            self.put(Self::CREDENTIALS_HEADER, Some(HeaderValue::Secret(v)));
+            self.set_native_header(Self::STOMP_PASSCODE_HEADER, Some("PROTECTED"));
         }
     }
 
@@ -648,10 +648,10 @@ impl StompHeaderAccessor {
         if let Some(u) = self.get_user() {
             s.push_str(&format!(", user={}", u.get_name()));
         }
-        if let Some(p) = payload {
-            if command.is_body_allowed() {
-                s.push_str(&self.append_payload(p));
-            }
+        if let Some(p) = payload
+            && command.is_body_allowed()
+        {
+            s.push_str(&self.append_payload(p));
         }
         s
     }
@@ -811,16 +811,15 @@ impl StompDecoder {
         }
         match (payload, accessor) {
             (Some(p), Some(a)) => {
-                if !p.is_empty() {
-                    if let Some(c) = a.get_command() {
-                        if !c.is_body_allowed() {
-                            return Err(conversion(format!(
-                                "{c} shouldn't have a payload: length={}, headers={}",
-                                p.len(),
-                                crate::headers::native_headers_to_string(&a.to_native_header_map())
-                            )));
-                        }
-                    }
+                if !p.is_empty()
+                    && let Some(c) = a.get_command()
+                    && !c.is_body_allowed()
+                {
+                    return Err(conversion(format!(
+                        "{c} shouldn't have a payload: length={}, headers={}",
+                        p.len(),
+                        crate::headers::native_headers_to_string(&a.to_native_header_map())
+                    )));
                 }
                 a.update_simp_message_headers_from_stomp_headers()?;
                 a.set_leave_mutable(true)?;
@@ -1033,10 +1032,10 @@ impl BufferingStompDecoder {
         self.chunks.push_back(Bytes::copy_from_slice(chunk));
         self.buffer_size += chunk.len();
         self.check_buffer_limits()?;
-        if let Some(cl) = self.expected_content_length {
-            if (self.buffer_size as i64) < cl as i64 {
-                return Ok(Vec::new());
-            }
+        if let Some(cl) = self.expected_content_length
+            && (self.buffer_size as i64) < cl as i64
+        {
+            return Ok(Vec::new());
         }
         let data = self.assemble_chunks_and_reset();
         let mut headers = NativeHeaders::new();
@@ -1068,13 +1067,13 @@ impl BufferingStompDecoder {
     }
 
     fn check_buffer_limits(&self) -> Result<(), MessagingException> {
-        if let Some(cl) = self.expected_content_length {
-            if cl as i64 > self.buffer_size_limit as i64 {
-                return Err(conversion(format!(
-                    "STOMP 'content-length' header value {cl} exceeds configured buffer size limit {}",
-                    self.buffer_size_limit
-                )));
-            }
+        if let Some(cl) = self.expected_content_length
+            && cl as i64 > self.buffer_size_limit as i64
+        {
+            return Err(conversion(format!(
+                "STOMP 'content-length' header value {cl} exceeds configured buffer size limit {}",
+                self.buffer_size_limit
+            )));
         }
         if self.buffer_size > self.buffer_size_limit {
             return Err(conversion(format!(

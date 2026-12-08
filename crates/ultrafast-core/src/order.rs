@@ -125,10 +125,10 @@ impl OrderComparator {
         let this = *self;
         move |a: &T, b: &T| {
             let resolve = |x: &T| {
-                if let Some(sources) = provider(x) {
-                    if let Some(found) = sources.into_iter().find(|o| o.value.is_some()) {
-                        return found;
-                    }
+                if let Some(sources) = provider(x)
+                    && let Some(found) = sources.into_iter().find(|o| o.value.is_some())
+                {
+                    return found;
                 }
                 order_of(x)
             };

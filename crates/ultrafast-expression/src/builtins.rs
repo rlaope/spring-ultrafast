@@ -143,10 +143,10 @@ pub(crate) fn read_property(
         }
         Value::Array(a) if name == "length" => return ok(Value::Int(a.len() as i32)),
         Value::Type(t) => {
-            if let Some(entry) = ctx.type_entry(t) {
-                if let Some(v) = entry.static_field.as_ref().and_then(|f| f(name)) {
-                    return Some(Ok(v));
-                }
+            if let Some(entry) = ctx.type_entry(t)
+                && let Some(v) = entry.static_field.as_ref().and_then(|f| f(name))
+            {
+                return Some(Ok(v));
             }
         }
         _ => {}

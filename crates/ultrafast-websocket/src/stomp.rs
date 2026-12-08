@@ -412,17 +412,15 @@ impl SubProtocolHandler for StompSubProtocolHandler {
                 sent = target.send(message.clone())?;
                 if sent {
                     // A channel interceptor may have authenticated the session.
-                    if is_connect {
-                        if let Some(u) = SimpMessageHeaderAccessor::user_of(message.get_headers()) {
-                            if let Some(info) = self
-                                .sessions
-                                .write()
-                                .unwrap_or_else(|e| e.into_inner())
-                                .get_mut(&session_id)
-                            {
-                                info.user = Some(u);
-                            }
-                        }
+                    if is_connect
+                        && let Some(u) = SimpMessageHeaderAccessor::user_of(message.get_headers())
+                        && let Some(info) = self
+                            .sessions
+                            .write()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .get_mut(&session_id)
+                    {
+                        info.user = Some(u);
                     }
                     match command {
                         _ if is_connect => {
@@ -597,12 +595,12 @@ impl SubProtocolWebSocketHandler {
         }
         let mut lookup = self.lookup.write().unwrap_or_else(|e| e.into_inner());
         for p in protocols {
-            if let Some(prev) = lookup.insert(p.clone(), handler.clone()) {
-                if !Arc::ptr_eq(&prev, &handler) {
-                    return Err(format!(
-                        "Cannot map handler to protocol '{p}': already mapped to another handler."
-                    ));
-                }
+            if let Some(prev) = lookup.insert(p.clone(), handler.clone())
+                && !Arc::ptr_eq(&prev, &handler)
+            {
+                return Err(format!(
+                    "Cannot map handler to protocol '{p}': already mapped to another handler."
+                ));
             }
         }
         self.protocol_handlers

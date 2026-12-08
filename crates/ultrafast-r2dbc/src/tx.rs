@@ -257,15 +257,14 @@ impl TransactionManagerSpi for R2dbcTransactionManager {
         if t.new_holder.load(Ordering::SeqCst) {
             let _ = sync::unbind_resource_if_possible(resource_key(&self.cf));
         }
-        if let Some(h) = t.holder.lock().unwrap_or_else(|p| p.into_inner()).take() {
-            if let Ok(mut g) = h.conn.try_lock() {
-                if let Some(mut c) = g.take() {
-                    if h.is_transaction_active() {
-                        c.discard();
-                    }
-                    c.close();
-                }
+        if let Some(h) = t.holder.lock().unwrap_or_else(|p| p.into_inner()).take()
+            && let Ok(mut g) = h.conn.try_lock()
+            && let Some(mut c) = g.take()
+        {
+            if h.is_transaction_active() {
+                c.discard();
             }
+            c.close();
         }
     }
 

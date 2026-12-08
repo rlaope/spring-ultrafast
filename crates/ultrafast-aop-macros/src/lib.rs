@@ -71,15 +71,15 @@ fn attr_full_path(a: &Attribute) -> String {
         .collect::<Vec<_>>()
         .join("::");
     // `#[tag(audited)]` declares the custom annotation `audited`.
-    if p.rsplit("::").next() == Some("tag") {
-        if let Ok(inner) = a.parse_args::<syn::Path>() {
-            return inner
-                .segments
-                .iter()
-                .map(|s| s.ident.to_string())
-                .collect::<Vec<_>>()
-                .join("::");
-        }
+    if p.rsplit("::").next() == Some("tag")
+        && let Ok(inner) = a.parse_args::<syn::Path>()
+    {
+        return inner
+            .segments
+            .iter()
+            .map(|s| s.ident.to_string())
+            .collect::<Vec<_>>()
+            .join("::");
     }
     p
 }
@@ -175,13 +175,13 @@ fn expand_aspect_impl(imp: &mut ItemImpl) -> syn::Result<()> {
     for it in &imp.items {
         if let ImplItem::Fn(f) = it {
             for a in &f.attrs {
-                if let Some((k, lit)) = advice_attr(a) {
-                    if k == "pointcut" {
-                        let lit = lit?;
-                        let pc = Pointcut::parse(&lit.value())
-                            .map_err(|e| syn::Error::new(lit.span(), e.to_string()))?;
-                        named.push((f.sig.ident.to_string(), pc));
-                    }
+                if let Some((k, lit)) = advice_attr(a)
+                    && k == "pointcut"
+                {
+                    let lit = lit?;
+                    let pc = Pointcut::parse(&lit.value())
+                        .map_err(|e| syn::Error::new(lit.span(), e.to_string()))?;
+                    named.push((f.sig.ident.to_string(), pc));
                 }
             }
         }

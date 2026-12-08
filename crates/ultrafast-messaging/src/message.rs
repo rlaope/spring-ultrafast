@@ -184,10 +184,10 @@ impl<T: Clone> MessageBuilder<T> {
 
     /// Spring: `build()`.
     pub fn build(&self) -> Message<T> {
-        if let Some(p) = &self.provided {
-            if !self.accessor.is_modified() {
-                return p.clone();
-            }
+        if let Some(p) = &self.provided
+            && !self.accessor.is_modified()
+        {
+            return p.clone();
         }
         Message::new(self.payload.clone(), self.accessor.to_message_headers())
     }

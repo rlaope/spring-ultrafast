@@ -520,10 +520,12 @@ impl UriComponents {
 
     /// Spring: `toUri` (as a string). Fails for an invalid port, like `java.net.URI`.
     pub fn to_uri(&self) -> Result<String, String> {
-        if let Some(p) = self.port.as_deref() {
-            if !p.is_empty() && !p.contains('{') && p.parse::<u32>().is_err() {
-                return Err(format!("The port must be an integer: {p}"));
-            }
+        if let Some(p) = self.port.as_deref()
+            && !p.is_empty()
+            && !p.contains('{')
+            && p.parse::<u32>().is_err()
+        {
+            return Err(format!("The port must be an integer: {p}"));
         }
         Ok(self.to_uri_string())
     }
@@ -607,12 +609,12 @@ impl UriComponentsBuilder {
                 }
                 // Something other than a port, path, query or fragment after the host.
                 let after = c.get(3).map_or(0, |m| m.end());
-                if let Some(ch) = uri[after..].chars().next() {
-                    if !matches!(ch, ':' | '/' | '?' | '#') {
-                        return Err(format!(
-                            "Invalid character '{ch}' after IPv6 host in [{uri}]"
-                        ));
-                    }
+                if let Some(ch) = uri[after..].chars().next()
+                    && !matches!(ch, ':' | '/' | '?' | '#')
+                {
+                    return Err(format!(
+                        "Invalid character '{ch}' after IPv6 host in [{uri}]"
+                    ));
                 }
             }
             b.host = Some(host);

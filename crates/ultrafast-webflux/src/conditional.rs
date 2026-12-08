@@ -147,10 +147,10 @@ impl ServerWebExchange {
             if last_modified > 0 && h.get_first(HttpHeaders::LAST_MODIFIED).is_none() {
                 h.set_last_modified(last_modified as u64);
             }
-            if h.get_etag().is_none() {
-                if let Some(t) = etag {
-                    h.set_etag(Some(t));
-                }
+            if h.get_etag().is_none()
+                && let Some(t) = etag
+            {
+                h.set_etag(Some(t));
             }
         });
     }

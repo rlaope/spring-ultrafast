@@ -257,19 +257,19 @@ pub fn parse_libtest(output: &str) -> HashMap<(String, String), Outcome> {
             };
         } else if t.starts_with("Doc-tests ") {
             bin = "doctest".to_string();
-        } else if let Some(rest) = t.strip_prefix("test ") {
-            if let Some((name, res)) = rest.rsplit_once(" ... ") {
-                let outcome = if res == "ok" {
-                    Outcome::Ok
-                } else if res.starts_with("FAILED") {
-                    Outcome::Failed
-                } else if res.starts_with("ignored") {
-                    Outcome::Ignored
-                } else {
-                    continue;
-                };
-                map.insert((bin.clone(), name.trim().to_string()), outcome);
-            }
+        } else if let Some(rest) = t.strip_prefix("test ")
+            && let Some((name, res)) = rest.rsplit_once(" ... ")
+        {
+            let outcome = if res == "ok" {
+                Outcome::Ok
+            } else if res.starts_with("FAILED") {
+                Outcome::Failed
+            } else if res.starts_with("ignored") {
+                Outcome::Ignored
+            } else {
+                continue;
+            };
+            map.insert((bin.clone(), name.trim().to_string()), outcome);
         }
     }
     map

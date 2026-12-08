@@ -58,12 +58,12 @@ fn accepts_html(req: &Request) -> bool {
 fn status_of(err: &HandlerError) -> (HttpStatus, HttpHeaders) {
     let mut headers = HttpHeaders::new();
     if let Some(e) = ultrafast_webmvc::error::find_cause::<MvcError>(err) {
-        if let MvcError::MethodNotSupported { supported, .. } = e {
-            if !supported.is_empty() {
-                // Tomcat writes `Allow` with ", " between the methods.
-                let methods: Vec<String> = supported.iter().map(|m| m.name().to_string()).collect();
-                headers.set(HttpHeaders::ALLOW, methods.join(", "));
-            }
+        if let MvcError::MethodNotSupported { supported, .. } = e
+            && !supported.is_empty()
+        {
+            // Tomcat writes `Allow` with ", " between the methods.
+            let methods: Vec<String> = supported.iter().map(|m| m.name().to_string()).collect();
+            headers.set(HttpHeaders::ALLOW, methods.join(", "));
         }
         return (e.status(), headers);
     }

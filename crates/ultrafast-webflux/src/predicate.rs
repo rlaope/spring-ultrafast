@@ -198,13 +198,12 @@ impl RequestPredicateFn for AllPredicate {
 
 /// The method to match: `Access-Control-Request-Method` for a CORS pre-flight request.
 fn effective_method(request: &ServerRequest) -> HttpMethod {
-    if is_pre_flight_request(request.exchange().request()) {
-        if let Some(m) = request
+    if is_pre_flight_request(request.exchange().request())
+        && let Some(m) = request
             .headers()
             .first_header(HttpHeaders::ACCESS_CONTROL_REQUEST_METHOD)
-        {
-            return HttpMethod::value_of(m);
-        }
+    {
+        return HttpMethod::value_of(m);
     }
     request.method().clone()
 }

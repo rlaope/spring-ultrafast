@@ -492,12 +492,11 @@ impl CorsConfiguration {
                 return Ok(Some(origin.to_string()));
             }
         }
-        if let Some(p) = &self.allowed_origin_patterns {
-            if p.iter()
+        if let Some(p) = &self.allowed_origin_patterns
+            && p.iter()
                 .any(|p| p.declared == ALL || p.regex.is_match(&to_check))
-            {
-                return Ok(Some(origin.to_string()));
-            }
+        {
+            return Ok(Some(origin.to_string()));
         }
         Ok(None)
     }

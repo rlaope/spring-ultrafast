@@ -387,14 +387,14 @@ fn future_output(ty: &Type) -> Option<Type> {
     for b in bounds {
         if let TypeParamBound::Trait(t) = b {
             let seg = t.path.segments.last()?;
-            if seg.ident == "Future" {
-                if let PathArguments::AngleBracketed(a) = &seg.arguments {
-                    for g in &a.args {
-                        if let GenericArgument::AssocType(at) = g {
-                            if at.ident == "Output" {
-                                return Some(at.ty.clone());
-                            }
-                        }
+            if seg.ident == "Future"
+                && let PathArguments::AngleBracketed(a) = &seg.arguments
+            {
+                for g in &a.args {
+                    if let GenericArgument::AssocType(at) = g
+                        && at.ident == "Output"
+                    {
+                        return Some(at.ty.clone());
                     }
                 }
             }

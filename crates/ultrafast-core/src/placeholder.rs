@@ -149,10 +149,10 @@ impl Ctx<'_> {
                 key,
                 fallback,
             } => {
-                if text != key {
-                    if let Some(v) = self.resolve_recursively(text)? {
-                        return Ok(v);
-                    }
+                if text != key
+                    && let Some(v) = self.resolve_recursively(text)?
+                {
+                    return Ok(v);
                 }
                 if let Some(v) = self.resolve_recursively(key)? {
                     return Ok(v);

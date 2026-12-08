@@ -209,15 +209,14 @@ impl StandardEnvironment {
     /// Spring: `getActiveProfiles`: explicitly set profiles, else the `ultrafast.profiles.active`
     /// / `spring.profiles.active` property.
     pub fn get_active_profiles(&self) -> Result<Vec<String>, EnvError> {
-        if read(&self.active).is_empty() {
-            if let Some(p) = self.profiles_property(
+        if read(&self.active).is_empty()
+            && let Some(p) = self.profiles_property(
                 ULTRAFAST_ACTIVE_PROFILES_PROPERTY_NAME,
                 ACTIVE_PROFILES_PROPERTY_NAME,
-            )? {
-                if !p.trim().is_empty() {
-                    self.set_active_profiles(&comma_list(&p))?;
-                }
-            }
+            )?
+            && !p.trim().is_empty()
+        {
+            self.set_active_profiles(&comma_list(&p))?;
         }
         Ok(read(&self.active).clone())
     }
@@ -252,15 +251,14 @@ impl StandardEnvironment {
     /// `ultrafast.profiles.default` / `spring.profiles.default`.
     pub fn get_default_profiles(&self) -> Result<Vec<String>, EnvError> {
         let reserved = *read(&self.defaults) == [RESERVED_DEFAULT_PROFILE_NAME];
-        if reserved {
-            if let Some(p) = self.profiles_property(
+        if reserved
+            && let Some(p) = self.profiles_property(
                 ULTRAFAST_DEFAULT_PROFILES_PROPERTY_NAME,
                 DEFAULT_PROFILES_PROPERTY_NAME,
-            )? {
-                if !p.trim().is_empty() {
-                    self.set_default_profiles(&comma_list(&p))?;
-                }
-            }
+            )?
+            && !p.trim().is_empty()
+        {
+            self.set_default_profiles(&comma_list(&p))?;
         }
         Ok(read(&self.defaults).clone())
     }

@@ -72,10 +72,10 @@ fn flatten(prefix: &str, y: &Yaml, out: &mut Vec<(String, String)>) {
             }
         }
         other => {
-            if let Some(v) = scalar(other) {
-                if !prefix.is_empty() {
-                    push(out, prefix.to_string(), v);
-                }
+            if let Some(v) = scalar(other)
+                && !prefix.is_empty()
+            {
+                push(out, prefix.to_string(), v);
             }
         }
     }

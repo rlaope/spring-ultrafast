@@ -158,15 +158,15 @@ fn adjust(
     produces: Option<MediaType>,
 ) -> ServerResponse {
     let mut res = res;
-    if let Some(s) = status {
-        if res.status_code() == HttpStatus::OK {
-            res = res.with_status(s);
-        }
+    if let Some(s) = status
+        && res.status_code() == HttpStatus::OK
+    {
+        res = res.with_status(s);
     }
-    if let Some(p) = produces.filter(|p| p.is_concrete()) {
-        if res.headers().get_content_type().is_none() {
-            res = res.with_content_type(&p);
-        }
+    if let Some(p) = produces.filter(|p| p.is_concrete())
+        && res.headers().get_content_type().is_none()
+    {
+        res = res.with_content_type(&p);
     }
     res
 }

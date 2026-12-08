@@ -561,16 +561,16 @@ impl<'a> Tokenizer<'a> {
         }
         let text = self.sub(start, self.pos);
         let n = text.chars().count();
-        if n == 2 || n == 3 {
-            if let Some(kind) = TokenKind::alternative(&text.to_ascii_uppercase()) {
-                self.tokens.push(Token::with_data(
-                    kind,
-                    &text,
-                    start as i32,
-                    (start + kind.len()) as i32,
-                ));
-                return;
-            }
+        if (n == 2 || n == 3)
+            && let Some(kind) = TokenKind::alternative(&text.to_ascii_uppercase())
+        {
+            self.tokens.push(Token::with_data(
+                kind,
+                &text,
+                start as i32,
+                (start + kind.len()) as i32,
+            ));
+            return;
         }
         self.tokens.push(Token::with_data(
             TokenKind::IDENTIFIER,

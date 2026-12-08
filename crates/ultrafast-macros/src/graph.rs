@@ -306,17 +306,16 @@ fn collect_items(items: &[Item], dir: &Path, file: &str, out: &mut Crate, depth:
 }
 
 fn bean_key(ret: &Type) -> Option<String> {
-    if let Type::Path(p) = ret {
-        if let Some(seg) = p.path.segments.last() {
-            if seg.ident == "Result" {
-                if let syn::PathArguments::AngleBracketed(a) = &seg.arguments {
-                    if let Some(syn::GenericArgument::Type(ok)) = a.args.first() {
-                        return type_key(arc_inner(ok).unwrap_or(ok));
-                    }
-                }
-                return None;
-            }
+    if let Type::Path(p) = ret
+        && let Some(seg) = p.path.segments.last()
+        && seg.ident == "Result"
+    {
+        if let syn::PathArguments::AngleBracketed(a) = &seg.arguments
+            && let Some(syn::GenericArgument::Type(ok)) = a.args.first()
+        {
+            return type_key(arc_inner(ok).unwrap_or(ok));
         }
+        return None;
     }
     type_key(arc_inner(ret).unwrap_or(ret))
 }
@@ -503,10 +502,10 @@ fn find_cycle(edges: &[Vec<usize>]) -> Option<Vec<usize>> {
                 cyc.push(w);
                 return Some(cyc);
             }
-            if state[w] == 0 {
-                if let Some(c) = dfs(w, edges, state, stack) {
-                    return Some(c);
-                }
+            if state[w] == 0
+                && let Some(c) = dfs(w, edges, state, stack)
+            {
+                return Some(c);
             }
         }
         stack.pop();
@@ -514,10 +513,10 @@ fn find_cycle(edges: &[Vec<usize>]) -> Option<Vec<usize>> {
         None
     }
     for v in 0..n {
-        if state[v] == 0 {
-            if let Some(c) = dfs(v, edges, &mut state, &mut stack) {
-                return Some(c);
-            }
+        if state[v] == 0
+            && let Some(c) = dfs(v, edges, &mut state, &mut stack)
+        {
+            return Some(c);
         }
     }
     None

@@ -60,10 +60,9 @@ impl ChannelInterceptor for ImmutableMessageChannelInterceptor {
         _channel: &dyn MessageChannel,
     ) -> Option<Message<Bytes>> {
         if let Some(a) = crate::accessor::MessageHeaderAccessor::get_accessor(message.get_headers())
+            && a.is_mutable()
         {
-            if a.is_mutable() {
-                a.set_immutable();
-            }
+            a.set_immutable();
         }
         Some(message)
     }

@@ -114,18 +114,18 @@ fn shift_day_of_week(field: &str) -> Result<String, SchedulingError> {
             Some((a, b)) => {
                 let (a, b) = (shift(a)?, shift(b)?);
                 // Spring's `5-7` (Fri-Sun) is cron's `6-8`; fold the end back into 1..=7.
-                if let (Ok(x), Ok(y)) = (a.parse::<u32>(), b.parse::<u32>()) {
-                    if x > y {
-                        out.push(match step {
-                            Some(s) => format!("{x}-7/{s}"),
-                            None => format!("{x}-7"),
-                        });
-                        out.push(match step {
-                            Some(s) => format!("1-{y}/{s}"),
-                            None => format!("1-{y}"),
-                        });
-                        continue;
-                    }
+                if let (Ok(x), Ok(y)) = (a.parse::<u32>(), b.parse::<u32>())
+                    && x > y
+                {
+                    out.push(match step {
+                        Some(s) => format!("{x}-7/{s}"),
+                        None => format!("{x}-7"),
+                    });
+                    out.push(match step {
+                        Some(s) => format!("1-{y}/{s}"),
+                        None => format!("1-{y}"),
+                    });
+                    continue;
                 }
                 format!("{a}-{b}")
             }

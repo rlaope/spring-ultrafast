@@ -1213,14 +1213,14 @@ fn index_ref<'n>(node: &'n Node, st: &mut State<'_>) -> SpelResult<Ref<'n>> {
             class: o.type_name().to_string(),
         }),
         _ => {
-            if let Value::Str(name) = &index {
-                if matches!(target, Value::Object(_)) {
-                    return Ok(Ref::Holder {
-                        value: read_named_property(name, &target, node.start, st)?,
-                        ast: node.to_string_ast(),
-                        pos,
-                    });
-                }
+            if let Value::Str(name) = &index
+                && matches!(target, Value::Object(_))
+            {
+                return Ok(Ref::Holder {
+                    value: read_named_property(name, &target, node.start, st)?,
+                    ast: node.to_string_ast(),
+                    pos,
+                });
             }
             Err(eval_err(
                 pos,
@@ -1394,25 +1394,25 @@ fn write_property(node: &Node, target: &Value, value: Value, st: &mut State<'_>)
             return acc.write(st.ctx, target, name, value);
         }
     }
-    if let Value::Object(o) = target {
-        if o.can_write_property(name) {
-            let value = match o.property_type(name) {
-                Some(ty) => st.convert(&value, &ty)?,
-                None => value,
-            };
-            st.track()?;
-            return o.write_property(name, value).map_err(|e| {
-                if e.message_code().is_some() {
-                    e
-                } else {
-                    eval_err(
-                        node.start,
-                        SpelMessage::EXCEPTION_DURING_PROPERTY_WRITE,
-                        vec![name.as_str().into(), e.simple_message().into()],
-                    )
-                }
-            });
-        }
+    if let Value::Object(o) = target
+        && o.can_write_property(name)
+    {
+        let value = match o.property_type(name) {
+            Some(ty) => st.convert(&value, &ty)?,
+            None => value,
+        };
+        st.track()?;
+        return o.write_property(name, value).map_err(|e| {
+            if e.message_code().is_some() {
+                e
+            } else {
+                eval_err(
+                    node.start,
+                    SpelMessage::EXCEPTION_DURING_PROPERTY_WRITE,
+                    vec![name.as_str().into(), e.simple_message().into()],
+                )
+            }
+        });
     }
     Err(eval_err(
         node.start,

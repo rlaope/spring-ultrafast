@@ -692,14 +692,14 @@ impl ApplicationContext {
             return;
         }
         // Spring: doClose publishes ContextClosedEvent before stopping and destroying beans.
-        if self.is_active() {
-            if let Err(e) = self.publish_event(ContextClosedEvent {
+        if self.is_active()
+            && let Err(e) = self.publish_event(ContextClosedEvent {
                 application_context: self.clone(),
-            }) {
-                log::warn!(
-                    "Exception thrown from ApplicationListener handling ContextClosedEvent: {e}"
-                );
-            }
+            })
+        {
+            log::warn!(
+                "Exception thrown from ApplicationListener handling ContextClosedEvent: {e}"
+            );
         }
         if self.inner.closed.swap(true, Ordering::SeqCst) {
             return;

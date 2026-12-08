@@ -227,14 +227,14 @@ fn stop_one(
             stop_one(bf, ms, j, stopped, errors);
         }
     }
-    if (m.reg.running)(&m.inst) {
-        if let Err(e) = (m.reg.stop)(&m.inst) {
-            log::warn!("Failed to stop bean '{}': {e}", m.name);
-            errors.push(BeansError::IllegalState(format!(
-                "Failed to stop bean '{}': {e}",
-                m.name
-            )));
-        }
+    if (m.reg.running)(&m.inst)
+        && let Err(e) = (m.reg.stop)(&m.inst)
+    {
+        log::warn!("Failed to stop bean '{}': {e}", m.name);
+        errors.push(BeansError::IllegalState(format!(
+            "Failed to stop bean '{}': {e}",
+            m.name
+        )));
     }
 }
 

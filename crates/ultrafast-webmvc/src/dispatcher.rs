@@ -351,10 +351,8 @@ impl Dispatcher {
                         break;
                     }
                 }
-                if ok {
-                    if let Err(e) = self.write_reply(reply, m.handler.response_status, req, res) {
-                        error = Some(self.resolve_error(e, req, res, Some(&m)).await);
-                    }
+                if ok && let Err(e) = self.write_reply(reply, m.handler.response_status, req, res) {
+                    error = Some(self.resolve_error(e, req, res, Some(&m)).await);
                 }
             }
             Err(e) => {
@@ -843,12 +841,11 @@ fn apply_locale_charset(lang: &str, res: &mut Response) {
     if !matches!(language, "en" | "fr" | "ja") {
         return;
     }
-    if let Some(ct) = res.headers().get_content_type() {
-        if ct.get_charset().is_none() {
-            if let Ok(with) = MediaType::with_charset(ct.get_type(), ct.get_subtype(), "UTF-8") {
-                res.headers_mut().set_content_type(&with);
-            }
-        }
+    if let Some(ct) = res.headers().get_content_type()
+        && ct.get_charset().is_none()
+        && let Ok(with) = MediaType::with_charset(ct.get_type(), ct.get_subtype(), "UTF-8")
+    {
+        res.headers_mut().set_content_type(&with);
     }
 }
 

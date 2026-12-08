@@ -93,10 +93,10 @@ impl SqlExceptionTranslator for SqlStateSqlExceptionTranslator {
     fn translate(&self, task: &str, sql: Option<&str>, ex: &SqlError) -> Option<DataAccessError> {
         let mut sql_ex = ex;
         let sql_state = if ex.batch {
-            if let Some(n) = &ex.next {
-                if n.sql_state.is_some() {
-                    sql_ex = n;
-                }
+            if let Some(n) = &ex.next
+                && n.sql_state.is_some()
+            {
+                sql_ex = n;
             }
             sql_ex.sql_state.clone()
         } else {
