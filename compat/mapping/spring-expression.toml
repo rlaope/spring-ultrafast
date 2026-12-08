@@ -2870,3 +2870,183 @@ status = "ported"
 spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#invokeOptionalMethodOnNonEmptyOptionalViaNullSafeOperator"
 rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__invoke_optional_method_on_non_empty_optional_via_null_safe_operator"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Miscellaneous#methodInvocation"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__miscellaneous__method_invocation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Miscellaneous#arrayLengthAccess"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__miscellaneous__array_length_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Miscellaneous#rootObject"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__miscellaneous__root_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Miscellaneous#equalityCheck"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__miscellaneous__equality_check"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$ExpressionsInBeanDefinitions#xmlBasedConfig"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__expressions_in_bean_definitions__xml_based_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$LiteralExpressions#literals"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__literal_expressions__literals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$PropertiesArraysListsMapsAndIndexers#indexingIntoArraysAndCollections"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__properties_arrays_lists_maps_and_indexers__indexing_into_arrays_and_collections"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$PropertiesArraysListsMapsAndIndexers#indexingIntoStrings"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__properties_arrays_lists_maps_and_indexers__indexing_into_strings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$PropertiesArraysListsMapsAndIndexers#indexingIntoMaps"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__properties_arrays_lists_maps_and_indexers__indexing_into_maps"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$PropertiesArraysListsMapsAndIndexers#indexingIntoObjects"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__properties_arrays_lists_maps_and_indexers__indexing_into_objects"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Methods#methodInvocation"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__methods__method_invocation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Operators#standardRelationalOperators"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__operators__standard_relational_operators"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Operators#otherRelationalOperators"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__operators__other_relational_operators"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Operators#logicalOperators"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__operators__logical_operators"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Operators#stringOperators"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__operators__string_operators"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Operators#mathematicalOperators"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__operators__mathematical_operators"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Operators#assignment"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__operators__assignment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Variables#variables"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__variables__variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Variables#thisVariable"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__variables__this_variable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Variables#thisAndRootVariables"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__variables__this_and_root_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Functions#registerFunctionViaMethodWithStandardEvaluationContext"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__functions__register_function_via_method_with_standard_evaluation_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Functions#registerFunctionViaMethodWithSimpleEvaluationContext"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__functions__register_function_via_method_with_simple_evaluation_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Functions#registerFunctionViaMethodHandleNotBound"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__functions__register_function_via_method_handle_not_bound"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Functions#registerFunctionViaMethodHandleFullyBound"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__functions__register_function_via_method_handle_fully_bound"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$Varargs#varargsMethodInvocationWithTypeConversion"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__varargs__varargs_method_invocation_with_type_conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$TernaryOperator#ternary"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__ternary_operator__ternary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafePropertyAccess"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_property_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafeIndexing"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_indexing"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafeSelection"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_selection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafeSelectFirst"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_select_first"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafeSelectFirstAndPropertyAccess"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_select_first_and_property_access"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafeSelectLast"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_select_last"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$SaveNavigationOperator#nullSafeProjection"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__save_navigation_operator__null_safe_projection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$CollectionSelection#selection"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__collection_selection__selection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$CollectionProjection#projection"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__collection_projection__projection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.SpelDocumentationTests$ExpressionTemplating#templating"
+rust = "ultrafast-expression::ported_spel_documentation_tests::spel_documentation_tests__expression_templating__templating"
+status = "ported"
