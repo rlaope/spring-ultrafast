@@ -1336,3 +1336,73 @@ reason = "XML application context with util:properties"
 spring = "org.springframework.context.annotation.configuration.AutowiredConfigurationTests#customPropertiesWithGenericContext"
 status = "not-applicable"
 reason = "XML bean definitions loaded through XmlBeanDefinitionReader"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#eventClassWithPayloadType"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__event_class_with_payload_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#eventClassWithPayloadTypeOnParentContext"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__event_class_with_payload_type_on_parent_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#payloadObjectWithPayloadType"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__payload_object_with_payload_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#payloadObjectWithPayloadTypeOnParentContext"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__payload_object_with_payload_type_on_parent_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#eventClassWithInterface"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__event_class_with_interface"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#eventClassWithInterfaceOnParentContext"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__event_class_with_interface_on_parent_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#programmaticEventListener"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__programmatic_event_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#programmaticEventListenerOnParentContext"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__programmatic_event_listener_on_parent_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#programmaticPayloadListener"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__programmatic_payload_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#programmaticPayloadListenerOnParentContext"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__programmatic_payload_listener_on_parent_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#plainPayloadListener"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__plain_payload_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#plainPayloadListenerOnParentContext"
+rust = "ultrafast-context::ported_payload_application_event_tests::payload_application_event_tests__plain_payload_listener_on_parent_context"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#payloadApplicationEventWithNoTypeUsesInstance"
+status = "not-applicable"
+reason = "inspects PayloadApplicationEvent#getResolvableType (runtime generic type reflection); ultrafast events are statically typed values"
+
+[[test]]
+spring = "org.springframework.context.event.PayloadApplicationEventTests#payloadApplicationEventWithType"
+status = "not-applicable"
+reason = "inspects PayloadApplicationEvent#getResolvableType with an explicit ResolvableType (runtime generic type reflection)"
