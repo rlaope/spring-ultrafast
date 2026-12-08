@@ -191,6 +191,24 @@ impl<E: Entity> Repository<E> {
         optional(self.named().query_for_object(sql, params, &map::<E>).await)
     }
 
+    /// Spring Data @Query: require exactly one mapped row from named SQL.
+    pub async fn named_required(
+        &self,
+        sql: &str,
+        params: &MapSqlParameterSource,
+    ) -> Result<E, DataAccessError> {
+        self.named().query_for_object(sql, params, &map::<E>).await
+    }
+
+    /// Spring Data @Modifying @Query: execute SQL with named bindings.
+    pub async fn named_update(
+        &self,
+        sql: &str,
+        params: &MapSqlParameterSource,
+    ) -> Result<u64, DataAccessError> {
+        self.named().update(sql, params).await
+    }
+
     /// Spring Data @Query: read a scalar SQL result using named bindings.
     pub async fn named_value<T: FromSql>(
         &self,

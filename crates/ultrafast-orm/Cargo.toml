@@ -14,5 +14,6 @@ ultrafast-jdbc = { path = "../ultrafast-jdbc" }
 ultrafast-orm-macros = { path = "../ultrafast-orm-macros" }
 
 [dev-dependencies]
+ultrafast-tx = { path = "../ultrafast-tx" }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
 tokio = { version = "1", features = ["rt", "macros"] }

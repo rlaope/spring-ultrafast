@@ -3490,6 +3490,7 @@ dependencies = [
  "tokio",
  "ultrafast-jdbc",
  "ultrafast-orm-macros",
+ "ultrafast-tx",
 ]
 
 [[package]]
