@@ -1586,3 +1586,68 @@ reason = "@Scope(proxyMode=INTERFACES) scoped proxies (ScopedObject); no runtime
 spring = "org.springframework.context.annotation.configuration.ScopingTests#scopedProxyConfigurationWithClasses"
 status = "not-applicable"
 reason = "@Scope(proxyMode=TARGET_CLASS) CGLIB scoped proxies; no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#postConstructAndPreDestroy"
+rust = "ultrafast-context::ported_common_annotation_bean_post_processor_tests::common_annotation_bean_post_processor_tests__post_construct_and_pre_destroy"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#postConstructAndPreDestroyWithPostProcessor"
+rust = "ultrafast-context::ported_common_annotation_bean_post_processor_tests::common_annotation_bean_post_processor_tests__post_construct_and_pre_destroy_with_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#postConstructAndPreDestroyWithApplicationContextAndPostProcessor"
+rust = "ultrafast-context::ported_common_annotation_bean_post_processor_tests::common_annotation_bean_post_processor_tests__post_construct_and_pre_destroy_with_application_context_and_post_processor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#postConstructAndPreDestroyWithManualConfiguration"
+rust = "ultrafast-context::ported_common_annotation_bean_post_processor_tests::common_annotation_bean_post_processor_tests__post_construct_and_pre_destroy_with_manual_configuration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#resourceInjection"
+rust = "ultrafast-context::ported_common_annotation_bean_post_processor_tests::common_annotation_bean_post_processor_tests__resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#serialization"
+status = "not-applicable"
+reason = "Java serialization of the post processor"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#serializationWithManualConfiguration"
+status = "not-applicable"
+reason = "Java serialization of the post processor"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#resourceInjectionFromJndi"
+status = "not-applicable"
+reason = "JNDI lookup (SimpleJndiBeanFactory)"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#extendedEjbInjection"
+status = "not-applicable"
+reason = "@EJB injection (Jakarta EE)"
+
+[[test]]
+spring = "org.springframework.context.annotation.CommonAnnotationBeanPostProcessorTests#lazyResolutionWithCglibProxy"
+status = "not-applicable"
+reason = "CGLIB lazy-resolution proxy"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostConstructAndAutowiringTests#control"
+status = "not-applicable"
+reason = "a @PostConstruct calling the @Bean method twice relies on the CGLIB-enhanced configuration returning the cached singleton; ultrafast has no configuration-class proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.ConfigurationClassPostConstructAndAutowiringTests#originalReproCase"
+status = "not-applicable"
+reason = "a @PostConstruct calling the @Bean method twice relies on the CGLIB-enhanced configuration returning the cached singleton; ultrafast has no configuration-class proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.DestroyMethodInferenceTests#xml"
+status = "not-applicable"
+reason = "XML bean definitions with an inferred destroy-method"
