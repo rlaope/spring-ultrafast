@@ -418,7 +418,10 @@ impl<'a> Program<'a> {
 
     fn qualified_unshadowed(&self, from: &Decl<'_>, package: &str) -> bool {
         let head = package.split('.').next().unwrap_or_default();
-        !from.lexical_type(head)
+        // Without a classpath, an on-demand static import can introduce a
+        // member type that takes precedence over a package-name prefix.
+        !from.static_wildcards
+            && !from.lexical_type(head)
             && !self.local_type(&from.package, head)
             && from.single_imports(head).is_empty()
             && !from
@@ -721,6 +724,46 @@ pub(super) fn sql_ident(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn static_wildcard_makes_qualified_types_ambiguous() {
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&tree_sitter_java::LANGUAGE.into())
+            .unwrap();
+        let sources: Vec<_> = [
+            (
+                "Marker.java",
+                "package fixtures; public interface Marker {}",
+            ),
+            ("Direct.java", "package sample; class Direct {}"),
+            (
+                "Imported.java",
+                "package sample; import static sample.Support.*; class Imported {}",
+            ),
+        ]
+        .into_iter()
+        .map(|(path, text)| {
+            let tree = parser.parse(text, None).unwrap();
+            assert!(!tree.root_node().has_error());
+            Source {
+                path: path.into(),
+                text: text.into(),
+                tree,
+            }
+        })
+        .collect();
+        let program = Program::new(&sources, &mut Report::default());
+        let [marker, direct, imported] = &program.decls[..] else {
+            panic!("expected one declaration per fixture");
+        };
+        assert_eq!(marker.java, "Marker");
+        assert!(imported.static_wildcards);
+        assert!(program.resolve(direct, "fixtures.Marker").is_some());
+        assert!(program.symbol_in(direct, "fixtures.Marker", &["fixtures"]));
+        assert!(program.resolve(imported, "fixtures.Marker").is_none());
+        assert!(!program.symbol_in(imported, "fixtures.Marker", &["fixtures"]));
+    }
 
     #[test]
     fn annotation_constants_are_java_string_literals_not_source_substrings() {
