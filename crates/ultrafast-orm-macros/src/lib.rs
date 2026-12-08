@@ -6,7 +6,10 @@ use proc_macro2::TokenStream as Tokens;
 use quote::{format_ident, quote};
 use syn::{Error, Fields, GenericArgument, ItemStruct, LitStr, PathArguments, Result, Type};
 
+mod relation;
 mod repository;
+
+use relation::{Relation, column_name};
 
 /// Spring Data `Repository`: generate a `<Trait>Impl` with CRUD and query methods.
 /// Derive equality or `starting_with` filters, `and`, and a single `order_by` from
@@ -112,6 +115,8 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
     let mut reads = Vec::new();
     let mut values = Vec::new();
     let mut fields_to_columns = Vec::new();
+    let mut relations = Vec::new();
+    let mut scalar_fields = Vec::new();
     let mut key = None;
     let mut seen = std::collections::HashSet::new();
     for field in &mut fields.named {
@@ -119,9 +124,18 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
         let mut column = None;
         let mut id = false;
         let mut generated = false;
+        let mut relation = None;
         let mut keep = Vec::new();
         for attr in std::mem::take(&mut field.attrs) {
-            if attr.path().is_ident("column") && column.is_none() {
+            if attr.path().is_ident("one_to_many") || attr.path().is_ident("many_to_one") {
+                if relation.is_some() {
+                    return Err(Error::new_spanned(
+                        attr,
+                        "expected only one relationship attribute",
+                    ));
+                }
+                relation = Some(Relation::parse(&attr)?);
+            } else if attr.path().is_ident("column") && column.is_none() {
                 column = Some(attr.parse_args::<LitStr>()?);
             } else if attr.path().is_ident("id") && !id && matches!(attr.meta, syn::Meta::Path(_)) {
                 id = true;
@@ -143,14 +157,25 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
             }
         }
         field.attrs = keep;
+        if let Some(relation) = relation {
+            if id || generated || column.is_some() {
+                return Err(Error::new_spanned(
+                    name,
+                    "relationship fields cannot be mapped as columns or keys",
+                ));
+            }
+            reads.push(quote!(#name: Default::default()));
+            relations.push((relation, field.clone(), name.clone()));
+            continue;
+        }
+        scalar_fields.push((name.clone(), inner(&field.ty, "Option").is_some()));
         let col = column
             .unwrap_or_else(|| LitStr::new(name.to_string().trim_start_matches("r#"), name.span()));
         sql_ident(&col)?;
         if !seen.insert(col.value()) {
             return Err(Error::new_spanned(col, "duplicate mapped column"));
         }
-        let column_const =
-            format_ident!("__orm_column_{}", name.to_string().trim_start_matches("r#"));
+        let column_const = column_name(name);
         fields_to_columns.push(quote! {
             #[doc(hidden)]
             #[allow(non_upper_case_globals)]
@@ -194,9 +219,13 @@ fn expand_entity(table: LitStr, mut item: ItemStruct) -> Result<Tokens> {
             quote!(self.#key_field = id),
         )
     };
+    let fetches = relations
+        .into_iter()
+        .map(|(r, field, name)| r.expand(&field, &name, &scalar_fields, &rt))
+        .collect::<Result<Vec<_>>>()?;
     Ok(quote! {
         #item
-        impl #ident { #(#fields_to_columns)* }
+        impl #ident { #(#fields_to_columns)* #(#fetches)* }
         impl #rt::Entity for #ident {
             const MAPPING: #rt::EntityMapping = #rt::EntityMapping {
                 table: #table, columns: &[#(#columns),*], id: #key_column, generated: #generated,

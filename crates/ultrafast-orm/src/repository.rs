@@ -144,6 +144,31 @@ impl<E: Entity> Repository<E> {
             .await
     }
 
+    /// Spring JPA relationship loading over a validated column and bound key list.
+    #[doc(hidden)]
+    pub async fn related<K: Clone + Into<SqlValue> + Sync>(
+        &self,
+        foreign: &str,
+        keys: &[K],
+        order: Option<&str>,
+    ) -> Result<Vec<E>, DataAccessError> {
+        let columns = E::MAPPING.columns;
+        if !columns.contains(&foreign) || order.is_some_and(|col| !columns.contains(&col)) {
+            return Err(invalid(
+                "relationship requires mapped foreign-key and order columns",
+            ));
+        }
+        if keys.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut sql = format!("{} WHERE {foreign} IN (:keys)", self.sql.find_all());
+        if let Some(col) = order {
+            sql.push_str(&format!(" ORDER BY {col}"));
+        }
+        let params = MapSqlParameterSource::new().add_list("keys", keys.iter().cloned());
+        self.named_query(&sql, &params).await
+    }
+
     fn named(&self) -> NamedParameterJdbcTemplate {
         NamedParameterJdbcTemplate::from_jdbc_template(self.jdbc.clone())
     }
@@ -177,6 +202,11 @@ impl<E: Entity> Repository<E> {
 }
 
 impl<E: MappedEntity> Repository<E> {
+    /// Spring Data findAllById: load multiple keys with one statement (empty inputs issue no SQL).
+    pub async fn find_ids(&self, keys: &[E::Id]) -> Result<Vec<E>, DataAccessError> {
+        self.related(E::MAPPING.id, keys, None).await
+    }
+
     /// Spring Data save: assign returned keys on insert and explicitly update existing rows.
     /// Assigned-key entities use PostgreSQL upsert; generated keys must already exist on update.
     pub async fn save(&self, entity: &mut E) -> Result<(), DataAccessError> {
