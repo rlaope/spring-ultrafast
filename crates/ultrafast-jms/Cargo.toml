@@ -10,3 +10,19 @@ homepage.workspace = true
 authors.workspace = true
 
 [dependencies]
+ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-macros = { path = "../ultrafast-macros" }
+ultrafast-messaging = { path = "../ultrafast-messaging" }
+ultrafast-jms-macros = { path = "../ultrafast-jms-macros" }
+async-trait = "0.1"
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+lapin = { version = "4", default-features = false, features = ["tokio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }
