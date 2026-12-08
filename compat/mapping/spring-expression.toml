@@ -2605,3 +2605,268 @@ status = "ported"
 spring = "org.springframework.expression.spel.EvaluationTests$PropertyAccessTests#rogueTrailingDotCausesNPE_SPR6866"
 rust = "ultrafast-expression::ported_evaluation_tests::evaluation_tests__property_access_tests__rogue_trailing_dot_causes_npe_spr6866"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapCreationForLiterals"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_creation_for_literals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapCreationForNonLiterals"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_creation_for_non_literals"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapAndNesting"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_and_nesting"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapWithFunkyKeys"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_with_funky_keys"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapSyntaxError"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_syntax_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapIsInstanceOfMap"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_is_instance_of_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapProjection"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_projection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapSelection"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_selection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#mapConstruction"
+rust = "ultrafast-expression::ported_map_tests::map_tests__map_construction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#constantMaps"
+rust = "ultrafast-expression::ported_map_tests::map_tests__constant_maps"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#inlineMapIsUnmodifiable"
+rust = "ultrafast-expression::ported_map_tests::map_tests__inline_map_is_unmodifiable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.MapTests#mapKeysThatAreAlsoSpELKeywords"
+rust = "ultrafast-expression::ported_map_tests::map_tests__map_keys_that_are_also_sp_el_keywords"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#conversion"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__conversion"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#primitiveTypeArrayConstructors"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__primitive_type_array_constructors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#primitiveTypeArrayConstructorsElements"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__primitive_type_array_constructors_elements"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#errorCases"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__error_cases"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#typeArrayConstructors"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__type_array_constructors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#basicArray"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__basic_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#multiDimensionalArrays"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__multi_dimensional_arrays"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ArrayConstructorTests#noArrayConstruction"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::array_constructor_tests__no_array_construction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineListTests#dynamicListIsNotCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_list_tests__dynamic_list_is_not_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineListTests#listWithVariableIsNotCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_list_tests__list_with_variable_is_not_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineListTests#listWithPropertyAccessIsNotCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_list_tests__list_with_property_access_is_not_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#dynamicMapIsNotCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__dynamic_map_is_not_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithVariableIsNotCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_variable_is_not_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithPropertyAccessIsNotCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_property_access_is_not_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithNegativeKeysIsCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_negative_keys_is_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithNegativeValuesIsCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_negative_values_is_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithNegativeLongValuesIsCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_negative_long_values_is_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithNegativeFloatValuesIsCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_negative_float_values_is_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithNegativeRealValuesIsCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_negative_real_values_is_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineMapTests#mapWithNegativeKeysAndNegativeValuesIsCached"
+rust = "ultrafast-expression::ported_array_and_inline_collection_tests::inline_collection_tests__inline_map_tests__map_with_negative_keys_and_negative_values_is_cached"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineListTests#listCanBeCompiled"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.ast.InlineCollectionTests$InlineListTests#dynamicListCannotBeCompiled"
+status = "not-applicable"
+reason = "SpEL bytecode compiler (JVM class generation); ultrafast evaluates the AST and folds constants at parse time"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessPropertyOnNullOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_property_on_null_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessPropertyOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_property_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#invokeMethodOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__invoke_method_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessIndexOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_index_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#projectionOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__projection_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#selectAllOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__select_all_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#selectFirstOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__select_first_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#selectLastOnNullOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__select_last_on_null_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#elvisOperatorOnNullOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__elvis_operator_on_null_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessNonexistentPropertyOnEmptyOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_nonexistent_property_on_empty_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessNonexistentPropertyOnNonEmptyOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_nonexistent_property_on_non_empty_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessOptionalPropertyOnEmptyOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_optional_property_on_empty_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessOptionalPropertyOnEmptyOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_optional_property_on_empty_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessOptionalPropertyOnNonEmptyOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_optional_property_on_non_empty_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#accessOptionalPropertyOnNonEmptyOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__access_optional_property_on_non_empty_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#invokeOptionalMethodOnEmptyOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__invoke_optional_method_on_empty_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#invokeOptionalMethodOnEmptyOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__invoke_optional_method_on_empty_optional_via_null_safe_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#invokeOptionalMethodOnNonEmptyOptional"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__invoke_optional_method_on_non_empty_optional"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.expression.spel.OptionalNullSafetyTests$LegacyOptionalTests#invokeOptionalMethodOnNonEmptyOptionalViaNullSafeOperator"
+rust = "ultrafast-expression::ported_optional_null_safety_tests::optional_null_safety_tests__legacy_optional_tests__invoke_optional_method_on_non_empty_optional_via_null_safe_operator"
+status = "ported"
