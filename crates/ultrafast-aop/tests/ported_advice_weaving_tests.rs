@@ -497,6 +497,8 @@ impl ValueReplacingAspect {
 #[derive(Default)]
 pub struct ProceedingAspect {
     calls: AtomicUsize,
+    /// Only `MyKotlinBean` (sync) calls: the async `*Proceed` tests run unlocked.
+    sync_calls: AtomicUsize,
 }
 
 #[aspect]
@@ -508,7 +510,7 @@ impl ProceedingAspect {
     }
     #[around("execution(* suspending::MyKotlinBean.*(..))")]
     fn proceed_sync<P: Proceed>(&self, pjp: P) -> P::Output {
-        self.calls.fetch_add(1, Ordering::SeqCst);
+        self.sync_calls.fetch_add(1, Ordering::SeqCst);
         pjp.proceed()
     }
 }
@@ -2034,7 +2036,7 @@ async fn jdk_dynamic_aop_proxy_kotlin_tests__proxied_suspended_invocation_result
 #[test]
 fn cglib_aop_proxy_kotlin_tests__proxied_invocation() {
     let _g = lock();
-    let calls = &aspect::<ProceedingAspect>().calls;
+    let calls = &aspect::<ProceedingAspect>().sync_calls;
     let before = calls.load(Ordering::SeqCst);
     assert_eq!(suspending::MyKotlinBean.capitalize("foo"), "FOO");
     assert_eq!(
@@ -2047,7 +2049,7 @@ fn cglib_aop_proxy_kotlin_tests__proxied_invocation() {
 #[test]
 fn cglib_aop_proxy_kotlin_tests__proxied_unchecked_exception() {
     let _g = lock();
-    let calls = &aspect::<ProceedingAspect>().calls;
+    let calls = &aspect::<ProceedingAspect>().sync_calls;
     let before = calls.load(Ordering::SeqCst);
     let r = std::panic::catch_unwind(|| suspending::MyKotlinBean.uncheckedException());
     let err = r.expect_err("IllegalStateException must reach the caller");
@@ -2058,7 +2060,7 @@ fn cglib_aop_proxy_kotlin_tests__proxied_unchecked_exception() {
 #[test]
 fn cglib_aop_proxy_kotlin_tests__proxied_checked_exception() {
     let _g = lock();
-    let calls = &aspect::<ProceedingAspect>().calls;
+    let calls = &aspect::<ProceedingAspect>().sync_calls;
     let before = calls.load(Ordering::SeqCst);
     assert_eq!(
         suspending::MyKotlinBean.checkedException(),
