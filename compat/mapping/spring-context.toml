@@ -1186,3 +1186,53 @@ status = "ported"
 spring = "org.springframework.beans.factory.support.InjectAnnotationAutowireContextTests#autowiredConstructorArgumentResolvesJakartaNamedCandidate"
 rust = "ultrafast-context::ported_inject_annotation_autowire_context_tests::inject_annotation_autowire_context_tests__autowired_constructor_argument_resolves_jakarta_named_candidate"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#standard"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__standard"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#scoped"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__scoped"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#effectivePrimary"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__effective_primary"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithLazyResolution"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__custom_with_lazy_resolution"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithEarlyResolution"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__custom_with_early_resolution"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithAttributeOverride"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__custom_with_attribute_override"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithConstructor"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__custom_with_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithMethod"
+rust = "ultrafast-context::ported_bean_method_qualification_tests::bean_method_qualification_tests__custom_with_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#scopedProxy"
+status = "not-applicable"
+reason = "@Scope(proxyMode=TARGET_CLASS) creates a CGLIB scoped proxy; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.annotation.configuration.BeanMethodQualificationTests#customWithAsm"
+status = "not-applicable"
+reason = "bean definitions by class-name string read through ASM metadata"
