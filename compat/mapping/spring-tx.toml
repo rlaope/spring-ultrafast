@@ -534,3 +534,168 @@ reason = "CGLIB class proxy as the target; no runtime proxies, #[transactional] 
 spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withInterfaceOnTargetJdkProxy"
 status = "not-applicable"
 reason = "JDK dynamic proxy as the target; no runtime proxies, #[transactional] is woven at compile time"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#nullOrEmpty"
+rust = "ultrafast-tx::ported_annotation_transaction_attribute_source_tests::annotation_transaction_attribute_source_tests__null_or_empty"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#transactionAttributeDeclaredOnClassMethod"
+rust = "ultrafast-tx::ported_annotation_transaction_attribute_source_tests::annotation_transaction_attribute_source_tests__transaction_attribute_declared_on_class_method"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#rollbackRulesAreApplied"
+rust = "ultrafast-tx::ported_annotation_transaction_attribute_source_tests::annotation_transaction_attribute_source_tests__rollback_rules_are_applied"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#labelsAreApplied"
+rust = "ultrafast-tx::ported_annotation_transaction_attribute_source_tests::annotation_transaction_attribute_source_tests__labels_are_applied"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#defaultsToClassTransactionAttribute"
+rust = "ultrafast-tx::ported_annotation_transaction_attribute_source_tests::annotation_transaction_attribute_source_tests__defaults_to_class_transaction_attribute"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#serializable"
+status = "not-applicable"
+reason = "Java serialization of a proxy and its interceptor; no object serialization in Rust"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests#transactionAttributeDeclaredOnCglibClassMethod"
+status = "not-applicable"
+reason = "CGLIB subclass proxy; no runtime proxies, #[transactional] is woven at compile time"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionAttributeSourceTests.GroovyTests#transactionAttributeDeclaredOnGroovyClass"
+status = "not-applicable"
+reason = "Groovy class (GroovyObject metaClass methods); not applicable to Rust"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#noExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__no_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#existingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#commitWithoutExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__commit_without_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#rollbackWithoutExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__rollback_without_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#rollbackOnlyWithoutExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__rollback_only_without_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#commitWithExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__commit_with_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#rollbackWithExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__rollback_with_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#rollbackOnlyWithExistingTransaction"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__rollback_only_with_existing_transaction"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#transactionTemplate"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__transaction_template"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#transactionTemplateWithException"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__transaction_template_with_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#errorInCommitDoesInitiateRollbackAfterCommit"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__error_in_commit_does_initiate_rollback_after_commit"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#beginFailure"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__begin_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#commitFailure"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__commit_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.ReactiveTransactionSupportTests#rollbackFailure"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::reactive_transaction_support_tests__rollback_failure"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#commitWithMono"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__commit_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#monoSubscriptionNotCancelled"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__mono_subscription_not_cancelled"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#cancellationPropagatedToMono"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__cancellation_propagated_to_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#rollbackWithMono"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__rollback_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#commitFailureWithMono"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__commit_failure_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#commitWithFlux"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__commit_with_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#rollbackWithFlux"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__rollback_with_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#commitFailureWithFlux"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__commit_failure_with_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#cancellationPropagatedToFlux"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__cancellation_propagated_to_flux"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#rollbackFailureWithMono"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__rollback_failure_with_mono"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.reactive.TransactionalOperatorTests#rollbackFailureWithFlux"
+rust = "ultrafast-tx::ported_reactive_transaction_support_tests::transactional_operator_tests__rollback_failure_with_flux"
+status = "ported"
