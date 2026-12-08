@@ -1284,3 +1284,108 @@ status = "ported"
 spring = "org.springframework.web.util.UriComponentsBuilderTests#singleCharFragment"
 rust = "ultrafast-web::ported_uri_components_builder_more_tests::uri_components_builder_tests__single_char_fragment"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodeScheme"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_scheme"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodeUserInfo"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_user_info"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodeHost"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_host"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodePort"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_port"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodePath"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodePathSegment"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_path_segment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodeQueryParam"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_query_param"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encodeFragment"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode_fragment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#encode"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__encode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#decode"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__decode"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.UriUtilsTests#decodeInvalidSequence"
+rust = "ultrafast-web::ported_uri_utils_tests::uri_utils_tests__decode_invalid_sequence"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.server.DefaultPathContainerTests#pathSegment"
+rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__path_segment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.server.DefaultPathContainerTests#pathSegmentParams"
+rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__path_segment_params"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.server.DefaultPathContainerTests#path"
+rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.server.DefaultPathContainerTests#subPath"
+rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__sub_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.server.DefaultPathContainerTests#pathWithCustomSeparator"
+rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__path_with_custom_separator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.pattern.PathPatternRouteMatcherTests#matchRoute"
+rust = "ultrafast-web::ported_path_container_tests::path_pattern_route_matcher_tests__match_route"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.pattern.PathPatternRouteMatcherTests#matchRouteWithCustomSeparator"
+rust = "ultrafast-web::ported_path_container_tests::path_pattern_route_matcher_tests__match_route_with_custom_separator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.pattern.PathPatternRouteMatcherTests#noDecodingAndNoParamParsing"
+rust = "ultrafast-web::ported_path_container_tests::path_pattern_route_matcher_tests__no_decoding_and_no_param_parsing"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.util.pattern.PathPatternRouteMatcherTests#separatorOnlyDecoded"
+rust = "ultrafast-web::ported_path_container_tests::path_pattern_route_matcher_tests__separator_only_decoded"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.server.DefaultPathContainerTests#pathSegmentParamsAreImmutable"
+rust = "ultrafast-web::ported_path_container_tests::default_path_container_tests__path_segment_params_are_immutable"
+status = "ported"

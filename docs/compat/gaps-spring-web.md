@@ -83,3 +83,5 @@ The main run picks these up: each line is a Spring spring-web test whose behavio
 - `org.springframework.web.util.UriComponentsTests#invalidPortParsed` — `fromUriString("https://example.com:XXX/bar")` throws InvalidUrlException — ultrafast parses it and returns `Ok`
 - `org.springframework.web.util.UriComponentsTests#normalize` — `normalize()` resolves `/foo/../bar` to `/bar` — missing API `UriComponents::normalize`
 - `org.springframework.web.util.UriComponentsTests#toUriNotEncoded` — `toUri()` of unencoded components quotes illegal chars (space -> `%20`) and keeps non-ASCII (`java.net.URI` multi-arg constructor) — `to_uri` returns the raw string unchanged
+- `org.springframework.web.util.UriUtilsTests#encodeQuery` — `encodeQuery` keeps `/` and `+` and encodes non-ASCII — missing API (no `UriComponentType::Query`; only `QueryParam`, which also encodes `=`/`&`)
+- `org.springframework.web.util.UriUtilsTests#extractFileExtension` — extracts `html` from paths with matrix params, query and fragment — missing API `UriUtils.extractFileExtension`
