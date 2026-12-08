@@ -9,6 +9,8 @@ use std::{
 use clap::{Parser, Subcommand};
 use ultrafast_cli::migrate;
 
+mod new;
+
 #[derive(Parser)]
 #[command(name = "ultrafast", version, about)]
 struct Cli {
@@ -20,11 +22,14 @@ struct Cli {
 enum Command {
     /// Migrate a Java source tree into a standalone Rust starter project.
     Migrate(migrate::Args),
+    /// Generate a standalone Ultrafast starter project.
+    New(new::Args),
 }
 
 fn run(command: Command) -> Result<String, Box<dyn std::error::Error>> {
     match command {
         Command::Migrate(args) => Ok(migrate::run(args)?.to_string()),
+        Command::New(args) => new::run(args, std::path::Path::new(".")).map_err(Into::into),
     }
 }
 
