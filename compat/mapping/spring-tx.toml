@@ -809,3 +809,38 @@ status = "ported"
 spring = "org.springframework.dao.support.DataAccessUtilsTests#withEquivalentIntegerInstanceTwice"
 rust = "ultrafast-tx::ported_chained_persistence_exception_translator_tests::data_access_utils_tests__with_equivalent_integer_instance_twice"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.dao.support.DataAccessUtilsTests#withDate"
+rust = "ultrafast-tx::ported_data_access_and_vavr_r1::data_access_utils_tests__with_date"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withVavrTrySuccess"
+rust = "ultrafast-tx::ported_data_access_and_vavr_r1::annotation_transaction_interceptor_tests__with_vavr_try_success"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withVavrTryRuntimeException"
+rust = "ultrafast-tx::ported_data_access_and_vavr_r1::annotation_transaction_interceptor_tests__with_vavr_try_runtime_exception"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.AnnotationTransactionInterceptorTests#withVavrTryCheckedExceptionAndRollbackRule"
+rust = "ultrafast-tx::ported_data_access_and_vavr_r1::annotation_transaction_interceptor_tests__with_vavr_try_checked_exception_and_rollback_rule"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#transactionProxyIsCreated"
+status = "not-applicable"
+reason = 'asserts AopUtils.isAopProxy on the bean and getBeansWithAnnotation(Service); no runtime proxies (#[transactional] is woven at compile time), no annotation reflection'
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#transactionProxyIsCreatedWithEnableOnSuperclass"
+status = "not-applicable"
+reason = 'asserts AopUtils.isAopProxy via an inherited @EnableTransactionManagement config class; no runtime proxies, no config class inheritance'
+
+[[test]]
+spring = "org.springframework.transaction.annotation.EnableTransactionManagementTests#transactionProxyIsCreatedWithEnableOnExcludedSuperclass"
+status = "not-applicable"
+reason = 'asserts AopUtils.isAopProxy with an excluded @Configuration superclass; no runtime proxies, no config class inheritance'
