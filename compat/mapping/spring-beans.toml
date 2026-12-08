@@ -769,3 +769,273 @@ reason = "Mockito mock objects created by bytecode generation"
 spring = "org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessorTests#genericsBasedFieldInjectionWithSimpleMatchAndMockito"
 status = "not-applicable"
 reason = "Mockito mock objects created by bytecode generation"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#incompleteBeanDefinition"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__incomplete_bean_definition"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#resourceInjection"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#extendedResourceInjection"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__extended_resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#constructorResourceInjection"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__constructor_resource_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#constructorResourceInjectionWithMultipleCandidatesAsCollection"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__constructor_resource_injection_with_multiple_candidates_as_collection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#constructorResourceInjectionWithMultipleCandidatesAndFallback"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__constructor_resource_injection_with_multiple_candidates_and_fallback"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#annotatedDefaultConstructor"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__annotated_default_constructor"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryInjection"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__object_factory_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryQualifierInjection"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__object_factory_qualifier_injection"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryFieldInjectionIntoPrototypeBean"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__object_factory_field_injection_into_prototype_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryMethodInjectionIntoPrototypeBean"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__object_factory_method_injection_into_prototype_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#nullableFieldInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__nullable_field_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#nullableFieldInjectionWithBeanNotAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__nullable_field_injection_with_bean_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#nullableMethodInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__nullable_method_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#nullableMethodInjectionWithBeanNotAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__nullable_method_injection_with_bean_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#optionalFieldInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__optional_field_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#optionalFieldInjectionWithBeanNotAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__optional_field_injection_with_bean_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#optionalMethodInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__optional_method_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#optionalMethodInjectionWithBeanNotAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__optional_method_injection_with_bean_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#providerOfOptionalFieldInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__provider_of_optional_field_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#providerOfOptionalFieldInjectionWithBeanNotAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__provider_of_optional_field_injection_with_bean_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#providerOfOptionalMethodInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__provider_of_optional_method_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#providerOfOptionalMethodInjectionWithBeanNotAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__provider_of_optional_method_injection_with_bean_not_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#optionalListFieldInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__optional_list_field_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#optionalListMethodInjectionWithBeanAvailable"
+rust = "ultrafast-beans::ported_inject_annotation_bean_post_processor_tests::inject_annotation_bean_post_processor_tests__optional_list_method_injection_with_bean_available"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#arrayConvertedToIndexedBeanReference"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__array_converted_to_indexed_bean_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#mapConvertedToIndexedBeanReference"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__map_converted_to_indexed_bean_reference"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#flattenedMapIsSameAsPropertiesButOrdered"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__flattened_map_is_same_as_properties_but_ordered"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#badResource"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__bad_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#badDocumentStart"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__bad_document_start"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#processAndFlattenWithIncludedBlankString"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__process_and_flatten_with_included_blank_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#processAndFlattenWithIncludedEmptyRootMapping"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_processor_tests__process_and_flatten_with_included_empty_root_mapping"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadResource"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#badResource"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__bad_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadResourceWithMultipleDocuments"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_resource_with_multiple_documents"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadNull"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_null"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadEmptyArrayValue"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_empty_array_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadArrayOfString"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_array_of_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadArrayOfInteger"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_array_of_integer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadArrayOfObject"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_array_of_object"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadResourcesWithInternalOverride"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_resources_with_internal_override"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#loadResourcesWithNestedInternalOverride"
+rust = "ultrafast-beans::ported_yaml_processor_tests::yaml_properties_factory_bean_tests__load_resources_with_nested_internal_override"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithBeanField"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithBeanFieldAgainstFrozen"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithBeanMethod"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithBeanMethodAgainstFrozen"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithTypedListField"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithTypedListMethod"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithTypedMapField"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.annotation.InjectAnnotationBeanPostProcessorTests#objectFactoryWithTypedMapMethod"
+status = "not-applicable"
+reason = "Java serialization of an injected Provider (serializeAndDeserialize)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#customTypeNotSupportedByDefault"
+status = "not-applicable"
+reason = "SnakeYAML global tags that instantiate Java classes (!!java.net.URL)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#customTypesSupportedDueToExplicitConfiguration"
+status = "not-applicable"
+reason = "SnakeYAML global tags that instantiate Java classes (!!java.net.URL)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlProcessorTests#customTypeNotSupportedDueToExplicitConfiguration"
+status = "not-applicable"
+reason = "SnakeYAML global tags that instantiate Java classes (!!java.net.URL)"
+
+[[test]]
+spring = "org.springframework.beans.factory.config.YamlPropertiesFactoryBeanTests#yaml"
+status = "not-applicable"
+reason = "exercises the SnakeYAML library API directly (Yaml#loadAs), not Spring code"
