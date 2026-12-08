@@ -984,3 +984,148 @@ reason = "The regex crate matches in linear time; there is no backtracking budge
 spring = "org.springframework.http.MediaTypeTests#serialize"
 status = "not-applicable"
 reason = "Java object serialization (Serializable round trip)."
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#emptyCacheControl"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__empty_cache_control"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#maxAge"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__max_age"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#maxAge_duration"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__max_age_duration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#maxAgeAndDirectives"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__max_age_and_directives"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#maxAgeAndSMaxAge"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__max_age_and_s_max_age"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#maxAgeAndSMaxAge_duration"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__max_age_and_s_max_age_duration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#noCachePrivate"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__no_cache_private"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#noStore"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__no_store"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#staleIfError"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__stale_if_error"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#staleIfError_duration"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__stale_if_error_duration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#staleWhileRevalidate"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__stale_while_revalidate"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#staleWhileRevalidate_duration"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__stale_while_revalidate_duration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.CacheControlTests#immutable"
+rust = "ultrafast-web::ported_cache_control_tests::cache_control_tests__immutable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpMethodTests#comparison"
+rust = "ultrafast-web::ported_cache_control_tests::http_method_tests__comparison"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpMethodTests#values"
+rust = "ultrafast-web::ported_cache_control_tests::http_method_tests__values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpMethodTests#valueOf"
+rust = "ultrafast-web::ported_cache_control_tests::http_method_tests__value_of"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpMethodTests#name"
+rust = "ultrafast-web::ported_cache_control_tests::http_method_tests__name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#acceptWithMultipleHeaderValues"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__accept_with_multiple_header_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#acceptWithMultipleCommaSeparatedHeaderValues"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__accept_with_multiple_comma_separated_header_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#contentLength"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__content_length"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#getContentLengthReturnsMinusOneForAbsentHeader"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__get_content_length_returns_minus_one_for_absent_header"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#contentType"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#location"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__location"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#eTag"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__e_tag"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#eTagWithoutQuotes"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__e_tag_without_quotes"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#weakETagWithoutLeadingQuote"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__weak_e_tag_without_leading_quote"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#cacheControl"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__cache_control"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#cacheControlAllValues"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__cache_control_all_values"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.http.HttpHeadersTests#getFirst"
+rust = "ultrafast-web::ported_http_headers_tests::http_headers_tests__get_first"
+status = "ported"
