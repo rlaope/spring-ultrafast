@@ -2501,3 +2501,443 @@ reason = "java.beans.PropertyEditor"
 spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#isReadableChecksCanReadAfterExists"
 status = "not-applicable"
 reason = "overrides java.io.File#exists/canRead in an anonymous subclass to observe call order"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$ByteArrayResourceTests#hasContent"
+rust = "ultrafast-core::ported_resource_r1::byte_array_resource_tests__has_content"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$ByteArrayResourceTests#isNotOpen"
+rust = "ultrafast-core::ported_resource_r1::byte_array_resource_tests__is_not_open"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$ByteArrayResourceTests#hasDescription"
+rust = "ultrafast-core::ported_resource_r1::byte_array_resource_tests__has_description"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#sameResourceIsEqual"
+rust = "ultrafast-core::ported_resource_r1::file_system_resource_tests__same_resource_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#sameResourceFromFilePathIsEqual"
+rust = "ultrafast-core::ported_resource_r1::file_system_resource_tests__same_resource_from_file_path_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#sameResourceFromDotPathIsEqual"
+rust = "ultrafast-core::ported_resource_r1::file_system_resource_tests__same_resource_from_dot_path_is_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#relativeResourcesAreEqual"
+rust = "ultrafast-core::ported_resource_r1::file_system_resource_tests__relative_resources_are_equal"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$AbstractResourceTests#missingResourceIsNotReadable"
+rust = "ultrafast-core::ported_resource_r1::abstract_resource_tests__missing_resource_is_not_readable"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$AbstractResourceTests#hasContentLength"
+rust = "ultrafast-core::ported_resource_r1::abstract_resource_tests__has_content_length"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#getFilename"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__get_filename"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#tokenizeToStringArrayWithNotIgnoreEmptyTokens"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__tokenize_to_string_array_with_not_ignore_empty_tokens"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#commaDelimitedListToStringArrayWithEmptyStringProducesEmptyArray"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__comma_delimited_list_to_string_array_with_empty_string_produces_empty_array"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#delimitedListToStringArrayWithComma"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__delimited_list_to_string_array_with_comma"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#commaDelimitedListToStringArrayMatchWords"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__comma_delimited_list_to_string_array_match_words"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#commaDelimitedListToStringArraySingleString"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__comma_delimited_list_to_string_array_single_string"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#commaDelimitedListToStringArrayWithOtherPunctuation"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__comma_delimited_list_to_string_array_with_other_punctuation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#commaDelimitedListToStringArrayEmptyStrings"
+rust = "ultrafast-core::ported_string_utils_r1::string_utils_tests__comma_delimited_list_to_string_array_empty_strings"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertyResolverExtensionsKotlinTests#get operator"
+rust = "ultrafast-core::ported_property_resolver_extensions_r1::property_resolver_extensions_kotlin_tests__get_operator"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertyResolverExtensionsKotlinTests#getProperty extension"
+rust = "ultrafast-core::ported_property_resolver_extensions_r1::property_resolver_extensions_kotlin_tests__getProperty_extension"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertyResolverExtensionsKotlinTests#getProperty with default extension"
+rust = "ultrafast-core::ported_property_resolver_extensions_r1::property_resolver_extensions_kotlin_tests__getProperty_with_default_extension"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.env.PropertyResolverExtensionsKotlinTests#getRequiredProperty extension"
+rust = "ultrafast-core::ported_property_resolver_extensions_r1::property_resolver_extensions_kotlin_tests__getRequiredProperty_extension"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#isReadableChecksExistsFirst"
+status = "not-applicable"
+reason = "overrides java.io.File#exists/canRead in an anonymous subclass to observe call order"
+
+[[test]]
+spring = "org.springframework.core.io.ResourceTests$FileSystemResourceTests#getFilePath"
+status = "not-applicable"
+reason = "Mockito-mocked java.nio.file.Path identity (isSameAs) and File conversion failure"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isPresent"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#forName"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#forNameWithNestedType"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#forNameWithPrimitiveClasses"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#forNameWithPrimitiveArrays"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#forNameWithPrimitiveArraysInternalName"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isCacheSafe"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getClassFileName"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getPackageName"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#hasMethod"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getMethodIfAvailable"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getMethodCountForName"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#countOverloadedMethods"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isAssignable"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#classPackageAsResourcePath"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#addResourcePathToPackagePath"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getAllInterfaces"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#classNamesToString"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#determineCommonAncestor"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#getMostSpecificMethod"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isPrimitiveWrapper"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isPrimitiveOrWrapperWithPrimitive"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isPrimitiveOrWrapperWithWrapper"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isLambda"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests#isNotLambda"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetStaticMethodTests#noArgsStaticMethod"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetStaticMethodTests#argsStaticMethod"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetStaticMethodTests#overloadedStaticMethod"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#publicMethodInPublicClass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#publicMethodInNonPublicInterface"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#publicInterfaceMethodInPublicClass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#publicInterfaceMethodDeclaredInNonPublicClassWithLateBindingOfClassMethodToSubclassDeclaredInterface"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#privateSubclassOverridesPropertyInPublicInterface"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#privateSubclassOverridesPropertyInPrivateInterface"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#packagePrivateSubclassOverridesMethodInPublicInterface"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetInterfaceMethodTests#privateSubclassOverridesMethodInPrivateInterface"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#nonPublicMethod"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#publicMethodInNonPublicClass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#publicMethodInNonExportedClass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#publicMethodInJavaLangObjectDeclaredInNonPublicClass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#publicMethodInJavaTimeZoneIdDeclaredInNonPublicSubclass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#privateSubclassOverridesPropertyInPublicSuperclass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#privateSubclassOverridesMethodInPublicSuperclass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#staticMethodInPublicClass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#publicSubclassHidesStaticMethodInPublicSuperclass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.ClassUtilsTests$GetPubliclyAccessibleMethodTests#privateSubclassHidesStaticMethodInPublicSuperclass"
+status = "not-applicable"
+reason = "JVM class introspection (Class/ClassLoader/Method reflection, packages, .class files, primitive wrappers, lambdas)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#quoteIfString"
+status = "not-applicable"
+reason = "dynamic Object instanceof String check (quotes Strings, returns other Objects unchanged)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#commaDelimitedListToStringArrayWithNullProducesEmptyArray"
+status = "not-applicable"
+reason = "asserts null input yields an empty array; Rust &str is never null"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#delimitedListToStringArrayWithNullDelimiter"
+status = "not-applicable"
+reason = "asserts behaviour for a null delimiter; Rust &str is never null"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleStringSunnyDay"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleStringWithEmptyLocaleStringYieldsNullLocale"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithMultiSpecialCharactersInVariant"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithMultiValuedVariant"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithMultiValuedVariantUsingSpacesAsSeparators"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithMultiValuedVariantUsingMixtureOfUnderscoresAndSpacesAsSeparators"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithInvalidCharacters"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithSameLowercaseTokenForLanguageAndCountry"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleWithVariantContainingCountryCode"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseJava7Variant"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#availableLocalesWithLocaleString"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#availableLocalesWithLanguageTag"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#invalidLocaleWithLocaleString"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#invalidLocaleWithLanguageTag"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#parseLocaleStringWithEmptyCountryAndVariant"
+status = "not-applicable"
+reason = "java.util.Locale parsing (asserts on JDK Locale objects, toString and toLanguageTag)"
+
+[[test]]
+spring = "org.springframework.util.StringUtilsTests#collectionToDelimitedStringWithNullValuesShouldNotFail"
+status = "not-applicable"
+reason = "asserts a null list element renders as \"null\"; Rust has no null elements"
