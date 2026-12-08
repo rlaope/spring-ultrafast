@@ -1,0 +1,60 @@
+# spring-web — behaviour gaps found while porting
+
+The main run picks these up: each line is a Spring spring-web test whose behaviour ultrafast-web does not implement (or implements differently), so it was not ported.
+
+- `org.springframework.http.HttpHeadersTests#accept` — `setAccept(List<MediaType>)` writes `"text/html, text/plain"` and `getAccept` returns the list — missing API `HttpHeaders::set_accept`
+- `org.springframework.http.HttpHeadersTests#acceptCharsetWildcard` — `getAcceptCharset` parses `ISO-8859-1,utf-8;q=0.7,*;q=0.7` and drops `*` — missing API `HttpHeaders::get_accept_charset`
+- `org.springframework.http.HttpHeadersTests#acceptCharsets` — `setAcceptCharset` writes `"utf-8, iso-8859-1"` and reads it back — missing API `HttpHeaders::set_accept_charset` / `get_accept_charset`
+- `org.springframework.http.HttpHeadersTests#acceptLanguage` — `setAcceptLanguage`/`getAcceptLanguage` with `Locale.LanguageRange` q-values and `getAcceptLanguageAsLocales` — missing API (no Accept-Language range/locale accessors)
+- `org.springframework.http.HttpHeadersTests#acceptLanguageTrailingSemicolon` — `getAcceptLanguage` tolerates `en-us,en;,nl;` — missing API `HttpHeaders::get_accept_language`
+- `org.springframework.http.HttpHeadersTests#acceptLanguageWithEmptyValue` — empty Accept-Language gives an empty locale list — missing API `HttpHeaders::get_accept_language_as_locales`
+- `org.springframework.http.HttpHeadersTests#accessControlAllowCredentials` — typed get/set of `Access-Control-Allow-Credentials` (absent = false) — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlAllowHeaders` — typed list get/set of `Access-Control-Allow-Headers` — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlAllowHeadersMultipleValues` — `getAccessControlAllowHeaders` splits comma-joined values across header lines — missing API `HttpHeaders::get_access_control_allow_headers`
+- `org.springframework.http.HttpHeadersTests#accessControlAllowMethods` — typed `List<HttpMethod>` get/set of `Access-Control-Allow-Methods` — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlAllowOrigin` — typed get/set of `Access-Control-Allow-Origin` (absent = null) — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlExposeHeaders` — typed list get/set of `Access-Control-Expose-Headers` — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlMaxAge` — typed get/set of `Access-Control-Max-Age` (absent = -1) — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlRequestHeaders` — typed list get/set of `Access-Control-Request-Headers` — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#accessControlRequestMethod` — typed get/set of `Access-Control-Request-Method` — missing API (only the header-name constant exists)
+- `org.springframework.http.HttpHeadersTests#allow` — `getAllow` parses `GET,POST` back into a method set — missing API `HttpHeaders::get_allow` (only `set_allow`)
+- `org.springframework.http.HttpHeadersTests#basicAuth` — `setBasicAuth` writes `Basic base64(user:pass)` — missing API `HttpHeaders::set_basic_auth`
+- `org.springframework.http.HttpHeadersTests#basicAuthIllegalChar` — `setBasicAuth` rejects non-ISO-8859-1 credentials — missing API `HttpHeaders::set_basic_auth`
+- `org.springframework.http.HttpHeadersTests#bearerAuth` — `setBearerAuth` writes `Bearer <token>` — missing API `HttpHeaders::set_bearer_auth`
+- `org.springframework.http.HttpHeadersTests#cacheControlBuilder` — `setCacheControl(CacheControl)` writes the builder's header value — missing API (only `set_cache_control(&str)`)
+- `org.springframework.http.HttpHeadersTests#cacheControlEmpty` — `setCacheControl(CacheControl.empty())` sets no header — missing API (only `set_cache_control(&str)`)
+- `org.springframework.http.HttpHeadersTests#constructorUnwrapsReadonly` — `readOnlyHttpHeaders` view and the copy constructor that shares state with the original — missing API (no read-only headers; Rust clones are independent)
+- `org.springframework.http.HttpHeadersTests#contentDisposition` — `getContentDisposition` (empty when absent) / `setContentDisposition` — missing API `ContentDisposition`
+- `org.springframework.http.HttpHeadersTests#contentLanguage` — `setContentLanguage(Locale.FRANCE)` writes `fr-FR` — missing API `HttpHeaders::set_content_language`
+- `org.springframework.http.HttpHeadersTests#contentLanguageSerialized` — `getContentLanguage` returns the first locale of `de, en_CA` — missing API `HttpHeaders::get_content_language`
+- `org.springframework.http.HttpHeadersTests#date` — `setDate(long)`/`getDate` round-trip as RFC 1123 — missing API `HttpHeaders::set_date` / `get_date`
+- `org.springframework.http.HttpHeadersTests#dateInvalid` — `getDate` on `Foo Bar Baz` throws `IllegalArgumentException` — missing API `HttpHeaders::get_date`
+- `org.springframework.http.HttpHeadersTests#dateOtherLocale` — the Date header is formatted in English regardless of the default locale — missing API `HttpHeaders::set_date` / `get_date`
+- `org.springframework.http.HttpHeadersTests#expiresInvalidDate` — `getExpires` on `-1` returns -1 — missing API `HttpHeaders::get_expires`
+- `org.springframework.http.HttpHeadersTests#expiresLong` — `setExpires(long)`/`getExpires` round-trip — missing API `HttpHeaders::set_expires` / `get_expires`
+- `org.springframework.http.HttpHeadersTests#expiresZonedDateTime` — `setExpires(ZonedDateTime)` writes RFC 1123 — missing API `HttpHeaders::set_expires`
+- `org.springframework.http.HttpHeadersTests#firstDate` — `getFirstDate` parses the first of several Date values — missing API `HttpHeaders::get_first_date`
+- `org.springframework.http.HttpHeadersTests#firstZonedDateTime` — `getFirstZonedDateTime` accepts RFC 1123, RFC 850 and asctime formats — missing API `HttpHeaders::get_first_zoned_date_time`
+- `org.springframework.http.HttpHeadersTests#getAllowEmptySet` — `getAllow` after `setAllow(empty)` is empty — missing API `HttpHeaders::get_allow`
+- `org.springframework.http.HttpHeadersTests#getOrEmpty` — `getOrEmpty` returns an empty list for an absent header — missing API `HttpHeaders::get_or_empty`
+- `org.springframework.http.HttpHeadersTests#host` — `setHost(InetSocketAddress)`/`getHost` round-trip as `localhost:8080` — missing API `HttpHeaders::set_host` / `get_host`
+- `org.springframework.http.HttpHeadersTests#hostDeletion` — `setHost(null)` removes the Host header — missing API `HttpHeaders::set_host`
+- `org.springframework.http.HttpHeadersTests#hostNoPort` — `setHost` with port 0 writes just the host — missing API `HttpHeaders::set_host`
+- `org.springframework.http.HttpHeadersTests#ifMatch` — `setIfMatch`/`getIfMatch` round-trip — missing API `HttpHeaders::set_if_match` / `get_if_match`
+- `org.springframework.http.HttpHeadersTests#ifMatchIllegalHeader` — `getIfMatch` on an unquoted value throws `IllegalArgumentException` — missing API `HttpHeaders::get_if_match`
+- `org.springframework.http.HttpHeadersTests#ifMatchMultipleHeaders` — `getIfMatch` splits strong and weak ETags across header lines — missing API `HttpHeaders::get_if_match`
+- `org.springframework.http.HttpHeadersTests#ifModifiedSince` — `setIfModifiedSince(long)`/`getIfModifiedSince` round-trip — missing API `HttpHeaders::set_if_modified_since` / `get_if_modified_since`
+- `org.springframework.http.HttpHeadersTests#ifNoneMatch` — `setIfNoneMatch`/`getIfNoneMatch` round-trip — missing API `HttpHeaders::set_if_none_match` / `get_if_none_match`
+- `org.springframework.http.HttpHeadersTests#ifNoneMatchList` — `setIfNoneMatch(List)` joins values and `getIfNoneMatch` splits them back — missing API `HttpHeaders::set_if_none_match`
+- `org.springframework.http.HttpHeadersTests#ifNoneMatchWildCard` — `If-None-Match: *` round-trips — missing API `HttpHeaders::get_if_none_match`
+- `org.springframework.http.HttpHeadersTests#invalidIfModifiedSinceHeader` — `getIfModifiedSince` returns -1 for `0`, `-1` and `XXX` — missing API `HttpHeaders::get_if_modified_since`
+- `org.springframework.http.HttpHeadersTests#ipv6Host` — `setHost` with an IPv6 host writes `[::1]` — missing API `HttpHeaders::set_host`
+- `org.springframework.http.HttpHeadersTests#lastModified` — `getLastModified` parses the header back to epoch millis — missing API `HttpHeaders::get_last_modified` (only `set_last_modified`)
+- `org.springframework.http.HttpHeadersTests#pragma` — `setPragma`/`getPragma` round-trip — missing API `HttpHeaders::set_pragma` / `get_pragma`
+- `org.springframework.http.HttpHeadersTests#setContentLengthWithNegativeValue` — `setContentLength(-1)` throws `IllegalArgumentException` — ultrafast takes `u64`, so a negative length is a compile error rather than a runtime check
+- `org.springframework.http.HttpHeadersTests#writableHttpHeadersUnwrapsMultiple` — nested copy constructors over a read-only instance stay writable — missing API (no read-only headers)
+- `org.springframework.http.HttpHeadersTests.MapEntriesTests#getValuesAsList` — `getValuesAsList` splits comma lists and unquotes quoted strings — missing API `HttpHeaders::get_values_as_list`
+- `org.springframework.http.HttpHeadersTests.MapEntriesTests#keySetOperations` — the live `headerNames()` view supports case-insensitive contains, remove and clear — missing API (no live key-set view; `iter` is read-only)
+- `org.springframework.http.HttpHeadersTests.MapEntriesTests#readOnlyHttpHeadersRetainEntrySetOrder` — `readOnlyHttpHeaders(headers).headerSet()` keeps insertion order — missing API (no read-only headers)
+- `org.springframework.http.HttpHeadersTests.MapEntriesTests#removalFromEntrySetRemovesEntryFromUnderlyingMap` — `headerSet().removeIf` removes from the headers — missing API (no live entry-set view)
+- `org.springframework.http.HttpMethodTests#matches` — `HttpMethod.GET.matches("GET")` — missing API `HttpMethod::matches`
