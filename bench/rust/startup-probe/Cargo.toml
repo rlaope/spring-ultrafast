@@ -1,0 +1,10 @@
+[package]
+name = "bench-startup-probe"
+description = "Benchmark helper: start a server, wait for the first HTTP 200, stop it (timed by hyperfine)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
