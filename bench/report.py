@@ -78,10 +78,10 @@ def fmt(v, unit):
 def bar_chart(path, title, unit, rows, better):
     """rows: [(target, median, spread_flag)]. Horizontal bars, one per target."""
     rows = [r for r in rows if r[1] is not None]
-    w, left, bar_h, gap, top = 760, 230, 26, 12, 52
+    w, left, bar_h, gap, top = 820, 230, 26, 12, 52
     h = top + len(rows) * (bar_h + gap) + 30
     vmax = max((r[1] for r in rows), default=1) or 1
-    span = w - left - 120
+    span = w - left - 170
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
            f'font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">',
            f'<rect width="{w}" height="{h}" fill="#ffffff"/>',
@@ -131,7 +131,14 @@ def main():
           f"- Commits: spring-ultrafast `{doc['sources']['repo_commit'][:10]}`, spring-petclinic "
           f"`{doc['sources']['petclinic_ref_commit'][:10]}`", ""]
     if doc.get("notes"):
-        md += ["## Read this before quoting a number", ""] + [f"- {n}" for n in doc["notes"]] + [""]
+        md += ["## Read this before quoting a number", ""] + [f"- {n}" for n in doc["notes"]]
+        noisy = sum(1 for r in doc["runs"] for res in r["results"].values()
+                    for q in ("quiet_before_startup", "quiet_before_load") if res.get(q) and not res[q]["quiet"])
+        total = sum(1 for r in doc["runs"] for res in r["results"].values()
+                    for q in ("quiet_before_startup", "quiet_before_load") if res.get(q))
+        md += [f"- Host noise: {noisy} of {total} measurement phases started on a host that was not quiet "
+               "(details under Errors and noise)."]
+        md += [f"- Metadata fix: {m}" for m in doc.get("metadata_fixes", [])] + [""]
 
     md += ["## Targets", "", "| target | artifact | size | status |", "|---|---|---:|---|"]
     for t in targets:

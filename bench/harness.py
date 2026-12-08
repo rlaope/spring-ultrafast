@@ -295,10 +295,15 @@ def target_spec(t):
 
 
 def redact(cmd):
-    out = " ".join(shlex.quote(c) for c in cmd)
-    if DB["password"]:
-        out = out.replace(DB["password"], "***")
-    return out.replace(ROOT, "<repo>")
+    """Shell-quoted command line with the repo path shortened and DB credentials masked (by argument,
+    never by substring: the password may be a common word)."""
+    out = []
+    for c in cmd:
+        for key in ("--spring.datasource.username=", "--spring.datasource.password="):
+            if c.startswith(key):
+                c = key + "***"
+        out.append(shlex.quote(c.replace(ROOT, "<repo>")))
+    return " ".join(out)
 
 
 # ---------------------------------------------------------------- builds
