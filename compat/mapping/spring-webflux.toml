@@ -2074,3 +2074,58 @@ reason = "inspects MethodParameter annotations/types via reflection (supportsPar
 spring = "org.springframework.web.reactive.handler.SimpleUrlHandlerMappingTests#handlerMappingXmlConfig"
 status = "not-applicable"
 reason = "XML bean definitions (ClassPathXmlApplicationContext); no XML configuration"
+
+[[test]]
+spring = "org.springframework.web.reactive.function.server.PathResourceLookupFunctionTests#subPath"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::path_resource_lookup_function_tests__sub_path"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#handleNoMatchWithoutPartialMatches"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::request_mapping_info_handler_mapping_tests__handle_no_match_without_partial_matches"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#handleMatchMatrixVariables"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::request_mapping_info_handler_mapping_tests__handle_match_matrix_variables"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.RequestMappingInfoHandlerMappingTests#handleMatchMatrixVariablesDecoding"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::request_mapping_info_handler_mapping_tests__handle_match_matrix_variables_decoding"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.PathVariableMethodArgumentResolverTests#resolveArgumentNotRequired"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::path_variable_method_argument_resolver_tests__resolve_argument_not_required"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#emptyBodyWithStringNotRequired"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::request_body_method_argument_resolver_tests__empty_body_with_string_not_required"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#invalidContentType"
+rust = "ultrafast-webflux::ported_resolver_mapping_r1::request_body_method_argument_resolver_tests__invalid_content_type"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#supports"
+status = "not-applicable"
+reason = 'asserts HandlerMethodArgumentResolver.supportsParameter on a reflected MethodParameter; #[request_body] is resolved at macro expansion, there is no runtime parameter introspection'
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#emptyBodyWithSingle"
+status = "not-applicable"
+reason = 'RxJava 3 Single argument type (ReactiveAdapterRegistry); Java-only reactive library'
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#emptyBodyWithMaybe"
+status = "not-applicable"
+reason = 'RxJava 3 Maybe argument type (ReactiveAdapterRegistry); Java-only reactive library'
+
+[[test]]
+spring = "org.springframework.web.reactive.result.method.annotation.RequestBodyMethodArgumentResolverTests#emptyBodyWithObservable"
+status = "not-applicable"
+reason = 'RxJava 3 Observable argument type (ReactiveAdapterRegistry); Java-only reactive library'
