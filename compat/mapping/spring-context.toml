@@ -2196,3 +2196,53 @@ status = "ported"
 spring = "org.springframework.context.event.ApplicationContextEventTests#listenersInApplicationContextWithPayloadEvents"
 rust = "ultrafast-context::ported_application_context_event_more_tests::application_context_event_tests__listeners_in_application_context_with_payload_events"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastSmartGenericTypeGenericListener"
+rust = "ultrafast-context::ported_event_and_placeholder_r1::application_context_event_tests__multicast_smart_generic_type_generic_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastSmartGenericWrongTypeGenericListener"
+rust = "ultrafast-context::ported_event_and_placeholder_r1::application_context_event_tests__multicast_smart_generic_wrong_type_generic_listener"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests$GlobalDefaultEscapeCharacterTests#defaultEscapeCharacterSetToBackslash"
+rust = "ultrafast-context::ported_event_and_placeholder_r1::property_sources_placeholder_configurer_tests__global_default_escape_character_tests__default_escape_character_set_to_backslash"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.support.PropertySourcesPlaceholderConfigurerTests#localPropertiesViaResource"
+rust = "ultrafast-context::ported_event_and_placeholder_r1::property_sources_placeholder_configurer_tests__local_properties_via_resource"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#eventListenerWorksWithSimpleInterfaceProxy"
+status = "not-applicable"
+reason = "JDK dynamic interface proxy (Advised) around the listener bean; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#eventListenerWorksWithAnnotatedInterfaceProxy"
+status = "not-applicable"
+reason = "JDK dynamic interface proxy with the @EventListener annotation on the interface; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#asyncProcessingAppliedWithInterfaceProxy"
+status = "not-applicable"
+reason = "@Async applied through a JDK interface proxy; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#asyncProcessingAppliedWithScopedProxy"
+status = "not-applicable"
+reason = "@Async applied through a scoped interface proxy; ultrafast has no runtime proxies"
+
+[[test]]
+spring = "org.springframework.context.event.AnnotationDrivenEventListenerTests#publicSubclassWithInheritedEventListener"
+status = "not-applicable"
+reason = "annotated listener method inherited from a Java superclass; Rust types do not inherit methods"
+
+[[test]]
+spring = "org.springframework.context.event.ApplicationContextEventTests#multicastGenericEventWildcardSubType"
+status = "not-applicable"
+reason = "event type passed as a Java wildcard ResolvableType (GenericTestEvent<?>); Rust event types are concrete at compile time"
