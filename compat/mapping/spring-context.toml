@@ -1961,3 +1961,33 @@ reason = "@Bean methods declared as Java interface default methods"
 spring = "org.springframework.context.annotation.ConfigurationClassPostProcessorTests#processingAllowedOnlyOncePerProcessorRegistryPair"
 status = "not-applicable"
 reason = "invoking a ConfigurationClassPostProcessor instance twice on one registry; ultrafast has no such processor object"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithSupplierAndCustomizer"
+rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_bean_with_supplier_and_customizer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualNamedBeanWithSupplierAndCustomizer"
+rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_named_bean_with_supplier_and_customizer"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithSpecifiedConstructorArguments"
+rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_bean_with_specified_constructor_arguments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualNamedBeanWithSpecifiedConstructorArguments"
+rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_named_bean_with_specified_constructor_arguments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualBeanWithMixedConstructorArguments"
+rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_bean_with_mixed_constructor_arguments"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.AnnotationConfigApplicationContextTests#individualNamedBeanWithMixedConstructorArguments"
+rust = "ultrafast-context::ported_annotation_config_application_context_register_bean_tests::annotation_config_application_context_tests__individual_named_bean_with_mixed_constructor_arguments"
+status = "ported"
