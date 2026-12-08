@@ -2026,3 +2026,78 @@ status = "ported"
 spring = "org.springframework.context.annotation.configuration.BeanAnnotationAttributePropagationTests#eagerConfigurationProducesEagerBeanDefinitions"
 rust = "ultrafast-context::ported_bean_annotation_attribute_propagation_tests::bean_annotation_attribute_propagation_tests__eager_configuration_produces_eager_bean_definitions"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndPostProcessors"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_post_processors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndPrimaryLazyBean"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_primary_lazy_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#doubleScan"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__double_scan"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndNoPostProcessors"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_no_post_processors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndOverridingBean"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_overriding_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndOverridingBeanNotAllowed"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_overriding_bean_not_allowed"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndOverriddenEqualNamedBean"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_overridden_equal_named_bean"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#multipleScanCalls"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__multiple_scan_calls"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#multipleBasePackagesWithDefaultsOnly"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__multiple_base_packages_with_defaults_only"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithDefaultFiltersAndSameBeanTwice"
+rust = "ultrafast-context::ported_class_path_bean_definition_scanner_tests::class_path_bean_definition_scanner_tests__simple_scan_with_default_filters_and_same_bean_twice"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#simpleScanWithIndex"
+status = "not-applicable"
+reason = "META-INF/spring.components candidate index (classpath index files); ultrafast collects components at link time via inventory"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#doubleScanWithIndex"
+status = "not-applicable"
+reason = "META-INF/spring.components candidate index (classpath index files); ultrafast collects components at link time via inventory"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#withManualProgrammaticIndex"
+status = "not-applicable"
+reason = "META-INF/spring.components candidate index (classpath index files); ultrafast collects components at link time via inventory"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#withDerivedProgrammaticIndex"
+status = "not-applicable"
+reason = "META-INF/spring.components candidate index (classpath index files); ultrafast collects components at link time via inventory"
+
+[[test]]
+spring = "org.springframework.context.annotation.ClassPathBeanDefinitionScannerTests#beanNotAutowiredWithAnnotationConfigDisabled"
+status = "not-applicable"
+reason = "setIncludeAnnotationConfig(false) disables the annotation post processors so @Lookup is not substituted; ultrafast's injection is generated by the macros and cannot be disabled"
