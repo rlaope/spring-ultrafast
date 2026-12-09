@@ -1,0 +1,43 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.core.authority.SimpleGrantedAuthority"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authority_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.security.core.authority.SimpleGrantedAuthority#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::initialize_authority"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.authority.SimpleGrantedAuthority#getAuthority()"
+descriptor = "()Ljava/lang/String;"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authority"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.config.Customizer"
+sam = { method = "customize(java.lang.Object)", parameters = ["$0"], result = "void" }
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::customizer_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.Customizer#withDefaults()"
+descriptor = "()Lorg/springframework/security/config/Customizer;"
+static = true
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::with_defaults"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.Customizer#customize(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::abstract_customize"
