@@ -1,6 +1,6 @@
 use std::{env, fmt::Write as _, fs, path::PathBuf, process::Command};
 use ultrafast_jdk::regex::{
-    matcher::{Capture, Engine, MatchResult, RunError},
+    matcher::{Capture, Engine, MatchResult},
     syntax::{Dialect, parse},
 };
 
@@ -22,8 +22,10 @@ fn rust_capture(out: &mut String, m: MatchResult, input: &[u16]) {
     }
 }
 
+#[cfg(not(feature = "jdk-regex-data"))]
 #[test]
 fn unsupported_regex_semantics_are_not_approximated_by_the_interpreter() {
+    use ultrafast_jdk::regex::matcher::RunError;
     let dialect = Dialect::from_jdk_feature(17);
     for (flags, pattern, why) in [
         (128, "é", "canonical equivalence"),
@@ -100,6 +102,31 @@ fn utf16_matcher_matches_openjdk() {
         (0, "\\Q.*\\E"),
         (16, "[a]?"),
         (0, "^([\\w_\\-]+\\.)([\\w_\\-]+\\.)([\\w_\\-]+)$"),
+        #[cfg(feature = "jdk-regex-data")]
+        (256, "\\w+|\\d+|\\s+"),
+        #[cfg(feature = "jdk-regex-data")]
+        (66, "(?<c>[a-z])\\k<c>|é|Σ|𐐀"),
+        #[cfg(feature = "jdk-regex-data")]
+        (66, "[İſKµẞ]"),
+        #[cfg(feature = "jdk-regex-data")]
+        (
+            0,
+            "[\\p{IsGreek}&&\\p{L}]|\\p{sc=Deseret}|\\p{InCombiningDiacriticalMarks}",
+        ),
+        #[cfg(feature = "jdk-regex-data")]
+        (66, "\\p{javaLowerCase}|\\p{Lu}|\\p{IsUppercase}"),
+        #[cfg(feature = "jdk-regex-data")]
+        (256, "\\p{Lower}|\\p{IsJoin_Control}|\\p{gc=Nd}"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "\\N{LATIN SMALL LETTER A}|\\N{GRINNING FACE}"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "\\b"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "\\B"),
+        #[cfg(feature = "jdk-regex-data")]
+        (256, "\\b"),
+        #[cfg(feature = "jdk-regex-data")]
+        (256, "\\B"),
     ];
     let mut inputs: Vec<Vec<_>> = [
         "",
@@ -118,6 +145,15 @@ fn utf16_matcher_matches_openjdk() {
         "\r\n",
         "\na\n",
         "é",
+        "e\u{301}",
+        "!\u{301}",
+        "_\u{301}",
+        "𐐀𐐨",
+        "𐐀\u{301}",
+        "λΣςσ",
+        "İıiIſKsK",
+        "µΜμẞß",
+        "\u{200c}١\u{2003}",
         "a😀b",
         "😀",
         "a\u{2028}b",

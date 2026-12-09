@@ -95,6 +95,8 @@ pub enum Set {
     // not claim the property or named Unicode character actually exists.
     Property(String),
     NamedChar(String),
+    #[cfg(feature = "jdk-regex-data")]
+    Table(i32),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -689,6 +691,19 @@ impl Parser<'_> {
                         .unwrap_or(char::REPLACEMENT_CHARACTER)
                         .to_string()
                 };
+                #[cfg(feature = "jdk-regex-data")]
+                let atom = super::unicode::property_id(&name, self.flags)
+                    .map(Set::Table)
+                    .ok_or_else(|| {
+                        let description = match name.split_once('=') {
+                            Some((kind, value)) => format!(
+                                "Unknown Unicode property {{name=<{kind}>, value=<{value}>}}"
+                            ),
+                            None => format!("Unknown character property name {{{name}}}"),
+                        };
+                        self.error_at(self.at as i32 - 1, description)
+                    })?;
+                #[cfg(not(feature = "jdk-regex-data"))]
                 let atom = Set::Property(name);
                 if cp == 80 {
                     Set::Not(Box::new(atom))
@@ -710,6 +725,16 @@ impl Parser<'_> {
                 if self.source.get(self.at - 1) != Some(&125) {
                     return Err(self.error("Unclosed character name escape sequence"));
                 }
+                #[cfg(feature = "jdk-regex-data")]
+                {
+                    Set::One(super::unicode::character_name(&name).ok_or_else(|| {
+                        self.error_at(
+                            self.at as i32 - 1,
+                            format!("Unknown character name [{name}]"),
+                        )
+                    })?)
+                }
+                #[cfg(not(feature = "jdk-regex-data"))]
                 Set::NamedChar(name)
             }
             107 if !in_class => {

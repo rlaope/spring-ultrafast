@@ -1,0 +1,99 @@
+//! Build-JDK character tables. The native executable does not load a JVM.
+use super::syntax::{CASE_INSENSITIVE, UNICODE_CASE, UNICODE_CLASSES};
+use std::{collections::HashMap, sync::OnceLock};
+
+include!(concat!(env!("OUT_DIR"), "/regex_table.rs"));
+
+pub(super) fn dialect() -> super::syntax::Dialect {
+    super::syntax::Dialect::from_jdk_feature(JDK_FEATURE)
+}
+
+fn in_table(id: i32, cp: u32) -> bool {
+    id >= 0
+        && RANGES[id as usize]
+            .get(RANGES[id as usize].partition_point(|&(_, last)| last < cp))
+            .is_some_and(|&(first, _)| first <= cp)
+}
+
+fn property(name: &str, flags: i32) -> Option<i32> {
+    let index = match (flags & UNICODE_CLASSES != 0, flags & CASE_INSENSITIVE != 0) {
+        (true, true) => 4,
+        (true, false) => 3,
+        (false, true) if flags & UNICODE_CASE != 0 => 2,
+        (false, true) => 1,
+        (false, false) => 0,
+    };
+    let id = PROPERTIES[PROPERTIES.binary_search_by_key(&name, |row| row.0).ok()?].1[index];
+    (id >= 0).then_some(id)
+}
+
+fn alias(table: &[(&str, i32)], name: &str) -> Option<i32> {
+    let upper = name.to_ascii_uppercase();
+    table
+        .binary_search_by_key(&upper.as_str(), |row| row.0)
+        .ok()
+        .map(|index| table[index].1)
+}
+
+pub(super) fn property_id(name: &str, flags: i32) -> Option<i32> {
+    if let Some((kind, value)) = name.split_once('=') {
+        return match kind.to_ascii_lowercase().as_str() {
+            "sc" | "script" => alias(SCRIPTS, value),
+            "blk" | "block" => alias(BLOCKS, value),
+            "gc" | "general_category" => property(value, flags & !UNICODE_CLASSES),
+            _ => None,
+        };
+    }
+    if let Some(name) = name.strip_prefix("In") {
+        return alias(BLOCKS, name);
+    }
+    if let Some(name) = name.strip_prefix("Is") {
+        return property(&format!("Is{}", name.to_ascii_uppercase()), flags)
+            .or_else(|| property(name, flags & !UNICODE_CLASSES))
+            .or_else(|| alias(SCRIPTS, name));
+    }
+    property(name, flags)
+}
+
+pub(super) fn contains(id: i32, cp: u32) -> bool {
+    in_table(id, cp)
+}
+
+pub(super) fn builtin(kind: char, flags: i32, cp: u32) -> bool {
+    let name = match kind {
+        'd' => "@d",
+        's' => "@s",
+        'w' => "@w",
+        _ => return false,
+    };
+    property(name, flags).is_some_and(|id| in_table(id, cp))
+}
+
+pub(super) fn legacy_base(cp: u32) -> bool {
+    property("@legacy", 0).is_some_and(|id| in_table(id, cp))
+}
+
+pub(super) fn nonspacing_mark(cp: u32) -> bool {
+    property("Mn", 0).is_some_and(|id| in_table(id, cp))
+}
+
+pub(super) fn character_name(name: &str) -> Option<u32> {
+    static NAMES: OnceLock<HashMap<&'static str, u32>> = OnceLock::new();
+    let names = NAMES.get_or_init(|| {
+        include_str!(concat!(env!("OUT_DIR"), "/regex_names.tsv"))
+            .lines()
+            .map(|line| {
+                let (name, cp) = line.split_once('\t').expect("exported Unicode name");
+                (name, cp.parse().expect("exported Unicode code point"))
+            })
+            .collect()
+    });
+    names
+        .get(name.trim().to_ascii_uppercase().as_str())
+        .copied()
+}
+
+pub(super) fn case(cp: u32) -> (u32, u32) {
+    CASE.binary_search_by_key(&cp, |row| row.0)
+        .map_or((cp, cp), |index| (CASE[index].1, CASE[index].2))
+}

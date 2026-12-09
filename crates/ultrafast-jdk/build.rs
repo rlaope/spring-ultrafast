@@ -7,6 +7,8 @@ fn main() {
     export("formatter", "formatter_table.rs");
     #[cfg(feature = "jdk-hash-data")]
     export("hash", "hash_sizing.rs");
+    #[cfg(feature = "jdk-regex-data")]
+    export("regex", "regex_table.rs");
     #[cfg(feature = "jdk-sort-data")]
     export("sort", "sort_null_links.rs");
     #[cfg(feature = "jdk-zone-data")]
@@ -18,6 +20,7 @@ fn main() {
     feature = "jdk-formatter-data",
     feature = "jdk-full-case",
     feature = "jdk-hash-data",
+    feature = "jdk-regex-data",
     feature = "jdk-sort-data",
     feature = "jdk-zone-data"
 ))]
@@ -27,6 +30,7 @@ fn export(mode: &str, filename: &str) {
     let source = match mode {
         "full-case" => "build/ExportCaseData.java",
         "formatter" => "build/ExportFormatData.java",
+        "regex" => "build/ExportRegexData.java",
         _ => "build/ExportJdkData.java",
     };
     println!("cargo:rerun-if-changed={source}");
@@ -73,13 +77,16 @@ fn export(mode: &str, filename: &str) {
             println!("cargo:rerun-if-env-changed={variable}");
         }
     }
+    if mode == "regex" {
+        command.arg("--add-opens=java.base/java.lang=ALL-UNNAMED");
+    }
     if mode == "formatter" {
         println!("cargo:rerun-if-env-changed=JAVA_TOOL_OPTIONS");
         println!("cargo:rerun-if-env-changed=JDK_JAVA_OPTIONS");
         println!("cargo:rerun-if-env-changed=_JAVA_OPTIONS");
     }
     command.args(["--source", "17", source]);
-    if !matches!(mode, "full-case" | "formatter") {
+    if !matches!(mode, "full-case" | "formatter" | "regex") {
         command.arg(mode);
     }
     let status = command

@@ -138,6 +138,22 @@ fn regex_parser_matches_openjdk() {
         "(?#comment)",
         "\\p{",
         "\\p{}",
+        #[cfg(feature = "jdk-regex-data")]
+        "\\p{NoSuch}",
+        #[cfg(feature = "jdk-regex-data")]
+        "a\\p{sc=NoSuch}",
+        #[cfg(feature = "jdk-regex-data")]
+        "\\p{blk=NoSuch}",
+        #[cfg(feature = "jdk-regex-data")]
+        "\\p{gc=NoSuch}",
+        #[cfg(feature = "jdk-regex-data")]
+        "\\p{foo=Bar}",
+        #[cfg(feature = "jdk-regex-data")]
+        "\\pX",
+        #[cfg(feature = "jdk-regex-data")]
+        "\\N{NO SUCH CHAR}",
+        #[cfg(feature = "jdk-regex-data")]
+        "[\\N{LATIN SMALL LETTER A}-z]",
         "\\b{x}",
         "{}",
         "{1}a",

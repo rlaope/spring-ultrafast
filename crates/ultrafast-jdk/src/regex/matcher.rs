@@ -122,9 +122,11 @@ fn validate_flags(flags: i32) -> Run<()> {
     if flags & CANON_EQ != 0 {
         return Err(RunError::Unsupported("canonical equivalence"));
     }
+    #[cfg(not(feature = "jdk-regex-data"))]
     if flags & UNICODE_CLASSES != 0 {
         return Err(RunError::Unsupported("Unicode character classes"));
     }
+    #[cfg(not(feature = "jdk-regex-data"))]
     if flags & UNICODE_CASE != 0 && flags & CASE_INSENSITIVE != 0 {
         return Err(RunError::Unsupported("Unicode case folding"));
     }
@@ -435,6 +437,48 @@ impl<'i> Vm<'i> {
         Ok(None)
     }
 
+    fn word_boundary(&self, at: usize, _flags: i32) -> bool {
+        let left = point_before(self.input, at);
+        let right = point_at(self.input, at);
+        #[cfg(feature = "jdk-regex-data")]
+        {
+            let word = |cp, start| {
+                if _flags & UNICODE_CLASSES != 0 {
+                    super::unicode::builtin('w', _flags, cp)
+                } else {
+                    (if self.dialect.legacy_word_boundary() {
+                        super::unicode::legacy_base(cp)
+                    } else {
+                        ascii_word(cp)
+                    }) || (super::unicode::nonspacing_mark(cp) && self.has_word_base(start))
+                }
+            };
+            left.is_some_and(|(cp, width)| word(cp, at - width))
+                != right.is_some_and(|(cp, _)| word(cp, at))
+        }
+        #[cfg(not(feature = "jdk-regex-data"))]
+        {
+            left.is_some_and(|(cp, _)| ascii_word(cp))
+                != right.is_some_and(|(cp, _)| ascii_word(cp))
+        }
+    }
+
+    #[cfg(feature = "jdk-regex-data")]
+    fn has_word_base(&self, mut at: usize) -> bool {
+        while let Some(cp) = at
+            .checked_sub(1)
+            .and_then(|i| self.input.get(i))
+            .copied()
+            .map(u32::from)
+        {
+            if !super::unicode::nonspacing_mark(cp) {
+                return super::unicode::legacy_base(cp) && cp != 95;
+            }
+            at -= 1;
+        }
+        false
+    }
+
     fn asserts(&self, kind: Assertion, flags: i32, at: usize) -> Run<bool> {
         let len = self.input.len();
         let after = self.input.get(at).copied().map(u32::from);
@@ -472,6 +516,7 @@ impl<'i> Vm<'i> {
                     }
             }
             Assertion::WordBoundary | Assertion::NotWordBoundary => {
+                #[cfg(not(feature = "jdk-regex-data"))]
                 if self.dialect.legacy_word_boundary()
                     && before.into_iter().chain(after).any(|cp| cp >= 128)
                 {
@@ -479,7 +524,7 @@ impl<'i> Vm<'i> {
                         "OpenJDK 17 non-ASCII word boundaries",
                     ));
                 }
-                let boundary = before.is_some_and(ascii_word) != after.is_some_and(ascii_word);
+                let boundary = self.word_boundary(at, flags);
                 boundary == (kind == Assertion::WordBoundary)
             }
             Assertion::GraphemeBoundary => {
@@ -502,6 +547,18 @@ fn point_at(input: &[u16], at: usize) -> Option<(u32, usize)> {
         ))
     } else {
         Some((u32::from(first), 1))
+    }
+}
+
+fn point_before(input: &[u16], at: usize) -> Option<(u32, usize)> {
+    let &last = input.get(at.checked_sub(1)?)?;
+    if (0xdc00..=0xdfff).contains(&last)
+        && let Some(&first) = at.checked_sub(2).and_then(|i| input.get(i))
+        && (0xd800..=0xdbff).contains(&first)
+    {
+        point_at(input, at - 2)
+    } else {
+        Some((u32::from(last), 1))
     }
 }
 
@@ -528,20 +585,37 @@ fn ascii_word(cp: u32) -> bool {
 
 fn member(set: &Set, cp: u32, flags: i32) -> bool {
     let in_range = |lo, hi| {
-        (lo..=hi).contains(&cp)
-            || (flags & CASE_INSENSITIVE != 0
-                && cp < 128
-                && ((lo..=hi).contains(&u32::from((cp as u8).to_ascii_lowercase()))
-                    || (lo..=hi).contains(&u32::from((cp as u8).to_ascii_uppercase()))))
+        let range = lo..=hi;
+        if range.contains(&cp) {
+            return true;
+        }
+        if flags & CASE_INSENSITIVE == 0 {
+            return false;
+        }
+        #[cfg(feature = "jdk-regex-data")]
+        if flags & UNICODE_CASE != 0 {
+            let (upper, fold) = super::unicode::case(cp);
+            return range.contains(&upper) || range.contains(&fold);
+        }
+        cp < 128
+            && (range.contains(&u32::from((cp as u8).to_ascii_lowercase()))
+                || range.contains(&u32::from((cp as u8).to_ascii_uppercase())))
     };
     match set {
-        Set::One(n) => in_range(*n, *n),
+        Set::One(n) => equal_point(*n, cp, flags),
+        #[cfg(feature = "jdk-regex-data")]
+        Set::Table(id) => super::unicode::contains(*id, cp),
         Set::Range(lo, hi) => in_range(*lo, *hi),
         Set::Not(set) => !member(set, cp, flags),
         Set::Union(sets) => sets.iter().any(|set| member(set, cp, flags)),
         Set::Intersection(sets) => sets.iter().all(|set| member(set, cp, flags)),
         Set::Builtin(code) => {
-            let member = match code.to_ascii_lowercase() {
+            let lower = code.to_ascii_lowercase();
+            #[cfg(feature = "jdk-regex-data")]
+            if matches!(lower, 'd' | 's' | 'w') && flags & UNICODE_CLASSES != 0 {
+                return super::unicode::builtin(lower, flags, cp) != code.is_ascii_uppercase();
+            }
+            let member = match lower {
                 'd' => (48..=57).contains(&cp),
                 'h' => horizontal(cp),
                 's' => matches!(cp, 9..=13 | 32),
@@ -556,9 +630,36 @@ fn member(set: &Set, cp: u32, flags: i32) -> bool {
 }
 
 fn same_units(left: &[u16], right: &[u16], flags: i32) -> bool {
-    left == right
-        || (flags & CASE_INSENSITIVE != 0
-            && left.iter().zip(right).all(|(&l, &r)| {
-                l == r || (l < 128 && r < 128 && (l as u8).eq_ignore_ascii_case(&(r as u8)))
-            }))
+    if left == right {
+        return true;
+    }
+    if flags & CASE_INSENSITIVE == 0 {
+        return false;
+    }
+    let mut at = 0;
+    while at < left.len() {
+        let (l, width) = point_at(left, at).expect("left backreference position");
+        let Some((r, other_width)) = point_at(right, at) else {
+            return false;
+        };
+        if width != other_width || !equal_point(l, r, flags) {
+            return false;
+        }
+        at += width;
+    }
+    true
+}
+
+fn equal_point(l: u32, r: u32, flags: i32) -> bool {
+    if l == r {
+        return true;
+    }
+    if flags & CASE_INSENSITIVE == 0 {
+        return false;
+    }
+    #[cfg(feature = "jdk-regex-data")]
+    if flags & UNICODE_CASE != 0 {
+        return super::unicode::case(l).1 == super::unicode::case(r).1;
+    }
+    l < 128 && r < 128 && (l as u8).eq_ignore_ascii_case(&(r as u8))
 }

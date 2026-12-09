@@ -12,6 +12,7 @@ jdk-case-data = []
 jdk-formatter-data = ["jdk-full-case"]
 jdk-full-case = []
 jdk-hash-data = []
+jdk-regex-data = []
 jdk-sort-data = []
 jdk-zone-data = []
 
