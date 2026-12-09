@@ -387,6 +387,11 @@ impl<'a> Codegen<'a> {
         let mut parents = links.setup;
         let mut app_host = host::Host::default();
         app_host.anonymous(&self, program);
+        let declarations = program
+            .declarations
+            .iter()
+            .map(|decl| (decl.name.as_str(), decl))
+            .collect::<BTreeMap<_, _>>();
         for (class, (binary, simple)) in &self.class_names {
             // Most top-level names need no runtime table entry.
             if class != binary || class.rsplit('.').next() != Some(*simple) {
@@ -612,6 +617,26 @@ impl<'a> Codegen<'a> {
                         if flags(method, "native") {
                             return Err(emitter.unsupported(method, "native method"));
                         }
+                        let symbol = sym(method);
+                        let declaration = declarations.get(name).and_then(|decl| {
+                            let symbol = symbol?;
+                            decl.methods.iter().find(|meta| {
+                                meta.name == symbol.name
+                                    && Some(meta.descriptor.as_str())
+                                        == symbol.descriptor.as_deref()
+                            })
+                        });
+                        let hooks = declaration.map_or_else(Vec::new, |decl| {
+                            app_metadata::interceptors(self.registry, &decl.declaration.annotations)
+                        });
+                        if !hooks.is_empty()
+                            && (constructor(method) || method.child("Body").is_none())
+                        {
+                            return Err(emitter.unsupported(
+                                method,
+                                "interception on a constructor or abstract declaration",
+                            ));
+                        }
                         if let Some(body) = method.child("Body") {
                             emitter.locals.clear();
                             emitter.ret = method_return(method).into();
@@ -620,7 +645,8 @@ impl<'a> Codegen<'a> {
                                 let binding = emitter.local(p)?;
                                 add(&mut setup, format_args!("let mut {binding} = args[{i}];\n"));
                             }
-                            if flags(method, "static") {
+                            let is_static = flags(method, "static");
+                            if is_static && hooks.is_empty() {
                                 add(&mut setup, format_args!("initialize(h,{name:?})?;\n"));
                             }
                             let stores = if class.node.kind == "RECORD" {
@@ -649,10 +675,46 @@ impl<'a> Codegen<'a> {
                             } else {
                                 body
                             };
+                            let function = if let Some(declaration) = declaration
+                                && !hooks.is_empty()
+                            {
+                                let body_fn = format!("intercepted_body_{number}");
+                                let parameter_types = host::parameter_types(key);
+                                let method_name = &declaration.name;
+                                let descriptor = &declaration.descriptor;
+                                let initialize = if is_static {
+                                    format!("initialize(h,{name:?})?;")
+                                } else {
+                                    String::new()
+                                };
+                                let receiver = if is_static {
+                                    "if this != Value::Null { return Err(h.throw(\"java.lang.VerifyError\")); }".into()
+                                } else {
+                                    format!("host_receiver(h,{name:?},Some(this),false)?;")
+                                };
+                                add(
+                                    &mut out,
+                                    format_args!(
+                                        r#"fn method_{number}(h:&mut Heap,this:Value,args:&[Value])->JavaResult {{
+                                    {initialize}
+                                    let id = runtime::MemberId {{ class:{name:?},name:{method_name:?},descriptor:{descriptor:?} }};
+                                    h.run_interceptors(id,this,args,&{hooks:?},&mut |h,this,args| {{
+                                        host_args(h,&{parameter_types:?},args)?;
+                                        {receiver}
+                                        {body_fn}(h,this,args)
+                                    }})
+                                }}
+                                "#
+                                    ),
+                                );
+                                body_fn
+                            } else {
+                                format!("method_{number}")
+                            };
                             add(
                                 &mut out,
                                 format_args!(
-                                    "fn method_{number}(h:&mut Heap,this:Value,args:&[Value])->JavaResult {{\n{setup}\nmatch {body}? {{ Flow::Next=>{{ {stores} Ok(Value::Void) }}, Flow::Return(v)=>Ok(v), _=>Err(h.throw(\"java.lang.VerifyError\")) }}\n}}\n"
+                                    "fn {function}(h:&mut Heap,this:Value,args:&[Value])->JavaResult {{\n{setup}\nmatch {body}? {{ Flow::Next=>{{ {stores} Ok(Value::Void) }}, Flow::Return(v)=>Ok(v), _=>Err(h.throw(\"java.lang.VerifyError\")) }}\n}}\n"
                                 ),
                             );
                             add(

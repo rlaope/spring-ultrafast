@@ -254,7 +254,7 @@ impl Host {
     }
 }
 
-fn parameter_types(key: &str) -> Vec<&str> {
+pub(super) fn parameter_types(key: &str) -> Vec<&str> {
     key.split_once('(')
         .and_then(|(_, tail)| tail.strip_suffix(')'))
         .filter(|tail| !tail.is_empty())

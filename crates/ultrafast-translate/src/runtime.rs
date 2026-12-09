@@ -44,6 +44,9 @@ pub struct Thrown(pub Value);
 pub type JavaResult<T = Value> = Result<T, Thrown>;
 pub type VirtualAdapter = fn(&mut Heap, Value, &[Value]) -> JavaResult;
 pub type AbstractHandler = fn(&mut Heap, MemberId<'static>, Value, &[Value]) -> JavaResult;
+pub type Proceed<'a> = dyn FnMut(&mut Heap, Value, &[Value]) -> JavaResult + 'a;
+pub type Interceptor =
+    fn(&mut Heap, MemberId<'static>, Value, &[Value], &mut Proceed<'_>) -> JavaResult;
 
 /// A generated program's re-entrant virtual dispatch table. Implementations
 /// borrow the execution's heap only for the duration of the call, so callbacks
@@ -298,6 +301,7 @@ pub struct Heap {
     app_metadata: Option<&'static AppMetadata>,
     abstract_handlers: BTreeMap<String, AbstractHandler>,
     abstract_slots: BTreeMap<&'static str, Vec<MemberId<'static>>>,
+    interceptors: BTreeMap<String, Interceptor>,
 }
 
 impl Heap {
@@ -404,6 +408,47 @@ impl Heap {
             Some(Err(self.throw("java.lang.AbstractMethodError")))
         } else {
             None
+        }
+    }
+
+    /// Attach advice for an annotation on this execution's heap.
+    pub fn register_interceptor(&mut self, annotation: &str, interceptor: Interceptor) {
+        self.interceptors.insert(annotation.into(), interceptor);
+    }
+
+    #[doc(hidden)]
+    pub fn run_interceptors(
+        &mut self,
+        method: MemberId<'static>,
+        receiver: Value,
+        args: &[Value],
+        annotations: &[&str],
+        body: &mut Proceed<'_>,
+    ) -> JavaResult {
+        let Some(chain) = annotations
+            .iter()
+            .map(|name| self.interceptors.get(*name).copied())
+            .collect::<Option<Vec<_>>>()
+        else {
+            return Err(self.throw("java.lang.IllegalStateException"));
+        };
+        self.proceed_interceptors(method, receiver, args, &chain, body)
+    }
+
+    fn proceed_interceptors(
+        &mut self,
+        method: MemberId<'static>,
+        receiver: Value,
+        args: &[Value],
+        chain: &[Interceptor],
+        body: &mut Proceed<'_>,
+    ) -> JavaResult {
+        if let Some((&advice, tail)) = chain.split_first() {
+            advice(self, method, receiver, args, &mut |heap, this, args| {
+                heap.proceed_interceptors(method, this, args, tail, body)
+            })
+        } else {
+            body(self, receiver, args)
         }
     }
 

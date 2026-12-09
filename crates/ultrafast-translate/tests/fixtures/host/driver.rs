@@ -1,6 +1,6 @@
 use ultrafast_generated::{
     new_host,
-    runtime::{Heap, JavaResult, MemberId, Value},
+    runtime::{Heap, JavaResult, MemberId, Proceed, Value},
 };
 
 fn id<'a>(class: &'a str, name: &'a str, descriptor: &'a str) -> MemberId<'a> {
@@ -23,6 +23,34 @@ fn repository(
         panic!("invalid repository invocation")
     };
     Ok(Value::Int(key * 3))
+}
+
+fn transaction(
+    heap: &mut Heap,
+    method: MemberId<'static>,
+    bean: Value,
+    args: &[Value],
+    proceed: &mut Proceed<'_>,
+) -> JavaResult {
+    assert_eq!(method, id("Bean", "tx", "(I)V"));
+    assert_eq!(args, [Value::Int(8)]);
+    assert_eq!(
+        heap.app_read_field(id("Bean", "observed", "I"), Some(bean)),
+        Ok(Value::Int(0))
+    );
+    let saved = heap
+        .app_read_field(
+            id("Bean", "failure", "Ljava/lang/RuntimeException;"),
+            Some(bean),
+        )
+        .unwrap();
+    let result = proceed(heap, bean, args);
+    assert_eq!(result.unwrap_err().0, saved);
+    assert_eq!(
+        heap.app_read_field(id("Bean", "observed", "I"), Some(bean)),
+        Ok(Value::Int(8))
+    );
+    result
 }
 
 fn main() {
@@ -235,4 +263,48 @@ fn main() {
     println!("{result}");
     let original = heap.app_construct("ConcreteStore", "()V", &[]).unwrap();
     assert_eq!(heap.app_invoke(call, None, &[original]), Ok(Value::Int(35)));
+    let bean = heap
+        .app_construct("Bean", "(LDependency;)V", &[dependency])
+        .unwrap();
+    let tx = id("Bean", "tx", "(I)V");
+    let rejected = heap
+        .app_invoke(tx, Some(bean), &[Value::Int(8)])
+        .unwrap_err();
+    assert_eq!(
+        heap.class(rejected.0),
+        Some("java.lang.IllegalStateException")
+    );
+    heap.register_interceptor("Tx", transaction);
+    let error = heap
+        .app_invoke(tx, Some(bean), &[Value::Int(8)])
+        .unwrap_err();
+    let Value::Int(observed) = heap
+        .app_read_field(id("Bean", "observed", "I"), Some(bean))
+        .unwrap()
+    else {
+        panic!("not int")
+    };
+    let saved = heap
+        .app_read_field(
+            id("Bean", "failure", "Ljava/lang/RuntimeException;"),
+            Some(bean),
+        )
+        .unwrap();
+    println!("{observed}");
+    println!("{}", error.0 == saved);
+    let metadata = heap.app_metadata().unwrap();
+    let bean = metadata.classes.iter().find(|c| c.name == "Bean").unwrap();
+    assert_eq!(
+        bean.methods
+            .iter()
+            .find(|m| m.id == tx)
+            .unwrap()
+            .interceptors,
+        ["Tx"]
+    );
+    let constructor = bean.methods.iter().find(|m| m.id.name == "<init>").unwrap();
+    assert_eq!(
+        constructor.parameters[0].injection,
+        ultrafast_generated::runtime::Injection::Constructor
+    );
 }

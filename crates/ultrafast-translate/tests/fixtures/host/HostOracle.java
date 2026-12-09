@@ -18,5 +18,10 @@ public class HostOracle {
         Store repository = new ConcreteStore();
         System.out.println(HostProbe.storeResult(repository));
         System.out.println(repository.find(17));
+        Bean bean = new Bean(new Dependency());
+        try { bean.tx(8); } catch (RuntimeException ex) {
+            System.out.println(bean.observed);
+            System.out.println(ex == bean.failure);
+        }
     }
 }

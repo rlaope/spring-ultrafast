@@ -1,4 +1,5 @@
 use super::{Codegen, add};
+use crate::{Key, Kind, Registry};
 use ultrafast_javac::hir::{
     AnnotationArgument, Declaration, DeclarationOrigin, Program, ResolvedAnnotation,
 };
@@ -9,7 +10,7 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
     for class in &program.declarations {
         let name = &class.name;
         let binary_name = &class.binary_name;
-        let common = common(&class.declaration, name);
+        let class_common = common(&class.declaration, name);
         let superclass = &class.superclass;
         let interfaces = &class.interfaces;
         let layout = cg.classes.get(name.as_str());
@@ -29,7 +30,7 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
         add(
             &mut classes,
             format_args!(
-                "runtime::ClassMetadata {{ name:{name:?},binary_name:{binary_name:?},{common}superclass:{superclass:?},interfaces:&{interfaces:?},enclosing:{enclosing:?},captures:&{captures:?},methods:&[\n"
+                "runtime::ClassMetadata {{ name:{name:?},binary_name:{binary_name:?},{class_common}superclass:{superclass:?},interfaces:&{interfaces:?},enclosing:{enclosing:?},captures:&{captures:?},methods:&[\n"
             ),
         );
         for method in &class.methods {
@@ -39,17 +40,19 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
                 "runtime::MemberId {{class:{name:?},name:{member:?},descriptor:{descriptor:?}}}"
             );
             let key = format!("{name}#{member}{descriptor}");
-            let common = super::app_metadata::common(&method.declaration, &key);
+            let common = common(&method.declaration, &key);
+            let hooks = interceptors(cg.registry, &method.declaration.annotations);
             add(
                 &mut classes,
                 format_args!(
-                    "runtime::MethodMetadata {{ id:{id},{common}interceptors:&[],parameters:&[\n"
+                    "runtime::MethodMetadata {{ id:{id},{common}interceptors:&{hooks:?},parameters:&[\n"
                 ),
             );
             for (index, parameter) in method.parameters.iter().enumerate() {
                 let name = &parameter.name;
                 let descriptor = &parameter.descriptor;
                 let modifiers = parameter.modifiers;
+                let injection = injection(&parameter.annotations, member == "<init>");
                 let annotations = annotations(
                     &parameter.annotations,
                     &format!("{key}[{index}]"),
@@ -58,7 +61,7 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
                 add(
                     &mut classes,
                     format_args!(
-                        "runtime::ParameterMetadata {{name:{name:?},descriptor:{descriptor:?},modifiers:{modifiers},annotations:&[{annotations}],injection:runtime::Injection::None}},\n"
+                        "runtime::ParameterMetadata {{name:{name:?},descriptor:{descriptor:?},modifiers:{modifiers},annotations:&[{annotations}],injection:runtime::Injection::{injection}}},\n"
                     ),
                 );
             }
@@ -71,12 +74,12 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
             let id = format!(
                 "runtime::MemberId {{class:{name:?},name:{member:?},descriptor:{descriptor:?}}}"
             );
-            let common =
-                super::app_metadata::common(&field.declaration, &format!("{name}#{member}"));
+            let common = common(&field.declaration, &format!("{name}#{member}"));
+            let injection = injection(&field.declaration.annotations, false);
             add(
                 &mut classes,
                 format_args!(
-                    "runtime::FieldMetadata {{id:{id},{common}injection:runtime::Injection::None}},\n"
+                    "runtime::FieldMetadata {{id:{id},{common}injection:runtime::Injection::{injection}}},\n"
                 ),
             );
         }
@@ -85,6 +88,43 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
     format!(
         "/// Declarations and classpath facts captured at translation time.\npub static APP_METADATA: runtime::AppMetadata = runtime::AppMetadata {{ classes:&[{classes}],classpath:&[{classpath}],resources:&[] }};\n"
     )
+}
+
+pub(super) fn interceptors<'a>(
+    registry: &Registry,
+    annotations: &'a [ResolvedAnnotation],
+) -> Vec<&'a str> {
+    annotations
+        .iter()
+        .filter(|site| {
+            site.runtime_visible
+                && registry
+                    .get(&Key {
+                        kind: Kind::Annotation,
+                        symbol: site.name.clone(),
+                        descriptor: None,
+                    })
+                    .is_some_and(|mapping| mapping.intercept)
+        })
+        .map(|site| site.name.as_str())
+        .collect()
+}
+
+fn injection(annotations: &[ResolvedAnnotation], constructor: bool) -> &'static str {
+    let has = |name| {
+        annotations
+            .iter()
+            .any(|annotation| annotation.runtime_visible && annotation.name == name)
+    };
+    if has("org.springframework.beans.factory.annotation.Value") {
+        "Value"
+    } else if has("org.springframework.beans.factory.annotation.Autowired") {
+        "Autowired"
+    } else if constructor {
+        "Constructor"
+    } else {
+        "None"
+    }
 }
 
 fn common(declaration: &Declaration, target: &str) -> String {

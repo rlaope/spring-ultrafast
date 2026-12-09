@@ -75,6 +75,8 @@ pub struct Mapping {
     pub is_static: bool,
     pub write: Option<String>,
     pub retention: Option<String>,
+    #[serde(default)]
+    pub intercept: bool,
     pub sam: Option<Sam>,
     #[serde(default)]
     pub constant_arguments: Vec<ConstantArgument>,
@@ -213,6 +215,7 @@ impl Registry {
                 is_static: false,
                 write: None,
                 retention: None,
+                intercept: false,
                 sam: None,
                 constant_arguments: Vec::new(),
             },
@@ -272,6 +275,9 @@ impl Registry {
                                 arity != sam.parameters.len()
                             })
                 })
+                || entry.intercept
+                    && (key.kind != Kind::Annotation
+                        || entry.retention.as_deref() != Some("RUNTIME"))
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
                 || !entry.constant_constraints_valid()
                 || entry.rust.starts_with("intrinsic::")

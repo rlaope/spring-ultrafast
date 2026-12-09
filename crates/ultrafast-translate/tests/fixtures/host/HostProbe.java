@@ -12,6 +12,9 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 @Retention(RUNTIME)
 @interface Inject { String key() default "bean"; }
 
+@Retention(RUNTIME)
+@interface Tx { }
+
 @Retention(java.lang.annotation.RetentionPolicy.CLASS)
 @interface ClassOnly { }
 
@@ -39,6 +42,8 @@ class Bean implements Calculator {
     String label() { return dependency.word(); }
     RuntimeException failure = new RuntimeException();
     void fail() { throw failure; }
+    int observed;
+    @Tx void tx(int n) { observed = n; throw failure; }
     static int exercise() {
         Bean bean = new OverridingBean(new Dependency());
         bean.value = 5;

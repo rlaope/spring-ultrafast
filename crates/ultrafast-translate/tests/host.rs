@@ -60,7 +60,20 @@ fn owned_host_matches_jvm_execution() {
     let program = Frontend::new(17)
         .analyze(&fixture, &[source], std::slice::from_ref(&archive))
         .unwrap();
-    let generated = generate(&program, &Registry::standard()).unwrap();
+    let mut registry = Registry::standard();
+    registry
+        .extend_toml(
+            r#"version = 1
+[[mapping]]
+kind = "annotation"
+symbol = "Tx"
+rust = "fixture::tx"
+retention = "RUNTIME"
+intercept = true
+"#,
+        )
+        .unwrap();
+    let generated = generate(&program, &registry).unwrap();
     let workspace = scratch.path().join("gen");
     generated.write(&workspace, Some("HostProbe")).unwrap();
     // Keep the generated library name. Give this test its own binary target.
