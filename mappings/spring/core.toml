@@ -1,0 +1,15 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.util.StringUtils"
+rust = "ultrafast_spring_adapters::string_utils"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.util.StringUtils#hasText(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Z"
+static = true
+rust = "ultrafast_spring_adapters::has_text"
+crate = "ultrafast-spring-adapters"
