@@ -124,6 +124,21 @@ fn rejects_unknown_properties_and_unlowered_grammar_at_source() {
     }
 }
 
+#[test]
+fn rejects_fetch_shapes_that_would_drop_or_duplicate_entities() {
+    let direct = "select o from Owner o join o.pets p order by o.id";
+    let error = jpql::compile(direct, ENTITIES).unwrap_err();
+    assert!(error.to_string().contains("de-duplication"));
+    for invalid in [
+        "select o.lastName from Owner o left join fetch o.pets",
+        "select o from Owner o left join fetch o.pets p",
+        "select o from Owner o left join fetch o.pets on o.id = 1",
+        "select o from Owner o left join fetch o.pets left join o.pets p",
+    ] {
+        assert!(jpql::compile_fetch(invalid, ENTITIES).is_err(), "{invalid}");
+    }
+}
+
 #[tokio::test]
 async fn matches_hibernate_postgres() -> Result<(), Box<dyn std::error::Error>> {
     let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
@@ -140,6 +155,34 @@ async fn matches_hibernate_postgres() -> Result<(), Box<dyn std::error::Error>> 
     let mut genres_count = None;
     for line in include_str!("hibernate/queries.txt").lines() {
         let (case, text) = line.split_once('|').expect("case|JPQL");
+        if case == "fetch" {
+            let query = jpql::compile_fetch(text, ENTITIES)?;
+            assert_eq!(query.association(), "pets");
+            let rows = query.load(&jdbc, &Default::default()).await?;
+            let mut capped = jdbc.clone();
+            capped.set_max_rows(1);
+            assert!(matches!(
+                query.load(&capped, &Default::default()).await,
+                Err(ultrafast_orm::jdbc::DataAccessError::InvalidDataAccessApiUsage(_))
+            ));
+            let rows = rows
+                .into_iter()
+                .map(|row| {
+                    use ultrafast_orm::jdbc::FromSql;
+                    let id = i32::from_sql(row.root[0].clone())?;
+                    let name = String::from_sql(row.root[1].clone())?;
+                    let mut pets = row
+                        .related
+                        .into_iter()
+                        .map(|pet| String::from_sql(pet[1].clone()))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    pets.sort();
+                    Ok(format!("{id},{name}:{}", pets.join(",")))
+                })
+                .collect::<Result<Vec<_>, ultrafast_orm::jdbc::DataAccessError>>()?;
+            results.push(format!("{case}={}", rows.join(";")));
+            continue;
+        }
         let query = jpql::compile(text, ENTITIES)?;
         let actual = match case {
             "owners" => {

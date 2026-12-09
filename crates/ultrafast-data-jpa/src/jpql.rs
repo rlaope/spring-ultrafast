@@ -2,8 +2,14 @@
 //!
 //! A caller must propagate compilation errors instead of passing JPQL through as SQL.
 
-use std::{collections::BTreeMap, fmt};
-use ultrafast_orm::{Pageable, jdbc::SqlValue};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fmt,
+};
+use ultrafast_orm::{
+    Pageable,
+    jdbc::{DataAccessError, JdbcTemplate, SqlValue},
+};
 
 #[derive(Debug)]
 pub struct Entity<'a> {
@@ -335,6 +341,8 @@ struct Compiler<'entities, 'meta> {
     projections: BTreeMap<String, String>,
     params: Vec<Parameter>,
     aggregate: bool,
+    fetch: Option<FetchShape>,
+    collection_join: bool,
 }
 
 impl<'entities, 'meta> Compiler<'entities, 'meta> {
@@ -411,7 +419,7 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
             });
         Ok(format!("${}", index + 1))
     }
-    fn join(&mut self, input: &mut Tokens<'_, '_>) -> Result<Option<String>> {
+    fn join(&mut self, input: &mut Tokens<'_, '_>, allow_fetch: bool) -> Result<Option<String>> {
         let kind = if input.keyword("left") {
             input.keyword("outer");
             input.require_keyword("join")?;
@@ -424,8 +432,12 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
         } else {
             return Ok(None);
         };
-        if input.keyword("fetch") {
+        let fetch = input.keyword("fetch");
+        if fetch && !allow_fetch {
             return Err(Error::new("JOIN FETCH needs entity hydration"));
+        }
+        if self.fetch.is_some() {
+            return Err(Error::new("JOIN FETCH with further joins"));
         }
         let path = input.path()?;
         let [alias, property] = path.as_slice() else {
@@ -441,14 +453,33 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
             .find(|join| join.property == *property)
             .ok_or_else(|| Error::new(format!("unmapped association {alias}.{property}")))?;
         let target = self.entity(association.target)?;
-        let dst = self.alias(target, input.optional_alias()?)?;
+        let alias = input.optional_alias()?;
+        let dst = self.alias(target, alias)?;
+        let has_on = input.keyword("on");
+        if fetch {
+            if src != 0 || dst != 1 || alias.is_some() || has_on {
+                return Err(Error::new(
+                    "JOIN FETCH requires one direct root association without an alias or ON predicate",
+                ));
+            }
+            let root = self.entities[0];
+            self.fetch = Some(FetchShape {
+                property: association.property.to_owned(),
+                collection: association.collection,
+                root_columns: root.columns.len(),
+                child_columns: target.columns.len(),
+                root_id: id_index(root)?,
+                child_id: id_index(target)?,
+            });
+        }
+        self.collection_join |= association.collection;
         let mut sql = format!(
             "{kind} {} ON {} = {}",
             table(dst, target.table)?,
             column(src, association.source_column)?,
             column(dst, association.target_column)?
         );
-        if input.keyword("on") {
+        if has_on {
             sql.push_str(&format!(" AND {}", self.predicate(input)?));
         }
         Ok(Some(sql))
@@ -687,9 +718,142 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
     }
 }
 
+#[derive(Debug)]
+struct FetchShape {
+    property: String,
+    collection: bool,
+    root_columns: usize,
+    child_columns: usize,
+    root_id: usize,
+    child_id: usize,
+}
+
+/// A nonpageable fetch plan. Keeping it separate from `Query` prevents callers
+/// from accidentally applying a row limit that truncates a fetched collection.
+#[derive(Debug)]
+pub struct FetchQuery {
+    statement: Statement,
+    shape: FetchShape,
+}
+
+#[derive(Debug)]
+pub struct FetchedRow {
+    /// Values in root entity column mapping order.
+    pub root: Vec<SqlValue>,
+    /// Values in target entity column mapping order; empty for an unmatched left join.
+    pub related: Vec<Vec<SqlValue>>,
+}
+
+#[derive(PartialEq, Eq, Hash)]
+enum FetchKey {
+    Integer(i64),
+    Text(String),
+    Bytes(Vec<u8>),
+}
+impl TryFrom<&SqlValue> for FetchKey {
+    type Error = DataAccessError;
+    fn try_from(value: &SqlValue) -> Result<Self, Self::Error> {
+        match value {
+            SqlValue::Text(value) => Ok(Self::Text(value.clone())),
+            SqlValue::Bytes(value) => Ok(Self::Bytes(value.clone())),
+            value => value.as_i64().map(Self::Integer).ok_or_else(|| {
+                DataAccessError::TypeMismatch(
+                    "JOIN FETCH requires a non-null integer, text, or binary root identity".into(),
+                )
+            }),
+        }
+    }
+}
+
+fn id_index(entity: &Entity<'_>) -> Result<usize> {
+    entity
+        .columns
+        .iter()
+        .position(|(property, _)| *property == entity.id)
+        .ok_or_else(|| Error::new(format!("unmapped primary key for {}", entity.name)))
+}
+
+/// Compile a root entity projection with one unconditional, explicit `JOIN FETCH`.
+/// The caller attaches the fetched rows to the generated entity graph.
+pub fn compile_fetch(input: &str, entities: &[Entity<'_>]) -> Result<FetchQuery> {
+    let (query, shape) = compile_query(input, entities, true)?;
+    let shape = shape.ok_or_else(|| Error::new("expected FETCH join"))?;
+    Ok(FetchQuery {
+        statement: query.select,
+        shape,
+    })
+}
+
+impl FetchQuery {
+    pub fn association(&self) -> &str {
+        &self.shape.property
+    }
+
+    /// Hydrate one root per identity, in first-row order, without splitting collections.
+    pub async fn load(
+        &self,
+        jdbc: &JdbcTemplate,
+        values: &BTreeMap<Parameter, SqlValue>,
+    ) -> Result<Vec<FetchedRow>, DataAccessError> {
+        if jdbc.max_rows() != 0 {
+            return Err(DataAccessError::InvalidDataAccessApiUsage(
+                "cannot apply a JDBC row limit to a JPQL fetch plan".into(),
+            ));
+        }
+        let args = self
+            .statement
+            .bind(values)
+            .map_err(|error| DataAccessError::InvalidDataAccessApiUsage(error.to_string()))?;
+        let mut identity = HashMap::new();
+        let mut rows: Vec<FetchedRow> = Vec::new();
+        let shape = &self.shape;
+        jdbc.query_each(&self.statement.sql, &args, |row| {
+            let key = FetchKey::try_from(&row.value(shape.root_id)?)?;
+            let index = if let Some(&index) = identity.get(&key) {
+                index
+            } else {
+                let root = (0..shape.root_columns)
+                    .map(|i| row.value(i))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let index = rows.len();
+                identity.insert(key, index);
+                rows.push(FetchedRow {
+                    root,
+                    related: Vec::new(),
+                });
+                index
+            };
+            if !row.value(shape.root_columns + shape.child_id)?.is_null() {
+                let related = &mut rows[index].related;
+                if !shape.collection && !related.is_empty() {
+                    return Err(DataAccessError::IncorrectResultSize {
+                        expected: 1,
+                        actual: Some(2),
+                    });
+                }
+                let child = (0..shape.child_columns)
+                    .map(|i| row.value(shape.root_columns + i))
+                    .collect::<Result<Vec<_>, _>>()?;
+                related.push(child);
+            }
+            Ok(())
+        })
+        .await?;
+        Ok(rows)
+    }
+}
+
 /// Compile a read query and, when defined, Spring Data's derived count statement.
 /// Parameters are bound separately from SQL. Non-lowered syntax returns an error.
 pub fn compile(input: &str, entities: &[Entity<'_>]) -> Result<Query> {
+    compile_query(input, entities, false).map(|(query, _)| query)
+}
+
+fn compile_query(
+    input: &str,
+    entities: &[Entity<'_>],
+    allow_fetch: bool,
+) -> Result<(Query, Option<FetchShape>)> {
     let tokens = lex(input)?;
     // Cap the recursion of nested scalar calls/predicates and hostile input size.
     if tokens.len() > 512 {
@@ -719,12 +883,14 @@ pub fn compile(input: &str, entities: &[Entity<'_>]) -> Result<Query> {
         projections: BTreeMap::new(),
         params: Vec::new(),
         aggregate: false,
+        fetch: None,
+        collection_join: false,
     };
     let entity_name = input.path()?.join(".");
     let root = compiler.entity(&entity_name)?;
     compiler.alias(root, input.optional_alias()?)?;
     let mut source = format!("FROM {}", table(0, root.table)?);
-    while let Some(join) = compiler.join(&mut input)? {
+    while let Some(join) = compiler.join(&mut input, allow_fetch)? {
         source.push_str(&format!(" {join}"));
     }
     if input.keyword("where") {
@@ -762,7 +928,25 @@ pub fn compile(input: &str, entities: &[Entity<'_>]) -> Result<Query> {
         order = format!(" ORDER BY {}", fields.join(", "));
     }
     input.finish()?;
-    let count = if grouped || compiler.aggregate {
+    let fetch = compiler.fetch.take();
+    if fetch.is_some()
+        && (grouped
+            || compiler.aggregate
+            || !matches!(projection.as_slice(), [(Value::Entity(0), None)]))
+    {
+        return Err(Error::new(
+            "JOIN FETCH requires an ungrouped root entity projection",
+        ));
+    }
+    if fetch.is_none()
+        && compiler.collection_join
+        && matches!(projection.as_slice(), [(Value::Entity(_), _)])
+    {
+        return Err(Error::new(
+            "entity projection over a collection join needs result identity de-duplication",
+        ));
+    }
+    let count = if fetch.is_some() || grouped || compiler.aggregate {
         None
     } else {
         let (target, parameters) = if distinct {
@@ -784,13 +968,20 @@ pub fn compile(input: &str, entities: &[Entity<'_>]) -> Result<Query> {
             parameters,
         })
     };
-    let projection = compiler.selections_sql(&projection)?;
+    let mut projection = compiler.selections_sql(&projection)?;
+    if fetch.is_some() {
+        projection.push_str(", ");
+        projection.push_str(&compiler.selections_sql(&[(Value::Entity(1), None)])?);
+    }
     let distinct = if distinct { "DISTINCT " } else { "" };
-    Ok(Query {
-        select: Statement {
-            sql: format!("SELECT {distinct}{projection} {source}{order}"),
-            parameters: compiler.params,
+    Ok((
+        Query {
+            select: Statement {
+                sql: format!("SELECT {distinct}{projection} {source}{order}"),
+                parameters: compiler.params,
+            },
+            count,
         },
-        count,
-    })
+        fetch,
+    ))
 }

@@ -59,7 +59,7 @@ class JpqlOracle {
             });
             for (String line : cases) {
                 String[] spec = line.split("\\|", -1);
-                var query = session.createSelectionQuery(spec[1], Object.class);
+                var query = session.createQuery(spec[1], Object.class);
                 if (spec[0].equals("groups")) {
                     query.setParameter("skip", "Milo").setParameter("min", 0L);
                 } else if (spec[0].startsWith("genres")) {
@@ -69,12 +69,18 @@ class JpqlOracle {
                     query.setParameter("pattern", "O'%");
                 }
                 System.out.println(spec[0] + "=" + query.getResultList().stream()
-                    .map(JpqlOracle::format).collect(Collectors.joining(";")));
+                    .map(row -> spec[0].startsWith("fetch") ? formatFetch((Owner) row) : format(row))
+                    .collect(Collectors.joining(";")));
             }
             tx.rollback();
         } finally {
             StandardServiceRegistryBuilder.destroy(registry);
         }
+    }
+
+    private static String formatFetch(Owner owner) {
+        return format(owner) + ":" + owner.pets.stream().map(pet -> pet.name).sorted()
+            .collect(Collectors.joining(","));
     }
 
     private static String format(Object row) {
