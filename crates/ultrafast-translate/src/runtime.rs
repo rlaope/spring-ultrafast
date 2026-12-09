@@ -1,5 +1,8 @@
 //! Heap identity and Java value storage used by generated programs.
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    any::Any,
+    collections::{BTreeMap, BTreeSet},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Reference(usize);
@@ -39,6 +42,15 @@ impl Value {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Thrown(pub Value);
 pub type JavaResult<T = Value> = Result<T, Thrown>;
+
+/// Source location and attributed target of a marker annotation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AnnotationSite {
+    pub target: &'static str,
+    pub name: &'static str,
+    pub file: &'static str,
+    pub line: usize,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Field<'a> {
@@ -85,9 +97,31 @@ pub struct Heap {
     monitors: BTreeMap<usize, u32>,
     boxed: BTreeMap<(String, i64), Value>,
     suppressed: BTreeMap<usize, Vec<Value>>,
+    native: BTreeMap<usize, Box<dyn Any>>,
 }
 
 impl Heap {
+    /// Attach runtime crate state without replacing a Java object or its identity.
+    pub fn set_native<T: Any>(&mut self, receiver: Value, state: T) -> JavaResult<()> {
+        let index = self.checked_index(receiver)?;
+        self.native.insert(index, Box::new(state));
+        Ok(())
+    }
+
+    /// Look up state created by a mapped constructor or factory.
+    pub fn native_mut<T: Any>(&mut self, receiver: Value) -> JavaResult<&mut T> {
+        let index = self.checked_index(receiver)?;
+        if !self.native.get(&index).is_some_and(|state| state.is::<T>()) {
+            return Err(self.throw("java.lang.VerifyError"));
+        }
+        // The preceding test checked both the slot and the concrete type.
+        Ok(self
+            .native
+            .get_mut(&index)
+            .and_then(|state| state.downcast_mut())
+            .expect("checked native state"))
+    }
+
     pub fn class_object(&mut self, class: &str) -> Value {
         if let Some(&result) = self.classes.get(class) {
             return result;

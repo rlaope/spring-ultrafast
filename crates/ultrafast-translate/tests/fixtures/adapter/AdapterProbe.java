@@ -1,0 +1,28 @@
+@Deprecated
+public class AdapterProbe {
+    static int order;
+
+    static int argument() {
+        order = order * 10 + 2;
+        return -4;
+    }
+
+    static Math qualifier() {
+        order = order * 10 + 1;
+        return null;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(qualifier().abs(argument()));
+        System.out.println(order);
+        java.util.concurrent.atomic.AtomicInteger counter = new java.util.concurrent.atomic.AtomicInteger(3);
+        System.out.println(counter.incrementAndGet());
+        System.out.println(counter instanceof Number);
+        Object object = counter;
+        System.out.println(object.toString());
+        System.out.println(Boolean.TRUE);
+        counter = null;
+        try { counter.addAndGet(argument()); }
+        catch (NullPointerException expected) { System.out.println(order); }
+    }
+}

@@ -5,7 +5,7 @@ use ultrafast_javac::hir::{Constant, Node, Symbol};
 struct Place {
     setup: String,
     read: String,
-    write: String,
+    write: Option<String>,
     ty: String,
 }
 
@@ -178,7 +178,10 @@ impl Emitter<'_, '_> {
                         )
                     }
                 };
-                format!("{{ {} {code} {} assigned }}", place.setup, place.write)
+                let write = place.write.ok_or_else(|| {
+                    self.unsupported(a, "write to a mapped field without a setter")
+                })?;
+                format!("{{ {} {code} {write} assigned }}", place.setup)
             }
             "PREFIX_INCREMENT" | "POSTFIX_INCREMENT" | "PREFIX_DECREMENT" | "POSTFIX_DECREMENT" => {
                 let place = self.place(self.required(n, "Expression")?)?;
@@ -195,9 +198,12 @@ impl Emitter<'_, '_> {
                 } else {
                     "old"
                 };
+                let write = place.write.ok_or_else(|| {
+                    self.unsupported(n, "increment of a mapped field without a setter")
+                })?;
                 format!(
-                    "{{ {} let old = {}; let next = binary(h,{op:?},old,Value::Int(1))?; let assigned = convert(h,next,{:?})?; {} {result} }}",
-                    place.setup, place.read, place.ty, place.write
+                    "{{ {} let old = {}; let next = binary(h,{op:?},old,Value::Int(1))?; let assigned = convert(h,next,{:?})?; {write} {result} }}",
+                    place.setup, place.read, place.ty
                 )
             }
             "UNARY_PLUS" | "UNARY_MINUS" | "LOGICAL_COMPLEMENT" | "BITWISE_COMPLEMENT" => {
@@ -359,7 +365,7 @@ impl Emitter<'_, '_> {
                     "let {recv} = {a}; let {off} = {index}; let {off} = integer(h,{off})?;"
                 ),
                 read: format!("h.array_get({recv},{off})?"),
-                write: format!("h.array_put({recv},{off},assigned)?;"),
+                write: Some(format!("h.array_put({recv},{off},assigned)?;")),
                 ty: target,
             });
         }
@@ -369,7 +375,37 @@ impl Emitter<'_, '_> {
             return Ok(Place {
                 setup: String::new(),
                 read: local.clone(),
-                write: format!("{local} = assigned;"),
+                write: Some(format!("{local} = assigned;")),
+                ty: target,
+            });
+        }
+        if let Some(mapping) = self.cg.registry.adapter(n, symbol) {
+            let rust = &mapping.rust;
+            let setter = mapping.write.as_deref();
+            let (setup, read, write) = if mapping.is_static {
+                (
+                    self.qualifier_side_effect(n)?,
+                    format!("{rust}(h)?"),
+                    setter.map(|p| format!("{p}(h,assigned)?;")),
+                )
+            } else {
+                let recv = self.fresh();
+                let actual = n
+                    .child("Expression")
+                    .map_or_else(|| Ok("this".into()), |x| self.expr(x))?;
+                let check = format!(
+                    "if {recv} == Value::Null {{ return Err(h.throw(\"java.lang.NullPointerException\")); }}"
+                );
+                (
+                    format!("let {recv} = {actual};"),
+                    format!("{{ {check} {rust}(h,{recv})? }}"),
+                    setter.map(|p| format!("{check} {p}(h,{recv},assigned)?;")),
+                )
+            };
+            return Ok(Place {
+                setup,
+                read,
+                write,
                 ty: target,
             });
         }
@@ -401,7 +437,7 @@ impl Emitter<'_, '_> {
             return Ok(Place {
                 setup: side,
                 read,
-                write,
+                write: Some(write),
                 ty: target,
             });
         }
@@ -412,7 +448,7 @@ impl Emitter<'_, '_> {
         Ok(Place {
             setup: format!("let {recv} = {actual};"),
             read: format!("h.get({recv},{key:?})?"),
-            write: format!("h.put({recv},{key:?},assigned)?;"),
+            write: Some(format!("h.put({recv},{key:?},assigned)?;")),
             ty: target,
         })
     }
@@ -422,7 +458,12 @@ impl Emitter<'_, '_> {
         let key = symbol.id.as_str();
         let select = self.required(n, "MethodSelect")?;
         let member = self.cg.members.get(key).map(|&(m, _)| m);
-        let static_call = member.is_some_and(|m| flags(m, "static"));
+        let static_call = member.is_some_and(|m| flags(m, "static"))
+            || self
+                .cg
+                .registry
+                .adapter(n, symbol)
+                .is_some_and(|m| m.is_static);
         let ctor = symbol.kind == "CONSTRUCTOR";
         let mut direct = ctor || static_call || member.is_some_and(|m| flags(m, "private"));
         let mut side = String::new();

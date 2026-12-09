@@ -1,0 +1,64 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.Math"
+rust = "adapter_fixture::math_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Math#abs(int)"
+descriptor = "(I)I"
+static = true
+rust = "adapter_fixture::abs"
+crate = "adapter-fixture"
+feature = "math"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.concurrent.atomic.AtomicInteger"
+rust = "adapter_fixture::atomic_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.concurrent.atomic.AtomicInteger#<init>(int)"
+descriptor = "(I)V"
+rust = "adapter_fixture::atomic_new"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.concurrent.atomic.AtomicInteger#incrementAndGet()"
+descriptor = "()I"
+rust = "adapter_fixture::increment"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.concurrent.atomic.AtomicInteger#addAndGet(int)"
+descriptor = "(I)I"
+rust = "adapter_fixture::add"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.concurrent.atomic.AtomicInteger#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::text"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "field"
+symbol = "java.lang.Boolean#TRUE"
+descriptor = "Ljava/lang/Boolean;"
+static = true
+rust = "adapter_fixture::boolean_true"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "annotation"
+symbol = "java.lang.Deprecated"
+rust = "adapter_fixture::deprecated"
+crate = "adapter-fixture"

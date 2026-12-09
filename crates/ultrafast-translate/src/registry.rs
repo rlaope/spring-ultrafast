@@ -2,7 +2,7 @@ use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt, fs, io,
-    path::Path,
+    path::{Path, PathBuf},
 };
 use ultrafast_javac::hir::{Node, Program, Symbol};
 
@@ -71,6 +71,9 @@ pub struct Mapping {
     #[serde(rename = "crate")]
     pub package: Option<String>,
     pub feature: Option<String>,
+    #[serde(default, rename = "static")]
+    pub is_static: bool,
+    pub write: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -84,6 +87,7 @@ struct File {
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
     entries: BTreeMap<Key, Mapping>,
+    packages: BTreeMap<String, PathBuf>,
 }
 
 #[derive(Debug)]
@@ -133,6 +137,8 @@ impl Registry {
                 rust: format!("intrinsic::{handler}"),
                 package: None,
                 feature: None,
+                is_static: false,
+                write: None,
             },
         );
     }
@@ -165,6 +171,24 @@ impl Registry {
                 || entry.feature.is_some() && entry.package.is_none()
                 || matches!(entry.package.as_deref(), Some(""))
                 || matches!(entry.feature.as_deref(), Some(""))
+                || !rust_path(&entry.rust)
+                || entry
+                    .write
+                    .as_deref()
+                    .is_some_and(|path| key.kind != Kind::Field || !rust_path(path))
+                || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
+                || entry.rust.starts_with("intrinsic::")
+                || entry.package.as_deref().is_some_and(|package| {
+                    !package
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                        || !entry
+                            .rust
+                            .starts_with(&format!("{}::", package.replace('-', "_")))
+                        || entry.write.as_ref().is_some_and(|path| {
+                            !path.starts_with(&format!("{}::", package.replace('-', "_")))
+                        })
+                })
                 || member != key.descriptor.is_some()
                 || key.descriptor.as_deref() == Some("")
             {
@@ -206,9 +230,65 @@ impl Registry {
         Ok(())
     }
 
+    /// Bind a Cargo package to an explicitly trusted source directory. Registry
+    /// files and Java sources cannot choose dependency locations.
+    pub fn bind_package(&mut self, package: &str, path: &Path) -> Result<(), RegistryError> {
+        let path = path.canonicalize()?;
+        let manifest = toml::from_str::<toml::Table>(&fs::read_to_string(path.join("Cargo.toml"))?)
+            .map_err(|e| RegistryError::Invalid(format!("{}: {e}", path.display())))?;
+        if manifest
+            .get("package")
+            .and_then(|p| p.get("name"))
+            .and_then(toml::Value::as_str)
+            != Some(package)
+        {
+            return Err(RegistryError::Invalid(format!(
+                "{} is not a manifest for {package}",
+                path.display()
+            )));
+        }
+        if self
+            .packages
+            .get(package)
+            .is_some_and(|existing| existing != &path)
+        {
+            return Err(RegistryError::Invalid(format!(
+                "duplicate source for {package}"
+            )));
+        }
+        self.packages.insert(package.into(), path);
+        Ok(())
+    }
+
+    pub(crate) fn package(&self, name: &str) -> Option<&Path> {
+        self.packages.get(name).map(PathBuf::as_path)
+    }
+
+    pub(crate) fn adapters(&self) -> impl Iterator<Item = (&Key, &Mapping)> {
+        self.entries
+            .iter()
+            .filter(|(_, m)| !m.rust.starts_with("intrinsic::"))
+    }
+
+    pub(crate) fn adapter(&self, n: &Node, symbol: &Symbol) -> Option<&Mapping> {
+        self.get(&Key::from_node(n, symbol)?)
+            .filter(|m| !m.rust.starts_with("intrinsic::"))
+    }
+
     pub fn get(&self, key: &Key) -> Option<&Mapping> {
         self.entries.get(key)
     }
+}
+
+fn rust_path(path: &str) -> bool {
+    path.contains("::")
+        && path.split("::").all(|part| {
+            let mut bytes = part.bytes();
+            bytes
+                .next()
+                .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+                && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        })
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -228,6 +308,17 @@ impl Diagnostic {
             file: file.into(),
             line: node.span.line,
             column: node.span.column,
+            kind: None,
+            descriptor: None,
+        }
+    }
+
+    pub(crate) fn configuration(what: String) -> Self {
+        Self {
+            what,
+            file: "<runtime>".into(),
+            line: 1,
+            column: 1,
             kind: None,
             descriptor: None,
         }

@@ -71,7 +71,7 @@ fn registered_but_unlinked_adapter_cannot_generate_a_binary() {
         panic!("generated code with an unlinked adapter");
     };
     assert!(diagnostics.iter().any(|d| d.to_string().contains(
-        "java.lang.Math#abs(int) (mapping adapter ABI not implemented) at Blocked.java:1"
+        "java.lang.Math#abs(int) (mapping adapter package not bound) at Blocked.java:1"
     )));
 }
 

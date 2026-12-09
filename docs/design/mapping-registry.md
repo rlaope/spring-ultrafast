@@ -1,32 +1,65 @@
 # Mapping registry v1
 
-The translator links external symbols from attributed Java HIR, never from import text or a bare method name. Registry files are UTF-8 TOML under `mappings/jdk/`, `mappings/spring/`, and `mappings/libs/<library>/`. The build recursively loads `.toml` files in lexical path order. A duplicate key (even across directories) is an error; registration is not a shadowing mechanism.
+The translator links external symbols from attributed Java HIR, not import text or a bare method name. Put UTF-8 TOML files under `mappings/jdk/`, `mappings/spring/` (including Jakarta APIs) or `mappings/libs/<library>/`. Files are loaded recursively in lexical order. Duplicate keys, including built-in keys, are errors. The `intrinsic::` namespace is reserved for the translator.
+
+## Write an adapter
+
+1. Inspect the attributed symbol ID and JVM descriptor (the latter includes the result type for methods). Preserve both exactly. The descriptor is required for `method`, `constructor` and `field`, and forbidden for `type` and `annotation`.
+2. Put the adapter in a trusted Rust runtime crate depending on `ultrafast-translate` for `ultrafast_translate::runtime::{Heap, Value, JavaResult}`. Generated code and adapters use the same heap. A `Value::Ref` is local to that heap; never use another heap or substitute a Rust address for Java identity. Use the heap for strings, arrays, exceptions and boxing. A constructor can attach private typed crate state to its existing receiver with `Heap::set_native` and recover it with `Heap::native_mut`.
+3. Register a qualified Rust function path and its Cargo package. `rust` accepts a path, not an arbitrary Rust snippet. The translator supplies the template inputs below in the shown order; there are no text interpolation variables. Set `static = true` for static methods and fields. Optional `feature` activates one required Cargo feature; the generated manifest unions features across all linked entries for each crate.
+4. The build driver must bind the package to its trusted Cargo source directory via `Registry::bind_package`. The registry and Java project do not select arbitrary dependency sources. Rust checks the function path, signature and enabled feature when the generated workspace is built. Do not register a placeholder to make check-only succeed.
+
+| `kind` | Function parameters and result |
+| --- | --- |
+| `type` | `(heap: &mut Heap) -> ()`. Register the mapped type's direct superclass/interfaces and any required heap metadata. This setup runs once per heap, before Java source entry; it is not Java static initialization. Active-use initialization with side effects belongs in the mapped operations. |
+| Static `method` | `(heap: &mut Heap, arguments: &[Value]) -> JavaResult` |
+| Instance `method` | `(heap: &mut Heap, receiver: Value, arguments: &[Value]) -> JavaResult`. Evaluation of the receiver and arguments precedes the null check; virtual calls preserve translated overrides. Register mapped `equals`, `hashCode` and `toString` overrides even if not explicitly called by name. |
+| `constructor` | `(heap: &mut Heap, receiver: Value, arguments: &[Value]) -> JavaResult`. Initialize the existing object and return `Ok(Value::Void)`. |
+| Static `field` | Getter `(heap: &mut Heap) -> JavaResult`; optional `write` setter `(heap: &mut Heap, value: Value) -> JavaResult<()>`. |
+| Instance `field` | Getter `(heap: &mut Heap, receiver: Value) -> JavaResult`; optional `write` setter `(heap: &mut Heap, receiver: Value, value: Value) -> JavaResult<()>`. Without `write`, mutable use fails lowering. |
+| `annotation` | `(heap: &mut Heap, site: AnnotationSite) -> JavaResult<()>`. Called once per mapped marker occurrence during heap setup with its attributed target, annotation name and source location. Annotation arguments and type-use adapters are currently rejected rather than discarded. |
+
+Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
+
+## Worked example
+
+For `Math.abs(int)` in a package `adapter-fixture`, with feature `math`:
 
 ```toml
 version = 1
 
 [[mapping]]
 kind = "type"
-symbol = "example.Widget"
-rust = "example_runtime::Widget"
+symbol = "java.lang.Math"
+rust = "adapter_fixture::math_type"
+crate = "adapter-fixture"
 
 [[mapping]]
 kind = "method"
-symbol = "example.Widget#name()"
-descriptor = "()Ljava/lang/String;"
-rust = "example_runtime::name"
-crate = "example-runtime"
-feature = "widget"
-
-[[mapping]]
-kind = "annotation"
-symbol = "example.Component"
-rust = "example_runtime::register_component"
+symbol = "java.lang.Math#abs(int)"
+descriptor = "(I)I"
+static = true
+rust = "adapter_fixture::abs"
+crate = "adapter-fixture"
+feature = "math"
 ```
 
-- `kind` is one of `type`, `method`, `constructor`, `field`, `annotation`. Annotation uses map separately from type references. `symbol` is the `hir::Symbol.id`, including the declaring binary name and erased parameter list where applicable; preserve javac's identifiers exactly. `descriptor` is required for methods, constructors, and fields (JVMS syntax, including the result type for methods); it is forbidden for types and annotations.
-- `rust` names a Rust path with an adapter contract, or a translator intrinsic with the reserved `intrinsic::` prefix. The latter are translator-owned and must have an implementation. For an instance call, the adapter receives the heap, receiver, and evaluated arguments; static calls and constructors receive the heap and arguments. Returned values and throws follow the Java object model. A field mapping is not assumed writable or constant; those are separate operations. For annotations, the path identifies a codegen/metadata handler, not permission to discard the annotation.
-- Optional `crate` is the dependency package name and `feature` selects a required Cargo feature; `feature` without `crate` is invalid. Resolve dependencies through the project's trusted runtime crate configuration, not an arbitrary Cargo source nominated by Java input. Code generation must reject an entry with no supported adapter ABI, even if the entry satisfies symbol inventory.
-- A registered native path does not make a construct supported by itself. The translator must preserve argument evaluation, receiver identity, failures, and any side effects. Example names above illustrate the format only.
+```rust
+use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
-When lookup fails, report `UF0001 unsupported <symbol> at <file>:<line>` plus a percent-encoded URL to `https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title=...`. Include the symbol and UF code in query fields; a syntax/lowering gap may use the same diagnostic format with the construct named. Inventory mode should collect and deduplicate missing external symbols, preserving source locations; it is not a successful executable build. Never emit placeholder mappings or discard behavior-changing calls to get a generated crate to compile.
+pub fn math_type(h: &mut Heap) {
+    h.set_parents("java.lang.Math", &["java.lang.Object"]);
+}
+
+#[cfg(feature = "math")]
+pub fn abs(h: &mut Heap, args: &[Value]) -> JavaResult {
+    match args {
+        [Value::Int(n)] => Ok(Value::Int(n.wrapping_abs())),
+        _ => Err(h.throw("java.lang.VerifyError")),
+    }
+}
+```
+
+`cargo test -p ultrafast-translate --test adapter` runs a real JDK/runtime fixture, including a mapped type, static and virtual methods, constructor, field, marker annotation and feature selection, and compares JVM/native stdout byte for byte.
+
+Missing external links report `UF0001 unsupported <symbol> at <file>:<line>` with a prefilled issue URL. Linking a symbol does not by itself implement an unsupported Java construct. Never emit a placeholder mapping or discard behavior-changing calls to get a workspace to compile.

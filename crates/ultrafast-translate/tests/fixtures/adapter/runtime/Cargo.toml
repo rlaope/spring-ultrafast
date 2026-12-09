@@ -1,0 +1,14 @@
+[package]
+name = "adapter-fixture"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[workspace]
+
+[features]
+math = []
+
+[dependencies]
+ultrafast-translate = { path = "../../../.." }

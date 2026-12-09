@@ -1,4 +1,4 @@
-use crate::{Diagnostic, Registry, intrinsics, registry::external_symbols};
+use crate::{Diagnostic, Registry};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
@@ -7,6 +7,7 @@ use std::{
 };
 use ultrafast_javac::hir::{Node, Program, Symbol};
 
+mod adapter;
 mod expr;
 mod functional;
 mod stmt;
@@ -18,6 +19,7 @@ const SUPPORT: &str = include_str!("../generated_support.rs.in");
 pub struct Generated {
     lib: String,
     mains: Vec<String>,
+    dependencies: String,
 }
 
 impl Generated {
@@ -45,9 +47,14 @@ impl Generated {
             fs::create_dir(path.join("src"))?;
             fs::write(
                 path.join("Cargo.toml"),
-                "[package]\nname = \"ultrafast-generated\"\nversion = \"0.0.0\"\nedition = \"2024\"\nrust-version = \"1.88\"\npublish = false\n\n[workspace]\n",
+                format!(
+                    "[package]\nname = \"ultrafast-generated\"\nversion = \"0.0.0\"\nedition = \"2024\"\nrust-version = \"1.88\"\npublish = false\n\n[workspace]\n{}",
+                    self.dependencies
+                ),
             )?;
-            fs::write(path.join("src/runtime.rs"), RUNTIME)?;
+            if self.dependencies.is_empty() {
+                fs::write(path.join("src/runtime.rs"), RUNTIME)?;
+            }
             fs::write(path.join("src/lib.rs"), &self.lib)?;
             if let Some(entry) = entry {
                 fs::write(
@@ -66,29 +73,11 @@ impl Generated {
     }
 }
 
-/// Lower attributed HIR. Missing symbols are reported together; recognized
-/// but unimplemented adapter ABIs and lowerings are build errors as well.
+/// Lower attributed HIR and link the runtime packages used by the program.
 pub fn generate(program: &Program, registry: &Registry) -> Result<Generated, Vec<Diagnostic>> {
-    let bindings = Registry::standard();
-    let missing: Vec<_> = external_symbols(program)
-        .into_iter()
-        .filter_map(|(key, mut diagnostic)| {
-            if registry.get(&key).is_none() {
-                return Some(diagnostic);
-            }
-            if !intrinsics::abi(registry, &bindings, &key) {
-                diagnostic.what =
-                    format!("{} (mapping adapter ABI not implemented)", diagnostic.what);
-                return Some(diagnostic);
-            }
-            None
-        })
-        .collect();
-    if !missing.is_empty() {
-        return Err(missing);
-    }
-    Codegen::new(program)
-        .and_then(Codegen::lower)
+    let links = adapter::Links::new(program, registry)?;
+    Codegen::new(program, registry)
+        .and_then(|codegen| codegen.lower(links))
         .map_err(|e| vec![e])
 }
 
@@ -103,6 +92,7 @@ struct Class<'a> {
 }
 
 struct Codegen<'a> {
+    registry: &'a Registry,
     classes: BTreeMap<&'a str, Class<'a>>,
     members: BTreeMap<&'a str, (&'a Node, usize)>,
 }
@@ -143,8 +133,9 @@ fn declaration_kind(n: &Node) -> bool {
 }
 
 impl<'a> Codegen<'a> {
-    fn new(program: &'a Program) -> Lower<Self> {
+    fn new(program: &'a Program, registry: &'a Registry) -> Lower<Self> {
         let mut this = Self {
+            registry,
             classes: BTreeMap::new(),
             members: BTreeMap::new(),
         };
@@ -219,19 +210,27 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    fn lower(self) -> Lower<Generated> {
+    fn lower(self, links: adapter::Links<'_>) -> Lower<Generated> {
+        let dependencies = links
+            .cargo()
+            .map_err(|error| Diagnostic::configuration(error.to_string()))?;
+        let runtime = if dependencies.is_empty() {
+            "mod runtime;"
+        } else {
+            "use ultrafast_translate::runtime; use runtime::AnnotationSite;"
+        };
         // The template and generated glue use uniform internal signatures so a
         // source program without a feature need not reference its helpers.
         let mut out = format!(
-            "#![forbid(unsafe_code)]\n#![allow(dead_code, unused_variables, unused_mut, unreachable_code, unused_braces)]\nmod runtime;\n{SUPPORT}\n"
+            "#![forbid(unsafe_code)]\n#![allow(dead_code, unused_variables, unused_mut, unreachable_code, unused_braces)]\n{runtime}\n{SUPPORT}\n"
         );
         let mut mains = Vec::new();
         let mut layouts = String::new();
-        let mut methods = String::new();
-        let mut virtuals = String::new();
+        let mut methods = links.methods;
+        let mut virtuals = links.virtuals;
         let mut initializers = String::new();
         let mut starts = String::new();
-        let mut parents = String::new();
+        let mut parents = links.setup;
         for (&name, class) in &self.classes {
             let mut emitter = Emitter {
                 cg: &self,
@@ -515,10 +514,15 @@ fn call(h: &mut Heap, this: Value, id: &str, args: &[Value], virtual_call: bool)
     }};
     match id {{ {methods} _ => intrinsic_call(h,this,id,args) }}
 }}
+fn new_heap() -> JavaResult<Heap> {{
+    let mut heap = Heap::default();
+    let h = &mut heap;
+    {parents}
+    Ok(heap)
+}}
 /// Run one of the public Java main methods in a fresh Java heap.
 pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
-    let mut h = Heap::default();
-    {parents}
+    let mut h = new_heap().map_err(|e| format!("Java heap setup failed: {{e:?}}"))?;
     let argv = h.array("java.lang.String", i32::try_from(args.len()).map_err(|_| "too many Java arguments")?).map_err(|e| format!("{{:?}}", e))?;
     for (i,arg) in args.iter().enumerate() {{
         let v = h.string(arg.encode_utf16().collect());
@@ -528,7 +532,11 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
     result.map(|_| ()).map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))
 }}
 "#));
-        Ok(Generated { lib: out, mains })
+        Ok(Generated {
+            lib: out,
+            mains,
+            dependencies,
+        })
     }
 
     fn has_default_constructor(&self, class: &str) -> bool {
