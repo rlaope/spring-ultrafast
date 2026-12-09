@@ -12,8 +12,10 @@ mod enum_class;
 mod expr;
 mod functional;
 mod generic;
+mod metadata;
 mod nested;
 mod record;
+mod spel;
 mod stmt;
 mod switch;
 
@@ -25,6 +27,7 @@ pub struct Generated {
     lib: String,
     mains: Vec<String>,
     dependencies: String,
+    shared_runtime: bool,
 }
 
 impl Generated {
@@ -57,7 +60,7 @@ impl Generated {
                     self.dependencies
                 ),
             )?;
-            if self.dependencies.is_empty() {
+            if !self.shared_runtime {
                 fs::write(path.join("src/runtime.rs"), RUNTIME)?;
             }
             fs::write(path.join("src/lib.rs"), &self.lib)?;
@@ -81,8 +84,9 @@ impl Generated {
 /// Lower attributed HIR and link the runtime packages used by the program.
 pub fn generate(program: &Program, registry: &Registry) -> Result<Generated, Vec<Diagnostic>> {
     let links = adapter::Links::new(program, registry)?;
+    let metadata = metadata::collect(program, registry)?;
     Codegen::new(program, registry)
-        .and_then(|codegen| codegen.lower(links))
+        .and_then(|codegen| codegen.lower(links, metadata))
         .map_err(|e| vec![e])
 }
 
@@ -167,6 +171,9 @@ impl<'a> Codegen<'a> {
         file: &'a str,
         context: nested::Context<'a>,
     ) -> Lower<()> {
+        if node.kind == "ANNOTATION_TYPE" {
+            return Ok(());
+        }
         if !matches!(
             node.kind.as_str(),
             "CLASS" | "INTERFACE" | "RECORD" | "ENUM"
@@ -287,20 +294,24 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    fn lower(self, links: adapter::Links<'_>) -> Lower<Generated> {
+    fn lower(self, links: adapter::Links<'_>, metadata: metadata::Metadata) -> Lower<Generated> {
+        let shared_runtime = links.shared_runtime();
         let dependencies = links
             .cargo()
             .map_err(|error| Diagnostic::configuration(error.to_string()))?;
-        let runtime = if dependencies.is_empty() {
-            "mod runtime;"
+        let runtime = if shared_runtime {
+            "pub use ultrafast_translate::runtime;"
         } else {
-            "use ultrafast_translate::runtime; use runtime::AnnotationSite;"
+            "pub mod runtime;"
         };
+        let annotations = metadata.table;
+        let annotation_hooks = metadata.hooks;
         // The template and generated glue use uniform internal signatures so a
         // source program without a feature need not reference its helpers.
         let mut out = format!(
             "#![forbid(unsafe_code)]\n#![allow(dead_code, unused_variables, unused_mut, unreachable_code, unused_braces)]\n{runtime}\n{SUPPORT}\n"
         );
+        out.push_str(&self.spel());
         let mut mains = Vec::new();
         let mut layouts = String::new();
         let mut methods = links.methods;
@@ -636,10 +647,13 @@ fn call(h: &mut Heap, this: Value, id: &str, args: &[Value], virtual_call: bool)
         intrinsic_call(h,this,id,args)
     }} }}
 }}
+/// Class-file-equivalent declaration metadata, tagged with its retention.
+pub const ANNOTATIONS: &[runtime::AnnotationSite] = &[{annotations}];
 fn new_heap() -> JavaResult<Heap> {{
     let mut heap = Heap::default();
     let h = &mut heap;
     {parents}
+    {annotation_hooks}
     Ok(heap)
 }}
 /// Run one of the public Java main methods in a fresh Java heap.
@@ -658,6 +672,7 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
             lib: out,
             mains,
             dependencies,
+            shared_runtime,
         })
     }
 

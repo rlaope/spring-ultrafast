@@ -60,6 +60,7 @@ crate = "adapter-fixture"
 [[mapping]]
 kind = "annotation"
 symbol = "java.lang.Deprecated"
+retention = "RUNTIME"
 rust = "adapter_fixture::deprecated"
 crate = "adapter-fixture"
 

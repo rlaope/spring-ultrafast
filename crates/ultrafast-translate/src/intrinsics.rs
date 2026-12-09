@@ -80,6 +80,52 @@ pub(crate) fn standard() -> Registry {
     for annotation in ["java.lang.Override", "java.lang.SuppressWarnings"] {
         registry.intrinsic(Kind::Annotation, annotation, None, "source_annotation");
     }
+    for annotation in [
+        "Retention",
+        "Target",
+        "Inherited",
+        "Documented",
+        "Repeatable",
+    ] {
+        registry.intrinsic(
+            Kind::Annotation,
+            &format!("java.lang.annotation.{annotation}"),
+            None,
+            "annotation_metadata",
+        );
+    }
+    for (class, constants) in [
+        ("RetentionPolicy", &["SOURCE", "CLASS", "RUNTIME"][..]),
+        (
+            "ElementType",
+            &[
+                "TYPE",
+                "FIELD",
+                "METHOD",
+                "PARAMETER",
+                "CONSTRUCTOR",
+                "LOCAL_VARIABLE",
+                "ANNOTATION_TYPE",
+                "PACKAGE",
+                "TYPE_PARAMETER",
+                "TYPE_USE",
+                "MODULE",
+                "RECORD_COMPONENT",
+            ],
+        ),
+    ] {
+        let owner = format!("java.lang.annotation.{class}");
+        registry.intrinsic(Kind::Type, &owner, None, "annotation_metadata");
+        let descriptor = format!("Ljava/lang/annotation/{class};");
+        for name in constants {
+            registry.intrinsic(
+                Kind::Field,
+                &format!("{owner}#{name}"),
+                Some(&descriptor),
+                "annotation_metadata",
+            );
+        }
+    }
     registry.intrinsic(
         Kind::Field,
         "java.lang.System#out",

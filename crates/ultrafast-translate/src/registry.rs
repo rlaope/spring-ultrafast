@@ -74,6 +74,7 @@ pub struct Mapping {
     #[serde(default, rename = "static")]
     pub is_static: bool,
     pub write: Option<String>,
+    pub retention: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -139,6 +140,7 @@ impl Registry {
                 feature: None,
                 is_static: false,
                 write: None,
+                retention: None,
             },
         );
     }
@@ -176,6 +178,10 @@ impl Registry {
                     .write
                     .as_deref()
                     .is_some_and(|path| key.kind != Kind::Field || !rust_path(path))
+                || entry.retention.as_deref().is_some_and(|retention| {
+                    key.kind != Kind::Annotation
+                        || !matches!(retention, "SOURCE" | "CLASS" | "RUNTIME")
+                })
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
                 || entry.rust.starts_with("intrinsic::")
                 || entry.package.as_deref().is_some_and(|package| {
@@ -418,8 +424,10 @@ pub(crate) fn external_symbols(program: &Program) -> BTreeMap<Key, Diagnostic> {
     }
     let mut output = BTreeMap::new();
     for unit in &program.units {
-        let mut pending = vec![&unit.tree];
-        while let Some(node) = pending.pop() {
+        let mut pending = vec![(&unit.tree, false)];
+        while let Some((node, in_annotation)) = pending.pop() {
+            let in_annotation =
+                in_annotation || matches!(node.kind.as_str(), "ANNOTATION" | "TYPE_ANNOTATION");
             if node.kind == "IMPORT" {
                 continue;
             }
@@ -427,8 +435,11 @@ pub(crate) fn external_symbols(program: &Program) -> BTreeMap<Key, Diagnostic> {
                 node.children
                     .iter()
                     .rev()
-                    .filter(|e| e.role != "AnnotationType")
-                    .map(|e| &e.node),
+                    .filter(|e| {
+                        e.role != "AnnotationType"
+                            && !(in_annotation && node.kind == "ASSIGNMENT" && e.role == "Variable")
+                    })
+                    .map(|e| (&e.node, in_annotation)),
             );
             if !node.reference {
                 continue;

@@ -44,13 +44,30 @@ pub struct Thrown(pub Value);
 pub type JavaResult<T = Value> = Result<T, Thrown>;
 pub type VirtualAdapter = fn(&mut Heap, Value, &[Value]) -> JavaResult;
 
-/// Source location and attributed target of a marker annotation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Retention {
+    Class,
+    Runtime,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnnotationValue {
+    Constant(&'static str, &'static str),
+    Enum(&'static str),
+    Class(&'static str),
+    Array(&'static [AnnotationValue]),
+    Annotation(&'static str, &'static [(&'static str, AnnotationValue)]),
+}
+
+/// Class-file-equivalent metadata. SOURCE annotations are not emitted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnnotationSite {
     pub target: &'static str,
     pub name: &'static str,
     pub file: &'static str,
     pub line: usize,
+    pub retention: Retention,
+    pub arguments: &'static [(&'static str, AnnotationValue)],
 }
 
 #[derive(Clone, Copy, Debug)]

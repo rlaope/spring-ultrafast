@@ -17,7 +17,7 @@ The translator links external symbols from attributed Java HIR, not import text 
 | `constructor` | `(heap: &mut Heap, receiver: Value, arguments: &[Value]) -> JavaResult`. Initialize the existing object and return `Ok(Value::Void)`. |
 | Static `field` | Getter `(heap: &mut Heap) -> JavaResult`; optional `write` setter `(heap: &mut Heap, value: Value) -> JavaResult<()>`. |
 | Instance `field` | Getter `(heap: &mut Heap, receiver: Value) -> JavaResult`; optional `write` setter `(heap: &mut Heap, receiver: Value, value: Value) -> JavaResult<()>`. Without `write`, mutable use fails lowering. |
-| `annotation` | `(heap: &mut Heap, site: AnnotationSite) -> JavaResult<()>`. Called once per mapped marker occurrence during heap setup with its attributed target, annotation name and source location. Annotation arguments and type-use adapters are currently rejected rather than discarded. |
+| `annotation` | `(heap: &mut Heap, site: AnnotationSite) -> JavaResult<()>`. Set `retention` to `SOURCE`, `CLASS`, or `RUNTIME` from the version being mapped (the class-file reader reports it). `SOURCE` is not emitted; `CLASS` is available as build metadata but does not invoke the runtime callback; `RUNTIME` also invokes the callback once per mapped occurrence at heap setup. `AnnotationSite` includes source location, attributed target and explicit element values. |
 
 A mapped collection that creates a concrete iterator at runtime may register
 its `iterator()`, `hasNext()` and `next()` slots with `Heap::register_virtual`.
