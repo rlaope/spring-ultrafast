@@ -8,6 +8,7 @@ use std::{
 use ultrafast_javac::hir::{Node, Program, Symbol};
 
 mod adapter;
+mod app_metadata;
 mod enum_class;
 mod expr;
 mod functional;
@@ -786,7 +787,7 @@ impl runtime::JavaDispatch for GeneratedDispatch {{
 pub const ANNOTATIONS: &[runtime::AnnotationSite] = &[{annotations}];
 fn new_heap() -> JavaResult<Heap> {{
     let mut heap = Heap::with_dispatch(&GeneratedDispatch);
-    heap.install_app_dispatch(&GeneratedDispatch);
+    heap.install_app_dispatch(&GeneratedDispatch, &APP_METADATA);
     let h = &mut heap;
     {parents}
     {annotation_hooks}
@@ -804,6 +805,7 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
     result.map(|_| ()).map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))
 }}
 "#));
+        out.push_str(&app_metadata::emit(&self, program));
         out.push_str(&app_host.emit());
         Ok(Generated {
             lib: out,

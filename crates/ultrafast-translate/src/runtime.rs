@@ -70,6 +70,7 @@ pub struct MemberId<'a> {
 /// Java when a method adapter already receives `&mut Heap`.
 pub trait AppHost: Send {
     fn heap(&mut self) -> &mut Heap;
+    fn metadata(&self) -> &'static AppMetadata;
     fn construct(&mut self, class: &str, descriptor: &str, args: &[Value]) -> JavaResult {
         self.heap().app_construct(class, descriptor, args)
     }
@@ -143,6 +144,88 @@ pub struct AnnotationSite {
     pub arguments: &'static [(&'static str, AnnotationValue)],
 }
 
+/// Static, build-time input for a translated application's runtime adapters.
+#[derive(Debug)]
+pub struct AppMetadata {
+    pub classes: &'static [ClassMetadata],
+    pub classpath: &'static [ClasspathClass],
+    pub resources: &'static [PackedResource],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Origin {
+    Source { file: &'static str, line: usize },
+    Classpath { entry: &'static str },
+    Platform,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClasspathClass {
+    pub binary_name: &'static str,
+    pub entry: &'static str,
+}
+
+#[derive(Debug)]
+pub struct ClassMetadata {
+    pub name: &'static str,
+    pub binary_name: &'static str,
+    pub origin: Origin,
+    pub modifiers: u16,
+    pub generic_signature: Option<&'static str>,
+    pub superclass: Option<&'static str>,
+    pub interfaces: &'static [&'static str],
+    pub enclosing: Option<&'static str>,
+    pub captures: &'static [&'static str],
+    pub annotations: &'static [AnnotationSite],
+    pub methods: &'static [MethodMetadata],
+    pub fields: &'static [FieldMetadata],
+}
+
+#[derive(Debug)]
+pub struct MethodMetadata {
+    pub id: MemberId<'static>,
+    pub origin: Origin,
+    pub modifiers: u16,
+    pub generic_signature: Option<&'static str>,
+    pub annotations: &'static [AnnotationSite],
+    pub parameters: &'static [ParameterMetadata],
+    pub interceptors: &'static [&'static str],
+}
+
+#[derive(Debug)]
+pub struct FieldMetadata {
+    pub id: MemberId<'static>,
+    pub origin: Origin,
+    pub modifiers: u16,
+    pub generic_signature: Option<&'static str>,
+    pub annotations: &'static [AnnotationSite],
+    pub injection: Injection,
+}
+
+#[derive(Debug)]
+pub struct ParameterMetadata {
+    pub name: Option<&'static str>,
+    pub descriptor: &'static str,
+    pub modifiers: u16,
+    pub annotations: &'static [AnnotationSite],
+    pub injection: Injection,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Injection {
+    None,
+    Constructor,
+    Autowired,
+    Value,
+}
+
+#[derive(Debug)]
+pub struct PackedResource {
+    pub path: &'static str,
+    pub origin: &'static str,
+    pub bytes: &'static [u8],
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Field<'a> {
     pub id: &'a str,
@@ -211,12 +294,22 @@ pub struct Heap {
     native_virtual: BTreeMap<String, BTreeMap<String, VirtualAdapter>>,
     dispatch: Option<&'static dyn JavaDispatch>,
     app_dispatch: Option<&'static dyn HostDispatch>,
+    app_metadata: Option<&'static AppMetadata>,
 }
 
 impl Heap {
     #[doc(hidden)]
-    pub fn install_app_dispatch(&mut self, dispatch: &'static dyn HostDispatch) {
+    pub fn install_app_dispatch(
+        &mut self,
+        dispatch: &'static dyn HostDispatch,
+        metadata: &'static AppMetadata,
+    ) {
         self.app_dispatch = Some(dispatch);
+        self.app_metadata = Some(metadata);
+    }
+
+    pub fn app_metadata(&self) -> Option<&'static AppMetadata> {
+        self.app_metadata
     }
 
     pub fn app_construct(&mut self, class: &str, descriptor: &str, args: &[Value]) -> JavaResult {

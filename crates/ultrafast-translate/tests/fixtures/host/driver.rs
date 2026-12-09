@@ -92,4 +92,113 @@ fn main() {
         host.heap().class(error.0),
         Some("java.lang.IllegalAccessError")
     );
+    use ultrafast_generated::runtime::{AnnotationValue, Retention};
+    let metadata = host.metadata();
+    let bean = metadata.classes.iter().find(|c| c.name == "Bean").unwrap();
+    let component = bean
+        .annotations
+        .iter()
+        .find(|a| a.name == "Component")
+        .unwrap();
+    let [("value", AnnotationValue::Constant("STRING", value))] = component.arguments else {
+        panic!("missing default")
+    };
+    println!("{value}");
+    let component_class = metadata
+        .classes
+        .iter()
+        .find(|c| c.name == "Component")
+        .unwrap();
+    println!(
+        "{}",
+        component_class
+            .annotations
+            .iter()
+            .any(|a| a.name == "Marker" && a.retention == Retention::Runtime)
+    );
+    assert!(
+        bean.annotations
+            .iter()
+            .any(|a| a.name == "ClassOnly" && a.retention == Retention::Class)
+    );
+    assert!(!bean.annotations.iter().any(|a| a.name == "SourceOnly"));
+    let field = bean
+        .fields
+        .iter()
+        .find(|f| f.id.name == "dependency")
+        .unwrap();
+    println!("{}", field.modifiers & 0x10 != 0);
+    let method = bean
+        .methods
+        .iter()
+        .find(|m| m.id.name == "passthrough")
+        .unwrap();
+    assert_eq!(method.id.descriptor, "(LDependency;)LDependency;");
+    let [parameter] = method.parameters else {
+        panic!("missing parameter")
+    };
+    println!("{}", parameter.name.unwrap());
+    let inject = parameter
+        .annotations
+        .iter()
+        .find(|a| a.name == "Inject")
+        .unwrap();
+    let [("key", AnnotationValue::Constant("STRING", key))] = inject.arguments else {
+        panic!("missing default")
+    };
+    println!("{key}");
+    println!("{}", parameter.modifiers & 0x10 != 0);
+    let signature = method.generic_signature.unwrap();
+    assert_eq!(signature, "<T:LDependency;>(TT;)TT;");
+    println!(
+        "{}",
+        signature
+            .strip_prefix("<T:L")
+            .unwrap()
+            .split_once(';')
+            .unwrap()
+            .0
+    );
+    let library = metadata
+        .classes
+        .iter()
+        .find(|c| c.name == "oracle.Library")
+        .unwrap();
+    let entry = std::env::var("METADATA_JAR").unwrap();
+    assert!(
+        matches!(library.origin, ultrafast_generated::runtime::Origin::Classpath { entry: actual } if actual == entry)
+    );
+    assert!(
+        metadata
+            .classpath
+            .iter()
+            .any(|class| class.binary_name == "oracle.Library")
+    );
+    assert_eq!(
+        library.generic_signature,
+        Some("<T:Ljava/lang/Number;>Ljava/lang/Object;")
+    );
+    let echo = library
+        .methods
+        .iter()
+        .find(|method| method.id.name == "echo")
+        .unwrap();
+    println!("{}", echo.parameters[0].name.unwrap());
+    let external = echo
+        .annotations
+        .iter()
+        .find(|a| a.name == "oracle.Library.External")
+        .unwrap();
+    let [
+        ("numbers", AnnotationValue::Array(numbers)),
+        ("type", AnnotationValue::Class(ty)),
+    ] = external.arguments
+    else {
+        panic!("missing external defaults")
+    };
+    let AnnotationValue::Constant("INT", number) = numbers[1] else {
+        panic!("missing array entry")
+    };
+    println!("{number}");
+    println!("{ty}");
 }

@@ -2,6 +2,7 @@
 struct GeneratedAppHost(Heap);
 impl runtime::AppHost for GeneratedAppHost {
     fn heap(&mut self) -> &mut Heap { &mut self.0 }
+    fn metadata(&self) -> &'static runtime::AppMetadata { &APP_METADATA }
 }
 
 /// Create an isolated host for translated application code.

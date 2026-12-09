@@ -109,9 +109,74 @@ pub struct Unit {
     pub tree: Node,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Program {
     pub units: Vec<Unit>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub declarations: Vec<ClassDeclaration>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DeclarationOrigin {
+    Source { file: String, line: usize },
+    Classpath { entry: String },
+    Platform,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClassDeclaration {
+    pub name: String,
+    pub binary_name: String,
+    pub superclass: Option<String>,
+    pub interfaces: Vec<String>,
+    pub fields: Vec<MemberDeclaration>,
+    pub methods: Vec<MemberDeclaration>,
+    #[serde(flatten)]
+    pub declaration: Declaration,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Declaration {
+    pub origin: DeclarationOrigin,
+    pub modifiers: u16,
+    pub signature: Option<String>,
+    pub annotations: Vec<ResolvedAnnotation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemberDeclaration {
+    pub name: String,
+    pub descriptor: String,
+    #[serde(default)]
+    pub parameters: Vec<ParameterDeclaration>,
+    #[serde(flatten)]
+    pub declaration: Declaration,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParameterDeclaration {
+    pub name: Option<String>,
+    pub descriptor: String,
+    pub modifiers: u16,
+    pub annotations: Vec<ResolvedAnnotation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedAnnotation {
+    pub name: String,
+    pub runtime_visible: bool,
+    pub values: std::collections::BTreeMap<String, AnnotationArgument>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "tag", content = "value", rename_all = "snake_case")]
+pub enum AnnotationArgument {
+    Constant(Constant),
+    Enum(String),
+    Class(String),
+    Array(Vec<Self>),
+    Annotation(ResolvedAnnotation),
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

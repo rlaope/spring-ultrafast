@@ -2,6 +2,8 @@
 // Compiled by the source launcher on the user's build JDK; keep this file Java 17 source compatible.
 import com.sun.source.tree.*;
 import com.sun.source.util.*;
+import com.sun.tools.javac.code.Flags;
+import com.sun.tools.javac.code.Symbol;
 import com.sun.tools.javac.tree.JCTree;
 import java.io.*;
 import java.lang.reflect.Method;
@@ -37,11 +39,12 @@ class UltrafastFrontend {
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
         List<Map<String, Object>> errors = new ArrayList<>();
         List<Map<String, Object>> units = new ArrayList<>();
+        List<Map<String, Object>> declarations = List.of();
         try (var files = compiler.getStandardFileManager(diagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {
             files.setLocationFromPaths(StandardLocation.CLASS_PATH, paths(args[3]));
             files.setLocationFromPaths(StandardLocation.SOURCE_PATH, List.of());
             var task = (JavacTask) compiler.getTask(null, files, diagnostics,
-                    List.of("--release", args[0], "-proc:none", "-implicit:none", "-Xmaxerrs", "1000"),
+                    List.of("--release", args[0], "-proc:none", "-implicit:none", "-parameters", "-Xmaxerrs", "1000"),
                     null, files.getJavaFileObjectsFromPaths(paths(args[2])));
             List<Snapshot> sources = new ArrayList<>();
             Trees trees = Trees.instance(task);
@@ -65,13 +68,16 @@ class UltrafastFrontend {
                     units.add(obj("path", source.path, "package", source.unit.getPackageName() == null ? "" :
                             source.unit.getPackageName().toString(), "tree", hir.unit(source)));
                 }
+                if (errors.isEmpty()) {
+                    declarations = new Metadata(root, hir).collect();
+                }
             }
         } catch (IllegalArgumentException error) {
             errors.add(obj("code", ATTRIBUTION, "what", error.getMessage(), "file", "<javac>", "line", 1, "column", 1));
         }
         errors.forEach(error -> error.put("release", Integer.parseInt(args[0])));
         var output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
-        json(output, errors.isEmpty() ? obj("program", obj("units", units)) : obj("diagnostics", errors));
+        json(output, errors.isEmpty() ? obj("program", obj("units", units, "declarations", declarations)) : obj("diagnostics", errors));
         output.flush();
     }
 
@@ -169,6 +175,7 @@ class UltrafastFrontend {
         final Types types;
         final Elements elements;
         final List<Map<String, Object>> errors;
+        final Map<String, TypeElement> observed = new TreeMap<>();
 
         Hir(Trees trees, Types types, Elements elements, List<Map<String, Object>> errors) {
             this.trees = trees;
@@ -295,6 +302,12 @@ class UltrafastFrontend {
         }
 
         private Map<String, Object> symbol(Element element) {
+            for (var owner = element; owner != null; owner = owner.getEnclosingElement()) {
+                if (owner instanceof TypeElement type) {
+                    observed.putIfAbsent(id(type), type);
+                    break;
+                }
+            }
             String desc = null;
             Element parent = element.getEnclosingElement();
             if (element instanceof ExecutableElement executable) desc = descriptor(executable);
@@ -404,6 +417,8 @@ class UltrafastFrontend {
             return null;
         }
     }
+
+    /* ULTRAFAST_METADATA */
 
     private static void json(Writer out, Object value) throws IOException {
         if (value instanceof Map<?, ?> map) {

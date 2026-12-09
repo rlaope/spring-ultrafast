@@ -1,0 +1,236 @@
+    /** Export declarations from javac's attributed symbols, not runtime reflection. */
+    private static final class Metadata {
+        final Path root;
+        final Hir hir;
+        final Map<String, TypeElement> pending = new TreeMap<>();
+        final Set<String> seen = new HashSet<>();
+
+        Metadata(Path root, Hir hir) {
+            this.root = root;
+            this.hir = hir;
+            pending.putAll(hir.observed);
+        }
+
+        List<Map<String, Object>> collect() {
+            var result = new TreeMap<String, Map<String, Object>>();
+            while (!pending.isEmpty()) {
+                var item = pending.entrySet().iterator().next();
+                String name = item.getKey();
+                TypeElement type = item.getValue();
+                pending.remove(name);
+                if (!seen.add(name) || type.asType().getKind() == TypeKind.ERROR) continue;
+                Map<String, Object> origin = origin(type, type);
+                if (origin.get("kind").equals("platform") && type.getKind() != ElementKind.ANNOTATION_TYPE) continue;
+                result.put(name, declaration(type, origin));
+            }
+            return new ArrayList<>(result.values());
+        }
+
+        private Map<String, Object> declaration(TypeElement type, Map<String, Object> origin) {
+            var fields = new ArrayList<Map<String, Object>>();
+            var methods = new ArrayList<Map<String, Object>>();
+            boolean source = origin.get("kind").equals("source");
+            for (Element member : type.getEnclosedElements()) {
+                if (member.asType().getKind() == TypeKind.ERROR) continue;
+                if (member instanceof VariableElement field && member.getKind().isField()) {
+                    String desc = hir.descriptor(field.asType());
+                    var value = common(field, origin(field, type), signature(field, desc));
+                    value.putAll(obj("name", field.getSimpleName().toString(), "descriptor", desc));
+                    fields.add(value);
+                } else if (member instanceof ExecutableElement method &&
+                        (method.getKind() == ElementKind.METHOD || method.getKind() == ElementKind.CONSTRUCTOR)) {
+                    String desc = hir.descriptor(method);
+                    var parameters = new ArrayList<Map<String, Object>>();
+                    for (VariableElement param : method.getParameters()) {
+                        long flags = ((Symbol) param).flags();
+                        parameters.add(obj("name", source || (flags & Flags.NAME_FILLED) != 0 ? param.getSimpleName().toString() : null,
+                                "descriptor", hir.descriptor(param.asType()), "modifiers", modifiers(param), "annotations", annotations(param)));
+                    }
+                    var value = common(method, origin(method, type), signature(method, desc));
+                    value.putAll(obj("name", method.getSimpleName().toString(), "descriptor", desc, "parameters", parameters));
+                    methods.add(value);
+                }
+            }
+            TypeMirror superclass = type.getSuperclass();
+            observe(superclass);
+            var interfaces = type.getInterfaces();
+            interfaces.forEach(this::observe);
+            String erased = superclass.getKind() == TypeKind.NONE ? "Ljava/lang/Object;" : hir.descriptor(superclass);
+            for (TypeMirror iface : interfaces) erased += hir.descriptor(iface);
+            var value = common(type, origin, signature(type, erased));
+            value.putAll(obj("name", hir.id(type), "binary_name", hir.elements.getBinaryName(type).toString(),
+                    "superclass", hir.erased(superclass), "interfaces", interfaces.stream().map(hir::erased).toList(),
+                    "fields", fields, "methods", methods));
+            return value;
+        }
+
+        private Map<String, Object> common(Element element, Map<String, Object> origin, String signature) {
+            return obj("origin", origin, "modifiers", modifiers(element), "signature", signature,
+                    "annotations", annotations(element));
+        }
+
+        private static int modifiers(Element element) {
+            long flags = ((Symbol) element).flags();
+            int result = (int) flags & 0xffff;
+            if (element instanceof ExecutableElement method && method.isVarArgs()) result |= Flags.ACC_VARARGS;
+            if (element instanceof ExecutableElement && (flags & Flags.BRIDGE) != 0) result |= Flags.ACC_BRIDGE;
+            return result;
+        }
+
+        // JVMS 4.7.9.1, on the compiler's types before erasure.
+        private String signature(Element element, String erased) {
+            StringBuilder out = new StringBuilder();
+            if (element instanceof TypeElement type) {
+                typeParameters(out, type.getTypeParameters());
+                TypeMirror parent = type.getSuperclass();
+                out.append(parent.getKind() == TypeKind.NONE ? "Ljava/lang/Object;" : genericType(parent));
+                type.getInterfaces().forEach(iface -> out.append(genericType(iface)));
+            } else if (element instanceof ExecutableElement method) {
+                typeParameters(out, method.getTypeParameters());
+                out.append('(');
+                method.getParameters().forEach(p -> out.append(genericType(p.asType())));
+                out.append(')').append(genericType(method.getReturnType()));
+                if (method.getThrownTypes().stream().anyMatch(t -> t.getKind() == TypeKind.TYPEVAR)) {
+                    method.getThrownTypes().forEach(thrown -> out.append('^').append(genericType(thrown)));
+                }
+            } else {
+                out.append(genericType(element.asType()));
+            }
+            String result = out.toString();
+            return erased.equals(result) ? null : result;
+        }
+
+        private void typeParameters(StringBuilder out, List<? extends TypeParameterElement> parameters) {
+            if (parameters.isEmpty()) return;
+            out.append('<');
+            for (TypeParameterElement parameter : parameters) {
+                out.append(parameter.getSimpleName()).append(':');
+                var bounds = parameter.getBounds();
+                for (int i = 0; i < bounds.size(); i++) {
+                    var bound = bounds.get(i);
+                    var element = hir.types.asElement(bound);
+                    if (i > 0 || element != null && element.getKind().isInterface()) out.append(':');
+                    out.append(genericType(bound));
+                }
+            }
+            out.append('>');
+        }
+
+        private String genericType(TypeMirror type) {
+            return switch (type.getKind()) {
+                case TYPEVAR -> "T" + ((TypeVariable) type).asElement().getSimpleName() + ";";
+                case ARRAY -> "[" + genericType(((ArrayType) type).getComponentType());
+                case WILDCARD -> {
+                    var wildcard = (WildcardType) type;
+                    if (wildcard.getExtendsBound() != null) yield "+" + genericType(wildcard.getExtendsBound());
+                    if (wildcard.getSuperBound() != null) yield "-" + genericType(wildcard.getSuperBound());
+                    yield "*";
+                }
+                case DECLARED -> {
+                    var declared = (DeclaredType) type;
+                    var symbol = (TypeElement) declared.asElement();
+                    String base = "L" + hir.elements.getBinaryName(symbol).toString().replace('.', '/');
+                    if (declared.getEnclosingType() instanceof DeclaredType outer) {
+                        String enclosing = genericType(outer);
+                        if (!enclosing.equals(hir.descriptor(outer))) {
+                            base = enclosing.substring(0, enclosing.length() - 1) + "." + symbol.getSimpleName();
+                        }
+                    }
+                    var args = declared.getTypeArguments();
+                    if (!args.isEmpty()) {
+                        base += "<" + String.join("", args.stream().map(this::genericType).toList()) + ">";
+                    }
+                    yield base + ";";
+                }
+                default -> hir.descriptor(type);
+            };
+        }
+
+        private Map<String, Object> origin(Element element, TypeElement owner) {
+            TreePath path = hir.trees.getPath(element);
+            if (path == null && element != owner) path = hir.trees.getPath(owner);
+            if (path != null) {
+                var unit = path.getCompilationUnit();
+                long offset = hir.trees.getSourcePositions().getStartPosition(unit, path.getLeaf());
+                return obj("kind", "source", "file", relative(root, unit.getSourceFile()),
+                        "line", offset < 0 ? 1 : unit.getLineMap().getLineNumber(offset));
+            }
+            var module = hir.elements.getModuleOf(owner);
+            var classFile = ((Symbol.ClassSymbol) owner).classfile;
+            if (classFile == null || (module != null && !module.isUnnamed())) return obj("kind", "platform");
+            var uri = classFile.toUri();
+            if ("jar".equals(uri.getScheme())) {
+                String part = uri.getRawSchemeSpecificPart();
+                int delimiter = part.lastIndexOf("!/");
+                if (delimiter >= 0) return obj("kind", "classpath", "entry", Path.of(java.net.URI.create(part.substring(0, delimiter))).toString());
+            } else if ("file".equals(uri.getScheme())) {
+                Path entry = Path.of(uri);
+                for (String ignored : hir.elements.getBinaryName(owner).toString().split("\\.")) entry = entry.getParent();
+                return obj("kind", "classpath", "entry", entry.toString());
+            }
+            throw new IllegalArgumentException("unsupported Java classfile origin " + uri);
+        }
+
+        private TypeElement observe(TypeMirror mirror) {
+            if (!(mirror instanceof DeclaredType declared)) return null;
+            if (mirror.getKind() == TypeKind.ERROR) return null;
+            TypeElement type = (TypeElement) declared.asElement();
+            String name = hir.id(type);
+            if (!seen.contains(name)) pending.putIfAbsent(name, type);
+            return type;
+        }
+
+        private List<Map<String, Object>> annotations(Element element) {
+            var result = new ArrayList<Map<String, Object>>();
+            for (var mirror : element.getAnnotationMirrors()) {
+                if (!(mirror.getAnnotationType().asElement() instanceof TypeElement type)) continue;
+                String retention = retention(type);
+                if (!retention.equals("SOURCE")) result.add(annotation(mirror, retention));
+            }
+            return result;
+        }
+
+        private String retention(TypeElement type) {
+            for (AnnotationMirror meta : type.getAnnotationMirrors()) {
+                if (!hir.id(meta.getAnnotationType().asElement()).equals("java.lang.annotation.Retention")) continue;
+                for (var entry : meta.getElementValues().values()) {
+                    if (entry.getValue() instanceof VariableElement constant) return constant.getSimpleName().toString();
+                }
+            }
+            return "CLASS";
+        }
+
+        private Map<String, Object> annotation(AnnotationMirror mirror, String retention) {
+            observe(mirror.getAnnotationType());
+            var values = new TreeMap<String, Object>();
+            hir.elements.getElementValuesWithDefaults(mirror).forEach((key, value) ->
+                    values.put(key.getSimpleName().toString(), argument(value, key.getReturnType())));
+            return obj("name", hir.id(mirror.getAnnotationType().asElement()), "runtime_visible", retention.equals("RUNTIME"), "values", values);
+        }
+
+        private Map<String, Object> argument(AnnotationValue annotation, TypeMirror type) {
+            Object value = annotation.getValue();
+            if (value instanceof TypeMirror mirror) {
+                return obj("tag", "class", "value", hir.erased(mirror));
+            }
+            if (value instanceof VariableElement constant) {
+                return obj("tag", "enum", "value", hir.id(constant));
+            }
+            if (value instanceof AnnotationMirror nested) {
+                var owner = (TypeElement) nested.getAnnotationType().asElement();
+                return obj("tag", "annotation", "value", annotation(nested, retention(owner)));
+            }
+            if (value instanceof List<?> array && type instanceof ArrayType component) {
+                return obj("tag", "array", "value", array.stream()
+                        .map(item -> argument((AnnotationValue) item, component.getComponentType())).toList());
+            }
+            String kind = value instanceof String ? "STRING" : type.getKind().name();
+            Map<String, Object> constant;
+            if (value instanceof String text && text.codePoints().anyMatch(c -> c >= 0xd800 && c <= 0xdfff)) {
+                constant = obj("kind", kind, "value", "", "utf16", text.chars().boxed().toList());
+            } else {
+                constant = obj("kind", kind, "value", value instanceof Character c ? Integer.toString(c) : value.toString());
+            }
+            return obj("tag", "constant", "value", constant);
+        }
+    }

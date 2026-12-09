@@ -29,15 +29,37 @@ fn owned_host_matches_jvm_execution() {
     let fixture = root.join("tests/fixtures/host");
     let source = fixture.join("HostProbe.java");
     let scratch = tempfile::tempdir().unwrap();
+    let archive = scratch.path().join("metadata library.jar");
     checked(
         java("javac")
-            .args(["--release", "17", "-d"])
+            .args(["--release", "17", "-parameters", "-d"])
             .arg(scratch.path())
-            .arg(&source),
+            .arg(fixture.join("Library.java")),
     );
-    let jvm = checked(java("java").arg("-cp").arg(scratch.path()).arg("HostProbe"));
+    checked(
+        java("jar")
+            .args(["--create", "--file"])
+            .arg(&archive)
+            .arg("-C")
+            .arg(scratch.path())
+            .arg("oracle"),
+    );
+    fs::remove_dir_all(scratch.path().join("oracle")).unwrap();
+    checked(
+        java("javac")
+            .args(["--release", "17", "-parameters", "-cp"])
+            .arg(&archive)
+            .arg("-d")
+            .arg(scratch.path())
+            .arg(&source)
+            .arg(fixture.join("HostOracle.java")),
+    );
+    let classpath = env::join_paths([scratch.path(), &archive]).unwrap();
+    let jvm = checked(java("java").arg("-cp").arg(classpath).arg("HostOracle"));
     assert!(!jvm.stdout.is_empty());
-    let program = Frontend::new(17).analyze(&fixture, &[source], &[]).unwrap();
+    let program = Frontend::new(17)
+        .analyze(&fixture, &[source], std::slice::from_ref(&archive))
+        .unwrap();
     let generated = generate(&program, &Registry::standard()).unwrap();
     let workspace = scratch.path().join("gen");
     generated.write(&workspace, Some("HostProbe")).unwrap();
@@ -58,6 +80,7 @@ fn owned_host_matches_jvm_execution() {
             ])
             .arg(root.join("../../target/ultrafast-gen"))
             .env("CARGO_INCREMENTAL", "0")
+            .env("METADATA_JAR", &archive)
             .env("CARGO_BUILD_JOBS", "3"),
     );
     assert_eq!(native.stdout, jvm.stdout);
