@@ -99,6 +99,7 @@ impl<'a> Field<'a> {
 #[derive(Debug)]
 enum Payload {
     Object(BTreeMap<String, Value>),
+    Class(String),
     String(Vec<u16>),
     Boxed(Value),
     Array {
@@ -126,6 +127,7 @@ pub struct Heap {
     initialized: BTreeMap<String, bool>,
     stdout: Option<Value>,
     classes: BTreeMap<String, Value>,
+    class_names: BTreeMap<String, (String, String)>,
     monitors: BTreeMap<usize, u32>,
     boxed: BTreeMap<(String, i64), Value>,
     suppressed: BTreeMap<usize, Vec<Value>>,
@@ -190,13 +192,89 @@ impl Heap {
             .copied()
     }
 
+    /// Register javac's runtime spelling of a declared type.
+    pub fn set_class_names(&mut self, class: &str, binary: &str, simple: &str) {
+        self.class_names
+            .insert(class.into(), (binary.into(), simple.into()));
+    }
+
+    /// Return the canonical Class object for a type, without initializing it.
     pub fn class_object(&mut self, class: &str) -> Value {
         if let Some(&result) = self.classes.get(class) {
             return result;
         }
-        let result = self.object("java.lang.Class", &[]);
+        let result = self.allocate("java.lang.Class".into(), Payload::Class(class.into()));
         self.classes.insert(class.into(), result);
         result
+    }
+
+    /// Read the represented type, not the runtime class `java.lang.Class`.
+    pub fn represented_class(&self, value: Value) -> Option<&str> {
+        match &self.slot(value)?.payload {
+            Payload::Class(class) => Some(class),
+            _ => None,
+        }
+    }
+
+    pub fn object_class(&mut self, receiver: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        let class = self.slots[index].class.clone();
+        Ok(self.class_object(&class))
+    }
+
+    pub fn class_is_assignable_from(&mut self, target: Value, actual: Value) -> JavaResult {
+        self.checked_index(target)?;
+        self.checked_index(actual)?;
+        match (
+            self.represented_class(actual),
+            self.represented_class(target),
+        ) {
+            (Some(actual), Some(target)) => Ok(Value::Boolean(self.is_assignable(actual, target))),
+            _ => Err(self.throw("java.lang.VerifyError")),
+        }
+    }
+
+    pub fn class_name(&mut self, receiver: Value, simple: bool) -> JavaResult {
+        self.checked_index(receiver)?;
+        let Some(class) = self.represented_class(receiver) else {
+            return Err(self.throw("java.lang.VerifyError"));
+        };
+        let units = self.java_class_name(class, simple).encode_utf16().collect();
+        Ok(self.string(units))
+    }
+
+    /// Java binary/array descriptor spelling, or source simple name.
+    pub fn java_class_name(&self, mut class: &str, simple: bool) -> String {
+        let mut dimensions = 0;
+        while let Some(component) = class.strip_suffix("[]") {
+            class = component;
+            dimensions += 1;
+        }
+        let registered = self.class_names.get(class);
+        let binary = registered.map_or(class, |(binary, _)| binary);
+        if simple {
+            let name = registered.map_or_else(
+                || class.rsplit('.').next().unwrap_or(class),
+                |(_, simple)| simple,
+            );
+            return format!("{name}{}", "[]".repeat(dimensions));
+        }
+        if dimensions == 0 {
+            return binary.into();
+        }
+        let prefix = "[".repeat(dimensions);
+        let primitive = match class {
+            "boolean" => 'Z',
+            "byte" => 'B',
+            "char" => 'C',
+            "short" => 'S',
+            "int" => 'I',
+            "long" => 'J',
+            "float" => 'F',
+            "double" => 'D',
+            _ => return format!("{prefix}L{binary};"),
+        };
+        format!("{prefix}{primitive}")
     }
 
     /// All accepted generated programs run on one Java thread. Java thread APIs

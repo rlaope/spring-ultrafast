@@ -184,3 +184,37 @@ symbol = "java.util.Comparator#compare(java.lang.Object,java.lang.Object)"
 descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)I"
 rust = "adapter_fixture::natural_compare"
 crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.Class"
+rust = "adapter_fixture::reference_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Object#getClass()"
+descriptor = "()Ljava/lang/Class;"
+rust = "adapter_fixture::object_class"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#isAssignableFrom(java.lang.Class)"
+descriptor = "(Ljava/lang/Class;)Z"
+rust = "adapter_fixture::class_assignable"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#getName()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::class_name"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#getSimpleName()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::class_simple_name"
+crate = "adapter-fixture"

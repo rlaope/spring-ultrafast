@@ -38,6 +38,13 @@ that holds a dispatch trait object, the generated library exports
 `GeneratedDispatch: runtime::JavaDispatch`; generated heaps install it before
 running setup hooks.
 
+A Class token (`Heap::class_object`) is canonical per represented type and heap.
+Read it with `Heap::represented_class`; `Heap::class` still reports
+`java.lang.Class`. Class adapters can use `object_class`,
+`class_is_assignable_from` and `class_name` on the same heap. Register the JVM
+binary and simple names with `set_class_names` for adapter-created classes
+where the Java name differs from the heap's type key.
+
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
 ## Worked example

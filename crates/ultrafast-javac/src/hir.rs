@@ -23,6 +23,9 @@ pub struct Symbol {
     pub descriptor: Option<String>,
     /// The declaration type before applying call-site inference/substitution.
     pub declaration_type: Option<String>,
+    /// JVM binary spelling of a type declaration (including nested classes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binary_name: Option<String>,
 }
 
 /// Keep constants losslessly as a kind and Java text (including NaN/Infinity).

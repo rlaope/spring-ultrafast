@@ -50,6 +50,24 @@ public class AdapterProbe {
         catch (NullPointerException expected) { System.out.println("mapped failure"); }
     }
 
+    static class A {}
+    static class B extends A {}
+    static void classObjects() {
+        System.out.println(A.class.isAssignableFrom(new B().getClass()));
+        System.out.println(B.class.isAssignableFrom(A.class));
+        System.out.println(new B().getClass() == B.class);
+        System.out.println(B.class.getName());
+        System.out.println(B.class.getSimpleName());
+        System.out.println(B[][].class.getName());
+        System.out.println(B[][].class.getSimpleName());
+        System.out.println(int[].class.getName());
+        System.out.println(int.class.getSimpleName());
+        System.out.println(Object[].class.isAssignableFrom(B[].class));
+        System.out.println(Object[].class.isAssignableFrom(int[].class));
+        try { A.class.isAssignableFrom(null); }
+        catch (NullPointerException expected) { System.out.println("null class"); }
+    }
+
     public static void main(String[] args) {
         System.out.println(qualifier().abs(argument()));
         System.out.println(order);
@@ -65,6 +83,7 @@ public class AdapterProbe {
         java.util.function.Function<String, String> lambda = text -> text + "!";
         System.out.println(reference.apply(lambda.apply("SAM")));
         callbacks();
+        classObjects();
         counter = null;
         try { counter.addAndGet(argument()); }
         catch (NullPointerException expected) { System.out.println(order); }

@@ -303,7 +303,8 @@ class UltrafastFrontend {
             }
             return obj("id", id(element), "kind", element.getKind().name(), "name", element.getSimpleName().toString(),
                     "owner", parent == null ? null : id(parent), "descriptor", desc,
-                    "declaration_type", usable(element.asType()) ? element.asType().toString() : null);
+                    "declaration_type", usable(element.asType()) ? element.asType().toString() : null,
+                    "binary_name", element instanceof TypeElement type ? elements.getBinaryName(type).toString() : null);
         }
 
         private String id(Element element) {

@@ -201,6 +201,25 @@ pub fn natural_compare(h: &mut Heap, _: Value, args: &[Value]) -> JavaResult {
     h.invoke_virtual(*left, "compareTo(java.lang.Object)", &[*right])
 }
 
+pub fn object_class(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.object_class(receiver)
+}
+
+pub fn class_assignable(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [actual] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    h.class_is_assignable_from(receiver, *actual)
+}
+
+pub fn class_name(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.class_name(receiver, false)
+}
+
+pub fn class_simple_name(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.class_name(receiver, true)
+}
+
 pub fn deprecated(h: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
     if site.target != "AdapterProbe" || site.name != "java.lang.Deprecated" || site.line != 1 {
         return Err(h.throw("java.lang.VerifyError"));

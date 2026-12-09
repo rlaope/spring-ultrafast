@@ -131,6 +131,7 @@ struct Codegen<'a> {
     unlinked: &'a BTreeSet<Key>,
     classes: BTreeMap<&'a str, Class<'a>>,
     members: BTreeMap<&'a str, (&'a Node, usize)>,
+    class_names: BTreeMap<&'a str, (&'a str, &'a str)>,
 }
 
 fn kids<'a>(n: &'a Node, role: &'a str) -> impl Iterator<Item = &'a Node> {
@@ -180,6 +181,18 @@ impl<'a> Codegen<'a> {
             unlinked,
             classes: BTreeMap::new(),
             members: BTreeMap::new(),
+            class_names: program
+                .units
+                .iter()
+                .flat_map(|unit| unit.tree.walk())
+                .filter_map(sym)
+                .filter_map(|symbol| {
+                    Some((
+                        symbol.id.as_str(),
+                        (symbol.binary_name.as_deref()?, symbol.name.as_str()),
+                    ))
+                })
+                .collect(),
         };
         for unit in &program.units {
             for n in kids(&unit.tree, "TypeDecls") {
@@ -368,6 +381,15 @@ impl<'a> Codegen<'a> {
         let mut initializers = String::new();
         let mut starts = String::new();
         let mut parents = links.setup;
+        for (class, (binary, simple)) in &self.class_names {
+            // Most top-level names need no runtime table entry.
+            if class != binary || class.rsplit('.').next() != Some(*simple) {
+                add(
+                    &mut parents,
+                    format_args!("h.set_class_names({class:?},{binary:?},{simple:?});\n"),
+                );
+            }
+        }
         for (&name, class) in &self.classes {
             let class_result = (|| -> Lower<()> {
                 let mut emitter = Emitter {
