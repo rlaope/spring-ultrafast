@@ -11,6 +11,7 @@ mod adapter;
 mod expr;
 mod functional;
 mod stmt;
+mod switch;
 
 type Lower<T = String> = Result<T, Diagnostic>;
 const RUNTIME: &str = include_str!("../runtime.rs");
@@ -237,6 +238,7 @@ impl<'a> Codegen<'a> {
                 file: class.file,
                 class: name,
                 ret: "void",
+                yield_type: None,
                 serial: 0,
                 class_number: self
                     .classes
@@ -638,6 +640,7 @@ struct Emitter<'a, 'b> {
     file: &'a str,
     class: &'a str,
     ret: &'a str,
+    yield_type: Option<String>,
     serial: usize,
     class_number: usize,
     locals: BTreeMap<String, String>,

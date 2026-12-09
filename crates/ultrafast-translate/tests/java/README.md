@@ -13,7 +13,10 @@ nonconstant helper methods so the compiler exercises runtime lowering. The
 handwritten programs cover heap aliases and field hiding, inherited dispatch,
 initialization order, resource suppression, boxing/cache behavior, UTF-16,
 arrays, exception timing, structured flow, source-defined functional interfaces,
-and single-thread Java monitor reentrancy. Regenerate the checked-in
+and single-thread Java monitor reentrancy. `BindingPatterns.java` covers
+`instanceof` bindings through negation, abrupt completion and short-circuiting.
+`Switches.java` covers UTF-16 String selection (including colliding hashes),
+fallthrough, null, arrow rules and `yield`. Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 
 Coverage of all constructs in the object model design is a separate gate from

@@ -5,6 +5,7 @@ use std::io::{self, Write};
 enum Flow {
     Next,
     Return(Value),
+    Yield(Value),
     Break(Option<&'static str>),
     Continue(Option<&'static str>),
 }

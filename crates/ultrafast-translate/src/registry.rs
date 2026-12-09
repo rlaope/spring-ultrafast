@@ -324,6 +324,14 @@ impl Diagnostic {
         }
     }
 
+    pub fn code(&self) -> &'static str {
+        if self.kind.is_some() {
+            "UF0001"
+        } else {
+            "UF0002"
+        }
+    }
+
     pub fn issue_url(&self) -> String {
         fn encoded(text: &str) -> String {
             use std::fmt::Write as _;
@@ -337,14 +345,15 @@ impl Diagnostic {
             }
             out
         }
-        let title = encoded(&format!("UF0001 {}", self.what));
+        let code = self.code();
+        let title = encoded(&format!("{code} {}", self.what));
         let fqn = encoded(&self.what);
         let location = encoded(&format!(
             "// Location: {}:{}:{}",
             self.file, self.line, self.column
         ));
         format!(
-            "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code=UF0001&snippet={location}"
+            "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code={code}&snippet={location}"
         )
     }
 }
@@ -353,7 +362,13 @@ impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "UF0001 unsupported {} at {}:{}\n{}",
+            "{} unsupported {}{} at {}:{}\n{}",
+            self.code(),
+            if self.kind.is_some() {
+                ""
+            } else {
+                "construct "
+            },
             self.what.replace('\n', " "),
             self.file,
             self.line,

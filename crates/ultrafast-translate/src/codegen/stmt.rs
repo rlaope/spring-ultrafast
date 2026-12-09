@@ -1,7 +1,7 @@
 use super::{Emitter, Lower, add, kids, ty};
 use ultrafast_javac::hir::Node;
 
-fn scope(body: &str) -> String {
+pub(super) fn scope(body: &str) -> String {
     format!("(|h: &mut Heap| -> JavaResult<Flow> {{ {body} }})(h)")
 }
 
@@ -38,11 +38,15 @@ impl Emitter<'_, '_> {
         Ok(scope(&code))
     }
 
-    fn sequence<'n>(
+    pub(super) fn sequence<'n>(
         &mut self,
         items: impl Iterator<Item = &'n Node>,
         code: &mut String,
     ) -> Lower<()> {
+        let items = items.collect::<Vec<_>>();
+        for item in &items {
+            self.pattern_slots(item, code)?;
+        }
         for child in items {
             if child.kind == "VARIABLE" {
                 add(code, format_args!("{}\n", self.declare(child)?));
@@ -63,11 +67,15 @@ impl Emitter<'_, '_> {
             || Ok(format!("Value::default_for({:?})", ty(n))),
             |e| self.value_as(e, ty(n)),
         )?;
-        let local = self.local(n)?;
-        Ok(format!("let mut {local} = {initial};"))
+        if let Some(local) = super::id(n).and_then(|key| self.locals.get(key)) {
+            Ok(format!("{local} = {initial};"))
+        } else {
+            let local = self.local(n)?;
+            Ok(format!("let mut {local} = {initial};"))
+        }
     }
 
-    fn condition_expr(&mut self, node: &Node) -> Lower {
+    pub(super) fn condition_expr(&mut self, node: &Node) -> Lower {
         let value = self.value_as(node, "boolean")?;
         Ok(format!("{{ let c = {value}; condition(h,c)? }}"))
     }
@@ -126,6 +134,15 @@ impl Emitter<'_, '_> {
             }
             "WHILE_LOOP" | "DO_WHILE_LOOP" | "FOR_LOOP" | "ENHANCED_FOR_LOOP" => {
                 self.loop_stmt(n, label)?
+            }
+            "SWITCH" => self.switch(n)?,
+            "YIELD" => {
+                let target = self
+                    .yield_type
+                    .clone()
+                    .ok_or_else(|| self.unsupported(n, "yield without a switch expression"))?;
+                let value = self.value_as(self.required(n, "Value")?, &target)?;
+                scope(&format!("Ok(Flow::Yield({value}))"))
             }
             "TRY" => self.try_stmt(n)?,
             "SYNCHRONIZED" => {

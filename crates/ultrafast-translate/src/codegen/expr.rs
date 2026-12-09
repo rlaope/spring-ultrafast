@@ -308,8 +308,8 @@ impl Emitter<'_, '_> {
                 }
             }
             "INSTANCE_OF" => {
-                if n.child("Pattern").is_some() {
-                    return Err(self.unsupported(n, "binding pattern"));
+                if let Some(pattern) = n.child("Pattern") {
+                    return self.instance_pattern(n, pattern);
                 }
                 let t = self.required(n, "Type")?;
                 let v = self.expr(self.required(n, "Expression")?)?;
@@ -319,6 +319,7 @@ impl Emitter<'_, '_> {
                 )
             }
             "LAMBDA_EXPRESSION" | "MEMBER_REFERENCE" => self.functional(n)?,
+            "SWITCH_EXPRESSION" => self.switch(n)?,
             "NEW_ARRAY" => self.new_array(n)?,
             "METHOD_INVOCATION" => self.invocation(n)?,
             "NEW_CLASS" => {
