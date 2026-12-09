@@ -169,6 +169,40 @@ impl DatabaseUrl {
         if self.driver != DatabaseDriver::PostgreSql {
             return Err(invalid("This DataSource API requires a PostgreSQL URL"));
         }
+        if let Some((_, query)) = self.target.split_once('?') {
+            for part in query.split('&') {
+                let Some((key, _)) = part.split_once('=') else {
+                    return Err(invalid("Invalid PostgreSQL connection URL option"));
+                };
+                if !(matches!(
+                    key,
+                    "sslmode"
+                        | "ssl-mode"
+                        | "sslrootcert"
+                        | "ssl-root-cert"
+                        | "ssl-ca"
+                        | "sslcert"
+                        | "ssl-cert"
+                        | "sslkey"
+                        | "ssl-key"
+                        | "statement-cache-capacity"
+                        | "host"
+                        | "hostaddr"
+                        | "port"
+                        | "dbname"
+                        | "user"
+                        | "password"
+                        | "application_name"
+                        | "options"
+                ) || key
+                    .strip_prefix("options[")
+                    .and_then(|key| key.strip_suffix(']'))
+                    .is_some_and(|key| !key.is_empty()))
+                {
+                    return Err(invalid("Unsupported PostgreSQL connection URL option"));
+                }
+            }
+        }
         self.target
             .parse()
             .map_err(|_| invalid("Invalid PostgreSQL connection URL"))
