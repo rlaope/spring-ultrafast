@@ -159,6 +159,11 @@ fn lists_match_openjdk() {
 }
 
 #[test]
+fn comparator_matches_openjdk() {
+    golden("ComparatorProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here

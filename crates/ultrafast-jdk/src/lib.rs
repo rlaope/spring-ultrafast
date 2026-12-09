@@ -7,6 +7,7 @@ pub mod base64_url;
 pub mod case;
 pub mod charset;
 pub mod collections;
+pub mod comparator;
 pub mod function;
 pub mod lang;
 pub mod list;

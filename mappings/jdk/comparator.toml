@@ -1,0 +1,31 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Comparator"
+sam = { method = "compare(java.lang.Object,java.lang.Object)", parameters = ["$0", "$0"], result = "int" }
+rust = "ultrafast_jdk::comparator::comparator_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Comparator#compare(java.lang.Object,java.lang.Object)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)I"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Comparator#comparing(java.util.function.Function)"
+descriptor = "(Ljava/util/function/Function;)Ljava/util/Comparator;"
+static = true
+rust = "ultrafast_jdk::comparator::comparing"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Comparator#comparing(java.util.function.Function,java.util.Comparator)"
+descriptor = "(Ljava/util/function/Function;Ljava/util/Comparator;)Ljava/util/Comparator;"
+static = true
+rust = "ultrafast_jdk::comparator::comparing"
+crate = "ultrafast-jdk"
