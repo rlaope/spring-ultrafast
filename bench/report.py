@@ -16,9 +16,10 @@ from html import escape
 
 SPREAD_FLAG_PCT = 5.0
 LABELS = {"jvm": "Spring Boot JVM", "vt": "Spring Boot JVM + virtual threads",
-          "native": "Spring Boot GraalVM native", "ultrafast": "spring-ultrafast"}
-SHORT = {"jvm": "JVM", "vt": "JVM + VT", "native": "GraalVM native", "ultrafast": "ultrafast"}
-COLORS = {"jvm": "#6db33f", "vt": "#3d7a1f", "native": "#e8a33d", "ultrafast": "#b7410e"}
+          "native": "Spring Boot GraalVM native", "ultrafast": "spring-ultrafast",
+          "starter": "Spring Boot JVM + Ultrafast starter"}
+SHORT = {"jvm": "JVM", "vt": "JVM + VT", "native": "GraalVM native", "ultrafast": "ultrafast", "starter": "Starter"}
+COLORS = {"jvm": "#6db33f", "vt": "#3d7a1f", "native": "#e8a33d", "ultrafast": "#b7410e", "starter": "#387bc4"}
 
 
 def get(d, path):

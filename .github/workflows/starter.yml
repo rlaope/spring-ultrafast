@@ -1,0 +1,70 @@
+name: JVM starter
+
+on:
+  push:
+    branches: [main]
+    paths: ['jvm/starter/**', 'bench/**', 'difftest/petclinic/**', '.github/workflows/starter.yml']
+  pull_request:
+    branches: [main]
+    paths: ['jvm/starter/**', 'bench/**', 'difftest/petclinic/**', '.github/workflows/starter.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: '4'
+
+jobs:
+  starter:
+    name: Linux release library, FFM and PetClinic parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ultrafast
+          POSTGRES_PASSWORD: ultrafast
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ultrafast -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ultrafast:ultrafast@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: spring-projects/spring-petclinic
+          ref: 1a87d2987d2cb7bd4247859db286b068cad1c40c
+          path: target/starter-petclinic-reference
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '26'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+      - name: Install CI Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            jvm/starter/native -> target
+      - name: Check and test native bridge
+        run: |
+          cargo fmt --manifest-path jvm/starter/native/Cargo.toml --all --check
+          cargo clippy --locked --manifest-path jvm/starter/native/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path jvm/starter/native/Cargo.toml
+      - name: FFM and servlet integration tests
+        run: jvm/starter/mvnw -B -f jvm/starter/pom.xml test
+      - name: Compare unchanged PetClinic with and without the starter
+        env:
+          PETCLINIC_REF: ${{ github.workspace }}/target/starter-petclinic-reference
+        run: bash jvm/starter/difftest-petclinic.sh

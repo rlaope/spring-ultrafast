@@ -7,9 +7,10 @@ Targets
   vt         same jar + --spring.threads.virtual.enabled=true
   native     Spring Boot GraalVM native image (`./mvnw -Pnative native:compile`)
   ultrafast  apps/petclinic, `cargo build --release`
+  starter    Spring Boot packaged jar plus Ultrafast's Hyper HTTP connector
 
 Per repeat and target (targets rotate order each repeat so no target always runs first):
-  1. reset the target's database (fresh schema + data; uf_bench_java or uf_bench_rust)
+  1. reset the target's database (fresh schema + data; uf_bench_java, uf_bench_rust or uf_bench_starter)
   2. startup: hyperfine -N --warmup 1 --runs STARTUP_RUNS of bench-startup-probe
      (process start -> first HTTP 200 on GET /)
   3. start one long-running server, wait for 200, settle 2 s, idle RSS (ps -o rss)
@@ -44,12 +45,14 @@ LOGS = os.path.join(WORK, "logs")
 REF = os.environ.get("PETCLINIC_REF", os.path.join(ROOT, "..", "spring-ultrafast-ref", "spring-petclinic"))
 JAVA_DIR = os.path.join(WORK, "petclinic-java")
 NATIVE_DIR = os.path.join(WORK, "petclinic-native")
+STARTER_DIR = os.path.join(WORK, "petclinic-starter")
+STARTER_BUILDER = os.path.join(ROOT, "jvm", "starter", "build-petclinic.sh")
 RUST_APP_DIR = os.path.join(ROOT, "apps", "petclinic")
 RUST_BIN = os.path.join(ROOT, "target", "release", "petclinic")
 PROBE_BIN = os.path.join(ROOT, "target", "release", "bench-startup-probe")
 PSQL = shutil.which("psql") or "/opt/homebrew/opt/postgresql@17/bin/psql"
 
-ALL_TARGETS = ["jvm", "vt", "native", "ultrafast"]
+ALL_TARGETS = ["jvm", "vt", "native", "ultrafast", "starter"]
 TARGETS = [t for t in os.environ.get("TARGETS", ",".join(ALL_TARGETS)).split(",") if t]
 REPEATS = int(os.environ.get("REPEATS", "3"))
 STARTUP_RUNS = int(os.environ.get("STARTUP_RUNS", "10"))
@@ -254,8 +257,8 @@ def graalvm_home():
     return os.path.abspath(hits[-1]) if hits else None
 
 
-def java_jar():
-    hits = sorted(glob.glob(os.path.join(JAVA_DIR, "target", "spring-petclinic-*.jar")))
+def java_jar(directory=JAVA_DIR):
+    hits = sorted(glob.glob(os.path.join(directory, "target", "spring-petclinic-*.jar")))
     hits = [h for h in hits if not h.endswith("-plain.jar")]
     return hits[-1] if hits else None
 
@@ -282,6 +285,15 @@ def target_spec(t):
         if t == "vt":
             cmd.append("--spring.threads.virtual.enabled=true")
         return cmd, JAVA_DIR, "uf_bench_java"
+    if t == "starter":
+        jar = java_jar(STARTER_DIR)
+        if not jar:
+            return None
+        db = "uf_bench_starter"
+        jh = java_home()
+        java = os.path.join(jh, "bin", "java") if jh else "java"
+        cmd = [java, "--enable-native-access=ALL-UNNAMED", "-jar", jar]
+        return cmd + spring_args(db), STARTER_DIR, db
     if t == "native":
         nb = native_bin()
         return ([nb] + spring_args("uf_bench_java"), NATIVE_DIR, "uf_bench_java") if nb else None
@@ -355,6 +367,14 @@ def build(meta):
                 if rc != 0:
                     tail = open(os.path.join(WORK, "native-build.log")).read().splitlines()[-15:]
                     blocked["native"] = f"BLOCKED-BY-HOST: native:compile exit {rc}: " + " | ".join(tail)
+        if "starter" in TARGETS:
+            log(f"building PetClinic + starter in {STARTER_DIR}")
+            t0 = time.monotonic()
+            command_env = dict(os.environ)
+            if jh := java_home():
+                command_env["JAVA_HOME"] = jh
+            subprocess.run(["bash", STARTER_BUILDER, REF, STARTER_DIR], check=True, env=command_env)
+            meta["builds"]["starter_s"] = round(time.monotonic() - t0, 1)
     for t in TARGETS:
         if t not in blocked and target_spec(t) is None:
             blocked[t] = f"artifact missing for {t} (build failed or SKIP_BUILD without a build)"
@@ -409,6 +429,10 @@ def run_target(t, cmd, cwd, db):
     p = start(cmd, cwd, f"{t}.log")
     try:
         wait_200(p, f"http://127.0.0.1:{PORT}/")
+        if t == "starter":
+            with open(os.path.join(LOGS, "starter.log")) as server_log:
+                if "Ultrafast Hyper HTTP/1 listener started" not in server_log.read():
+                    raise RuntimeError("PetClinic did not start with the Ultrafast Hyper connector")
         time.sleep(2)
         res["rss_idle_kb"] = rss_kb(p.pid)
         res["content_types"] = {e["name"]: http_status(f"http://127.0.0.1:{PORT}{e['path']}")[1] for e in ENDPOINTS}
@@ -469,6 +493,8 @@ def main():
     host = host_meta()
     slug = re.sub(r"[^a-z0-9]+", "-", host["cpu"].lower()).strip("-") + f"-{host['ncpu']}c"
     stem = f"{started.strftime('%Y-%m-%d')}-{slug}"
+    if "starter" in TARGETS:
+        stem += f"-with-starter-{started.strftime('%H%M%S')}"
     out_path = os.path.join(BENCH, "results", stem + ".json")
     jh, gh = java_home(), graalvm_home()
     jvm_ergonomics = try_sh([os.path.join(jh, "bin", "java"), "-XX:+PrintCommandLineFlags", "-version"])
@@ -480,7 +506,9 @@ def main():
             "rustc": try_sh(["rustc", "-V"]), "cargo": try_sh(["cargo", "-V"]),
             "rust_profile": release_profile(),
             "java": try_sh([os.path.join(jh, "bin", "java"), "-version"]),
-            "jvm_flags": "none (JVM defaults; ergonomics below)", "jvm_ergonomics": jvm_ergonomics,
+            "jvm_flags": "JVM defaults (ergonomics below); starter adds --enable-native-access=ALL-UNNAMED"
+            if "starter" in TARGETS else "none (JVM defaults; ergonomics below)",
+            "jvm_ergonomics": jvm_ergonomics,
             "graalvm": try_sh([os.path.join(gh, "bin", "native-image"), "--version"]) if gh else None,
             "oha": try_sh(["oha", "--version"]), "hyperfine": try_sh(["hyperfine", "--version"]),
             "postgres_server": try_sh([PSQL, f"host={DB['host']} port={DB['port']} user={DB['user']} dbname=postgres",
@@ -496,7 +524,10 @@ def main():
                    "pool_size": POOL_SIZE, "port": PORT, "client": "oha on the same machine, same flags for every target",
                    "endpoints": ENDPOINTS, "targets": TARGETS},
         "builds": meta.get("builds"),
-        "notes": NOTES,
+        "notes": NOTES + ([
+            "The starter uses the same OpenJDK as jvm/vt and adds only the starter dependency and "
+            "--enable-native-access=ALL-UNNAMED. Its executable jar contains the Hyper cdylib."
+        ] if "starter" in TARGETS else []),
         "targets": {},
         "runs": [],
     }
@@ -508,6 +539,9 @@ def main():
             info["database"] = spec[2]
         if t in ("jvm", "vt"):
             info["artifact"] = {"kind": "Spring Boot executable jar", "bytes": size_of(java_jar())}
+        elif t == "starter":
+            info["artifact"] = {"kind": "Spring Boot executable jar including Hyper cdylib",
+                                "bytes": size_of(java_jar(STARTER_DIR))}
         elif t == "native":
             info["artifact"] = {"kind": "GraalVM native executable", "bytes": size_of(native_bin())}
         else:

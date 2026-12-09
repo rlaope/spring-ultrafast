@@ -1,6 +1,6 @@
 # bench/ — PetClinic benchmark harness
 
-Compares the same application, Spring PetClinic, on four runtimes:
+Compares the same application, Spring PetClinic, across five targets:
 
 | target | what runs |
 |---|---|
@@ -8,10 +8,12 @@ Compares the same application, Spring PetClinic, on four runtimes:
 | `vt` | the same jar plus `--spring.threads.virtual.enabled=true` |
 | `native` | Spring Boot GraalVM native image (`./mvnw -Pnative native:compile`, GraalVM CE for JDK 25) |
 | `ultrafast` | `apps/petclinic` built with `cargo build --release` |
+| `starter` | The packaged PetClinic JVM jar with the [Ultrafast starter](../jvm/starter/README.md) dependency; Rust Hyper handles HTTP, and Spring MVC remains on the JVM |
 
 The Java sources are the unmodified reference checkout (`PETCLINIC_REF`, default
 `../spring-ultrafast-ref/spring-petclinic`), copied to `target/bench/petclinic-java` and
 `target/bench/petclinic-native` before building, so the reference checkout is never touched.
+The starter build uses `target/bench/petclinic-starter`, with only the dependency added to `pom.xml`.
 
 Local only: it needs a JDK, Maven Central access, GraalVM CE (for `native`), a local PostgreSQL,
 `hyperfine` and `oha`. CI does not run it. It never calls Docker.
@@ -31,7 +33,7 @@ seconds per endpoint (30), `CONNECTIONS` (64), `FIXED_RPS` (1000), `POOL_SIZE` (
 
 ## Method
 
-For each of `REPEATS` repeats, the four targets run one after another; the order rotates each
+For each of `REPEATS` repeats, the selected targets run one after another; the order rotates each
 repeat so no target always runs first. For each target:
 
 1. **Quiet check.** Wait (up to `QUIET_WAIT` s) until no other `java`/`petclinic`/`oha` process
@@ -40,7 +42,8 @@ repeat so no target always runs first. For each target:
    measurement that started on a noisy host.
 2. **Fresh database.** `DROP DATABASE … WITH (FORCE)` / `CREATE DATABASE`; the app's own
    `spring.sql.init` (Java) or `SqlInitializer` (Rust) loads the same `schema.sql` / `data.sql`.
-   Java targets use `uf_bench_java`, the Rust target `uf_bench_rust`, on the same PostgreSQL server.
+   JVM, VT and native use `uf_bench_java`, the Rust target `uf_bench_rust`, and the starter
+   `uf_bench_starter` on the same PostgreSQL server.
    The connection pool is `POOL_SIZE` on every target (`spring.datasource.hikari.maximum-pool-size`,
    which the Rust data source reads too).
 3. **Startup.** `hyperfine -N --warmup 1 --runs STARTUP_RUNS` of `bench-startup-probe`
@@ -49,7 +52,7 @@ repeat so no target always runs first. For each target:
    to first HTTP 200, plus a small probe overhead that is the same for every target.
 4. **Idle RSS.** Start the server once more, wait for a 200, sleep 2 s, `ps -o rss`.
 5. **Warm-up.** `WARMUP` s of max-rate `oha` load on every endpoint; results are discarded. This
-   lets the JIT compile the hot paths for `jvm`/`vt`. It runs for every target so the procedure is
+   lets the JIT compile the hot paths for `jvm`/`vt`/`starter`. It runs for every target so the procedure is
    identical.
 6. **Load.** Per endpoint, two `oha` runs of `DURATION` s with `CONNECTIONS` connections:
    fixed rate (`-q FIXED_RPS --latency-correction`, so latency includes queueing and avoids
@@ -62,6 +65,7 @@ the paged owner list), `GET /` (HTML welcome page, no database).
 
 Artifact size: the jar, the native executable, and the Rust release executable (the Rust app's
 templates are compiled in; its `static/` directory is served from disk and reported separately).
+The starter artifact is an executable jar that includes the native HTTP library.
 
 The JSON records the host (`sysctl` CPU, cores, memory), OS, `rustc`, Cargo release profile,
 `java -version`, JVM flags (none beyond the defaults) and their ergonomics, `native-image
@@ -70,7 +74,8 @@ the redacted command line of every target, and every individual measurement.
 
 ## Output
 
-`bench/results/<date>-<cpu>-<cores>c.json` holds every raw number. `bench/report.py <json>`
+`bench/results/<date>-<cpu>-<cores>c.json` holds every raw number. Starter-inclusive runs append
+`-with-starter-<HHMMSS>` to keep earlier baseline results intact. `bench/report.py <json>`
 (Python stdlib) generates from it, next to the JSON:
 
 - `<stem>.md`: setup, caveats, median of the repeats per metric and target, per-repeat values,
@@ -87,5 +92,5 @@ No number in `bench/results/` is edited by hand; rerun `report.py` to regenerate
   database on every target.
 - Client and server share one machine. Fixed-rate runs give every target the same client load;
   max-rate runs let the client compete with the server for CPU.
-- The `native` target uses GraalVM CE's JDK (25), the `jvm`/`vt` targets the Homebrew OpenJDK; both
+- The `native` target uses GraalVM CE's JDK (25), the `jvm`/`vt`/`starter` targets the Homebrew OpenJDK; both
   versions are in the JSON.
