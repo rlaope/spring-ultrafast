@@ -4,9 +4,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use ultrafast_context::core::env::{
-    SimpleCommandLinePropertySource, SystemEnvironmentPropertySource, parse_properties, parse_yaml,
-};
+use ultrafast_context::core::env::{SimpleCommandLinePropertySource, parse_properties, parse_yaml};
 use ultrafast_context::{MapPropertySource, PropertySource, StandardEnvironment};
 use yaml_rust2::{YamlEmitter, YamlLoader};
 
@@ -85,6 +83,30 @@ fn add(env: &StandardEnvironment, name: impl Into<String>, pairs: Pairs) {
         exact: MapPropertySource::from_pairs(name, pairs),
         canonical,
     });
+}
+
+fn add_system_environment(env: &StandardEnvironment, variables: Pairs) {
+    let mut pairs = Vec::with_capacity(variables.len() * 2);
+    for (name, value) in variables {
+        let mut canonical = String::new();
+        for part in name.split('_').filter(|part| !part.is_empty()) {
+            if part.bytes().all(|ch| ch.is_ascii_digit()) {
+                canonical.push('[');
+                canonical.push_str(part);
+                canonical.push(']');
+            } else {
+                if !canonical.is_empty() {
+                    canonical.push('.');
+                }
+                canonical.push_str(&part.to_ascii_lowercase());
+            }
+        }
+        if canonical != name {
+            pairs.push((canonical, value.clone()));
+        }
+        pairs.push((name, value));
+    }
+    add(env, "bootSystemEnvironment", pairs);
 }
 
 fn csv(value: &str) -> impl Iterator<Item = &str> {
@@ -170,15 +192,24 @@ impl BootEnvironment {
 
     pub(crate) fn load(&self, refresh: bool) -> Result<StandardEnvironment, BootError> {
         let initial = self.base(&[], false)?;
-        for key in [
-            "spring.config.location",
-            "spring.config.additional-location",
-        ] {
-            if initial.contains_property(key) {
-                return Err(BootError::Config(format!(
-                    "unsupported property {key}; config locations must be supplied by the launcher"
-                )));
-            }
+        let mut locations = if let Some(value) = initial.get_property("spring.config.location")? {
+            parse_locations(&value)?
+        } else {
+            let packaged = vec![
+                Location::directory(Resource::Packaged(PathBuf::new())),
+                Location::directory(Resource::Packaged(PathBuf::from("config"))),
+            ];
+            let external = self
+                .external
+                .iter()
+                .cloned()
+                .map(Resource::External)
+                .map(Location::directory)
+                .collect();
+            vec![packaged, external]
+        };
+        if let Some(value) = initial.get_property("spring.config.additional-location")? {
+            locations.extend(parse_locations(&value)?);
         }
         let names = initial.get_property_or("spring.config.name", "application")?;
         let names = csv(&names).map(str::to_owned).collect::<Vec<_>>();
@@ -193,7 +224,7 @@ impl BootEnvironment {
                 "spring.config.name must name config basenames".into(),
             ));
         }
-        let base_docs = self.documents(&names, &[])?;
+        let base_docs = self.documents(&locations, &names, &[])?;
         let preliminary = self.base(&base_docs, false)?;
         let mut active = Vec::new();
         for name in list(&preliminary, "spring.profiles.include")?
@@ -213,6 +244,7 @@ impl BootEnvironment {
             }
         }
         let docs = self.documents(
+            &locations,
             &names,
             if active.is_empty() {
                 &defaults
@@ -234,6 +266,7 @@ impl BootEnvironment {
         refresh: bool,
     ) -> Result<StandardEnvironment, BootError> {
         let env = StandardEnvironment::empty();
+        let args = SimpleCommandLinePropertySource::new(&self.args)?;
         for rank in [
             Source::Defaults,
             Source::Annotation,
@@ -258,11 +291,25 @@ impl BootEnvironment {
                         add(&env, name, pairs.clone());
                     }
                 }
-                Source::SystemEnvironment if !self.ignore_system_environment => env
-                    .property_sources()
-                    .add_first(SystemEnvironmentPropertySource::system()),
+                Source::SystemEnvironment => {
+                    let mut pairs = if self.ignore_system_environment {
+                        Vec::new()
+                    } else {
+                        std::env::vars_os()
+                            .filter_map(|(key, value)| {
+                                Some((key.into_string().ok()?, value.into_string().ok()?))
+                            })
+                            .collect()
+                    };
+                    pairs.extend(self.sources.get(&rank).into_iter().flatten().cloned());
+                    add_system_environment(&env, pairs);
+                    continue;
+                }
                 Source::ApplicationJson => {
-                    if let Some(json) = env.get_raw_property("spring.application.json") {
+                    let json = args
+                        .get_property("spring.application.json")
+                        .or_else(|| env.get_raw_property("spring.application.json"));
+                    if let Some(json) = json {
                         let json: serde_json::Value = serde_json::from_str(&json).map_err(|e| {
                             BootError::Config(format!("invalid SPRING_APPLICATION_JSON: {e}"))
                         })?;
@@ -272,7 +319,6 @@ impl BootEnvironment {
                     }
                 }
                 Source::CommandLine => {
-                    let args = SimpleCommandLinePropertySource::new(&self.args)?;
                     let pairs = args
                         .property_names()
                         .unwrap_or_default()
@@ -292,6 +338,7 @@ impl BootEnvironment {
 
     fn documents(
         &self,
+        locations: &[Vec<Location>],
         names: &[String],
         profiles: &[String],
     ) -> Result<Vec<(String, Pairs)>, BootError> {
@@ -301,23 +348,101 @@ impl BootEnvironment {
             docs: Vec::new(),
             loaded: HashSet::new(),
         };
-        for root in std::iter::once(None).chain(self.external.iter().map(|p| Some(p.as_path()))) {
+        for group in locations {
             for profile in std::iter::once(None).chain(profiles.iter().map(Some)) {
-                for name in names {
-                    for ext in ["yaml", "yml", "properties"] {
-                        let stem = profile.map_or_else(|| name.clone(), |p| format!("{name}-{p}"));
-                        let path = PathBuf::from(format!("{stem}.{ext}"));
-                        let resource = root.map_or_else(
-                            || Resource::Packaged(path.clone()),
-                            |dir| Resource::External(dir.join(&path)),
-                        );
-                        loader.visit(resource, true, profile.is_some(), false)?;
+                for location in group {
+                    let root = &location.resource;
+                    if !location.directory {
+                        match profile {
+                            None => loader.visit(root.clone(), location.optional, false, false)?,
+                            Some(profile) => {
+                                if let Some(resource) = root.profile(profile) {
+                                    loader.visit(resource, true, true, false)?;
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                    if profile.is_none() && !location.optional {
+                        let exists = match root {
+                            Resource::Packaged(path) => {
+                                self.embedded.keys().any(|p| p.starts_with(path))
+                            }
+                            Resource::External(path) => path.is_dir(),
+                        };
+                        if !exists {
+                            return Err(BootError::Config(format!(
+                                "required config location is missing: {}",
+                                root.label()
+                            )));
+                        }
+                    }
+                    for name in names {
+                        for ext in ["yaml", "yml", "properties"] {
+                            let stem =
+                                profile.map_or_else(|| name.clone(), |p| format!("{name}-{p}"));
+                            let resource = root.map_path(root.path().join(format!("{stem}.{ext}")));
+                            loader.visit(resource, true, profile.is_some(), false)?;
+                        }
                     }
                 }
             }
         }
         Ok(loader.docs)
     }
+}
+
+struct Location {
+    resource: Resource,
+    directory: bool,
+    optional: bool,
+}
+
+impl Location {
+    fn directory(resource: Resource) -> Self {
+        Self {
+            resource,
+            directory: true,
+            optional: true,
+        }
+    }
+}
+
+fn parse_locations(value: &str) -> Result<Vec<Vec<Location>>, BootError> {
+    csv(value)
+        .map(|group| {
+            group
+                .split(';')
+                .map(|entry| {
+                    let entry = entry.trim();
+                    let (location, optional) = entry
+                        .strip_prefix("optional:")
+                        .map_or((entry, false), |loc| (loc, true));
+                    if location.is_empty() || location.contains(['*', '?']) {
+                        return Err(BootError::Config(format!(
+                            "unsupported config location {location:?}"
+                        )));
+                    }
+                    let resource = if let Some(path) = location.strip_prefix("classpath:") {
+                        Resource::Packaged(clean(Path::new(path.trim_start_matches('/')))?)
+                    } else if let Some(path) = location.strip_prefix("file:") {
+                        Resource::External(PathBuf::from(path))
+                    } else if !location.contains(':') {
+                        Resource::External(PathBuf::from(location))
+                    } else {
+                        return Err(BootError::Config(format!(
+                            "unsupported config location {location:?}"
+                        )));
+                    };
+                    Ok(Location {
+                        resource,
+                        directory: location.ends_with('/'),
+                        optional,
+                    })
+                })
+                .collect()
+        })
+        .collect()
 }
 
 fn flatten_json(path: &str, value: &serde_json::Value, out: &mut Pairs) {
@@ -351,6 +476,20 @@ enum Resource {
 }
 
 impl Resource {
+    fn map_path(&self, path: PathBuf) -> Self {
+        match self {
+            Self::Packaged(_) => Self::Packaged(path),
+            Self::External(_) => Self::External(path),
+        }
+    }
+
+    fn profile(&self, profile: &str) -> Option<Self> {
+        let path = self.path();
+        let stem = path.file_stem()?.to_str()?;
+        let extension = path.extension()?.to_str()?;
+        Some(self.map_path(path.with_file_name(format!("{stem}-{profile}.{extension}"))))
+    }
+
     fn path(&self) -> &Path {
         match self {
             Self::Packaged(p) | Self::External(p) => p,
