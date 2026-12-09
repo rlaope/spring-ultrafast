@@ -1,0 +1,9 @@
+# Java PetClinic default H2 vs the native hand port's Boot-configured H2 emulation.
+- name: vets JSON
+  path: /vets
+- name: vets HTML
+  path: /vets.html
+- name: owners paged with empty lastName
+  path: /owners?lastName=
+- name: owner details with pets
+  path: /owners/1

@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ultrafast = { path = "../../crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc", "orm"] }
+ultrafast = { path = "../../crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc", "orm", "starter-jdbc"] }
 ultrafast-webmvc = { path = "../../crates/ultrafast-webmvc" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 bytes = "1"

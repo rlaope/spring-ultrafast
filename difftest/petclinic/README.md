@@ -5,7 +5,23 @@ Spring PetClinic reference (Spring Boot 4.2, Java) on PostgreSQL. It is **local 
 needs a JDK, a local PostgreSQL and (the first time) Maven Central. CI does not run it; CI
 runs `cargo test -p petclinic`.
 
-## What it does
+## Default profile (H2)
+
+```sh
+difftest/petclinic/run.sh --profile default
+```
+
+This runs four read-only cases from `cases-default/01-h2.yaml`: `GET /vets`, `/vets.html`,
+`/owners?lastName=` and `/owners/1`. The status, relevant headers and response bodies are
+compared with the regular runner and proxy normalization; no response body is excluded.
+The unchanged Java PetClinic uses its `default` profile and real H2. The hand-ported Rust app
+excludes its manual JDBC beans and starts with Boot JDBC auto-configuration and no datasource
+URL. Boot compiles the pinned upstream H2 `schema.sql` and `data.sql` and loads them on its
+embedded SQLite connection. This profile neither needs nor resets PostgreSQL.
+
+This subset validates the hand port's database wiring, not the Java plugin-swap build.
+
+## What the PostgreSQL run does
 
 1. Copies the Java reference checkout (`PETCLINIC_REF`, default
    `../spring-ultrafast-ref/spring-petclinic`) to `target/difftest/petclinic-java` and builds
