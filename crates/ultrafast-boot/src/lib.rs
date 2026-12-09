@@ -15,6 +15,7 @@ use ultrafast_context::{
 
 pub use condition::{AutoConfiguration, BeanSelector, Condition, Plan, WebApplication};
 pub use config::{BootEnvironment, Source};
+pub use ultrafast_boot_macros::{ConfigurationProperties, auto_configuration};
 
 #[derive(Debug, thiserror::Error)]
 pub enum BootError {

@@ -10,6 +10,10 @@
 #[allow(unused_imports)]
 pub use ultrafast_macros::*;
 
+/// Spring Boot application and auto-configuration runtime.
+#[cfg(feature = "boot")]
+pub use ultrafast_boot as boot;
+
 /// Spring module `spring-core` (cargo feature `core`).
 #[cfg(feature = "core")]
 pub use ultrafast_core as core;

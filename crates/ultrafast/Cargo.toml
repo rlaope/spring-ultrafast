@@ -33,8 +33,13 @@ webflux = ["dep:ultrafast-webflux"]
 websocket = ["dep:ultrafast-websocket"]
 test = ["dep:ultrafast-test"]
 core-test = ["dep:ultrafast-core-test"]
+boot = ["dep:ultrafast-boot", "context"]
+starter-web = ["starter-webmvc"]
+starter-webmvc = ["boot", "web", "webmvc"]
+starter-jdbc = ["boot", "jdbc", "tx", "ultrafast-boot/jdbc"]
 
 [dependencies]
+ultrafast-boot = { path = "../ultrafast-boot", optional = true, default-features = false }
 ultrafast-macros = { path = "../ultrafast-macros" }
 ultrafast-core = { path = "../ultrafast-core", optional = true }
 ultrafast-beans = { path = "../ultrafast-beans", optional = true }

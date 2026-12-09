@@ -3426,6 +3426,7 @@ dependencies = [
  "ultrafast-aop",
  "ultrafast-aspects",
  "ultrafast-beans",
+ "ultrafast-boot",
  "ultrafast-context",
  "ultrafast-context-support",
  "ultrafast-core",
@@ -3500,12 +3501,22 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+ "ultrafast-boot-macros",
  "ultrafast-context",
  "ultrafast-jdbc",
  "ultrafast-tx",
  "ultrafast-webmvc",
  "url",
  "yaml-rust2",
+]
+
+[[package]]
+name = "ultrafast-boot-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

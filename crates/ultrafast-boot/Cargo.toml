@@ -13,6 +13,7 @@ default = ["jdbc"]
 jdbc = ["dep:ultrafast-jdbc", "dep:ultrafast-tx", "dep:sqlx"]
 
 [dependencies]
+ultrafast-boot-macros = { path = "../ultrafast-boot-macros" }
 ultrafast-jdbc = { path = "../ultrafast-jdbc", optional = true }
 ultrafast-tx = { path = "../ultrafast-tx", optional = true }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"], optional = true }
