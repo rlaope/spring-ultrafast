@@ -33,6 +33,8 @@ The adapter fixture `AdapterProbe.java` tests a mapped `Collections.singletonLis
 with runtime-created iterator slots and Object virtual dispatch. With
 `--features upstream-tests`, `PatternSwitches.java` checks Java 25 guarded
 binding-pattern cases, ordered guards and explicit `case null`.
+`Utf16Constants.java` checks lone high/low surrogate literals, folded string
+constants, interning, supplementary-character code units and stream replacement.
 Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 

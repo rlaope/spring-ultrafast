@@ -67,6 +67,8 @@ pub enum Retention {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnnotationValue {
     Constant(&'static str, &'static str),
+    /// A String constant that cannot be represented as a Rust `str`.
+    Utf16(&'static [u16]),
     Enum(&'static str),
     Class(&'static str),
     Array(&'static [AnnotationValue]),

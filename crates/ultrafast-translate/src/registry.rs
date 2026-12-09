@@ -650,6 +650,7 @@ pub(crate) fn constant_diagnostics(program: &Program, registry: &Registry) -> Ve
                 let constant = argument.and_then(|arg| arg.constant.as_ref());
                 if constant.is_some_and(|value| {
                     expected == Some(value.kind.as_str())
+                        && value.utf16.is_none()
                         && requirement.one_of.contains(&value.value)
                 }) {
                     continue;

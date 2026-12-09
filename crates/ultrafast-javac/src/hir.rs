@@ -28,11 +28,28 @@ pub struct Symbol {
     pub binary_name: Option<String>,
 }
 
-/// Keep constants losslessly as a kind and Java text (including NaN/Infinity).
+/// A javac constant, preserving non-Unicode Java strings as code units.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Constant {
     pub kind: String,
+    /// Text (including NaN/Infinity); empty when `utf16` carries a string.
     pub value: String,
+    /// Exact code units when a Java string contains a lone surrogate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub utf16: Option<Vec<u16>>,
+}
+
+impl Constant {
+    /// Lossless view of a string constant; `None` for other kinds.
+    pub fn string_units(&self) -> Option<std::borrow::Cow<'_, [u16]>> {
+        if self.kind != "STRING" {
+            return None;
+        }
+        Some(self.utf16.as_deref().map_or_else(
+            || std::borrow::Cow::Owned(self.value.encode_utf16().collect()),
+            std::borrow::Cow::Borrowed,
+        ))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

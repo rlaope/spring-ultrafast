@@ -380,6 +380,11 @@ class UltrafastFrontend {
             if (value == null) return null;
             String kind = value instanceof String ? "STRING" : type == null ? value.getClass().getSimpleName() : type.getKind().name();
             if (value instanceof Integer integer && kind.equals("BOOLEAN")) value = integer != 0;
+            // JSON strings are decoded as Unicode scalars by the Rust side.
+            // Only strings with lone surrogate code units need the numeric arm.
+            if (value instanceof String text && text.codePoints().anyMatch(c -> c >= 0xd800 && c <= 0xdfff)) {
+                return obj("kind", kind, "value", "", "utf16", text.chars().boxed().toList());
+            }
             // Preserve even an isolated Java UTF-16 code unit in a char literal.
             if (kind.equals("CHAR") && value instanceof Character character) value = (int) character;
             return obj("kind", kind, "value", value.toString());

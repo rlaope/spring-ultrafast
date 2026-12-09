@@ -211,6 +211,9 @@ fn annotation_arguments(node: &Node, file: &str, decls: &Declarations<'_>) -> Lo
 
 fn annotation_value(node: &Node, file: &str, decls: &Declarations<'_>) -> Lower {
     if let Some(constant) = &node.constant {
+        if let Some(units) = &constant.utf16 {
+            return Ok(format!("runtime::AnnotationValue::Utf16(&{units:?})"));
+        }
         return Ok(format!(
             "runtime::AnnotationValue::Constant({:?},{:?})",
             constant.kind, constant.value

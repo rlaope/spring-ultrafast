@@ -36,7 +36,9 @@ impl Emitter<'_, '_> {
                 format!("Value::Boolean({value})")
             }
             "STRING" => {
-                let units = value.encode_utf16().collect::<Vec<_>>();
+                let units = constant
+                    .string_units()
+                    .ok_or_else(|| self.unsupported(n, "invalid string constant"))?;
                 format!("h.intern(&{units:?})")
             }
             "BYTE" => format!(
