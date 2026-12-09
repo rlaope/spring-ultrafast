@@ -1,0 +1,20 @@
+# Java execution corpus
+
+`cargo test -p ultrafast-translate --test golden -- --nocapture` compiles all
+sources with real javac, lowers the same attributed source trees to Rust, and
+links the Rust once. Each Java main runs in its own JVM process and its own
+native process. Both must succeed and their stdout byte streams must match.
+This avoids counting output obtained from expected text files or rerunning one
+combined test program under different input labels.
+
+The generated programs are standalone Java mains, each covering a numeric or
+boolean boundary defined in `generate_boundaries.py`. The inputs are passed to
+nonconstant helper methods so the compiler exercises runtime lowering. The
+handwritten programs cover heap aliases and field hiding, inherited dispatch,
+initialization order, resource suppression, boxing/cache behavior, UTF-16,
+arrays, exception timing, and structured flow. Regenerate the checked-in
+boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
+
+Coverage of all constructs in the object model design is a separate gate from
+matching the programs present here. Missing constructs must fail lowering;
+these programs alone do not establish Spring or PetClinic compatibility.

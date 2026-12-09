@@ -38,7 +38,10 @@ impl Key {
         };
         if kind == Kind::Field
             && symbol.name == "length"
-            && symbol.owner.as_deref().is_some_and(|s| s.ends_with("[]"))
+            && node
+                .child("Expression")
+                .and_then(|n| n.erased_type.as_deref())
+                .is_some_and(|s| s.ends_with("[]"))
         {
             return None;
         }

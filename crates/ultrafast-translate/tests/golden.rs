@@ -34,7 +34,10 @@ fn real_jvm_and_native_stdout_match() {
         .filter(|p| p.extension().is_some_and(|e| e == "java"))
         .collect::<Vec<_>>();
     sources.sort();
-    assert!(!sources.is_empty());
+    assert!(
+        sources.len() >= 150,
+        "the standalone JVM/native corpus shrank"
+    );
     let scratch = tempfile::tempdir().unwrap();
     let java_out = scratch.path().join("classes");
     fs::create_dir(&java_out).unwrap();

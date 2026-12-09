@@ -56,6 +56,7 @@ impl<'a> Field<'a> {
 enum Payload {
     Object(BTreeMap<String, Value>),
     String(Vec<u16>),
+    Boxed(Value),
     Array {
         component: String,
         elements: Vec<Value>,
@@ -80,9 +81,58 @@ pub struct Heap {
     // reentrant on this single execution thread. Failures are sticky.
     initialized: BTreeMap<String, bool>,
     stdout: Option<Value>,
+    boxed: BTreeMap<(String, i64), Value>,
+    suppressed: BTreeMap<usize, Vec<Value>>,
 }
 
 impl Heap {
+    pub fn box_primitive(&mut self, value: Value) -> JavaResult {
+        let (class, number, cached) = match value {
+            Value::Boolean(b) => ("java.lang.Boolean", i64::from(b), true),
+            Value::Byte(n) => ("java.lang.Byte", i64::from(n), true),
+            Value::Short(n) => ("java.lang.Short", i64::from(n), (-128..=127).contains(&n)),
+            Value::Char(n) => ("java.lang.Character", i64::from(n), n <= 127),
+            Value::Int(n) => ("java.lang.Integer", i64::from(n), (-128..=127).contains(&n)),
+            Value::Long(n) => ("java.lang.Long", n, (-128..=127).contains(&n)),
+            _ => return Err(self.throw("java.lang.VerifyError")),
+        };
+        let key = (class.to_owned(), number);
+        if cached && let Some(&existing) = self.boxed.get(&key) {
+            return Ok(existing);
+        }
+        let new = self.allocate(class.into(), Payload::Boxed(value));
+        if cached {
+            self.boxed.insert(key, new);
+        }
+        Ok(new)
+    }
+
+    pub fn boxed_value(&self, value: Value) -> Option<Value> {
+        match self.slot(value)?.payload {
+            Payload::Boxed(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    pub fn add_suppressed(&mut self, primary: Value, secondary: Value) -> JavaResult<()> {
+        if primary == secondary {
+            return Err(self.throw("java.lang.IllegalArgumentException"));
+        }
+        let i = self.checked_index(primary)?;
+        self.suppressed.entry(i).or_default().push(secondary);
+        Ok(())
+    }
+
+    pub fn get_suppressed(&mut self, primary: Value) -> JavaResult {
+        let i = self.checked_index(primary)?;
+        let values = self.suppressed.get(&i).cloned().unwrap_or_default();
+        let result = self.array("java.lang.Throwable", values.len() as i32)?;
+        for (i, v) in values.into_iter().enumerate() {
+            self.array_put(result, i as i32, v)?;
+        }
+        Ok(result)
+    }
+
     pub fn get_static(&mut self, key: &str) -> JavaResult {
         self.statics
             .get(key)
@@ -244,8 +294,28 @@ impl Heap {
                 if let Some(parents) = self.parents.get(class) {
                     pending.extend(parents.iter().map(String::as_str));
                 }
-                if let Some(parent) = builtin_parent(class) {
-                    pending.push(parent);
+                pending.extend(builtin_parent(class));
+                if matches!(
+                    class,
+                    "java.lang.String"
+                        | "java.lang.Boolean"
+                        | "java.lang.Character"
+                        | "java.lang.Number"
+                        | "java.lang.Throwable"
+                ) {
+                    pending.push("java.io.Serializable");
+                }
+                if matches!(
+                    class,
+                    "java.lang.String"
+                        | "java.lang.Boolean"
+                        | "java.lang.Character"
+                        | "java.lang.Byte"
+                        | "java.lang.Short"
+                        | "java.lang.Integer"
+                        | "java.lang.Long"
+                ) {
+                    pending.push("java.lang.Comparable");
                 }
             }
         }
@@ -344,6 +414,10 @@ pub fn primitive_type(value: Value) -> Option<&'static str> {
 
 fn builtin_parent(class: &str) -> Option<&'static str> {
     Some(match class {
+        "java.lang.Byte" | "java.lang.Short" | "java.lang.Integer" | "java.lang.Long" => {
+            "java.lang.Number"
+        }
+        "java.lang.StringIndexOutOfBoundsException" => "java.lang.IndexOutOfBoundsException",
         "java.lang.Exception" | "java.lang.Error" => "java.lang.Throwable",
         "java.lang.RuntimeException" => "java.lang.Exception",
         "java.lang.IndexOutOfBoundsException"

@@ -9,6 +9,28 @@ enum Flow {
     Continue(Option<&'static str>),
 }
 
+fn with_resource(
+    h: &mut Heap,
+    resource: Value,
+    body: impl FnOnce(&mut Heap) -> JavaResult<Flow>,
+) -> JavaResult<Flow> {
+    let completion = body(h);
+    if resource == Value::Null {
+        return completion;
+    }
+    match (
+        completion,
+        call(h, resource, "java.lang.AutoCloseable#close()", &[], true),
+    ) {
+        (state, Ok(_)) => state,
+        (Err(primary), Err(secondary)) => {
+            h.add_suppressed(primary.0, secondary.0)?;
+            Err(primary)
+        }
+        (Ok(_), Err(error)) => Err(error),
+    }
+}
+
 fn condition(h: &mut Heap, v: Value) -> JavaResult<bool> {
     match v {
         Value::Boolean(b) => Ok(b),
@@ -31,7 +53,23 @@ fn long(h: &mut Heap, v: Value) -> JavaResult<i64> {
         integer(h, v).map(i64::from)
     }
 }
-fn convert(h: &mut Heap, v: Value, target: &str) -> JavaResult {
+fn convert(h: &mut Heap, mut v: Value, target: &str) -> JavaResult {
+    let primitive = runtime::is_primitive(target);
+    if primitive && target != "void" && matches!(v, Value::Null | Value::Ref(_)) {
+        if v == Value::Null {
+            return Err(h.throw("java.lang.NullPointerException"));
+        }
+        v = h
+            .boxed_value(v)
+            .ok_or_else(|| h.throw("java.lang.ClassCastException"))?;
+    } else if !primitive && runtime::primitive_type(v).is_some() {
+        let boxed = h.box_primitive(v)?;
+        return if h.is_instance(boxed, target) {
+            Ok(boxed)
+        } else {
+            Err(h.throw("java.lang.ClassCastException"))
+        };
+    }
     Ok(match target {
         "boolean" => Value::Boolean(condition(h, v)?),
         "byte" => Value::Byte(long(h, v)? as i8),
@@ -157,6 +195,7 @@ fn multi_array(h: &mut Heap, ty: &str, sizes: &[i32]) -> JavaResult {
 }
 
 fn java_string(h: &mut Heap, v: Value) -> JavaResult<Vec<u16>> {
+    let v = h.boxed_value(v).unwrap_or(v);
     let text = match v {
         Value::Null => "null".to_owned(),
         Value::Boolean(v) => v.to_string(),
@@ -185,8 +224,30 @@ fn java_string(h: &mut Heap, v: Value) -> JavaResult<Vec<u16>> {
 }
 fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> JavaResult {
     let arg = args.first().copied().unwrap_or(Value::Void);
+    if let Some(value) = h.boxed_value(receiver) {
+        let suffix = id.split_once('#').map_or(id, |(_, sig)| sig);
+        match suffix {
+            "equals(java.lang.Object)" => {
+                return Ok(Value::Boolean(h.boxed_value(arg) == Some(value)));
+            }
+            "toString()" => {
+                let units = java_string(h, value)?;
+                return Ok(h.string(units));
+            }
+            "hashCode()" => {
+                return Ok(Value::Int(match value {
+                    Value::Boolean(true) => 1231,
+                    Value::Boolean(false) => 1237,
+                    Value::Long(n) => (n ^ ((n as u64 >> 32) as i64)) as i32,
+                    other => integer(h, other)?,
+                }));
+            }
+            _ => (),
+        }
+    }
     match id {
         "java.lang.Object#<init>()" => Ok(Value::Void),
+        "java.lang.Throwable#getSuppressed()" => h.get_suppressed(receiver),
         "java.lang.Object#equals(java.lang.Object)" => Ok(Value::Boolean(receiver == arg)),
         "java.lang.Object#hashCode()" => Ok(Value::Int(h.identity_hash(receiver))),
         "java.lang.Object#toString()" => {

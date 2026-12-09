@@ -29,6 +29,29 @@ pub(crate) fn standard() -> Registry {
     ] {
         registry.intrinsic(Kind::Type, ty, None, "type");
     }
+    for wrapper in ["Boolean", "Byte", "Short", "Character", "Integer", "Long"] {
+        let owner = format!("java.lang.{wrapper}");
+        registry.intrinsic(Kind::Type, &owner, None, "type");
+        for (sig, desc, handler) in [
+            (
+                "equals(java.lang.Object)",
+                "(Ljava/lang/Object;)Z",
+                "box_equals",
+            ),
+            ("hashCode()", "()I", "box_hash"),
+            ("toString()", "()Ljava/lang/String;", "box_string"),
+        ] {
+            registry.intrinsic(Kind::Method, &format!("{owner}#{sig}"), Some(desc), handler);
+        }
+    }
+    registry.intrinsic(Kind::Type, "java.lang.Number", None, "type");
+    registry.intrinsic(Kind::Type, "java.lang.Comparable", None, "type");
+    registry.intrinsic(
+        Kind::Method,
+        "java.lang.Throwable#getSuppressed()",
+        Some("()[Ljava/lang/Throwable;"),
+        "suppressed",
+    );
     for annotation in ["java.lang.Override", "java.lang.SuppressWarnings"] {
         registry.intrinsic(Kind::Annotation, annotation, None, "source_annotation");
     }

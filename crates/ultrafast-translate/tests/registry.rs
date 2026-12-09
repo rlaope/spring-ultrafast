@@ -1,5 +1,5 @@
 use ultrafast_javac::Frontend;
-use ultrafast_translate::{Registry, missing_symbols};
+use ultrafast_translate::{Registry, generate, missing_symbols};
 
 #[test]
 fn inventory_linkage_by_erased_symbol_and_report_source() {
@@ -35,6 +35,44 @@ fn inventory_linkage_by_erased_symbol_and_report_source() {
         report
             .contains("template=unsupported-api.yml&title=UF0001%20java.lang.Math%23abs%28long%29")
     );
+}
+
+#[test]
+fn registered_but_unlinked_adapter_cannot_generate_a_binary() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("Blocked.java");
+    std::fs::write(
+        &source,
+        "class Blocked { int demo(int i) { return Math.abs(i); } }",
+    )
+    .unwrap();
+    let program = Frontend::new(17)
+        .analyze(temp.path(), &[source], &[])
+        .unwrap();
+    let mut registry = Registry::standard();
+    registry
+        .extend_toml(
+            r#"
+        version = 1
+        [[mapping]]
+        kind = "type"
+        symbol = "java.lang.Math"
+        rust = "jdk::Math"
+        [[mapping]]
+        kind = "method"
+        symbol = "java.lang.Math#abs(int)"
+        descriptor = "(I)I"
+        rust = "jdk::math_abs_int"
+    "#,
+        )
+        .unwrap();
+    assert!(missing_symbols(&program, &registry).is_empty());
+    let Err(diagnostics) = generate(&program, &registry) else {
+        panic!("generated code with an unlinked adapter");
+    };
+    assert!(diagnostics.iter().any(|d| d.to_string().contains(
+        "java.lang.Math#abs(int) (mapping adapter ABI not implemented) at Blocked.java:1"
+    )));
 }
 
 #[test]

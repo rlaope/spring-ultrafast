@@ -189,10 +189,23 @@ impl Emitter<'_, '_> {
     }
 
     fn try_stmt(&mut self, n: &Node) -> Lower {
-        if let Some(resource) = n.child("Resources") {
-            return Err(self.unsupported(resource, "try-with-resources"));
+        let mut resources = Vec::new();
+        for resource in kids(n, "Resources") {
+            if resource.kind == "VARIABLE" {
+                let statement = self.declare(resource)?;
+                let key = super::id(resource)
+                    .ok_or_else(|| self.unsupported(resource, "unbound resource"))?;
+                resources.push((statement, self.locals[key].clone()));
+            } else {
+                let expression = self.expr(resource)?;
+                let local = self.fresh();
+                resources.push((format!("let {local} = {expression};"), local));
+            }
         }
-        let trial = self.stmt(self.required(n, "Block")?, None)?;
+        let mut trial = self.stmt(self.required(n, "Block")?, None)?;
+        for (statement, local) in resources.into_iter().rev() {
+            trial = scope(&format!("{statement} with_resource(h,{local},|h| {trial})"));
+        }
         let mut result = format!("let previous = {trial};\n");
         for catch in kids(n, "Catches") {
             let param = self.required(catch, "Parameter")?;

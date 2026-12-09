@@ -81,15 +81,26 @@ impl Emitter<'_, '_> {
         if source == target || target == "void" {
             return Ok(false);
         }
-        if is_primitive(source) != is_primitive(target) {
-            return Err(self.unsupported(n, format!("boxing or unboxing {source} to {target}")));
-        }
-        Ok(is_primitive(target))
+        Ok(is_primitive(source) || is_primitive(target))
     }
 
     pub(super) fn value_as(&mut self, n: &Node, target: &str) -> Lower {
         let conversion = self.conversion(n, target)?;
         let value = self.expr(n)?;
+        let primitive = match target {
+            "java.lang.Boolean" => "boolean",
+            "java.lang.Byte" => "byte",
+            "java.lang.Short" => "short",
+            "java.lang.Character" => "char",
+            "java.lang.Integer" => "int",
+            "java.lang.Long" => "long",
+            _ => "",
+        };
+        let value = if !primitive.is_empty() && is_primitive(ty(n)) && primitive != ty(n) {
+            format!("{{ let value = {value}; convert(h,value,{primitive:?})? }}")
+        } else {
+            value
+        };
         Ok(if conversion {
             format!("{{ let value = {value}; convert(h,value,{target:?})? }}")
         } else {
@@ -256,6 +267,21 @@ impl Emitter<'_, '_> {
                 let operand = self.required(n, "Expression")?;
                 let v = self.value_as(operand, ty(n))?;
                 if is_primitive(ty(n)) {
+                    if !is_primitive(ty(operand))
+                        && !matches!(
+                            ty(operand),
+                            "java.lang.Boolean"
+                                | "java.lang.Byte"
+                                | "java.lang.Short"
+                                | "java.lang.Character"
+                                | "java.lang.Integer"
+                                | "java.lang.Long"
+                        )
+                    {
+                        return Err(
+                            self.unsupported(n, "casting a generic reference to a primitive")
+                        );
+                    }
                     v
                 } else {
                     let target = self.required(n, "Type")?;
