@@ -58,6 +58,63 @@ pub trait JavaDispatch: std::fmt::Debug + Sync {
     ) -> JavaResult;
 }
 
+/// A declared Java member, selected by its full erased JVM descriptor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MemberId<'a> {
+    pub class: &'a str,
+    pub name: &'a str,
+    pub descriptor: &'a str,
+}
+
+/// An isolated translated application. Use the heap entry points to reenter
+/// Java when a method adapter already receives `&mut Heap`.
+pub trait AppHost: Send {
+    fn heap(&mut self) -> &mut Heap;
+    fn construct(&mut self, class: &str, descriptor: &str, args: &[Value]) -> JavaResult {
+        self.heap().app_construct(class, descriptor, args)
+    }
+    fn invoke(&mut self, id: MemberId<'_>, receiver: Option<Value>, args: &[Value]) -> JavaResult {
+        self.heap().app_invoke(id, receiver, args)
+    }
+    fn read_field(&mut self, id: MemberId<'_>, receiver: Option<Value>) -> JavaResult {
+        self.heap().app_read_field(id, receiver)
+    }
+    fn write_field(
+        &mut self,
+        id: MemberId<'_>,
+        receiver: Option<Value>,
+        value: Value,
+    ) -> JavaResult<()> {
+        self.heap().app_write_field(id, receiver, value)
+    }
+}
+
+/// Lookup tables supplied by the generated workspace; separate from erased SAM dispatch.
+#[doc(hidden)]
+pub trait HostDispatch: std::fmt::Debug + Sync {
+    fn construct(
+        &self,
+        heap: &mut Heap,
+        class: &str,
+        descriptor: &str,
+        args: &[Value],
+    ) -> JavaResult;
+    fn invoke(
+        &self,
+        heap: &mut Heap,
+        id: MemberId<'_>,
+        receiver: Option<Value>,
+        args: &[Value],
+    ) -> JavaResult;
+    fn field(
+        &self,
+        heap: &mut Heap,
+        id: MemberId<'_>,
+        receiver: Option<Value>,
+        write: Option<Value>,
+    ) -> JavaResult;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Retention {
     Class,
@@ -153,9 +210,50 @@ pub struct Heap {
     native: BTreeMap<usize, Box<dyn Any + Send>>,
     native_virtual: BTreeMap<String, BTreeMap<String, VirtualAdapter>>,
     dispatch: Option<&'static dyn JavaDispatch>,
+    app_dispatch: Option<&'static dyn HostDispatch>,
 }
 
 impl Heap {
+    #[doc(hidden)]
+    pub fn install_app_dispatch(&mut self, dispatch: &'static dyn HostDispatch) {
+        self.app_dispatch = Some(dispatch);
+    }
+
+    pub fn app_construct(&mut self, class: &str, descriptor: &str, args: &[Value]) -> JavaResult {
+        self.app_dispatch
+            .ok_or_else(|| self.throw("java.lang.InstantiationError"))?
+            .construct(self, class, descriptor, args)
+    }
+
+    pub fn app_invoke(
+        &mut self,
+        id: MemberId<'_>,
+        receiver: Option<Value>,
+        args: &[Value],
+    ) -> JavaResult {
+        self.app_dispatch
+            .ok_or_else(|| self.throw("java.lang.NoSuchMethodError"))?
+            .invoke(self, id, receiver, args)
+    }
+
+    pub fn app_read_field(&mut self, id: MemberId<'_>, receiver: Option<Value>) -> JavaResult {
+        self.app_dispatch
+            .ok_or_else(|| self.throw("java.lang.NoSuchFieldError"))?
+            .field(self, id, receiver, None)
+    }
+
+    pub fn app_write_field(
+        &mut self,
+        id: MemberId<'_>,
+        receiver: Option<Value>,
+        value: Value,
+    ) -> JavaResult<()> {
+        self.app_dispatch
+            .ok_or_else(|| self.throw("java.lang.NoSuchFieldError"))?
+            .field(self, id, receiver, Some(value))
+            .map(|_| ())
+    }
+
     /// Install the generated program's vtable before executing Java code.
     pub fn with_dispatch(dispatch: &'static dyn JavaDispatch) -> Self {
         Self {

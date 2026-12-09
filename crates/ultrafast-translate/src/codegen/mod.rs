@@ -12,6 +12,7 @@ mod enum_class;
 mod expr;
 mod functional;
 mod generic;
+mod host;
 mod metadata;
 mod nested;
 mod record;
@@ -102,7 +103,7 @@ pub fn generate(program: &Program, registry: &Registry) -> Result<Generated, Vec
         }
     };
     let codegen = Codegen::new(program, registry, &unlinked, &mut errors);
-    let lowering = codegen.lower(links, metadata, &mut errors);
+    let lowering = codegen.lower(program, links, metadata, &mut errors);
     match lowering {
         Ok(result) if errors.is_empty() => Ok(result),
         Ok(_) => Err(errors),
@@ -354,6 +355,7 @@ impl<'a> Codegen<'a> {
 
     fn lower(
         self,
+        program: &Program,
         links: adapter::Links<'_>,
         metadata: metadata::Metadata,
         diagnostics: &mut Vec<Diagnostic>,
@@ -382,6 +384,8 @@ impl<'a> Codegen<'a> {
         let mut initializers = String::new();
         let mut starts = String::new();
         let mut parents = links.setup;
+        let mut app_host = host::Host::default();
+        app_host.anonymous(&self, program);
         for (class, (binary, simple)) in &self.class_names {
             // Most top-level names need no runtime table entry.
             if class != binary || class.rsplit('.').next() != Some(*simple) {
@@ -392,6 +396,7 @@ impl<'a> Codegen<'a> {
             }
         }
         for (&name, class) in &self.classes {
+            app_host.class(&self, name, class);
             let class_result = (|| -> Lower<()> {
                 let mut emitter = Emitter {
                     cg: &self,
@@ -781,6 +786,7 @@ impl runtime::JavaDispatch for GeneratedDispatch {{
 pub const ANNOTATIONS: &[runtime::AnnotationSite] = &[{annotations}];
 fn new_heap() -> JavaResult<Heap> {{
     let mut heap = Heap::with_dispatch(&GeneratedDispatch);
+    heap.install_app_dispatch(&GeneratedDispatch);
     let h = &mut heap;
     {parents}
     {annotation_hooks}
@@ -798,6 +804,7 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
     result.map(|_| ()).map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))
 }}
 "#));
+        out.push_str(&app_host.emit());
         Ok(Generated {
             lib: out,
             mains,

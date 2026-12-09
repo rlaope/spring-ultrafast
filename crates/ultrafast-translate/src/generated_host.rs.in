@@ -1,0 +1,108 @@
+
+struct GeneratedAppHost(Heap);
+impl runtime::AppHost for GeneratedAppHost {
+    fn heap(&mut self) -> &mut Heap { &mut self.0 }
+}
+
+/// Create an isolated host for translated application code.
+pub fn new_host() -> JavaResult<Box<dyn runtime::AppHost>> {
+    Ok(Box::new(GeneratedAppHost(new_heap()?)))
+}
+
+fn host_value_matches(h: &Heap, value: Value, ty: &str) -> bool {
+    match ty {
+        "boolean" => matches!(value, Value::Boolean(_)),
+        "byte" => matches!(value, Value::Byte(_)),
+        "short" => matches!(value, Value::Short(_)),
+        "char" => matches!(value, Value::Char(_)),
+        "int" => matches!(value, Value::Int(_)),
+        "long" => matches!(value, Value::Long(_)),
+        "float" => matches!(value, Value::Float(_)),
+        "double" => matches!(value, Value::Double(_)),
+        "void" => value == Value::Void,
+        _ => value == Value::Null || h.is_instance(value, ty),
+    }
+}
+
+fn host_args(h: &mut Heap, types: &[&str], args: &[Value]) -> JavaResult<()> {
+    if types.len() != args.len() || types.iter().zip(args).any(|(ty, &v)| !host_value_matches(h,v,ty)) {
+        return Err(h.throw("java.lang.VerifyError"));
+    }
+    Ok(())
+}
+
+fn host_receiver(h: &mut Heap, class: &str, receiver: Option<Value>, is_static: bool) -> JavaResult {
+    match (is_static, receiver) {
+        (true, None) => Ok(Value::Null),
+        (false, Some(Value::Null)) => Err(h.throw("java.lang.NullPointerException")),
+        (false, Some(v)) if h.is_instance(v, class) => Ok(v),
+        _ => Err(h.throw("java.lang.VerifyError")),
+    }
+}
+
+type HostConstructor = (&'static str, &'static [&'static str], Option<&'static str>,
+    &'static [(&'static str, &'static str)], Option<fn(&mut Heap, Value) -> JavaResult<()>>);
+
+impl runtime::HostDispatch for GeneratedDispatch {
+    fn construct(&self, h: &mut Heap, class: &str, descriptor: &str, args: &[Value]) -> JavaResult {
+        match class { @@HOST_NON_INSTANTIABLE@@ _ => {} }
+        let (key, types, outer, captures, extra): HostConstructor = match (class, descriptor) {
+            @@HOST_CONSTRUCTORS@@
+            _ => return Err(h.throw("java.lang.NoSuchMethodError")),
+        };
+        let offset = usize::from(outer.is_some());
+        let end = offset + types.len();
+        if args.len() != end + captures.len() {
+            return Err(h.throw("java.lang.VerifyError"));
+        }
+        host_args(h, types, &args[offset..end])?;
+        if let Some(outer) = outer {
+            host_receiver(h, outer, Some(args[0]), false)?;
+        }
+        if captures.iter().zip(&args[end..]).any(|((_, ty), &v)| !host_value_matches(h, v, ty)) {
+            return Err(h.throw("java.lang.VerifyError"));
+        }
+        let object = allocate(h, class)?;
+        if outer.is_some() {
+            h.put(object, &format!("$outer:{class}"), args[0])?;
+        }
+        for ((field, _), &value) in captures.iter().zip(&args[end..]) {
+            h.put(object, field, value)?;
+        }
+        call(h, object, key, &args[offset..end], false)?;
+        if let Some(init_fields) = extra { init_fields(h, object)?; }
+        Ok(object)
+    }
+
+    fn invoke(&self, h: &mut Heap, id: runtime::MemberId<'_>, receiver: Option<Value>, args: &[Value]) -> JavaResult {
+        let (key, types, is_static, is_virtual): (&str, &[&str], bool, bool) = match (id.class, id.name, id.descriptor) {
+            @@HOST_METHODS@@
+            _ => return Err(h.throw("java.lang.NoSuchMethodError")),
+        };
+        host_args(h, types, args)?;
+        let this = host_receiver(h, id.class, receiver, is_static)?;
+        call(h, this, key, args, is_virtual)
+    }
+
+    fn field(&self, h: &mut Heap, id: runtime::MemberId<'_>, receiver: Option<Value>, write: Option<Value>) -> JavaResult {
+        let (key, ty, is_static, is_final, constant): (&str, &str, bool, bool, bool) = match (id.class, id.name, id.descriptor) {
+            @@HOST_FIELDS@@
+            _ => return Err(h.throw("java.lang.NoSuchFieldError")),
+        };
+        let this = host_receiver(h, id.class, receiver, is_static)?;
+        if let Some(value) = write {
+            if is_final { return Err(h.throw("java.lang.IllegalAccessError")); }
+            if !host_value_matches(h, value, ty) { return Err(h.throw("java.lang.VerifyError")); }
+        }
+        if is_static {
+            if !constant { initialize(h, id.class)?; }
+            if let Some(value) = write {
+                h.set_static(key,value);
+                Ok(Value::Void)
+            } else { h.get_static(key) }
+        } else if let Some(value) = write {
+            h.put(this,key,value)?;
+            Ok(Value::Void)
+        } else { h.get(this,key) }
+    }
+}
