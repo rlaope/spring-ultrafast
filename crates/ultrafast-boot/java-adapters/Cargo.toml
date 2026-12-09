@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "ultrafast-boot-host"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+ultrafast-boot = { path = "..", default-features = false }
+ultrafast-context = { path = "../../ultrafast-context" }
+ultrafast-translate = { path = "../../ultrafast-translate" }

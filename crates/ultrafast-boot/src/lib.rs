@@ -151,6 +151,15 @@ impl SpringApplication {
     }
 
     pub async fn run(self) -> Result<ApplicationContext, BootError> {
+        Ok(self.prepare()?.refresh_async().await?)
+    }
+
+    /// Start a non-servlet context on the caller's thread, for synchronous launchers.
+    pub fn run_blocking(self) -> Result<ApplicationContext, BootError> {
+        Ok(self.prepare()?.refresh()?)
+    }
+
+    fn prepare(self) -> Result<ApplicationContextBuilder, BootError> {
         let early = self.environment.load(false)?;
         logging::LoggingLevels::from_environment(&early)?.initialize()?;
         let env = Arc::new(self.environment.build()?);
@@ -161,7 +170,7 @@ impl SpringApplication {
         let builder = apply_plan(self.plan, env, builder);
         let mode = early.get_property_or("spring.main.banner-mode", "console")?;
         print_banner(&self.banner, &early, &mode, std::io::stdout().lock())?;
-        Ok(builder.refresh_async().await?)
+        Ok(builder)
     }
 }
 

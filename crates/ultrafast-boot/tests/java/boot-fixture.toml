@@ -1,0 +1,29 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.boot.SpringApplication"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::application_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.context.ConfigurableApplicationContext"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::context_type"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.boot.autoconfigure.SpringBootApplication"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::boot_application"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.boot.SpringApplication#run(java.lang.Class,java.lang.String[])"
+descriptor = "(Ljava/lang/Class;[Ljava/lang/String;)Lorg/springframework/context/ConfigurableApplicationContext;"
+static = true
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::run"
+preflight = "ultrafast_boot_host::preflight"

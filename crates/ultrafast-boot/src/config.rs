@@ -34,7 +34,7 @@ pub enum Source {
 }
 
 /// Inputs to the ConfigData environment, including packaged resources and external roots.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct BootEnvironment {
     embedded: HashMap<PathBuf, String>,
     external: Vec<PathBuf>,
