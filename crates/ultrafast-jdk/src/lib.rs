@@ -7,6 +7,7 @@ pub mod case;
 pub mod charset;
 pub mod lang;
 pub mod locale;
+pub mod math;
 pub mod time;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};

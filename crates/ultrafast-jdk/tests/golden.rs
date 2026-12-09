@@ -127,3 +127,8 @@ fn case_matches_openjdk() {
 fn zones_match_openjdk() {
     golden("ZoneProbe");
 }
+
+#[test]
+fn math_matches_openjdk() {
+    golden("MathProbe");
+}

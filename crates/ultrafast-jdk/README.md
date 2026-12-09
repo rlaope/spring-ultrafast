@@ -14,6 +14,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `locale.toml` | `LocaleProbe` | `Locale.ENGLISH` and the Java object protocol through both declared and erased receiver types |
 | `case.toml` | `CaseProbe` | Simple Unicode case equality, supplementary and unpaired UTF-16, null, version-specific mappings |
 | `zones.toml` | `ZoneProbe` | Region IDs and aliases, fixed and prefixed offsets, historical and recurring transitions, DST gaps and overlaps, epoch round trips, Object protocol and exception classes |
+| `math.toml` | `MathProbe` | BigInteger arithmetic beyond 64 bits, scaled BigDecimal factories and comparison, extreme scales, caches, object protocol and null arguments |
 
 For `ZoneId.of(String)` and `Instant.atZone(ZoneId)`, the `jdk-zone-data`
 feature exports the build JDK's IANA tzdb wall-offset history and recurring
