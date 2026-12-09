@@ -15,6 +15,7 @@ const UNTREEIFY: usize = 6;
 pub(super) struct Entry {
     pub key: Value,
     pub value: Value,
+    pub view: Option<Value>,
     hash: i32,
 }
 
@@ -34,6 +35,7 @@ pub(super) struct Table {
     pub len: usize,
     pub revision: i32,
     pub key_set: Option<Value>,
+    pub entry_set: Option<Value>,
 }
 
 impl Table {
@@ -50,6 +52,7 @@ impl Table {
             len: 0,
             revision: 0,
             key_set: None,
+            entry_set: None,
         }
     }
 
@@ -64,6 +67,18 @@ impl Table {
 
     pub fn entry(&self, id: Id) -> Entry {
         self.entries[id]
+    }
+
+    pub(super) fn set_entry_view(&mut self, id: Id, view: Value) {
+        self.entries[id].view = Some(view);
+    }
+
+    pub(super) fn set_value(&mut self, id: Id, value: Value) -> Value {
+        std::mem::replace(&mut self.entries[id].value, value)
+    }
+
+    pub(super) fn is_tree_node(&self, id: Id) -> bool {
+        self.bins[self.bin(self.entries[id].hash)].root.is_some()
     }
 
     pub fn linked(&self) -> bool {
@@ -271,10 +286,14 @@ fn lookup(heap: &mut Heap, receiver: Value, key: Value, hash: i32) -> JavaResult
 }
 
 pub(super) fn get(heap: &mut Heap, receiver: Value, key: Value) -> JavaResult<Option<Entry>> {
-    let hash = hash(heap, key)?;
-    let id = lookup(heap, receiver, key, hash)?;
+    let id = find(heap, receiver, key)?;
     id.map(|i| table(heap, receiver).map(|t| t.entry(i)))
         .transpose()
+}
+
+pub(super) fn find(heap: &mut Heap, receiver: Value, key: Value) -> JavaResult<Option<Id>> {
+    let hash = hash(heap, key)?;
+    lookup(heap, receiver, key, hash)
 }
 
 fn tree_insert_position(
@@ -450,9 +469,14 @@ pub(super) fn put(
     };
     let t = table(heap, receiver)?;
     if let Some(id) = found {
-        return Ok(Some(std::mem::replace(&mut t.entries[id].value, value)));
+        return Ok(Some(t.set_value(id, value)));
     }
-    let entry = Entry { key, value, hash };
+    let entry = Entry {
+        key,
+        value,
+        view: None,
+        hash,
+    };
     let id = if let Some(free) = t.free.pop() {
         t.entries[free] = entry;
         free
@@ -493,12 +517,15 @@ pub(super) fn put(
 }
 
 pub(super) fn remove(heap: &mut Heap, receiver: Value, key: Value) -> JavaResult<Option<Value>> {
-    let hash = hash(heap, key)?;
-    let Some(id) = lookup(heap, receiver, key, hash)? else {
+    let Some(id) = find(heap, receiver, key)? else {
         return Ok(None);
     };
+    remove_id(heap, receiver, id).map(Some)
+}
+
+pub(super) fn remove_id(heap: &mut Heap, receiver: Value, id: Id) -> JavaResult {
     let t = table(heap, receiver)?;
-    let bin = t.bin(hash);
+    let bin = t.bin(t.entry(id).hash);
     t.bins[bin].chain.retain(|&old| old != id);
     if let Some(mut root) = t.bins[bin].root {
         if tree::small_after_remove(&t.links, root) {
@@ -520,8 +547,19 @@ pub(super) fn remove(heap: &mut Heap, receiver: Value, key: Value) -> JavaResult
         Entry {
             key: Value::Null,
             value: Value::Null,
+            view: None,
             hash: 0,
         },
     );
-    Ok(Some(removed.value))
+    if let Some(view) = removed.view {
+        super::entries::replace_pair(
+            heap,
+            view,
+            super::entries::Pair {
+                key: removed.key,
+                value: removed.value,
+            },
+        )?;
+    }
+    Ok(removed.value)
 }

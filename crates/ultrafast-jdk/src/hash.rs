@@ -1,4 +1,6 @@
 //! HashMap, HashSet, and LinkedHashSet over the Java heap's object protocol.
+mod entries;
+mod sorted;
 mod table;
 mod tree;
 
@@ -39,6 +41,7 @@ fn register(heap: &mut Heap, class: &str, slots: &[(&str, VirtualAdapter)]) {
 pub fn hash_map_type(heap: &mut Heap) {
     map_type(heap);
     set_type(heap);
+    entries::register_entries(heap);
     heap.set_parents("java.util.AbstractMap", &[MAP]);
     heap.set_parents(
         HASH_MAP,
@@ -59,6 +62,7 @@ pub fn hash_map_type(heap: &mut Heap) {
             ("containsKey(java.lang.Object)", map_has),
             ("size()", size),
             ("keySet()", key_set),
+            ("entrySet()", entries::map_entries),
             ("equals(java.lang.Object)", map_equals),
             ("hashCode()", map_hash),
             ("toString()", map_text),
@@ -69,6 +73,22 @@ pub fn hash_map_type(heap: &mut Heap) {
         register_set(heap, keys);
         heap.register_virtual(keys, "add(java.lang.Object)", unsupported);
     }
+}
+
+pub fn map_entry_type(heap: &mut Heap) {
+    entries::entry_type(heap);
+}
+
+pub fn entry_set(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    entries::map_entries(heap, receiver, args)
+}
+
+pub fn tree_map_type(heap: &mut Heap) {
+    sorted::map_type(heap);
+}
+
+pub fn initialize_tree_map(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    sorted::initialize(heap, receiver, args)
 }
 
 pub fn linked_map_type(heap: &mut Heap) {
@@ -202,7 +222,12 @@ fn map_remove(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
 }
 
 fn size(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    Ok(Value::Int(table(heap, receiver)?.len as i32))
+    let len = if sorted::is_sorted(heap, receiver) {
+        sorted::state(heap, receiver)?.size
+    } else {
+        table(heap, receiver)?.len
+    };
+    Ok(Value::Int(len as i32))
 }
 
 fn key_set(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
@@ -314,7 +339,7 @@ fn next(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
 }
 
 fn set_hash(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    let iter = iterator(heap, receiver, &[])?;
+    let iter = protocol::iterator_of(heap, receiver)?;
     let mut hash = 0i32;
     while protocol::has_next(heap, iter)? {
         let item = protocol::next(heap, iter)?;
@@ -331,7 +356,7 @@ fn set_equals(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     if !heap.is_instance(other, SET) {
         return Ok(Value::Boolean(false));
     }
-    let actual = set_size(heap, receiver, &[])?;
+    let actual = heap.invoke_virtual(receiver, "size()", &[])?;
     if heap.invoke_virtual(other, "size()", &[])? != actual {
         return Ok(Value::Boolean(false));
     }
@@ -364,17 +389,14 @@ fn equality_result(heap: &Heap, result: JavaResult) -> JavaResult {
 fn walk_map(
     heap: &mut Heap,
     receiver: Value,
-    mut visit: impl FnMut(&mut Heap, table::Entry) -> JavaResult<bool>,
+    mut visit: impl FnMut(&mut Heap, entries::Pair) -> JavaResult<bool>,
 ) -> JavaResult<bool> {
-    let t = table(heap, receiver)?;
-    let revision = t.revision;
-    let order = t.order();
+    let (revision, order) = entries::order(heap, receiver)?;
     for id in order {
-        let t = table(heap, receiver)?;
-        if t.revision != revision {
+        if entries::revision(heap, receiver)? != revision {
             return Err(heap.throw(protocol::CONCURRENT));
         }
-        let entry = t.entry(id);
+        let entry = entries::pair_at(heap, receiver, id)?;
         if !visit(heap, entry)? {
             return Ok(false);
         }

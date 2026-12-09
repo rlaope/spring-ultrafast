@@ -47,6 +47,14 @@ build JDK; Java is not involved at runtime. Float/double varargs require
 translator support. Date/time, octal, scientific and hexadecimal floating
 conversions are outside this subset.
 
+`map_entries.toml` links live, cached `entrySet()` views for HashMap,
+LinkedHashMap and natural-order TreeMap. Adapters can invoke the erased slots
+`entrySet()`, `iterator()`, `hasNext()`, `next()`, `getKey()`, `getValue()` and
+`setValue(java.lang.Object)` on the same heap. Iteration follows node IDs in
+encounter order; it never hashes or compares a key to retrieve the value.
+`MapEntriesProbe` compares live updates, iterator invalidation and ordering
+with the JVM, including keys that print when their protocol methods run.
+
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
 `UF0001`; no general pattern parser or locale-specific styles are linked.
