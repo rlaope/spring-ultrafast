@@ -62,6 +62,62 @@ crate = "ultrafast-jdk"
 
 [[mapping]]
 kind = "constructor"
+symbol = "java.lang.IllegalStateException#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+rust = "ultrafast_jdk::throwable::new_message"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.IllegalStateException#<init>(java.lang.Throwable)"
+descriptor = "(Ljava/lang/Throwable;)V"
+rust = "ultrafast_jdk::throwable::new_cause"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.IllegalStateException#<init>(java.lang.String,java.lang.Throwable)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Throwable;)V"
+rust = "ultrafast_jdk::throwable::new_message_and_cause"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.UnsupportedOperationException#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+rust = "ultrafast_jdk::throwable::new_message"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.UnsupportedOperationException#<init>(java.lang.Throwable)"
+descriptor = "(Ljava/lang/Throwable;)V"
+rust = "ultrafast_jdk::throwable::new_cause"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.UnsupportedOperationException#<init>(java.lang.String,java.lang.Throwable)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Throwable;)V"
+rust = "ultrafast_jdk::throwable::new_message_and_cause"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.RuntimeException#<init>(java.lang.String,java.lang.Throwable)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Throwable;)V"
+rust = "ultrafast_jdk::throwable::new_message_and_cause"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.IllegalArgumentException#<init>(java.lang.String,java.lang.Throwable)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Throwable;)V"
+rust = "ultrafast_jdk::throwable::new_message_and_cause"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
 symbol = "java.text.ParseException#<init>(java.lang.String,int)"
 descriptor = "(Ljava/lang/String;I)V"
 rust = "ultrafast_jdk::throwable::new_parse"

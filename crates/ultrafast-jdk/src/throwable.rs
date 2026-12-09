@@ -32,6 +32,14 @@ pub fn new_cause(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult
     Ok(Value::Void)
 }
 
+pub fn new_message_and_cause(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [message, cause] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    heap.initialize_throwable(receiver, message, Some(cause))?;
+    Ok(Value::Void)
+}
+
 pub fn new_empty(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     heap.initialize_throwable(receiver, Value::Null, None)?;
     Ok(Value::Void)

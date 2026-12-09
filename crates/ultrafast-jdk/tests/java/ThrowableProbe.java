@@ -8,7 +8,46 @@ public class ThrowableProbe {
         public String getLocalizedMessage() { return "localized"; }
     }
 
+    static class Cause extends RuntimeException {
+        public String toString() {
+            System.out.println("render cause");
+            return "cause 😀";
+        }
+    }
+
+    static void parts(Throwable value, Throwable expectedCause) {
+        System.out.println(value.toString());
+        System.out.println(value.getCause() == expectedCause);
+    }
+
+    static void runtimeConstructors() {
+        String message = "missing state 😀";
+        Throwable state = new IllegalStateException(message);
+        System.out.println(state.getMessage() == message);
+        parts(state, null);
+        parts(new IllegalStateException((String) null), null);
+        Throwable cause = new Cause();
+        parts(new IllegalStateException(cause), cause);
+        parts(new IllegalStateException((Throwable) null), null);
+        parts(new IllegalStateException(message, cause), cause);
+        Throwable unsupported = new UnsupportedOperationException(message);
+        System.out.println(unsupported instanceof UnsupportedOperationException);
+        System.out.println(unsupported instanceof RuntimeException);
+        parts(unsupported, null);
+        parts(new UnsupportedOperationException(cause), cause);
+        parts(new UnsupportedOperationException(null, cause), cause);
+        parts(new RuntimeException(message, cause), cause);
+        parts(new IllegalArgumentException(message, null), null);
+        RuntimeException throwing = new IllegalStateException(message, cause);
+        try {
+            throw throwing;
+        } catch (IllegalStateException caught) {
+            System.out.println(caught == throwing);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        runtimeConstructors();
         Throwable root = new RuntimeException("test 😀");
         Throwable nested = new IllegalArgumentException(root);
         Throwable other = new RuntimeException(nested);
