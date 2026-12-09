@@ -1,0 +1,56 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.Class"
+rust = "ultrafast_jdk::class::class_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.ClassLoader"
+rust = "ultrafast_jdk::class::loader_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.ClassLoader#getSystemClassLoader()"
+descriptor = "()Ljava/lang/ClassLoader;"
+static = true
+rust = "ultrafast_jdk::class::system_loader"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Object#getClass()"
+descriptor = "()Ljava/lang/Class;"
+rust = "ultrafast_jdk::class::object_class"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#isAssignableFrom(java.lang.Class)"
+descriptor = "(Ljava/lang/Class;)Z"
+rust = "ultrafast_jdk::class::assignable"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#getName()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::class::name"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#getSimpleName()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::class::simple_name"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Class#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::class::class_text"
+crate = "ultrafast-jdk"

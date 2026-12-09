@@ -6,6 +6,7 @@ pub mod base64_url;
 #[cfg(feature = "jdk-case-data")]
 pub mod case;
 pub mod charset;
+pub mod class;
 pub mod collections;
 pub mod comparator;
 pub mod function;
