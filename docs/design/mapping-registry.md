@@ -45,6 +45,12 @@ Read it with `Heap::represented_class`; `Heap::class` still reports
 binary and simple names with `set_class_names` for adapter-created classes
 where the Java name differs from the heap's type key.
 
+A mapped `String` constructor must initialize the receiver it was given, not
+allocate another String. `Heap::initialize_string` installs owned UTF-16 units
+exactly once; `initialize_string_chars` copies a Java `char[]`, and
+`initialize_string_utf8` decodes a Java `byte[]` using the OpenJDK 18+ UTF-8
+default with Java malformed-sequence replacement.
+
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
 ## Worked example

@@ -218,3 +218,17 @@ symbol = "java.lang.Class#getSimpleName()"
 descriptor = "()Ljava/lang/String;"
 rust = "adapter_fixture::class_simple_name"
 crate = "adapter-fixture"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.String#<init>(byte[])"
+descriptor = "([B)V"
+rust = "adapter_fixture::string_bytes"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.String#<init>(char[])"
+descriptor = "([C)V"
+rust = "adapter_fixture::string_chars"
+crate = "adapter-fixture"

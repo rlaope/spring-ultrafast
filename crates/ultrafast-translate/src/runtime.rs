@@ -416,6 +416,68 @@ impl Heap {
         self.allocate("java.lang.String".into(), Payload::String(units))
     }
 
+    /// Install UTF-16 storage into the fresh `String` receiver of a mapped
+    /// constructor. The heap identity is retained; an initialized String is
+    /// immutable, including if it came from the literal pool.
+    pub fn initialize_string(&mut self, receiver: Value, units: Vec<u16>) -> JavaResult<()> {
+        let index = self.checked_index(receiver)?;
+        let slot = &mut self.slots[index];
+        if slot.class != "java.lang.String" || !matches!(slot.payload, Payload::Object(_)) {
+            return Err(self.throw("java.lang.VerifyError"));
+        }
+        slot.payload = Payload::String(units);
+        Ok(())
+    }
+
+    /// Initialize a mapped `String(char[])` constructor with a defensive copy.
+    pub fn initialize_string_chars(&mut self, receiver: Value, chars: Value) -> JavaResult<()> {
+        let index = self.checked_index(chars)?;
+        let Payload::Array {
+            component,
+            elements,
+        } = &self.slots[index].payload
+        else {
+            return Err(self.throw("java.lang.VerifyError"));
+        };
+        if component != "char" {
+            return Err(self.throw("java.lang.VerifyError"));
+        }
+        let units: Option<Vec<u16>> = elements
+            .iter()
+            .map(|v| match *v {
+                Value::Char(unit) => Some(unit),
+                _ => None,
+            })
+            .collect();
+        let units = units.ok_or_else(|| self.throw("java.lang.VerifyError"))?;
+        self.initialize_string(receiver, units)
+    }
+
+    /// Initialize `String(byte[])` using the OpenJDK 18+ UTF-8 default and
+    /// OpenJDK's malformed-input replacement boundaries.
+    pub fn initialize_string_utf8(&mut self, receiver: Value, bytes: Value) -> JavaResult<()> {
+        let index = self.checked_index(bytes)?;
+        let Payload::Array {
+            component,
+            elements,
+        } = &self.slots[index].payload
+        else {
+            return Err(self.throw("java.lang.VerifyError"));
+        };
+        if component != "byte" {
+            return Err(self.throw("java.lang.VerifyError"));
+        }
+        let bytes: Option<Vec<u8>> = elements
+            .iter()
+            .map(|v| match *v {
+                Value::Byte(byte) => Some(byte as u8),
+                _ => None,
+            })
+            .collect();
+        let bytes = bytes.ok_or_else(|| self.throw("java.lang.VerifyError"))?;
+        self.initialize_string(receiver, decode_java_utf8(&bytes))
+    }
+
     pub fn intern(&mut self, units: &[u16]) -> Value {
         if let Some(&value) = self.literals.get(units) {
             return value;
@@ -622,6 +684,36 @@ impl Heap {
         }
         Ok(value)
     }
+}
+
+fn decode_java_utf8(mut bytes: &[u8]) -> Vec<u16> {
+    let mut units = Vec::with_capacity(bytes.len());
+    while !bytes.is_empty() {
+        match std::str::from_utf8(bytes) {
+            Ok(tail) => {
+                units.extend(tail.encode_utf16());
+                break;
+            }
+            Err(error) => {
+                let (valid, invalid) = bytes.split_at(error.valid_up_to());
+                units.extend(
+                    std::str::from_utf8(valid)
+                        .expect("validated UTF-8 prefix")
+                        .encode_utf16(),
+                );
+                units.push(0xfffd);
+                // OpenJDK consumes an encoded surrogate as one malformed
+                // prefix, rather than rejecting each byte individually.
+                let width = match invalid {
+                    [0xed, 0xa0..=0xbf, 0x80..=0xbf, ..] => 3,
+                    [0xed, 0xa0..=0xbf, ..] => 2,
+                    _ => error.error_len().unwrap_or(invalid.len()),
+                };
+                bytes = &invalid[width..];
+            }
+        }
+    }
+    units
 }
 
 pub fn is_primitive(ty: &str) -> bool {

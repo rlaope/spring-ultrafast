@@ -68,6 +68,23 @@ public class AdapterProbe {
         catch (NullPointerException expected) { System.out.println("null class"); }
     }
 
+    static void mappedStrings() {
+        String bytes = new String(new byte[]{65, (byte)0xc3, (byte)0xa9, (byte)0xf0,
+            (byte)0x9f, (byte)0x98, (byte)0x80, (byte)0xed, (byte)0xa0, (byte)0x80, 66});
+        System.out.println(bytes);
+        System.out.println(bytes.length());
+        System.out.println(bytes.charAt(0));
+        char[] data = {'a', (char)0xd800, 'b'};
+        String chars = new String(data);
+        data[0] = 'c';
+        System.out.println(chars.charAt(0));
+        System.out.println((int)chars.charAt(1));
+        System.out.println(new String(new char[]{'a'}) == "a");
+        System.out.println(new String(new byte[]{}).isEmpty());
+        try { new String((byte[])null); }
+        catch (NullPointerException expected) { System.out.println("null bytes"); }
+    }
+
     public static void main(String[] args) {
         System.out.println(qualifier().abs(argument()));
         System.out.println(order);
@@ -84,6 +101,7 @@ public class AdapterProbe {
         System.out.println(reference.apply(lambda.apply("SAM")));
         callbacks();
         classObjects();
+        mappedStrings();
         counter = null;
         try { counter.addAndGet(argument()); }
         catch (NullPointerException expected) { System.out.println(order); }

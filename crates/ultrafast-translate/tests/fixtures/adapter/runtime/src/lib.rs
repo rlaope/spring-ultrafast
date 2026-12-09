@@ -220,6 +220,22 @@ pub fn class_simple_name(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResu
     h.class_name(receiver, true)
 }
 
+pub fn string_bytes(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [bytes] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    h.initialize_string_utf8(receiver, *bytes)?;
+    Ok(Value::Void)
+}
+
+pub fn string_chars(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [chars] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    h.initialize_string_chars(receiver, *chars)?;
+    Ok(Value::Void)
+}
+
 pub fn deprecated(h: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
     if site.target != "AdapterProbe" || site.name != "java.lang.Deprecated" || site.line != 1 {
         return Err(h.throw("java.lang.VerifyError"));
