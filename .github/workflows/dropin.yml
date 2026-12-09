@@ -1,4 +1,4 @@
-name: Drop-in Maven
+name: Drop-in
 
 on:
   workflow_dispatch:
@@ -57,4 +57,46 @@ jobs:
           path: |
             target/difftest/dropin/*.log
             target/difftest/dropin/metrics.txt
+          if-no-files-found: ignore
+
+  realworld:
+    name: RealWorld one-line Gradle swap (H2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+      REALWORLD_REF: ${{ github.workspace }}/target/upstream/realworld
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install repository Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Fetch pinned RealWorld
+        run: |
+          git init "$REALWORLD_REF"
+          git -C "$REALWORLD_REF" fetch --depth=1 https://github.com/raeperd/realworld-springboot-java.git \
+            c3db51391d5365ad2795dff4a38f9ab3da1775df
+      - name: Run plugin fixture with the checkout CLI
+        run: |
+          cargo build --locked -p ultrafast-cli
+          bash plugins/gradle/test.sh
+      - name: Compare unchanged RealWorld on the JVM and as a Rust binary
+        run: difftest/realworld/run.sh --dropin
+      - name: Save differential logs and measurements
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realworld-dropin
+          path: |
+            target/difftest/realworld.*/*.log
+            target/difftest/realworld.*/*.diff
+            target/difftest/realworld.*/*/*.log
+            target/difftest/realworld.*/metrics.txt
           if-no-files-found: ignore

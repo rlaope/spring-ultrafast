@@ -17,7 +17,11 @@ is the plugin id in `build.gradle`, including no change to the version or
 
 Each run has its own `target/difftest/realworld.*` directory (printed at
 startup) with source copies, build/server logs, the original Newman reports,
-and the comparison. The process on each side owns fresh in-memory H2 state;
+and the comparison. `metrics.txt` records the artifact size in bytes, the
+elapsed monotonic time to the first successful `/tags` probe (milliseconds),
+and process RSS just after that probe (KiB). The 200 ms poll interval limits
+startup precision; a single run is not a benchmark. The process on each side
+owns fresh in-memory H2 state;
 the peer uses the same loopback port after the JVM is stopped. Override the
 chosen port with `REALWORLD_PORT` if needed. The upstream
 `doc/run-api-tests.sh` calls `npx newman` with its entire collection and original

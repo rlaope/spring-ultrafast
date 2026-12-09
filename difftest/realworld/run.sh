@@ -108,12 +108,19 @@ wait_up() {
 }
 
 status=0
+monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
 run_side() {
-  local app=$1
-  shift
+  local app=$1 artifact=$2 started ready size rss
+  shift 2
+  started=$(monotonic_ns)
   (cd "$app" && exec "$@" "${args[@]}") >"$app/server.log" 2>&1 &
   pid=$!
   wait_up "$app/server.log"
+  ready=$(monotonic_ns)
+  size=$(wc -c < "$artifact")
+  rss=$(ps -o rss= -p "$pid")
+  printf '%s bytes=%d http_ready_ms=%d rss_kib=%d\n' \
+    "${app##*/}" "$size" "$(( (ready - started) / 1000000 ))" "$rss" | tee -a "$work/metrics.txt"
   printf '== Newman (%s)\n' "${app##*/}"
   # Upstream script invokes npx newman with its original collection and delay.
   # Pass USERNAME explicitly as a Newman global too: some npx environments
@@ -128,11 +135,11 @@ run_side() {
   stop_server
 }
 
-run_side "$oracle" "$java" -jar "$jvm_artifact"
+run_side "$oracle" "$jvm_artifact" "$java" -jar "$jvm_artifact"
 if [[ $mode == --dropin ]]; then
-  run_side "$peer" "$peer_artifact"
+  run_side "$peer" "$peer_artifact" "$peer_artifact"
 else
-  run_side "$peer" "$java" -jar "$peer_artifact"
+  run_side "$peer" "$peer_artifact" "$java" -jar "$peer_artifact"
 fi
 python3 "$here/compare.py" "$oracle" "$peer" | tee "$work/comparison.log" || status=1
 exit "$status"
