@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod caffeine;
+pub mod commons_collections4;
 pub mod commons_lang3;
 pub mod guava;
 pub mod jackson2;
