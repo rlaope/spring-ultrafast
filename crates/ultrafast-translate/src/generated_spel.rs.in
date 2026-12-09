@@ -97,6 +97,29 @@ pub struct JavaObject {
     class: String,
 }
 
+impl JavaObject {
+    fn format(&self, class: &str, getter: Option<&str>) -> Option<SpelResult<String>> {
+        let binary = APP_METADATA.classes.iter().find(|c| c.name == class)?.binary_name;
+        let descriptor = format!("L{};", binary.replace('.', "/"));
+        with_heap(&self.execution, |heap| {
+            let Some(format) = heap.view_format().filter(|format| (format.matches)(heap, &descriptor)) else {
+                return Ok(None);
+            };
+            let value = match getter {
+                Some(getter) => call(heap, self.reference, getter, &[], true).map_err(|thrown| {
+                    ExpressionException::new(format!("Java getter threw {}", heap.class(thrown.0).unwrap_or("java.lang.Throwable")))
+                })?,
+                None => self.reference,
+            };
+            let text = (format.print)(heap, &descriptor, value).map_err(|thrown| {
+                ExpressionException::new(format!("Java formatter threw {}", heap.class(thrown.0).unwrap_or("java.lang.Throwable")))
+            })?;
+            let units = heap.string_units(text).ok_or_else(|| ExpressionException::new("Java formatter did not return a String"))?;
+            String::from_utf16(units).map(Some).map_err(|error| ExpressionException::new(error.to_string()))
+        }).transpose()
+    }
+}
+
 impl SpelObject for JavaObject {
     fn type_name(&self) -> &str {
         &self.class
@@ -121,6 +144,13 @@ impl SpelObject for JavaObject {
             })?;
             view(&self.execution, heap, value, &mut Vec::new())
         }))
+    }
+    fn format_value(&self) -> Option<SpelResult<String>> {
+        self.format(&self.class, None)
+    }
+    fn format_property(&self, name: &str) -> Option<SpelResult<String>> {
+        let (getter, class) = property(&self.class, name)?;
+        self.format(class, Some(getter))
     }
     fn property_type(&self, name: &str) -> Option<JavaType> {
         let (_, ty) = property(&self.class, name)?;
@@ -201,6 +231,28 @@ fn view(
                     },
                     elements,
                 )
+            } else if heap.is_instance(value, "java.util.Collection") {
+                if arrays.len() == 255 || arrays.contains(&value) {
+                    return Err(ExpressionException::new("SpEL cannot snapshot a cyclic or excessively deep Java collection"));
+                }
+                let error = |heap: &Heap, thrown: super::runtime::Thrown| {
+                    ExpressionException::new(format!("Java collection iterator threw {}", heap.class(thrown.0).unwrap_or("java.lang.Throwable")))
+                };
+                let iterator = heap.invoke_virtual(value, "iterator()", &[]).map_err(|thrown| error(heap, thrown))?;
+                arrays.push(value);
+                let mut elements = Vec::new();
+                loop {
+                    match heap.invoke_virtual(iterator, "hasNext()", &[]).map_err(|thrown| error(heap, thrown))? {
+                        Value::Boolean(true) => {
+                            let item = heap.invoke_virtual(iterator, "next()", &[]).map_err(|thrown| error(heap, thrown))?;
+                            elements.push(view(execution, heap, item, arrays)?);
+                        }
+                        Value::Boolean(false) => break,
+                        _ => return Err(ExpressionException::new("Java iterator returned non-boolean hasNext")),
+                    }
+                }
+                arrays.pop();
+                SpelValue::list(elements)
             } else {
                 SpelValue::object(Arc::new(JavaObject {
                     execution: execution.clone(),

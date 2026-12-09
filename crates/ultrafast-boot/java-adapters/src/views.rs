@@ -68,8 +68,11 @@ pub fn add_attribute(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRe
     let [name, value] = *args else {
         return Err(heap.throw("java.lang.VerifyError"));
     };
-    let name = string(heap, name)?;
-    attributes(heap, receiver)?.insert(name, value);
+    heap.invoke_virtual(
+        receiver,
+        "put(java.lang.Object,java.lang.Object)",
+        &[name, value],
+    )?;
     Ok(receiver)
 }
 
@@ -134,37 +137,67 @@ pub fn model_and_view(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaR
     let model = if model == Value::Null {
         Attributes::new()
     } else {
-        attributes(heap, model)?.clone()
+        attributes(heap, model)?
     };
     heap.set_native(receiver, View { name, model })?;
     Ok(Value::Void)
 }
 
 pub(super) fn new_model(heap: &mut Heap) -> JavaResult {
+    ultrafast_jdk::hash::linked_map_type(heap);
     model_type(heap);
     let model = heap.object(BINDING_MODEL, &[]);
-    heap.set_native(model, Attributes::new())?;
+    ultrafast_jdk::hash::initialize_linked_map(heap, model, &[])?;
     Ok(model)
 }
 
-pub(super) fn attributes(heap: &mut Heap, model: Value) -> JavaResult<&mut Attributes> {
-    heap.native_mut::<Attributes>(model)
+fn attributes(heap: &mut Heap, model: Value) -> JavaResult<Attributes> {
+    let entries = heap.invoke_virtual(model, "entrySet()", &[])?;
+    let iterator = heap.invoke_virtual(entries, "iterator()", &[])?;
+    let mut output = Attributes::new();
+    while heap.invoke_virtual(iterator, "hasNext()", &[])? == Value::Boolean(true) {
+        let entry = heap.invoke_virtual(iterator, "next()", &[])?;
+        let key = heap.invoke_virtual(entry, "getKey()", &[])?;
+        let value = heap.invoke_virtual(entry, "getValue()", &[])?;
+        output.insert(string(heap, key)?, value);
+    }
+    Ok(output)
 }
 
 pub(super) fn merge(heap: &mut Heap, model: Value, values: Attributes) -> JavaResult<()> {
-    attributes(heap, model)?.extend(values);
+    for (name, value) in values {
+        put(heap, model, name, value)?;
+    }
     Ok(())
 }
 
 pub(super) fn put(heap: &mut Heap, model: Value, name: String, value: Value) -> JavaResult<()> {
-    attributes(heap, model)?.insert(name, value);
+    let key = heap.string(name.encode_utf16().collect());
+    heap.invoke_virtual(
+        model,
+        "put(java.lang.Object,java.lang.Object)",
+        &[key, value],
+    )?;
     Ok(())
+}
+
+pub(super) fn model_get(heap: &mut Heap, model: Value, name: &str) -> JavaResult<Value> {
+    let key = heap.string(name.encode_utf16().collect());
+    heap.invoke_virtual(model, "get(java.lang.Object)", &[key])
+}
+
+pub(super) fn model_contains(heap: &mut Heap, model: Value, name: &str) -> JavaResult<bool> {
+    let key = heap.string(name.encode_utf16().collect());
+    Ok(
+        heap.invoke_virtual(model, "containsKey(java.lang.Object)", &[key])?
+            == Value::Boolean(true),
+    )
 }
 
 pub(super) struct Render {
     pub(super) name: String,
     pub(super) model: Attributes,
-    pub(super) binding: Option<(String, Binding)>,
+    pub(super) bindings: Vec<(String, Binding)>,
 }
 
 impl Render {
@@ -178,20 +211,20 @@ impl Render {
             let view = heap.native_mut::<View>(value)?;
             let name = view.name.clone();
             let overrides = view.model.clone();
-            let mut model = attributes(heap, model)?.clone();
+            let mut model = attributes(heap, model)?;
             model.extend(overrides);
             Ok(Self {
                 name,
                 model,
-                binding: None,
+                bindings: Vec::new(),
             })
         } else {
             let name = string(heap, value)?;
-            let model = attributes(heap, model)?.clone();
+            let model = attributes(heap, model)?;
             Ok(Self {
                 name,
                 model,
-                binding: None,
+                bindings: Vec::new(),
             })
         }
     }
@@ -219,7 +252,7 @@ impl Render {
                     .map_err(|_| io::Error::other("mismatched generated expression ABI"))?;
                 model = model.with(key, *view);
             }
-            if let Some((name, binding)) = self.binding {
+            for (name, binding) in self.bindings {
                 model = model.with_binding(name, binding);
             }
             let rendered = resolver.render_model(&self.name, request, model)?;

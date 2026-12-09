@@ -119,6 +119,12 @@ def main():
             Case("custom validator resolves specific message code", "/probe/model/custom", witness="Already used by a different entry", form={"title": "taken"}),
             Case("custom validator uses default message", "/probe/model/custom", witness="Not allowed", form={"title": "blocked"}),
             Case("custom validator replaces default", "/probe/model/custom", witness="accepted", form={"title": ""}),
+            Case("model factory without optional id", "/probe/draft", witness='value="new"'),
+            Case("model factory receives boxed optional id", "/probe/draft/7", witness='value="seed-7"'),
+            Case("implicit bean binds inherited fields, dates and custom value", "/probe/draft/7",
+                 witness='value="2024-02-29"', form={"title": "edited", "date": "2024-02-29", "choice": "alpha"}),
+            Case("custom conversion failure is a binding error", "/probe/draft/7",
+                 witness="Choice error", form={"title": "edited", "choice": "unknown"}),
             Case("redirect substitutes path and formats ordered query attributes", "/probe/model/route/7?title=A+B%26C", 302),
             Case("redirect consumes explicit path attribute", "/probe/model/override/7?target=other+id", 302),
         ]
@@ -177,6 +183,10 @@ def main():
         assert b"2024-02-29" not in jvm[form_start + 5][3] and b"2024-02-29" not in jvm[form_start + 7][3]
         if jvm[-2][1][1] != "/probe/model/7/target?kind=route&page=1&title=A+B%26C#result" or jvm[-1][1][1] != "/probe/model/other%20id/target":
             raise SystemExit(f"unexpected JVM locations: {jvm[-2:]!r}")
+        draft_responses = {case.name: response[3] for case, response in zip(cases, jvm, strict=True) if case.path.startswith("/probe/draft")}
+        if (b'value="beta" selected="selected"' not in draft_responses["model factory receives boxed optional id"]
+                or b'value="alpha" selected="selected"' not in draft_responses["implicit bean binds inherited fields, dates and custom value"]):
+            raise SystemExit(f"JVM did not select the formatted options: {draft_responses!r}")
         if native != jvm:
             mismatch = "\n".join(f"{case.name}:\nJVM: {expected!r}\nNative: {actual!r}"
                                  for case, expected, actual in zip(cases, jvm, native)

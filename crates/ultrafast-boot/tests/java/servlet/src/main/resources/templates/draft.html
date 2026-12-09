@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<form method="post" th:object="${draft}">
+    <input type="text" th:field="*{title}">
+    <input type="date" th:field="*{date}">
+    <select th:field="*{choice}"><option th:each="item : ${options}" th:value="${item}" th:text="${item.code}"></option></select>
+    <p th:if="${#fields.hasErrors('choice')}">Choice error</p>
+</form>

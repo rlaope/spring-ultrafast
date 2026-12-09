@@ -91,10 +91,14 @@ pub(crate) fn located(origin: Origin, symbol: &str, message: &str) -> String {
     format!("{diagnostic}\n{message}")
 }
 
-/// Until Boot mounts the formatter registry, do not emit an app that would ignore it.
-/// Remove this mount guard only with binding and rendering integration.
+/// Do not emit a Boot app that would silently ignore a servlet formatter.
 pub fn require_mount(metadata: &AppMetadata) -> Result<(), String> {
-    if metadata.boot_calls.is_empty() {
+    if metadata.boot_calls.is_empty()
+        || metadata
+            .classpath
+            .iter()
+            .any(|class| class.binary_name == "jakarta.servlet.Servlet")
+    {
         return Ok(());
     }
     if let Some(class) = metadata.classes.iter().find(|class| {

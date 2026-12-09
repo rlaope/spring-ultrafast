@@ -74,6 +74,12 @@ pub struct MemberId<'a> {
 /// the Java heap crate. The renderer and generator agree on the boxed value.
 pub type ViewFactory = fn(Box<dyn AppHost>) -> Result<Box<dyn AppView>, String>;
 
+#[derive(Clone, Copy, Debug)]
+pub struct ViewFormat {
+    pub matches: fn(&mut Heap, &str) -> bool,
+    pub print: fn(&mut Heap, &str, Value) -> JavaResult,
+}
+
 pub trait AppView: Send {
     fn value(&self, value: Value) -> Result<Box<dyn Any + Send + Sync>, String>;
     fn into_host(self: Box<Self>) -> Result<Box<dyn AppHost>, String>;
@@ -324,6 +330,7 @@ pub struct Heap {
     abstract_handlers: BTreeMap<String, AbstractHandler>,
     abstract_slots: BTreeMap<&'static str, Vec<MemberId<'static>>>,
     interceptors: BTreeMap<String, (Interceptor, bool)>,
+    view_format: Option<ViewFormat>,
     proxy_targets: BTreeMap<usize, Value>,
     application_launch: Option<(Value, ApplicationLaunch)>,
 }
@@ -483,6 +490,14 @@ impl Heap {
         } else {
             None
         }
+    }
+
+    pub fn set_view_format(&mut self, format: ViewFormat) {
+        self.view_format = Some(format);
+    }
+
+    pub fn view_format(&self) -> Option<ViewFormat> {
+        self.view_format
     }
 
     /// Attach advice for an annotation on this execution's heap.

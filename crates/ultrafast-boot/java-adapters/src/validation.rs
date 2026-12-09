@@ -173,9 +173,13 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
                     .annotations
                     .iter()
                     .chain(method.parameters.iter().flat_map(|param| {
+                        // Boot's servlet plan must consume this exact site or its separate
+                        // preflight rejects the parameter as an unsupported integration.
                         let mvc_form = !metadata.boot_calls.is_empty()
-                            && super::beans::site(param.annotations, super::forms::MODEL_ATTRIBUTE)
-                                .is_some();
+                            && metadata
+                                .classpath
+                                .iter()
+                                .any(|c| c.binary_name == "jakarta.servlet.Servlet");
                         param
                             .annotations
                             .iter()

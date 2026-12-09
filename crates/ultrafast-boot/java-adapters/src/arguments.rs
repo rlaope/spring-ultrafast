@@ -12,6 +12,7 @@ const NO_DEFAULT: &str = "\n\t\t\n\t\t\n\u{e000}\u{e001}\u{e002}\n\t\t\t\t\n";
 enum Type {
     Text,
     Int,
+    BoxedInt,
     Long,
     Boolean,
 }
@@ -27,12 +28,16 @@ pub(super) struct Argument {
 
 pub(super) enum Resolved {
     Text(String),
+    BoxedInt(i32),
     Value(Value),
 }
 impl Resolved {
     pub fn in_heap(self, heap: &mut Heap) -> Value {
         match self {
             Self::Text(s) => heap.string(s.encode_utf16().collect()),
+            Self::BoxedInt(value) => heap
+                .box_primitive(Value::Int(value))
+                .expect("Integer boxing"),
             Self::Value(value) => value,
         }
     }
@@ -43,7 +48,7 @@ fn java_whitespace(c: char) -> bool {
         | '\u{2008}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}')
 }
 
-fn java_number(raw: &str) -> Option<i64> {
+pub(super) fn java_number(raw: &str) -> Option<i64> {
     let text: String = raw.chars().filter(|&c| !java_whitespace(c)).collect();
     let (negative, unsigned) = text
         .strip_prefix('-')
@@ -84,6 +89,7 @@ impl Argument {
         let ty = match parameter.descriptor {
             "Ljava/lang/String;" => Type::Text,
             "I" => Type::Int,
+            "Ljava/lang/Integer;" => Type::BoxedInt,
             "J" => Type::Long,
             "Z" => Type::Boolean,
             _ => return Err(at(site, "unsupported translated MVC argument type")),
@@ -119,7 +125,7 @@ impl Argument {
         let Some(name) = name.or(parameter.name) else {
             return Err(at(site, "translated MVC argument requires a name"));
         };
-        if !required && default.is_none() && !matches!(ty, Type::Text) {
+        if !required && default.is_none() && !matches!(ty, Type::Text | Type::BoxedInt) {
             return Err(at(
                 site,
                 "optional primitive MVC argument requires an explicit default",
@@ -139,6 +145,7 @@ impl Argument {
 
     pub fn matches_path(self, path: &str) -> bool {
         self.query
+            || !self.required
             || path.split('/').any(|segment| {
                 segment.strip_prefix('{').and_then(|s| s.strip_suffix('}')) == Some(self.name)
             })
@@ -182,6 +189,18 @@ impl Argument {
         };
         let value = match self.ty {
             Type::Text => return Ok(Resolved::Text(raw)),
+            Type::BoxedInt => {
+                return java_number(&raw)
+                    .and_then(|v| i32::try_from(v).ok())
+                    .map(Resolved::BoxedInt)
+                    .ok_or_else(|| {
+                        MvcError::TypeMismatch {
+                            name: self.name.into(),
+                            value: raw,
+                        }
+                        .into()
+                    });
+            }
             Type::Int => java_number(&raw)
                 .and_then(|n| i32::try_from(n).ok())
                 .map(Value::Int),

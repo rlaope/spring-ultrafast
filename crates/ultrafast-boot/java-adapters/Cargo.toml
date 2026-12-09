@@ -18,7 +18,7 @@ uuid = { version = "1", default-features = false, features = ["v4"] }
 ultrafast-boot = { path = "..", default-features = false, features = ["jdbc", "webmvc", "cache"] }
 ultrafast-context = { path = "../../ultrafast-context" }
 ultrafast-context-support = { path = "../../ultrafast-context-support" }
-ultrafast-jdk = { path = "../../ultrafast-jdk" }
+ultrafast-jdk = { path = "../../ultrafast-jdk", features = ["jdk-hash-data"] }
 ultrafast-spring-adapters = { path = "../../ultrafast-context-support/java-adapters" }
 ultrafast-thymeleaf = { path = "../../ultrafast-thymeleaf" }
 ultrafast-translate = { path = "../../ultrafast-translate" }

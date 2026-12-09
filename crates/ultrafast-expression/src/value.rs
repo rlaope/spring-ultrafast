@@ -153,6 +153,16 @@ pub trait SpelObject: Send + Sync + 'static {
         self.read_property(name).map(Ok)
     }
 
+    /// A framework-specific conversion for this value at a form view boundary.
+    fn format_value(&self) -> Option<SpelResult<String>> {
+        None
+    }
+
+    /// Formats a property by its declared type, including a typed null value.
+    fn format_property(&self, _name: &str) -> Option<SpelResult<String>> {
+        None
+    }
+
     /// Whether `name` can be written.
     fn can_write_property(&self, _name: &str) -> bool {
         false

@@ -13,7 +13,7 @@ pub(super) struct Plan {
     callbacks: Vec<(String, MemberId<'static>)>,
 }
 
-fn inherits(metadata: &AppMetadata, class: &ClassMetadata, target: &str) -> bool {
+pub(super) fn inherits(metadata: &AppMetadata, class: &ClassMetadata, target: &str) -> bool {
     let mut pending: Vec<_> = class
         .interfaces
         .iter()

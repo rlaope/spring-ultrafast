@@ -447,8 +447,11 @@ impl Beans {
         Ok(())
     }
 
-    pub fn locale_plan(&self, metadata: &AppMetadata) -> Result<super::locale::Plan, String> {
-        let classes = self.definitions.values().filter_map(|bean| {
+    pub fn classes<'a>(
+        &'a self,
+        metadata: &'a AppMetadata,
+    ) -> impl Iterator<Item = (&'a str, &'static ClassMetadata)> {
+        self.definitions.values().filter_map(|bean| {
             if bean.receiver.is_some() || bean.method.id.name != "<init>" {
                 return None;
             }
@@ -457,10 +460,13 @@ impl Beans {
                 .iter()
                 .find(|class| class.name == bean.method.id.class)?;
             Some((bean.name.as_str(), class))
-        });
+        })
+    }
+
+    pub fn locale_plan(&self, metadata: &AppMetadata) -> Result<super::locale::Plan, String> {
         super::locale::Plan::new(
             metadata,
-            classes,
+            self.classes(metadata),
             self.definitions.contains_key("localeResolver"),
         )
     }

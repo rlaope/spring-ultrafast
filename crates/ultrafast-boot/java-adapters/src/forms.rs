@@ -256,11 +256,19 @@ pub(super) fn binding_copy(heap: &mut Heap, receiver: Value) -> JavaResult<Bindi
     Ok(heap.native_mut::<BindingState>(receiver)?.result.clone())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    String,
+    Integer,
+    Date,
+    Custom(&'static str),
+}
+
 #[derive(Clone, Copy)]
 struct Property {
     name: &'static str,
     setter: MemberId<'static>,
-    date: bool,
+    kind: Kind,
 }
 
 #[derive(Clone)]
@@ -292,103 +300,163 @@ pub(super) fn property_name(name: &str) -> String {
 }
 
 fn date_field_options(site: &AnnotationSite) -> Result<(), String> {
-    let mut iso_date = false;
+    let mut iso = "NONE";
+    let mut pattern = "";
     for (name, value) in site.arguments {
         match (*name, value) {
-            ("iso", AnnotationValue::Enum(value))
-                if value.rsplit(['.', '#']).next() == Some("DATE") =>
-            {
-                iso_date = true
+            ("iso", AnnotationValue::Enum(value)) => {
+                iso = value.rsplit(['.', '#']).next().unwrap_or(value)
             }
-            ("pattern", AnnotationValue::Constant("STRING", ""))
-            | ("style", AnnotationValue::Constant("STRING", "SS"))
+            ("pattern", AnnotationValue::Constant("STRING", value)) => pattern = value,
+            ("style", AnnotationValue::Constant("STRING", "SS"))
             | ("fallbackPatterns", AnnotationValue::Array([])) => {}
-            _ => {
-                return Err(at(
-                    site,
-                    "translated LocalDate field only supports the ISO DATE formatter",
-                ));
-            }
+            _ => return Err(date_options_error(site)),
         }
     }
-    if !iso_date {
-        return Err(at(site, "translated LocalDate field requires ISO DATE"));
+    if !matches!((iso, pattern), ("DATE", "") | ("NONE", "yyyy-MM-dd")) {
+        return Err(date_options_error(site));
     }
     Ok(())
 }
 
-fn properties(
-    class: &ClassMetadata,
-    annotation: &AnnotationSite,
-    valid: bool,
-    used: &mut UsedSites,
-) -> Result<Vec<Property>, String> {
-    let mut result = Vec::new();
-    for field in class
-        .fields
-        .iter()
-        .filter(|field| field.modifiers & 0x0008 == 0)
-    {
-        let name = field.id.name;
-        let mut chars = name.chars();
-        let Some(first) = chars.next() else {
-            continue;
-        };
-        let setter = format!("set{}{}", first.to_uppercase(), chars.as_str());
-        let Some(method) = class.methods.iter().find(|method| {
-            method.id.name == setter
-                && method.modifiers & (0x0001 | 0x0008) == 0x0001
-                && method.id.descriptor == format!("({})V", field.id.descriptor)
-        }) else {
-            continue;
-        };
-        let date = match field.id.descriptor {
-            STRING => false,
-            LOCAL_DATE => {
-                let formatter = site(field.annotations, DATE_FORMAT).ok_or_else(|| {
-                    at(
-                        annotation,
-                        "translated form LocalDate needs @DateTimeFormat",
-                    )
-                })?;
-                date_field_options(formatter)?;
-                record(used, formatter);
-                true
+fn date_options_error(site: &AnnotationSite) -> String {
+    at(
+        site,
+        "translated LocalDate field only supports the ISO DATE formatter or yyyy-MM-dd pattern",
+    )
+}
+
+pub(super) fn attribute_options(
+    site: &AnnotationSite,
+) -> Result<(Option<&'static str>, bool), String> {
+    let mut name = None;
+    let mut bind = true;
+    for (key, value) in site.arguments {
+        match (*key, value) {
+            ("name" | "value", AnnotationValue::Constant("STRING", "")) => {}
+            ("name" | "value", AnnotationValue::Constant("STRING", value))
+                if !value.contains(['$', '#']) =>
+            {
+                if name.replace(*value).is_some_and(|prior| prior != *value) {
+                    return Err(at(site, "conflicting form name aliases"));
+                }
             }
-            _ => {
-                return Err(at(
-                    annotation,
-                    "translated forms only bind String and ISO LocalDate properties",
-                ));
-            }
-        };
-        result.push(Property {
-            name,
-            setter: method.id,
-            date,
-        });
-    }
-    for setter in class.methods.iter().filter(|m| {
-        m.modifiers & (0x0001 | 0x0008) == 0x0001
-            && m.id.name.starts_with("set")
-            && m.parameters.len() == 1
-    }) {
-        if !result.iter().any(|p| p.setter == setter.id) {
-            return Err(at(
-                annotation,
-                "translated form setters must match supported declared fields",
-            ));
+            ("binding", AnnotationValue::Constant("BOOLEAN", value)) => bind = *value == "true",
+            _ => return Err(at(site, "unsupported translated form annotation option")),
         }
     }
-    if valid {
-        for field in class.fields {
-            for site in field
-                .annotations
+    Ok((name, bind))
+}
+
+fn hierarchy<'a>(
+    metadata: &AppMetadata,
+    mut class: &'a ClassMetadata,
+    annotation: &AnnotationSite,
+) -> Result<Vec<&'a ClassMetadata>, String> {
+    let mut classes = vec![class];
+    while let Some(name) = class.superclass.filter(|name| *name != "java.lang.Object") {
+        class = metadata
+            .classes
+            .iter()
+            .find(|class| class.name == name && matches!(class.origin, Origin::Source { .. }))
+            .ok_or_else(|| {
+                at(
+                    annotation,
+                    "translated form superclass requires source metadata",
+                )
+            })?;
+        if classes.iter().any(|owner| owner.name == class.name) {
+            return Err(at(annotation, "cyclic translated form inheritance"));
+        }
+        classes.push(class);
+    }
+    Ok(classes)
+}
+
+fn properties(
+    classes: &[&ClassMetadata],
+    annotation: &AnnotationSite,
+    valid: bool,
+    converters: &super::formatters::Plan,
+    used: &mut UsedSites,
+) -> Result<Vec<Property>, String> {
+    let mut result: Vec<Property> = Vec::new();
+    for class in classes {
+        for field in class
+            .fields
+            .iter()
+            .filter(|field| field.modifiers & 0x0008 == 0)
+        {
+            let name = field.id.name;
+            let mut chars = name.chars();
+            let Some(first) = chars.next() else { continue };
+            let setter = format!("set{}{}", first.to_uppercase(), chars.as_str());
+            let signature = format!("({})V", field.id.descriptor);
+            let Some(method) = classes.iter().flat_map(|c| c.methods).find(|method| {
+                method.id.name == setter
+                    && method.modifiers & (0x0001 | 0x0008) == 0x0001
+                    && method.id.descriptor == signature
+            }) else {
+                continue;
+            };
+            if result.iter().any(|prior| prior.name == name) {
+                return Err(at(
+                    annotation,
+                    "ambiguous inherited translated form property",
+                ));
+            }
+            let kind = match field.id.descriptor {
+                STRING => Kind::String,
+                "Ljava/lang/Integer;" => Kind::Integer,
+                LOCAL_DATE => {
+                    let formatter = site(field.annotations, DATE_FORMAT).ok_or_else(|| {
+                        at(
+                            annotation,
+                            "translated form LocalDate needs @DateTimeFormat",
+                        )
+                    })?;
+                    date_field_options(formatter)?;
+                    record(used, formatter);
+                    Kind::Date
+                }
+                other if converters.has(other) => Kind::Custom(other),
+                _ => {
+                    return Err(at(
+                        annotation,
+                        &format!("translated form property {name} needs a supported formatter"),
+                    ));
+                }
+            };
+            result.push(Property {
+                name,
+                setter: method.id,
+                kind,
+            });
+        }
+        if valid {
+            for site in class
+                .fields
                 .iter()
+                .flat_map(|f| f.annotations)
                 .filter(|site| site.name.starts_with("jakarta.validation.constraints."))
             {
                 record(used, site);
             }
+        }
+    }
+    for setter in classes.iter().flat_map(|c| c.methods).filter(|m| {
+        m.modifiers & (0x0001 | 0x0008) == 0x0001
+            && m.id.name.starts_with("set")
+            && m.parameters.len() == 1
+    }) {
+        if !result
+            .iter()
+            .any(|p| p.setter.descriptor == setter.id.descriptor && p.setter.name == setter.id.name)
+        {
+            return Err(at(
+                annotation,
+                "translated form setters must match supported declared fields",
+            ));
         }
     }
     Ok(result)
@@ -399,96 +467,110 @@ impl Form {
         metadata: &AppMetadata,
         controller: &ClassMetadata,
         method: &MethodMetadata,
+        mapping: &AnnotationSite,
+        converters: &super::formatters::Plan,
         used: &mut UsedSites,
-    ) -> Result<Option<Self>, String> {
-        let mut forms = method
-            .parameters
-            .iter()
-            .enumerate()
-            .filter_map(|(index, param)| {
-                site(param.annotations, MODEL_ATTRIBUTE).map(|site| (index, param, site))
+    ) -> Result<Vec<Self>, String> {
+        let mut forms: Vec<Self> = Vec::new();
+        for (index, param) in method.parameters.iter().enumerate() {
+            let annotation = site(param.annotations, MODEL_ATTRIBUTE);
+            let valid = site(param.annotations, VALID);
+            if param.annotations.iter().any(|a| {
+                a.retention == ultrafast_translate::runtime::Retention::Runtime
+                    && !matches!(a.name, MODEL_ATTRIBUTE | VALID)
+            }) {
+                continue;
+            }
+            let class = metadata.classes.iter().find(|class| {
+                matches!(class.origin, Origin::Source { .. })
+                    && param
+                        .descriptor
+                        .strip_prefix('L')
+                        .and_then(|s| s.strip_suffix(';'))
+                        .is_some_and(|name| class.binary_name == name.replace('/', "."))
             });
-        let Some((index, param, annotation)) = forms.next() else {
-            return Ok(None);
-        };
-        if let Some((_, _, duplicate)) = forms.next() {
-            return Err(at(duplicate, "translated handler permits one form bean"));
-        }
-        let valid = site(param.annotations, VALID);
-        let errors = method
-            .parameters
-            .get(index + 1)
-            .filter(|p| p.annotations.is_empty() && p.descriptor == BINDING_DESCRIPTOR)
-            .map(|_| index + 1);
-        let class = metadata.classes.iter().find(|class| matches!(class.origin, Origin::Source { .. }) && param.descriptor == format!("L{};", class.binary_name.replace('.', "/")))
-            .filter(|class| class.enclosing.is_none() && class.modifiers & (0x0200 | 0x0400) == 0
-                && class.superclass.is_none_or(|name| name == "java.lang.Object") && class.interfaces.is_empty()
-                && class.methods.iter().any(|m| m.id.name == "<init>" && m.id.descriptor == "()V"))
-            .ok_or_else(|| at(annotation, "translated form requires a top-level simple bean with a no-argument constructor"))?;
-        let mut name = None;
-        let mut bind = true;
-        for (key, value) in annotation.arguments {
-            match (*key, value) {
-                ("name" | "value", AnnotationValue::Constant("STRING", "")) => {}
-                ("name" | "value", AnnotationValue::Constant("STRING", value))
-                    if !value.contains(['$', '#']) =>
-                {
-                    if name.replace(*value).is_some_and(|prior| prior != *value) {
-                        return Err(at(annotation, "conflicting form name aliases"));
-                    }
+            let located = annotation.or(valid).unwrap_or(mapping);
+            let Some(class) = class else {
+                if annotation.is_some() || valid.is_some() {
+                    return Err(at(located, "translated form needs a Java source class"));
                 }
-                ("binding", AnnotationValue::Constant("BOOLEAN", value)) => bind = *value == "true",
-                _ => {
-                    return Err(at(
-                        annotation,
-                        "unsupported translated form annotation option",
-                    ));
-                }
-            }
-        }
-        let name = name
-            .map(str::to_owned)
-            .unwrap_or_else(|| property_name(class.name.rsplit('.').next().unwrap_or(class.name)));
-        let mut initializer = None;
-        for method in controller.methods {
-            let Some(binder) = site(method.annotations, INIT_BINDER) else {
                 continue;
             };
-            let matches = match binder.arguments {
-                [("value", AnnotationValue::Array(list))] if list.iter().all(|v| matches!(v, AnnotationValue::Constant("STRING", _))) => {
-                    list.is_empty() || list.iter().any(|v| matches!(v, AnnotationValue::Constant("STRING", value) if *value == name))
-                }
-                _ => return Err(at(binder, "unsupported translated @InitBinder options")),
-            };
-            if !matches {
-                continue;
-            }
-            if method.id.descriptor != "(Lorg/springframework/web/bind/WebDataBinder;)V"
-                || method.modifiers & (0x0002 | 0x0008 | 0x0400) != 0
-                || initializer.replace(method.id).is_some()
+            if class.enclosing.is_some()
+                || class.modifiers & (0x0200 | 0x0400) != 0
+                || !class.interfaces.is_empty()
+                || !class
+                    .methods
+                    .iter()
+                    .any(|m| m.id.name == "<init>" && m.id.descriptor == "()V")
             {
                 return Err(at(
-                    binder,
-                    "translated form permits one accessible void @InitBinder(WebDataBinder)",
+                    located,
+                    "translated form needs a top-level concrete bean with a no-argument constructor",
                 ));
             }
-            record(used, binder);
+            let (name, bind) = annotation
+                .map(attribute_options)
+                .transpose()?
+                .unwrap_or((None, true));
+            let name = name.map(str::to_owned).unwrap_or_else(|| {
+                property_name(class.name.rsplit('.').next().unwrap_or(class.name))
+            });
+            if forms.iter().any(|prior| prior.name == name) {
+                return Err(at(located, "duplicate translated form attribute"));
+            }
+            let errors = method
+                .parameters
+                .get(index + 1)
+                .filter(|p| p.annotations.is_empty() && p.descriptor == BINDING_DESCRIPTOR)
+                .map(|_| index + 1);
+            let mut initializer = None;
+            for method in controller.methods {
+                let Some(binder) = site(method.annotations, INIT_BINDER) else {
+                    continue;
+                };
+                let matches = match binder.arguments {
+                    [("value", AnnotationValue::Array(list))] if list.iter().all(|v| matches!(v, AnnotationValue::Constant("STRING", _))) => {
+                        list.is_empty() || list.iter().any(|v| matches!(v, AnnotationValue::Constant("STRING", value) if *value == name))
+                    }
+                    _ => return Err(at(binder, "unsupported translated @InitBinder options")),
+                };
+                if !matches {
+                    continue;
+                }
+                if method.id.descriptor != "(Lorg/springframework/web/bind/WebDataBinder;)V"
+                    || method.modifiers & (0x0002 | 0x0008 | 0x0400) != 0
+                    || initializer.replace(method.id).is_some()
+                {
+                    return Err(at(
+                        binder,
+                        "translated form permits one accessible void @InitBinder(WebDataBinder)",
+                    ));
+                }
+                record(used, binder);
+            }
+            let properties = properties(
+                &hierarchy(metadata, class, located)?,
+                located,
+                valid.is_some(),
+                converters,
+                used,
+            )?;
+            for site in [valid, annotation].into_iter().flatten() {
+                record(used, site);
+            }
+            forms.push(Self {
+                name,
+                index,
+                errors,
+                class: class.name,
+                initializer,
+                properties,
+                valid: valid.is_some(),
+                bind,
+            });
         }
-        let properties = properties(class, annotation, valid.is_some(), used)?;
-        if let Some(valid) = valid {
-            record(used, valid);
-        }
-        record(used, annotation);
-        Ok(Some(Self {
-            name,
-            index,
-            errors,
-            class: class.name,
-            initializer,
-            properties,
-            valid: valid.is_some(),
-            bind,
-        }))
+        Ok(forms)
     }
 
     pub fn resolve(
@@ -496,8 +578,12 @@ impl Form {
         heap: &mut Heap,
         receiver: Value,
         request: &Request,
+        existing: Option<Value>,
     ) -> JavaResult<(Value, Value)> {
-        let target = heap.app_construct(self.class, "()V", &[])?;
+        let target = match existing {
+            Some(value) if value != Value::Null => value,
+            _ => heap.app_construct(self.class, "()V", &[])?,
+        };
         let mut result = Binding::default();
         let mut validator = None;
         if self.bind || self.valid {
@@ -524,30 +610,57 @@ impl Form {
                 let values = request.param_values(property.name);
                 let uri = request.path_variable(property.name);
                 let raw = match values {
-                    Some(v) if property.date => v.first().cloned(),
+                    Some(v) if property.kind != Kind::String => v.first().cloned(),
                     Some(v) => Some(v.join(",")),
                     None => uri.map(str::to_owned),
                 };
-                let Some(raw) = raw else {
-                    continue;
-                };
-                let value = if property.date {
-                    if raw.trim().is_empty() {
-                        Value::Null
-                    } else if let Some(date) = parse_date(heap, &raw) {
-                        date
-                    } else {
-                        let name = property.name;
-                        let message = format!(
-                            "Failed to convert property value of type 'java.lang.String' to required type 'java.time.LocalDate' for property '{name}'; Failed to convert from type [java.lang.String] to type [@org.springframework.format.annotation.DateTimeFormat java.time.LocalDate] for value [{raw}]"
-                        );
-                        result
-                            .errors
-                            .push(FieldError::field(name, message).rejected(SpelValue::str(raw)));
-                        continue;
+                let Some(raw) = raw else { continue };
+                let value = match property.kind {
+                    Kind::String => Some(heap.string(raw.encode_utf16().collect())),
+                    Kind::Date if raw.trim().is_empty() => Some(Value::Null),
+                    Kind::Date => parse_date(heap, &raw),
+                    Kind::Integer if raw.trim().is_empty() => Some(Value::Null),
+                    Kind::Integer => super::arguments::java_number(&raw)
+                        .and_then(|n| i32::try_from(n).ok())
+                        .map(|n| heap.box_primitive(Value::Int(n)))
+                        .transpose()?,
+                    Kind::Custom(ty) => {
+                        let raw_value = heap.string(raw.encode_utf16().collect());
+                        super::formatters::parse(heap, ty, raw_value).ok()
                     }
-                } else {
-                    heap.string(raw.encode_utf16().collect())
+                };
+                let Some(value) = value else {
+                    let name = property.name;
+                    let ty = match property.kind {
+                        Kind::Date => "java.time.LocalDate".to_owned(),
+                        Kind::Integer => "java.lang.Integer".to_owned(),
+                        Kind::Custom(descriptor) => {
+                            descriptor[1..descriptor.len() - 1].replace('/', ".")
+                        }
+                        Kind::String => unreachable!(),
+                    };
+                    let description = if property.kind == Kind::Date {
+                        format!("@{DATE_FORMAT} {ty}")
+                    } else {
+                        ty.clone()
+                    };
+                    let message = format!(
+                        "Failed to convert property value of type 'java.lang.String' to required type '{ty}' for property '{name}'; Failed to convert from type [java.lang.String] to type [{description}] for value [{raw}]"
+                    );
+                    result.errors.push(
+                        FieldError::field(name, "")
+                            .with_codes(
+                                vec![
+                                    format!("typeMismatch.{}.{name}", self.name),
+                                    format!("typeMismatch.{name}"),
+                                    format!("typeMismatch.{ty}"),
+                                    "typeMismatch".into(),
+                                ],
+                                Some(message),
+                            )
+                            .rejected(SpelValue::str(raw)),
+                    );
+                    continue;
                 };
                 heap.app_invoke(property.setter, Some(target), &[value])?;
             }

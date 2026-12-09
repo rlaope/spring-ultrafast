@@ -30,6 +30,7 @@ pub(crate) struct Routes {
     routes: Vec<Route>,
     advice: Vec<Advice>,
     locale: super::locale::Plan,
+    formatters: super::formatters::Plan,
 }
 struct Route {
     bean: String,
@@ -37,15 +38,16 @@ struct Route {
     info: RequestMappingInfo,
     arguments: Box<[RouteArgument]>,
     response: Return,
-    form: Option<Arc<Form>>,
+    forms: Arc<[Form]>,
+    factories: Arc<[super::model::Factory]>,
 }
 
 #[derive(Clone, Copy)]
 enum RouteArgument {
     Named(Argument),
     Model,
-    Form,
-    Errors,
+    Form(usize),
+    Errors(usize),
     Redirect,
 }
 
@@ -53,6 +55,7 @@ struct Execution {
     host: Option<Box<dyn AppHost>>,
     sessions: Sessions,
     locale: Option<ultrafast_spring_adapters::mvc_locale::LocaleInterceptors>,
+    formatters: Option<Value>,
 }
 
 #[derive(Clone)]
@@ -141,6 +144,7 @@ fn path_mappings(
     verb: &HttpMethod,
     arguments: &[RouteArgument],
     response: &Return,
+    factories: &[super::model::Factory],
 ) -> Result<Vec<RequestMappingInfo>, String> {
     let (paths, produces) = mapping_paths(site, false)?;
     let paths = if paths.is_empty() && prefixes.iter().any(|prefix| !prefix.is_empty()) {
@@ -187,6 +191,9 @@ fn path_mappings(
     paths
         .into_iter()
         .map(|path| {
+            for factory in factories {
+                factory.validate_path(&path, site)?;
+            }
             RequestMappingInfo::paths(&[path.as_str()])
                 .methods(std::slice::from_ref(verb))
                 .produces(&produces)
@@ -207,6 +214,7 @@ impl Routes {
         metadata: &AppMetadata,
         controllers: impl Iterator<Item = (&'a str, &'static ClassMetadata)>,
         locale: super::locale::Plan,
+        formatters: super::formatters::Plan,
     ) -> Result<(Self, UsedSites), String> {
         let mut used = BTreeSet::new();
         let mut routes = Vec::<Route>::new();
@@ -267,6 +275,7 @@ impl Routes {
             } else {
                 vec![""]
             };
+            let factories: Arc<[_]> = super::model::plan(class, &mut used)?.into();
             for method in class.methods {
                 let (mapping, verb) = match (
                     site(method.annotations, GET),
@@ -312,22 +321,28 @@ impl Routes {
                     }
                     Return::View { model_and_view }
                 };
-                let form = if matches!(response, Return::View { .. }) {
-                    Form::plan(metadata, class, method, &mut used)?.map(Arc::new)
+                let forms: Arc<[Form]> = if matches!(response, Return::View { .. }) {
+                    Form::plan(metadata, class, method, mapping, &formatters, &mut used)?.into()
                 } else {
-                    None
+                    if !factories.is_empty() {
+                        return Err(at(
+                            mapping,
+                            "translated model factories require a view handler",
+                        ));
+                    }
+                    Arc::from([])
                 };
                 let arguments = method
                     .parameters
                     .iter()
                     .enumerate()
                     .map(|(index, parameter)| {
-                        if let Some(form) = &form {
+                        for (form_id, form) in forms.iter().enumerate() {
                             if index == form.index {
-                                return Ok(RouteArgument::Form);
+                                return Ok(RouteArgument::Form(form_id));
                             }
                             if Some(index) == form.errors {
-                                return Ok(RouteArgument::Errors);
+                                return Ok(RouteArgument::Errors(form_id));
                             }
                         }
                         if matches!(response, Return::View { .. })
@@ -351,7 +366,9 @@ impl Routes {
                         Ok(RouteArgument::Named(argument))
                     })
                     .collect::<Result<Box<[_]>, String>>()?;
-                for info in path_mappings(mapping, &prefixes, &verb, &arguments, &response)? {
+                for info in
+                    path_mappings(mapping, &prefixes, &verb, &arguments, &response, &factories)?
+                {
                     if routes.iter().any(|prior| prior.info == info) {
                         return Err(at(mapping, "duplicate translated request mapping"));
                     }
@@ -361,7 +378,8 @@ impl Routes {
                         info,
                         arguments: arguments.clone(),
                         response: response.clone(),
-                        form: form.clone(),
+                        forms: Arc::clone(&forms),
+                        factories: Arc::clone(&factories),
                     });
                 }
                 used.insert((mapping.target, mapping.name));
@@ -372,6 +390,7 @@ impl Routes {
                 routes,
                 advice,
                 locale,
+                formatters,
             },
             used,
         ))
@@ -387,6 +406,10 @@ impl Routes {
     ) -> Result<Dispatcher, String> {
         // A view temporarily takes the same owner while this request lock is held.
         // Java references and the lock never cross an async I/O boundary.
+        let formatters = self
+            .formatters
+            .install(host.heap(), beans)
+            .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?;
         let locale = self
             .locale
             .install(host.heap(), beans)
@@ -395,6 +418,7 @@ impl Routes {
             host: Some(host),
             sessions: Sessions::new(context_path),
             locale,
+            formatters,
         }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
         for Route {
@@ -403,7 +427,8 @@ impl Routes {
             info,
             arguments,
             response,
-            form,
+            forms,
+            factories,
         } in self.routes
         {
             let receiver = *beans
@@ -422,7 +447,8 @@ impl Routes {
                     let advice = Arc::clone(&advice);
                     let arguments: Arc<[RouteArgument]> = Arc::clone(&arguments);
                     let resolver = resolver.clone();
-                    let form = form.clone();
+                    let forms = Arc::clone(&forms);
+                    let factories = Arc::clone(&factories);
                     let response = response.clone();
                     Box::pin(async move {
                         tokio::task::block_in_place(move || {
@@ -433,11 +459,18 @@ impl Routes {
                                 host: owner,
                                 sessions,
                                 locale,
+                                formatters,
                             } = &mut *execution;
                             let host = owner.as_mut().ok_or_else(|| {
                                 std::io::Error::other("missing translated application heap")
                             })?;
-                            if let Some(locale) = locale {
+                            let default_locale =
+                                ultrafast_spring_adapters::mvc_locale::LocaleInterceptors::default(
+                                );
+                            if let Some(locale) = locale
+                                .as_ref()
+                                .or(formatters.as_ref().map(|_| &default_locale))
+                            {
                                 let request = &invocation.request;
                                 let prior = sessions.locale(request);
                                 let mut current = prior;
@@ -455,7 +488,17 @@ impl Routes {
                                     sessions.update_locale(request, current);
                                 }
                                 match outcome {
-                                    Ok(outcome) => request.set_resolved_locale(outcome.tag),
+                                    Ok(outcome) => {
+                                        if let Some(formatters) = formatters {
+                                            super::formatters::set_locale(
+                                                host.heap(),
+                                                *formatters,
+                                                outcome.value,
+                                            )
+                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                        }
+                                        request.set_resolved_locale(outcome.tag);
+                                    }
                                     Err(thrown) => return advice.resolve(host.as_mut(), thrown),
                                 }
                             }
@@ -470,6 +513,9 @@ impl Routes {
                                 views::merge(host.heap(), model, flash)
                                     .map_err(|thrown| handler_error(host.heap(), thrown))?;
                             }
+                            for factory in factories.iter() {
+                                factory.populate(host.heap(), receiver, &invocation, model)?;
+                            }
                             let redirect = if arguments
                                 .iter()
                                 .any(|arg| matches!(arg, RouteArgument::Redirect))
@@ -479,33 +525,34 @@ impl Routes {
                             } else {
                                 Value::Null
                             };
-                            let form_values = if let Some(form) = &form {
-                                match form.resolve(host.heap(), receiver, &invocation.request) {
-                                    Ok((value, errors)) => {
-                                        views::put(host.heap(), model, form.name.clone(), value)
-                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
-                                        if form.errors.is_none()
-                                            && forms::has_errors(host.heap(), errors, &[]).map_err(
-                                                |thrown| handler_error(host.heap(), thrown),
-                                            )? == Value::Boolean(true)
-                                        {
-                                            return Err(
-                                                ultrafast_boot::web::mvc::MvcError::TypeMismatch {
-                                                    name: form.name.clone(),
-                                                    value: "invalid model attribute".into(),
-                                                }
-                                                .into(),
-                                            );
-                                        }
-                                        (value, errors)
+                            let mut form_values = Vec::with_capacity(forms.len());
+                            for form in forms.iter() {
+                                let existing = views::model_get(host.heap(), model, &form.name)
+                                    .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                let (value, errors) = match form.resolve(
+                                    host.heap(),
+                                    receiver,
+                                    &invocation.request,
+                                    Some(existing),
+                                ) {
+                                    Ok(values) => values,
+                                    Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                };
+                                views::put(host.heap(), model, form.name.clone(), value)
+                                    .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                if form.errors.is_none()
+                                    && forms::has_errors(host.heap(), errors, &[])
+                                        .map_err(|thrown| handler_error(host.heap(), thrown))?
+                                        == Value::Boolean(true)
+                                {
+                                    return Err(ultrafast_boot::web::mvc::MvcError::TypeMismatch {
+                                        name: form.name.clone(),
+                                        value: "invalid model attribute".into(),
                                     }
-                                    Err(thrown) => {
-                                        return advice.resolve(host.as_mut(), thrown);
-                                    }
+                                    .into());
                                 }
-                            } else {
-                                (Value::Null, Value::Null)
-                            };
+                                form_values.push((value, errors));
+                            }
                             let args = arguments
                                 .iter()
                                 .map(|arg| match arg {
@@ -513,8 +560,8 @@ impl Routes {
                                         .resolve(&invocation)
                                         .map(|value| value.in_heap(host.heap())),
                                     RouteArgument::Model => Ok(model),
-                                    RouteArgument::Form => Ok(form_values.0),
-                                    RouteArgument::Errors => Ok(form_values.1),
+                                    RouteArgument::Form(index) => Ok(form_values[*index].0),
+                                    RouteArgument::Errors(index) => Ok(form_values[*index].1),
                                     RouteArgument::Redirect => Ok(redirect),
                                 })
                                 .collect::<Result<Vec<_>, _>>()?;
@@ -546,13 +593,10 @@ impl Routes {
                                     let resolver = resolver.as_deref().ok_or_else(|| {
                                         std::io::Error::other("missing Thymeleaf view resolver")
                                     })?;
-                                    if let Some(form) = &form {
-                                        let binding =
-                                            forms::binding_copy(host.heap(), form_values.1)
-                                                .map_err(|thrown| {
-                                                    handler_error(host.heap(), thrown)
-                                                })?;
-                                        render.binding = Some((form.name.clone(), binding));
+                                    for (form, (_, errors)) in forms.iter().zip(form_values) {
+                                        let binding = forms::binding_copy(host.heap(), errors)
+                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                        render.bindings.push((form.name.clone(), binding));
                                     }
                                     render.reply(owner, resolver, &invocation.request)
                                 }

@@ -521,7 +521,15 @@ impl Renderer<'_> {
                 let value = self
                     .eval(t, &scope, attr.value.as_deref().unwrap_or_default())
                     .map_err(|e| at(t, attr.line, e))?;
-                if let Output::Value(value) = value {
+                if let Output::Value(mut value) = value {
+                    if name == "value"
+                        && tag.name.eq_ignore_ascii_case("option")
+                        && scope.selected_option.is_some()
+                        && let Value::Object(object) = &value
+                        && let Some(result) = object.format_value()
+                    {
+                        value = Value::str(result.map_err(|e| loc(e.to_string()))?);
+                    }
                     attrs.standard(name, value, Some(i)).map_err(loc)?;
                 } else if matches!(value, Output::NoOp) {
                     attrs.remove(i);
@@ -565,12 +573,22 @@ impl Renderer<'_> {
                 return Err(loc("th:field requires th:object".into()));
             }
             let binding = scope.binding();
-            let value = match binding
+            let rejected = binding
                 .matching(field)
-                .find_map(|e| e.rejected_value.clone())
-            {
-                Some(v) => v,
-                None => evaluate(&scope, &expanded)?,
+                .find_map(|e| e.rejected_value.clone());
+            let actual = || {
+                let formatted = scope.selection.as_ref().and_then(|(value, _)| match value {
+                    Value::Object(object) => object.format_property(field),
+                    _ => None,
+                });
+                match formatted {
+                    Some(result) => result.map(Value::str).map_err(|e| loc(e.to_string())),
+                    None => evaluate(&scope, &expanded),
+                }
+            };
+            let value = match &rejected {
+                Some(value) => value.clone(),
+                None => actual()?,
             };
             match tag.name.to_ascii_lowercase().as_str() {
                 "input" => {
@@ -585,7 +603,11 @@ impl Renderer<'_> {
                 }
                 "select" => {
                     attrs.field_names(field);
-                    scope.selected_option = Some(value);
+                    scope.selected_option = Some(if rejected.is_some() {
+                        Value::list(vec![value, actual()?])
+                    } else {
+                        value
+                    });
                 }
                 "textarea" => {
                     attrs.field_names(field);
