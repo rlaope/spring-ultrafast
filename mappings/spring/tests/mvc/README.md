@@ -16,8 +16,14 @@ and revisits its generated `AppHost` using a Rust driver.
   custom `lang` parameter, ordered registrations, isolated and reused sessions,
   removing a session locale, language and region syntax, and rejected input.
 
-These are adapter goldens, not Boot HTTP parity. The mappings fail Boot
-preflight until the servlet owner mounts each adapter. The locale adapter
+- `Request` (`--probe Request`): real Spring MockMvc with Spring Data Commons
+  4.1.2 versus translated Java methods on the request-owned Rust dispatcher.
+  Compares status and successful body for method dispatch, required/optional text
+  bodies and customized page/size arguments. This is not JSON DTO or Boot parity.
+  The runner lists the additional Maven artifacts needed by this probe.
+
+These are adapter goldens, not Boot HTTP parity. The request mappings reject
+Boot preflight until its servlet owner installs the request adapter. The locale adapter
 handles the built-in locale interceptor, concrete session resolver, and
 language/region values; arbitrary servlet callbacks and fuller JDK locale
 shapes must not be treated as supported.

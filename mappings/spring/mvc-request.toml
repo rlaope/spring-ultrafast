@@ -1,0 +1,50 @@
+version = 1
+
+# These are servlet argument-resolution APIs, not Spring Data domain or repository APIs.
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.PutMapping"
+crate = "ultrafast-mvc-host"
+rust = "ultrafast_mvc_host::annotation"
+preflight = "ultrafast_mvc_host::require_boot_mount"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.DeleteMapping"
+crate = "ultrafast-mvc-host"
+rust = "ultrafast_mvc_host::annotation"
+preflight = "ultrafast_mvc_host::require_boot_mount"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.RequestBody"
+crate = "ultrafast-mvc-host"
+rust = "ultrafast_mvc_host::annotation"
+preflight = "ultrafast_mvc_host::require_boot_mount"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.web.config.PageableHandlerMethodArgumentResolverCustomizer"
+crate = "ultrafast-mvc-host"
+rust = "ultrafast_mvc_host::pageable::types"
+preflight = "ultrafast_mvc_host::require_boot_mount"
+sam = { method = "customize(org.springframework.data.web.PageableHandlerMethodArgumentResolver)", parameters = ["org.springframework.data.web.PageableHandlerMethodArgumentResolver"], result = "void" }
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.web.PageableHandlerMethodArgumentResolverSupport#setPageParameterName(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+crate = "ultrafast-mvc-host"
+rust = "ultrafast_mvc_host::pageable::set_page_parameter_name"
+preflight = "ultrafast_mvc_host::require_boot_mount"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.web.PageableHandlerMethodArgumentResolverSupport#setSizeParameterName(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+crate = "ultrafast-mvc-host"
+rust = "ultrafast_mvc_host::pageable::set_size_parameter_name"
+preflight = "ultrafast_mvc_host::require_boot_mount"
