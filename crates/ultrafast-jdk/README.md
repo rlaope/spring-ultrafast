@@ -25,6 +25,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `hash.toml` | `HashOrderProbe` | HashMap and HashSet encounter order, linked-set insertion order, Java callbacks, resizing/tree-bin split and deletion, null keys and live map views |
 | `throwable.toml` | `ThrowableProbe` | Exception constructors, message and cause identity, localized-message dispatch, parse offsets and intrinsic fault messages |
 | `class.toml` | `ClassProbe` | Canonical class tokens, assignability, names, and the default application class-loader token (no dynamic loading) |
+| `string_bridge.toml` | `StringBridgeProbe` | UTF-16 substring search via CharSequence callbacks; byte/char construction into the original receiver, with UTF-8 as the default charset |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with

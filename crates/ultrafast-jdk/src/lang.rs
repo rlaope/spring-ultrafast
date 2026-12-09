@@ -3,6 +3,53 @@ use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
 use crate::string_units;
 
+pub fn char_sequence_type(heap: &mut Heap) {
+    heap.set_parents("java.lang.CharSequence", &["java.lang.Object"]);
+    heap.set_parents(
+        "java.lang.String",
+        &[
+            "java.lang.Object",
+            "java.io.Serializable",
+            "java.lang.Comparable",
+            "java.lang.CharSequence",
+            "java.lang.constant.Constable",
+            "java.lang.constant.ConstantDesc",
+        ],
+    );
+}
+
+pub fn contains(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [source] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let needle = heap.invoke_virtual(source, "toString()", &[])?;
+    string_units(heap, needle)?;
+    string_units(heap, receiver)?;
+    Ok(Value::Boolean(
+        heap.string_units(receiver)
+            .zip(heap.string_units(needle))
+            .is_some_and(|(text, pattern)| {
+                pattern.is_empty() || text.windows(pattern.len()).any(|part| part == pattern)
+            }),
+    ))
+}
+
+pub fn string_from_bytes(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [bytes] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    heap.initialize_string_utf8(receiver, bytes)?;
+    Ok(Value::Void)
+}
+
+pub fn string_from_chars(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [chars] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    heap.initialize_string_chars(receiver, chars)?;
+    Ok(Value::Void)
+}
+
 pub fn math_type(heap: &mut Heap) {
     heap.set_parents("java.lang.Math", &["java.lang.Object"]);
 }
