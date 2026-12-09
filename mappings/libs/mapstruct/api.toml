@@ -1,0 +1,37 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.mapstruct.factory.Mappers"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::mapstruct::factory_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.mapstruct.factory.Mappers#getMapper(java.lang.Class)"
+descriptor = "(Ljava/lang/Class;)Ljava/lang/Object;"
+static = true
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::mapstruct::get_mapper"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.mapstruct.Mapper"
+retention = "CLASS"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::mapstruct::annotation"
+preflight = "ultrafast_lib_adapters::mapstruct::preflight"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.mapstruct.Mapping"
+retention = "CLASS"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::mapstruct::annotation"
+
+[[mapping]]
+kind = "annotation"
+symbol = "javax.annotation.processing.Generated"
+retention = "SOURCE"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::mapstruct::annotation"

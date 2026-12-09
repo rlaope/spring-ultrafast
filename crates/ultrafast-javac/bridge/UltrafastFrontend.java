@@ -27,7 +27,7 @@ class UltrafastFrontend {
         return map;
     }
 
-    // No build classpath code is loaded into the launcher; only JDK compiler models are used.
+    // Parse the NUL-separated paths supplied by Rust, not tool command-line fragments.
     private static List<Path> paths(String input) throws IOException {
         return Arrays.stream(Files.readString(Path.of(input), StandardCharsets.UTF_8).split("\0"))
                 .filter(x -> !x.isEmpty()).map(Path::of).toList();
@@ -38,7 +38,7 @@ class UltrafastFrontend {
     public static void main(String[] args) throws Exception {
         var errors = new ArrayList<Map<String, Object>>();
         var result = analyze(Path.of(args[1]), paths(args[2]), paths(args[3]), args[0],
-                Path.of(args[2]).resolveSibling("delombok"), null, errors);
+                Path.of(args[2]).resolveSibling("delombok"), null, false, errors);
         errors.forEach(error -> error.put("release", Integer.parseInt(args[0])));
         var output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
         json(output, errors.isEmpty() ? obj("program", obj("units", result.units, "declarations", result.declarations)) : obj("diagnostics", errors));
@@ -47,7 +47,8 @@ class UltrafastFrontend {
 
     private static Result analyze(Path root, List<Path> inputs, List<Path> classpath,
                                   String release, Path expandedRoot, Map<String, Snapshot> originals,
-                                  List<Map<String, Object>> errors) throws IOException {
+                                  boolean generatedPass, List<Map<String, Object>> errors) throws IOException {
+        Path generatedRoot = expandedRoot.resolveSibling("mapstruct");
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
         List<Map<String, Object>> units = new ArrayList<>();
@@ -59,17 +60,19 @@ class UltrafastFrontend {
                     List.of("--release", release, "-proc:none", "-implicit:none", "-parameters", "-Xmaxerrs", "1000"),
                     null, files.getJavaFileObjectsFromPaths(inputs));
             List<Snapshot> sources = new ArrayList<>();
-            Map<JavaFileObject, Snapshot> snapshots = new IdentityHashMap<>();
+            Map<java.net.URI, Snapshot> snapshots = new HashMap<>();
             Trees trees = Trees.instance(task);
             for (var unit : task.parse()) {
                 var file = unit.getSourceFile();
-                boolean expanded = originals != null && Path.of(file.toUri()).startsWith(expandedRoot);
-                var path = relative(expanded ? expandedRoot : root, file);
+                var input = Path.of(file.toUri());
+                boolean expanded = originals != null && input.startsWith(expandedRoot);
+                var path = input.startsWith(generatedRoot) ? "generated/mapstruct/" + relative(generatedRoot, file)
+                        : relative(expanded ? expandedRoot : root, file);
                 var source = new Snapshot(path, unit, trees.getSourcePositions(), expanded ? originals.get(path) : null);
                 sources.add(source);
-                snapshots.put(file, source);
+                snapshots.put(file.toUri(), source);
             }
-            var lombokUse = originals == null && !classpath.isEmpty() && !hasErrors(diagnostics) ? Lombok.firstUse(sources) : null;
+            var lombokUse = !generatedPass && originals == null && !classpath.isEmpty() && !hasErrors(diagnostics) ? Lombok.firstUse(sources) : null;
             if (lombokUse != null) {
                 Path jar = null;
                 try {
@@ -82,7 +85,7 @@ class UltrafastFrontend {
                         if (expanded != null && errors.isEmpty() && !expanded.equals(inputs)) {
                             var before = new HashMap<String, Snapshot>();
                             sources.forEach(source -> before.put(source.path, source));
-                            return analyze(root, expanded, classpath, release, expandedRoot, before, errors);
+                            return analyze(root, expanded, classpath, release, expandedRoot, before, false, errors);
                         }
                     }
                 } catch (ReflectiveOperationException | IOException | LinkageError failure) {
@@ -92,10 +95,42 @@ class UltrafastFrontend {
                             "file", lombokUse.file, "line", lombokUse.line, "column", lombokUse.column));
                 }
             }
+            if (!generatedPass && errors.isEmpty() && !hasErrors(diagnostics)) {
+                var mappers = MapStruct.uses(sources);
+                if (!mappers.isEmpty()) {
+                    var site = mappers.get(0).position;
+                    try {
+                        var processor = MapStruct.processor(classpath);
+                        if (processor == null) {
+                            expansionError(errors, site, "MapStruct requires its annotation processor on the supplied classpath");
+                        } else {
+                            for (var mapper : mappers) {
+                                if (!mapper.explicitComponentModel) expansionError(errors, mapper.position,
+                                        "MapStruct without explicit componentModel=\"default\"");
+                            }
+                            if (errors.isEmpty()) {
+                                var processing = new DiagnosticCollector<JavaFileObject>();
+                                var generated = MapStruct.generate(compiler, processor, generatedRoot, inputs, classpath, release, processing);
+                                collectDiagnostics(root, snapshots, processing, errors);
+                                if (errors.isEmpty() && generated.isEmpty()) {
+                                    expansionError(errors, site, "MapStruct processor produced no mapper source");
+                                } else if (errors.isEmpty()) {
+                                    var combined = new ArrayList<>(inputs);
+                                    combined.addAll(generated);
+                                    return analyze(root, combined, classpath, release, expandedRoot, originals, true, errors);
+                                }
+                            }
+                        }
+                    } catch (IOException | RuntimeException | LinkageError failure) {
+                        expansionError(errors, site, "MapStruct source generation: " + failure);
+                    }
+                }
+            }
             if (errors.isEmpty() && !hasErrors(diagnostics)) {
                 for (var ignored : task.analyze()) { /* force all attribution */ }
             }
             collectDiagnostics(root, snapshots, diagnostics, errors);
+            if (errors.isEmpty() && !classpath.isEmpty()) MapStruct.checkFactories(sources, trees, errors);
             if (errors.isEmpty()) {
                 var hir = new Hir(trees, task.getTypes(), task.getElements(), errors, snapshots);
                 for (var source : sources) {
@@ -116,13 +151,13 @@ class UltrafastFrontend {
         return diagnostics.getDiagnostics().stream().anyMatch(d -> d.getKind() == Diagnostic.Kind.ERROR);
     }
 
-    private static void collectDiagnostics(Path root, Map<JavaFileObject, Snapshot> sources,
+    private static void collectDiagnostics(Path root, Map<java.net.URI, Snapshot> sources,
                                            DiagnosticCollector<JavaFileObject> diagnostics,
                                            List<Map<String, Object>> errors) {
         for (var diagnostic : diagnostics.getDiagnostics()) {
             if (diagnostic.getKind() != Diagnostic.Kind.ERROR) continue;
             var file = diagnostic.getSource();
-            var source = sources.get(file);
+            var source = file == null ? null : sources.get(file.toUri());
             var position = source != null && source.original != null ? source.position(diagnostic.getPosition()) : null;
             errors.add(obj("code", ATTRIBUTION, "what", diagnostic.getMessage(Locale.ROOT),
                     "file", source != null ? source.path : file == null ? "<javac>" : relative(root, file),
@@ -131,7 +166,13 @@ class UltrafastFrontend {
         }
     }
 
+    private static void expansionError(List<Map<String, Object>> errors, Position site, String what) {
+        errors.add(obj("code", ATTRIBUTION, "what", what, "file", site.file, "line", site.line, "column", site.column));
+    }
+
     /* ULTRAFAST_LOMBOK */
+
+    /* ULTRAFAST_MAPSTRUCT */
 
     private static String relative(Path root, JavaFileObject file) {
         return root.relativize(Path.of(file.toUri())).toString().replace(File.separatorChar, '/');
@@ -293,10 +334,10 @@ class UltrafastFrontend {
         final Elements elements;
         final List<Map<String, Object>> errors;
         final Map<String, TypeElement> observed = new TreeMap<>();
-        final Map<JavaFileObject, Snapshot> sources;
+        final Map<java.net.URI, Snapshot> sources;
 
         Hir(Trees trees, Types types, Elements elements, List<Map<String, Object>> errors,
-            Map<JavaFileObject, Snapshot> sources) {
+            Map<java.net.URI, Snapshot> sources) {
             this.trees = trees;
             this.types = types;
             this.elements = elements;

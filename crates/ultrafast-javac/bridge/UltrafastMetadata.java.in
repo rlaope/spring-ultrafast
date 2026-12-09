@@ -152,8 +152,8 @@
             if (path != null) {
                 var unit = path.getCompilationUnit();
                 long offset = hir.trees.getSourcePositions().getStartPosition(unit, path.getLeaf());
-                var source = hir.sources.get(unit.getSourceFile());
-                if (source != null && source.original != null) {
+                var source = hir.sources.get(unit.getSourceFile().toUri());
+                if (source != null && (source.original != null || source.path.startsWith("generated/mapstruct/"))) {
                     var position = source.position(offset);
                     return obj("kind", "source", "file", position.file(), "line", position.line());
                 }

@@ -5,3 +5,4 @@ pub mod caffeine;
 pub mod commons_lang3;
 pub mod jackson2;
 pub mod logging;
+pub mod mapstruct;

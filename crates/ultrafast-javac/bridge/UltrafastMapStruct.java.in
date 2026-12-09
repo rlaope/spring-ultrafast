@@ -1,0 +1,104 @@
+    /** Run the project's explicitly supplied MapStruct processor, not arbitrary ServiceLoader processors. */
+    private static final class MapStruct {
+        private static final String PROCESSOR = "org.mapstruct.ap.MappingProcessor";
+        private record Use(Position position, boolean explicitComponentModel) {}
+
+        private static List<Use> uses(List<Snapshot> sources) {
+            var result = new ArrayList<Use>();
+            for (var source : sources) {
+                boolean imported = source.unit.getImports().stream().filter(x -> !x.isStatic())
+                        .map(x -> x.getQualifiedIdentifier().toString())
+                        .anyMatch(x -> x.equals("org.mapstruct.Mapper") || x.equals("org.mapstruct.*"));
+                new TreeScanner<Void, Void>() {
+                    @Override public Void visitAnnotation(AnnotationTree annotation, Void unused) {
+                        String type = annotation.getAnnotationType().toString();
+                        if (type.equals("org.mapstruct.Mapper") || imported && type.equals("Mapper")) {
+                            boolean model = annotation.getArguments().stream().anyMatch(arg ->
+                                    arg instanceof AssignmentTree assignment && assignment.getVariable().toString().equals("componentModel")
+                                    && assignment.getExpression() instanceof LiteralTree literal
+                                    && "default".equals(literal.getValue()));
+                            result.add(new Use(source.position(source.positions.getStartPosition(source.unit, annotation)), model));
+                        }
+                        return super.visitAnnotation(annotation, unused);
+                    }
+                }.scan(source.unit, null);
+            }
+            return result;
+        }
+
+        private static void checkFactories(List<Snapshot> sources, Trees trees, List<Map<String, Object>> errors) {
+            for (var source : sources) {
+                new TreePathScanner<Void, Void>() {
+                    private boolean factory() {
+                        return trees.getElement(getCurrentPath()) instanceof ExecutableElement method
+                                && method.getSimpleName().contentEquals("getMapper")
+                                && method.getEnclosingElement() instanceof TypeElement owner
+                                && owner.getQualifiedName().contentEquals("org.mapstruct.factory.Mappers");
+                    }
+                    private void unsupported(Tree call) {
+                        expansionError(errors, source.position(source.positions.getStartPosition(source.unit, call)),
+                                "MapStruct factory without a direct @Mapper class literal");
+                    }
+                    @Override public Void visitMethodInvocation(MethodInvocationTree call, Void unused) {
+                        if (factory()) {
+                            var arguments = call.getArguments();
+                            boolean supported = false;
+                            if (arguments.size() == 1 && arguments.get(0) instanceof MemberSelectTree literal
+                                    && literal.getIdentifier().contentEquals("class")) {
+                                var target = trees.getElement(new TreePath(new TreePath(getCurrentPath(), literal), literal.getExpression()));
+                                supported = target instanceof TypeElement type && trees.getPath(type) != null
+                                        && type.getAnnotationMirrors().stream()
+                                        .anyMatch(annotation -> annotation.getAnnotationType().toString().equals("org.mapstruct.Mapper"));
+                            }
+                            if (!supported) unsupported(call);
+                        }
+                        return super.visitMethodInvocation(call, unused);
+                    }
+                    @Override public Void visitMemberReference(MemberReferenceTree call, Void unused) {
+                        if (factory()) unsupported(call);
+                        return super.visitMemberReference(call, unused);
+                    }
+                }.scan(source.unit, null);
+            }
+        }
+
+        private static Path processor(List<Path> classpath) throws IOException {
+            for (var entry : classpath) {
+                if (!Files.isRegularFile(entry) || !entry.toString().endsWith(".jar")) continue;
+                try (var archive = new java.util.jar.JarFile(entry.toFile())) {
+                    var service = archive.getJarEntry("META-INF/services/javax.annotation.processing.Processor");
+                    if (service == null || archive.getJarEntry("org/mapstruct/ap/MappingProcessor.class") == null) continue;
+                    try (var input = archive.getInputStream(service)) {
+                        var names = new String(input.readNBytes(4096), StandardCharsets.UTF_8).lines();
+                        if (names.map(String::trim).anyMatch(PROCESSOR::equals)) return entry;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static List<Path> generate(JavaCompiler compiler, Path processor, Path output,
+                                           List<Path> inputs, List<Path> classpath, String release,
+                                           DiagnosticCollector<JavaFileObject> diagnostics) throws IOException {
+            Files.createDirectory(output);
+            var classes = Files.createDirectory(output.resolveSibling("mapstruct-classes"));
+            var messages = new StringWriter();
+            try (var files = compiler.getStandardFileManager(diagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {
+                files.setLocationFromPaths(StandardLocation.CLASS_PATH, classpath);
+                files.setLocationFromPaths(StandardLocation.SOURCE_PATH, List.of());
+                files.setLocationFromPaths(StandardLocation.ANNOTATION_PROCESSOR_PATH, List.of(processor));
+                files.setLocationFromPaths(StandardLocation.SOURCE_OUTPUT, List.of(output));
+                files.setLocationFromPaths(StandardLocation.CLASS_OUTPUT, List.of(classes));
+                var task = compiler.getTask(messages, files, diagnostics,
+                        List.of("--release", release, "-proc:only", "-implicit:none", "-processor", PROCESSOR,
+                                "-Amapstruct.suppressGeneratorTimestamp=true"), null, files.getJavaFileObjectsFromPaths(inputs));
+                if (!task.call()) {
+                    if (hasErrors(diagnostics)) return List.of();
+                    throw new IOException("MapStruct processor failed: " + messages);
+                }
+            }
+            try (var files = Files.walk(output)) {
+                return files.filter(path -> path.toString().endsWith(".java") && Files.isRegularFile(path)).sorted().toList();
+            }
+        }
+    }

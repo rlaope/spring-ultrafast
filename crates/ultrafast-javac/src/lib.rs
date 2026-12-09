@@ -16,6 +16,7 @@ use serde::Deserialize;
 const BRIDGE: &str = include_str!("../bridge/UltrafastFrontend.java");
 const METADATA: &str = include_str!("../bridge/UltrafastMetadata.java.in");
 const LOMBOK: &str = include_str!("../bridge/UltrafastLombok.java.in");
+const MAPSTRUCT: &str = include_str!("../bridge/UltrafastMapStruct.java.in");
 const ISSUE: &str =
     "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml";
 
@@ -180,7 +181,8 @@ impl Frontend {
             &bridge,
             BRIDGE
                 .replace("/* ULTRAFAST_METADATA */", METADATA)
-                .replace("/* ULTRAFAST_LOMBOK */", LOMBOK),
+                .replace("/* ULTRAFAST_LOMBOK */", LOMBOK)
+                .replace("/* ULTRAFAST_MAPSTRUCT */", MAPSTRUCT),
         )?;
         let paths = directory.path().join("inputs");
         write_paths(&paths, canonical_sources.iter().map(PathBuf::as_path))?;
