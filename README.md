@@ -20,33 +20,38 @@
 ## The one-line swap
 
 ```diff
-# Maven plugin (then mvn package)
-- spring-boot-maven-plugin
-+ io.github.rlaope:ultrafast-maven-plugin
+# Maven plugin coordinates (then ./mvnw package)
+- org.springframework.boot:spring-boot-maven-plugin
++ io.github.rlaope:ultrafast-maven-plugin:0.0.1
 
-# Gradle plugin ID (then ./gradlew build)
-- org.springframework.boot
-+ io.github.rlaope.ultrafast
+# Gradle plugin declaration (then ./gradlew build)
+- id 'org.springframework.boot' version '4.1.2'
++ id 'io.github.rlaope.ultrafast' version '4.1.2'
 ```
 
-The target build uses the same Java sources and resources and produces a native Rust
-binary with the same HTTP behavior, checked against the JVM by differential tests.
-The goal is Rust-level startup and memory use without rewriting the app. Unsupported
-constructs must fail the build with a diagnostic and a prefilled issue link; they must
-never produce a binary that silently behaves differently.
+The drop-in builds keep the Java sources and resources unchanged and produce a native
+Rust executable. These are the intended registry coordinates, **not published packages**;
+see [Getting started](#getting-started) for the working checkout installation. Unsupported
+constructs fail the build rather than producing a binary that silently differs. The `UF`
+diagnostic names the library and original `file:line` and links to a prefilled issue.
 
-> **Status: pre-alpha. The drop-in plugins are under construction.** The swap above is
-> the goal, not a working installation path. See the [drop-in roadmap and coverage](docs/dropin.md#roadmap-and-coverage)
-> for the PetClinic and RealWorld milestones. Today's benchmarks and 92-case PetClinic
-> comparison use a hand-written Rust port, not a translated app.
->
-> All 22 Spring Framework modules are represented: 20 have partial Rust implementations
-> and 2 are absorbed into compile-time tooling. The audited snapshot has **3,716 of
-> 24,741** upstream tests ported and passing (15.0%). See the [module map](#module-map)
-> and [compatibility ledger](#compatibility-ledger) for coverage and limits.
-> [`ultrafast new`](docs/getting-started.md) generates a Rust starter project;
-> [`ultrafast migrate`](docs/migrate.md) generates a starting point and review list, not
-> a drop-in port. Not for production use.
+**Status: pre-alpha; not for production use.** In the [hosted Linux Drop-in run](https://github.com/rlaope/spring-ultrafast/actions/runs/48415804635),
+unchanged PetClinic via Maven matched the JVM on **92/92** cases; unchanged RealWorld
+via Gradle matched on **31/31** Newman and **78/78** additional HTTP cases.
+The [first weekly corpus baseline](corpus/dashboard.md) recorded **7/30** apps passing
+native check and **3** HTTP smoke matches. A native check is not a passing application run.
+
+Single paired local macOS measurements from the translated drop-in runs (native executable
+vs. JVM JAR, HTTP-ready startup, and RSS; not benchmark averages):
+
+| App | Native size / startup / RSS | JVM size / startup / RSS |
+|---|---:|---:|
+| [PetClinic](difftest/petclinic/README.md) | 42,873,648 bytes / 2,038.0 ms / 27,248 KiB | 66,871,051 bytes / 3,128.5 ms / 547,344 KiB |
+| [RealWorld](difftest/realworld/README.md) | 46,930,272 bytes / 669 ms / 25,056 KiB | 58,291,805 bytes / 2,433 ms / 805,392 KiB |
+
+The [benchmarks below](#benchmarks) measure the separate hand-written PetClinic port.
+The runtime's [compatibility ledger](#compatibility-ledger) records which upstream
+Spring tests were ported; it is not a measure of drop-in application coverage.
 
 ## Contents
 
@@ -110,16 +115,31 @@ locally, not in CI).
 
 ## Getting started
 
-Try the Rust runtime and hand-written examples today. For the planned plugin swap, see the
-[drop-in guide](docs/dropin.md).
-
-You need a Rust toolchain (stable, edition 2024, Rust 1.88 or newer) and, for the database
-examples, PostgreSQL. The crates are not published to crates.io yet, so clone the repository.
+Install from the checkout for now. You need a Rust toolchain (1.88 or newer),
+a JDK for Java builds (JDK 26 was used for the drop-in runs), and PostgreSQL for
+the database examples.
 
 ```sh
 git clone https://github.com/rlaope/spring-ultrafast
 cd spring-ultrafast
+cargo build --locked -p ultrafast-cli
+export ULTRAFAST="$PWD/target/debug/ultrafast"
 ```
+
+- **Maven:** install the [plugin](plugins/maven/README.md) locally with
+  `jvm/starter/mvnw -f plugins/maven/pom.xml install`. Make the coordinate swap above
+  in the application and run `./mvnw package` where a compatible execution is already
+  bound, as in PetClinic. A bare plugin declaration does not bind a Maven goal;
+  use the explicit `package` goal as described in the plugin guide in that case.
+- **Gradle:** make the plugin ID swap above, then run
+  `./gradlew --include-build /absolute/path/to/spring-ultrafast/plugins/gradle build`
+  in the application. See the [Gradle plugin guide](plugins/gradle/README.md).
+- **JVM starter (no native app build):** add `io.github.rlaope:ultrafast-spring-boot-starter`
+  as one dependency instead, keeping the original Spring Boot plugin. Follow the
+  [starter's local installation](jvm/starter/README.md#install-and-use) to build for the
+  target host. The app still runs on the JVM; the Rust library supplies the HTTP listener.
+
+The Rust runtime and these hand-written examples also run directly from the checkout.
 
 **A REST app.** [`examples/hello-web`](examples/hello-web/src/main.rs) has controllers,
 validation, a `@RestControllerAdvice`, an interceptor and static files. It is the Rust side
