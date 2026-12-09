@@ -25,5 +25,7 @@ still fail lowering with `UF0001`. Check-only does not run generated Rust.
 
 No collection or map iteration-order guarantee is claimed. Additional
 charset producers, non-ISO chronologies, zone databases and locale-sensitive
-formatters are not linked. `LocalDate.now()` uses the host local time zone;
-this is not evidence of parity with JVM-specific time-zone overrides.
+formatters are not linked. Locale hashes use the OpenJDK 26 algorithm; Java
+requires consistency and equal-object hashes, not one numeric value across
+JDK versions. `LocalDate.now()` uses the host local time zone; this is not
+evidence of parity with JVM-specific time-zone overrides.

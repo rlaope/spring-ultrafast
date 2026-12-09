@@ -1,5 +1,5 @@
 use std::{
-    env,
+    env, fs,
     path::{Path, PathBuf},
     process::{Command, Output},
 };
@@ -31,7 +31,10 @@ fn golden(class: &str) {
     let root = here.parent().unwrap().parent().unwrap();
     let fixtures = here.join("tests/java");
     let source = fixtures.join(format!("{class}.java"));
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = tempfile::Builder::new()
+        .prefix("jdk-golden-")
+        .tempdir()
+        .unwrap();
     checked(
         java("javac")
             .args(["--release", "17", "-d"])
@@ -45,15 +48,30 @@ fn golden(class: &str) {
         .unwrap();
     let mut registry = Registry::standard();
     let mappings = root.join("mappings/jdk");
-    if mappings.exists() {
-        registry.extend_directory(&mappings).unwrap();
-    }
+    registry.extend_directory(&mappings).unwrap();
     registry.bind_package("ultrafast-jdk", here).unwrap();
     let generated = generate(&program, &registry).unwrap_or_else(|diagnostics| {
         panic!("{class} lowering failed:\n{diagnostics:#?}");
     });
     let workspace = scratch.path().join("gen");
     generated.write(&workspace, Some(class)).unwrap();
+    // Share compiled dependencies without letting these generated packages
+    // reuse the wrong `ultrafast-generated` fingerprint or executable.
+    let name = format!(
+        "{}-{}",
+        scratch.path().file_name().unwrap().to_str().unwrap(),
+        class.to_ascii_lowercase()
+    );
+    let manifest = workspace.join("Cargo.toml");
+    let generated_manifest = fs::read_to_string(&manifest).unwrap();
+    let old_name = "name = \"ultrafast-generated\"\n";
+    assert_eq!(generated_manifest.matches(old_name).count(), 1);
+    let renamed = generated_manifest.replacen(old_name, &format!("name = {name:?}\n"), 1);
+    fs::write(
+        manifest,
+        format!("{renamed}\n[lib]\nname = \"ultrafast_generated\"\n"),
+    )
+    .unwrap();
     let target = env::var_os("CARGO_TARGET_DIR").map_or_else(
         || root.join("target/ultrafast-gen"),
         |path| PathBuf::from(path).join("ultrafast-gen"),
@@ -66,7 +84,12 @@ fn golden(class: &str) {
             .env("CARGO_INCREMENTAL", "0")
             .env("CARGO_BUILD_JOBS", "3"),
     );
-    assert_eq!(native.stdout, jvm.stdout, "{class} JVM/native stdout");
+    assert!(
+        native.stdout == jvm.stdout,
+        "{class} JVM/native stdout differs:\nJVM:\n{}\nNative:\n{}",
+        String::from_utf8_lossy(&jvm.stdout),
+        String::from_utf8_lossy(&native.stdout)
+    );
     println!("{class}: JVM/native stdout matches");
 }
 
