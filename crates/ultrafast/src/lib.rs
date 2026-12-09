@@ -14,6 +14,22 @@ pub use ultrafast_macros::*;
 #[cfg(feature = "boot")]
 pub use ultrafast_boot as boot;
 
+/// Spring Data JPA repositories and JPQL (cargo feature `starter-data-jpa`).
+#[cfg(feature = "starter-data-jpa")]
+pub use ultrafast_data_jpa as data_jpa;
+
+/// Thymeleaf templates with the Spring MVC view resolver (cargo feature `starter-thymeleaf`).
+#[cfg(feature = "starter-thymeleaf")]
+pub use ultrafast_thymeleaf as thymeleaf;
+
+/// Spring Security filter chains and method security, experimental (cargo feature `starter-security`).
+#[cfg(feature = "starter-security")]
+pub use ultrafast_security as security;
+
+/// Spring Boot Actuator endpoints and metrics (cargo feature `starter-actuator`).
+#[cfg(feature = "starter-actuator")]
+pub use ultrafast_actuator as actuator;
+
 /// Spring module `spring-core` (cargo feature `core`).
 #[cfg(feature = "core")]
 pub use ultrafast_core as core;

@@ -39,9 +39,17 @@ starter-webmvc = ["boot", "web", "webmvc", "ultrafast-boot/webmvc"]
 starter-validation = ["boot", "ultrafast-boot/validation"]
 starter-cache = ["boot", "context-support", "ultrafast-boot/cache"]
 starter-jdbc = ["boot", "jdbc", "tx", "ultrafast-boot/jdbc"]
+starter-data-jpa = ["starter-jdbc", "orm", "dep:ultrafast-data-jpa"]
+starter-thymeleaf = ["starter-webmvc", "dep:ultrafast-thymeleaf"]
+starter-security = ["starter-webmvc", "dep:ultrafast-security"]
+starter-actuator = ["boot", "dep:ultrafast-actuator"]
 
 [dependencies]
 ultrafast-boot = { path = "../ultrafast-boot", optional = true, default-features = false }
+ultrafast-data-jpa = { path = "../ultrafast-data-jpa", optional = true }
+ultrafast-thymeleaf = { path = "../ultrafast-thymeleaf", optional = true }
+ultrafast-security = { path = "../ultrafast-security", optional = true }
+ultrafast-actuator = { path = "../ultrafast-actuator", optional = true }
 ultrafast-macros = { path = "../ultrafast-macros" }
 ultrafast-core = { path = "../ultrafast-core", optional = true }
 ultrafast-beans = { path = "../ultrafast-beans", optional = true }
