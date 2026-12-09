@@ -1,7 +1,10 @@
 //! Native Thymeleaf HTML rendering and the Spring dialect.
 mod expr;
 mod html;
+#[cfg(test)]
+mod link_tests;
 mod render;
+pub mod spring;
 mod utility;
 
 use std::{

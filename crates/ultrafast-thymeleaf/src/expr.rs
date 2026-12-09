@@ -442,6 +442,29 @@ pub(crate) fn assignment_list(s: &str) -> Syntax<Vec<(&str, &str)>> {
         .map(|arg| named(arg).ok_or_else(|| format!("assignment {arg}")))
         .collect()
 }
+pub(crate) fn attribute_list(s: &str) -> Syntax<Vec<(&str, &str)>> {
+    split(s, ',')
+        .into_iter()
+        .map(|arg| {
+            let pieces = split(arg, '=');
+            let key = pieces[0].trim();
+            let lower = key.to_ascii_lowercase();
+            if pieces.len() < 2
+                || key.is_empty()
+                || !key.as_bytes()[0].is_ascii_alphabetic()
+                || !key
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+                || lower.starts_with("on")
+                || lower.starts_with("data-th-")
+                || lower == "srcdoc"
+            {
+                return Err(format!("th:attr assignment to {key}"));
+            }
+            Ok((key, arg[pieces[0].len() + 1..].trim()))
+        })
+        .collect()
+}
 pub(crate) fn each(s: &str) -> Syntax<(&str, Option<&str>, &str)> {
     let parts = split(s, ':');
     if parts.len() < 2 {
@@ -475,7 +498,10 @@ pub(crate) fn validate_inline(s: &str) -> Syntax<()> {
 pub(crate) fn validate_directive(name: &str, value: &str) -> Syntax<()> {
     match name {
         "each" => validate_expr(each(value)?.2),
-        "with" | "attr" => assignment_list(value)?
+        "attr" => attribute_list(value)?
+            .iter()
+            .try_for_each(|(_, v)| validate_expr(v)),
+        "with" => assignment_list(value)?
             .iter()
             .try_for_each(|(_, v)| validate_expr(v)),
         "fragment" => signature(value).map(|_| ()),

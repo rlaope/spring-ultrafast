@@ -322,14 +322,38 @@ fn parse_tag(source: &str, line: usize, raw: &str) -> Result<Tag> {
             cursor += 1;
         }
         if cursor >= raw.len() || matches!(bytes[cursor], b'>' | b'/') {
-            return Ok(Tag {
+            let tag = Tag {
                 name: name.into(),
                 line,
                 attrs,
                 tail: raw[whitespace..].into(),
                 end: String::new(),
                 children: Vec::new(),
-            });
+            };
+            if tag.directive("field").is_some() {
+                let field_line = tag
+                    .attrs
+                    .iter()
+                    .find(|a| a.directive() == Some("field"))
+                    .map_or(line, |a| a.line);
+                if !matches!(lower.as_str(), "input" | "select" | "textarea") {
+                    return Err(unsupported(
+                        source,
+                        field_line,
+                        format!("th:field on {name}"),
+                    ));
+                }
+                let input_type = tag.attr("type").unwrap_or("text").to_ascii_lowercase();
+                if lower == "input" && matches!(input_type.as_str(), "checkbox" | "radio" | "file")
+                {
+                    return Err(unsupported(
+                        source,
+                        field_line,
+                        format!("th:field input type {input_type}"),
+                    ));
+                }
+            }
+            return Ok(tag);
         }
         let start = cursor;
         while cursor < bytes.len()

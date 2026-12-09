@@ -1,0 +1,19 @@
+[[test]]
+spring = "org.thymeleaf.linkbuilder.StandardLinkBuilderTest#testJavaScriptSchemeRefused"
+rust = "ultrafast-thymeleaf::lib::link_tests::javascript_scheme_refused"
+status = "ported"
+
+[[test]]
+spring = "org.thymeleaf.linkbuilder.StandardLinkBuilderTest#testOtherLinksAllowed"
+rust = "ultrafast-thymeleaf::lib::link_tests::other_links_allowed"
+status = "ported"
+
+[[test]]
+spring = "org.thymeleaf.linkbuilder.StandardLinkBuilderTest#testJavaScriptSchemeRefusedWithVariableTemplates"
+rust = "ultrafast-thymeleaf::lib::link_tests::javascript_scheme_refused_with_variable_templates"
+status = "ported"
+
+[[test]]
+spring = "org.thymeleaf.linkbuilder.StandardLinkBuilderTest#testOtherLinksWithVariableTemplatesAllowed"
+rust = "ultrafast-thymeleaf::lib::link_tests::other_links_with_variable_templates_allowed"
+status = "ported"

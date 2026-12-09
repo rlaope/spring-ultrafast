@@ -501,7 +501,7 @@ impl Renderer<'_> {
         }
         let mut attrs = Attributes::new(&tag.attrs);
         if let Some(raw) = tag.directive("attr") {
-            for (name, e) in expr::assignment_list(raw).map_err(loc)? {
+            for (name, e) in expr::attribute_list(raw).map_err(loc)? {
                 if let Output::Value(v) = self.eval(t, &scope, e).map_err(loc)? {
                     attrs.standard(name, v, None).map_err(loc)?;
                 }
@@ -808,7 +808,11 @@ fn check_scheme(url: &str) -> Syntax<()> {
     }
     Ok(())
 }
-fn build_link(mut base: String, args: Vec<(&str, Option<Value>)>, path: &str) -> Syntax<String> {
+pub(crate) fn build_link(
+    mut base: String,
+    args: Vec<(&str, Option<Value>)>,
+    path: &str,
+) -> Syntax<String> {
     check_scheme(&base)?;
     let mut query = Vec::new();
     for (key, value) in args {
