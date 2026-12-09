@@ -1,0 +1,171 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.persistence.CascadeType"
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::setup"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.CascadeType#ALL"
+descriptor = "Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::all"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.CascadeType#PERSIST"
+descriptor = "Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::persist"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.CascadeType#MERGE"
+descriptor = "Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::merge"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.CascadeType#REMOVE"
+descriptor = "Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::remove"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.CascadeType#REFRESH"
+descriptor = "Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::refresh"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.CascadeType#DETACH"
+descriptor = "Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::detach"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.persistence.CascadeType#values()"
+descriptor = "()[Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::values"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.persistence.CascadeType#valueOf(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljakarta/persistence/CascadeType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::cascade::value_of"
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.persistence.FetchType"
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::fetch::setup"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.FetchType#LAZY"
+descriptor = "Ljakarta/persistence/FetchType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::fetch::lazy"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.FetchType#EAGER"
+descriptor = "Ljakarta/persistence/FetchType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::fetch::eager"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.persistence.FetchType#values()"
+descriptor = "()[Ljakarta/persistence/FetchType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::fetch::values"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.persistence.FetchType#valueOf(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljakarta/persistence/FetchType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::fetch::value_of"
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.persistence.GenerationType"
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::setup"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.GenerationType#TABLE"
+descriptor = "Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::table"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.GenerationType#SEQUENCE"
+descriptor = "Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::sequence"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.GenerationType#IDENTITY"
+descriptor = "Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::identity"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.GenerationType#UUID"
+descriptor = "Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::uuid"
+
+[[mapping]]
+kind = "field"
+symbol = "jakarta.persistence.GenerationType#AUTO"
+descriptor = "Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::auto"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.persistence.GenerationType#values()"
+descriptor = "()[Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::values"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.persistence.GenerationType#valueOf(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljakarta/persistence/GenerationType;"
+static = true
+crate = "ultrafast-orm-host"
+rust = "ultrafast_orm_host::generation::value_of"
