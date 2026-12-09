@@ -3765,6 +3765,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-jackson"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "ultrafast-javac",
+ "ultrafast-jdk",
+ "ultrafast-translate",
+]
+
+[[package]]
 name = "ultrafast-javac"
 version = "0.0.1"
 dependencies = [

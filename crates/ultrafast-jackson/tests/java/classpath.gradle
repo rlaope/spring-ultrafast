@@ -1,0 +1,7 @@
+allprojects {
+    tasks.register('rwaClasspath') {
+        doLast {
+            file(System.getProperty('rwa.cp')).text = sourceSets.main.runtimeClasspath.asPath
+        }
+    }
+}

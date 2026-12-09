@@ -1,7 +1,7 @@
 //! Lower an unchanged DTO source set without invoking unrelated Boot application hooks.
 use std::{env, error::Error, fs, io, path::Path};
 use ultrafast_javac::{Frontend, classpath::Classpath};
-use ultrafast_translate::{Registry, generate};
+use ultrafast_translate::{Key, Kind, Registry, generate};
 
 fn scoped_registry(registry: &mut Registry, directory: &Path) -> Result<(), Box<dyn Error>> {
     let mut paths = fs::read_dir(directory)?.collect::<Result<Vec<_>, _>>()?;
@@ -51,6 +51,26 @@ fn main() -> Result<(), Box<dyn Error>> {
     let program = frontend.analyze_project(Path::new(sources), cp.entries())?;
     let mut registry = Registry::standard();
     scoped_registry(&mut registry, &repo.join("mappings"))?;
+    // No validator is mounted by this driver. Preserve the real classpath
+    // declaration even when its production validation mapping is not linked.
+    let email = Key {
+        kind: Kind::Annotation,
+        symbol: "jakarta.validation.constraints.Email".into(),
+        descriptor: None,
+    };
+    if registry.get(&email).is_none() {
+        registry.extend_toml(
+            r#"
+version = 1
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.Email"
+retention = "CLASS"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::annotation"
+"#,
+        )?;
+    }
     registry.bind_checkout_adapters(&repo.join("crates"), &registry.adapter_packages())?;
     let workspace = generate(&program, &registry).map_err(|errors| {
         io::Error::other(

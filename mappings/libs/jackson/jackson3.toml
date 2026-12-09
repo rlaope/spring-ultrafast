@@ -1,0 +1,88 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "tools.jackson.databind.ObjectMapper"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::mapper_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "tools.jackson.databind.ObjectMapper#<init>()"
+descriptor = "()V"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::init_mapper"
+
+[[mapping]]
+kind = "method"
+symbol = "tools.jackson.databind.ObjectMapper#readValue(java.lang.String,java.lang.Class)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::read_value"
+
+[[mapping]]
+kind = "method"
+symbol = "tools.jackson.databind.ObjectMapper#writeValueAsString(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/String;"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::write_value_as_string"
+
+[[mapping]]
+kind = "annotation"
+symbol = "com.fasterxml.jackson.annotation.JsonCreator"
+retention = "RUNTIME"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::annotation"
+preflight = "ultrafast_jackson::preflight"
+
+[[mapping]]
+kind = "annotation"
+symbol = "com.fasterxml.jackson.annotation.JsonProperty"
+retention = "RUNTIME"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::annotation"
+preflight = "ultrafast_jackson::preflight"
+
+[[mapping]]
+kind = "annotation"
+symbol = "com.fasterxml.jackson.annotation.JsonTypeInfo"
+retention = "RUNTIME"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::annotation"
+preflight = "ultrafast_jackson::preflight"
+
+[[mapping]]
+kind = "annotation"
+symbol = "com.fasterxml.jackson.annotation.JsonTypeName"
+retention = "RUNTIME"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::annotation"
+preflight = "ultrafast_jackson::preflight"
+
+[[mapping]]
+kind = "type"
+symbol = "com.fasterxml.jackson.annotation.JsonTypeInfo.Id"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::type_id"
+
+[[mapping]]
+kind = "type"
+symbol = "com.fasterxml.jackson.annotation.JsonTypeInfo.As"
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::type_as"
+
+[[mapping]]
+kind = "field"
+symbol = "com.fasterxml.jackson.annotation.JsonTypeInfo.Id#NAME"
+descriptor = "Lcom/fasterxml/jackson/annotation/JsonTypeInfo$Id;"
+static = true
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::name_id"
+
+[[mapping]]
+kind = "field"
+symbol = "com.fasterxml.jackson.annotation.JsonTypeInfo.As#WRAPPER_OBJECT"
+descriptor = "Lcom/fasterxml/jackson/annotation/JsonTypeInfo$As;"
+static = true
+crate = "ultrafast-jackson"
+rust = "ultrafast_jackson::wrapper_object"
