@@ -1,0 +1,16 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "oracle.BootLib"
+crate = "host-boot-fixture"
+rust = "host_boot_fixture::setup"
+
+[[mapping]]
+kind = "method"
+symbol = "oracle.BootLib#run()"
+descriptor = "()I"
+static = true
+crate = "host-boot-fixture"
+rust = "host_boot_fixture::run"
+preflight = "host_boot_fixture::preflight"

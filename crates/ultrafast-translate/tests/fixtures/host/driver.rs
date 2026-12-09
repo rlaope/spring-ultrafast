@@ -293,6 +293,12 @@ fn main() {
     println!("{observed}");
     println!("{}", error.0 == saved);
     let metadata = heap.app_metadata().unwrap();
+    let [resource] = metadata.resources else {
+        panic!("missing packed resource")
+    };
+    assert_eq!(resource.path, "templates/view.html");
+    assert_eq!(resource.origin, "src/main/resources/templates/view.html");
+    assert_eq!(resource.bytes, b"<p>unchanged</p>\r\n");
     let bean = metadata.classes.iter().find(|c| c.name == "Bean").unwrap();
     assert_eq!(
         bean.methods

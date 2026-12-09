@@ -25,11 +25,21 @@ type Lower<T = String> = Result<T, Diagnostic>;
 const RUNTIME: &str = include_str!("../runtime.rs");
 const SUPPORT: &str = include_str!("../generated_support.rs.in");
 
+/// Original project or classpath bytes for a generated application's resource root.
+#[derive(Debug)]
+pub struct Resource {
+    pub path: String,
+    pub origin: String,
+    pub bytes: Vec<u8>,
+}
+
 pub struct Generated {
     lib: String,
     mains: Vec<String>,
     dependencies: String,
     shared_runtime: bool,
+    classpath: BTreeMap<String, String>,
+    preflight: Option<String>,
 }
 
 impl Generated {
@@ -41,6 +51,22 @@ impl Generated {
     /// or pass `None` for a library of the translated classes. Never overwrite an
     /// existing directory or leave previous executable artifacts at this path.
     pub fn write(&self, path: &Path, entry: Option<&str>) -> io::Result<()> {
+        self.write_application(path, entry, &[], &BTreeMap::new())
+    }
+
+    pub fn needs_preflight(&self) -> bool {
+        self.preflight.is_some()
+    }
+
+    /// Write application resources alongside the generated library and embed
+    /// them verbatim in its host metadata.
+    pub fn write_application(
+        &self,
+        path: &Path,
+        entry: Option<&str>,
+        resources: &[Resource],
+        classpath: &BTreeMap<String, String>,
+    ) -> io::Result<()> {
         if let Some(entry) = entry
             && !self.mains.iter().any(|name| name == entry)
         {
@@ -75,7 +101,17 @@ impl Generated {
                 fs::write(path.join("src/runtime.rs"), RUNTIME)?;
             }
             fs::write(path.join("src/lib.rs"), &self.lib)?;
+            self.write_inputs(path, resources, classpath)?;
             if let Some(entry) = entry {
+                if let Some(preflight) = &self.preflight {
+                    fs::create_dir(path.join("src/bin"))?;
+                    fs::write(
+                        path.join("src/bin/ultrafast-preflight.rs"),
+                        format!(
+                            "fn main() -> std::process::ExitCode {{\n match {preflight}(&ultrafast_generated::APP_METADATA) {{ Ok(()) => std::process::ExitCode::SUCCESS, Err(message) => {{ eprintln!(\"{{message}}\"); std::process::ExitCode::FAILURE }} }}\n}}\n"
+                        ),
+                    )?;
+                }
                 fs::write(
                     path.join("src/main.rs"),
                     format!(
@@ -89,6 +125,55 @@ impl Generated {
             let _ = fs::remove_dir_all(path);
         }
         result
+    }
+
+    fn write_inputs(
+        &self,
+        path: &Path,
+        resources: &[Resource],
+        classpath: &BTreeMap<String, String>,
+    ) -> io::Result<()> {
+        let mut inputs = String::from("const PACKED_RESOURCES: &[runtime::PackedResource] = &[\n");
+        let mut seen = BTreeSet::new();
+        for resource in resources {
+            let name = &resource.path;
+            let origin = &resource.origin;
+            if name.contains(['\\', ':', '\0'])
+                || name.split('/').any(|part| matches!(part, "" | "." | ".."))
+                || !seen.insert(name)
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("invalid or duplicate resource path {name:?}"),
+                ));
+            }
+            let destination = path.join("resources").join(name);
+            let parent = destination
+                .parent()
+                .ok_or_else(|| io::Error::other("resource path has no parent"))?;
+            fs::create_dir_all(parent)?;
+            fs::write(destination, &resource.bytes)?;
+            let relative = format!("../resources/{name}");
+            add(
+                &mut inputs,
+                format_args!(
+                    "runtime::PackedResource {{path:{name:?},origin:{origin:?},bytes:include_bytes!({relative:?})}},\n"
+                ),
+            );
+        }
+        inputs.push_str("];\nconst APP_CLASSPATH: &[runtime::ClasspathClass] = &[\n");
+        let mut facts = self.classpath.clone();
+        facts.extend(classpath.clone());
+        for (binary_name, entry) in facts {
+            add(
+                &mut inputs,
+                format_args!(
+                    "runtime::ClasspathClass {{binary_name:{binary_name:?},entry:{entry:?}}},\n"
+                ),
+            );
+        }
+        inputs.push_str("];\n");
+        fs::write(path.join("src/app-inputs.rs"), inputs)
     }
 }
 
@@ -742,7 +827,7 @@ impl<'a> Codegen<'a> {
                                 add(
                                     &mut starts,
                                     format_args!(
-                                        "{name:?} => call(&mut h,Value::Null,{key:?},&[argv],false),\n"
+                                        "{name:?} => call(h,Value::Null,{key:?},&[argv],false),\n"
                                     ),
                                 );
                             }
@@ -891,7 +976,8 @@ fn new_heap() -> JavaResult<Heap> {{
 }}
 /// Run one of the public Java main methods in a fresh Java heap.
 pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
-    let mut h = new_heap().map_err(|e| format!("Java heap setup failed: {{e:?}}"))?;
+    let mut host = new_host().map_err(|e| format!("Java heap setup failed: {{e:?}}"))?;
+    let h = host.heap();
     let argv = h.array("java.lang.String", i32::try_from(args.len()).map_err(|_| "too many Java arguments")?).map_err(|e| format!("{{:?}}", e))?;
     for (i,arg) in args.iter().enumerate() {{
         let v = h.string(arg.encode_utf16().collect());
@@ -908,6 +994,19 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
             mains,
             dependencies,
             shared_runtime,
+            classpath: program
+                .declarations
+                .iter()
+                .filter_map(|class| {
+                    let ultrafast_javac::hir::DeclarationOrigin::Classpath { entry } =
+                        &class.declaration.origin
+                    else {
+                        return None;
+                    };
+                    Some((class.binary_name.clone(), entry.clone()))
+                })
+                .collect(),
+            preflight: links.preflight.map(str::to_owned),
         })
     }
 

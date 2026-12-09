@@ -1,0 +1,12 @@
+[workspace]
+
+[package]
+name = "host-boot-fixture"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ultrafast-boot = { path = "../../../../../../ultrafast-boot", default-features = false }
+ultrafast-context = { path = "../../../../../../ultrafast-context" }
+ultrafast-translate = { path = "../../../../../../ultrafast-translate" }

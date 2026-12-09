@@ -201,14 +201,25 @@ another call into Java.
 
 ## Boot boundary
 
-The CLI discovers classpath facts and resources and evaluates the native Boot
-plan before invoking Cargo for a final executable. Use the existing
-`ultrafast_boot::Plan::evaluate_build(&StandardEnvironment,
-&DefaultListableBeanFactory) -> Result<Vec<String>, BootError>` with a fresh
-factory; preflight must never run Java main, execute bean bodies, or start a
-server. A non-supported configuration fails with `UF0100` and the Java or
-resource origin plus an issue URL; a linker gap stays `UF0001`. The runtime
-reevaluates conditions that depend on startup environment/profiles.
+The CLI discovers classpath facts and resources and runs the generated
+`ultrafast-preflight` helper before building the final executable. A linked
+static `SpringApplication.run` mapping must specify `preflight` as a Rust
+function path in the same adapter package:
+
+```rust
+pub fn preflight(metadata: &AppMetadata) -> Result<(), String>;
+```
+
+The `host` adapter builds the native Boot plan from `metadata`, then calls the
+existing `ultrafast_boot::Plan::evaluate_build(&StandardEnvironment,
+&DefaultListableBeanFactory) -> Result<Vec<String>, BootError>` on a fresh
+factory seeded with translated user definitions. The helper passes only static
+facts: it does not create a host, run Java main, execute bean bodies, or start
+a server. Return an origin-aware `UF0100` and issue URL for unsupported
+configuration; the CLI refuses to build the application executable. An
+unlinked startup or preflight is `UF0001`. `--check-only` does not run Cargo or
+preflight. At startup the runtime rebuilds the plan against the same embedded
+facts and reevaluates conditions that depend on the runtime environment/profiles.
 
 `PackedResource::path` is slash-relative to the resource root; classpath
 WebJars are under `META-INF/resources/webjars/`. Bytes are embedded unchanged;

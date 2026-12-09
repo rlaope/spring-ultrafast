@@ -362,12 +362,16 @@ class UltrafastFrontend {
                 case CHAR -> "C"; case LONG -> "J"; case FLOAT -> "F"; case DOUBLE -> "D";
                 case VOID -> "V";
                 case ARRAY -> "[" + descriptor(((ArrayType) type).getComponentType());
-                case DECLARED -> {
+                // A classpath member that the application never calls can refer
+                // to an absent optional library. javac retains its class symbol
+                // as an ErrorType; erasure does not turn it into DECLARED.
+                case DECLARED, ERROR -> {
                     var declared = (DeclaredType) type;
                     var element = (TypeElement) declared.asElement();
                     yield "L" + elements.getBinaryName(element).toString().replace('.', '/') + ";";
                 }
-                default -> descriptor(types.erasure(type));
+                case TYPEVAR, INTERSECTION, WILDCARD -> descriptor(types.erasure(type));
+                default -> throw new IllegalArgumentException("no JVM descriptor for " + type.getKind() + " " + type);
             };
         }
 

@@ -12,8 +12,14 @@ class UltrafastClassfile {
 
     public static void main(String[] args) throws IOException {
         String[] paths = Files.readString(Path.of(args[0]), StandardCharsets.UTF_8).split("\0");
-        String entry = args[1].replace('.', '/') + ".class";
         Runtime.Version release = Runtime.Version.parse(args[2]);
+        if (args[1].equals("--application-inputs")) {
+            var output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
+            json(output, applicationInputs(paths, release));
+            output.flush();
+            return;
+        }
+        String entry = args[1].replace('.', '/') + ".class";
         Map<String, Object> info = null;
         for (String path : paths) {
             if (path.isEmpty()) continue;
@@ -35,6 +41,59 @@ class UltrafastClassfile {
         var output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
         json(output, info);
         output.flush();
+    }
+
+    private static final String WEBJARS = "META-INF/resources/webjars/";
+
+    /** Build-only inventory. First classpath entry wins; no classes are loaded. */
+    private static Map<String, Object> applicationInputs(String[] paths, Runtime.Version release) throws IOException {
+        var classes = new TreeMap<String, String>();
+        var resources = new TreeMap<String, Map<String, Object>>();
+        for (String entry : paths) {
+            if (entry.isEmpty()) continue;
+            Path input = Path.of(entry);
+            if (Files.isDirectory(input)) {
+                try (var files = Files.walk(input)) {
+                    var it = files.filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)).iterator();
+                    while (it.hasNext()) {
+                        Path file = it.next();
+                        String name = input.relativize(file).toString().replace(File.separatorChar, '/');
+                        recordClass(classes, entry, name);
+                        if (name.startsWith(WEBJARS) && !resources.containsKey(name)) {
+                            try (var stream = Files.newInputStream(file)) { resources.put(name, resource(name, file.toString(), stream)); }
+                        }
+                    }
+                }
+            } else if (Files.isRegularFile(input)) {
+                try (var jar = new JarFile(input.toFile(), false, ZipFile.OPEN_READ, release)) {
+                    var it = jar.versionedStream().filter(file -> !file.isDirectory()).iterator();
+                    while (it.hasNext()) {
+                        var file = it.next();
+                        String name = file.getName();
+                        recordClass(classes, entry, name);
+                        if (name.startsWith(WEBJARS) && !resources.containsKey(name)) {
+                            try (var stream = jar.getInputStream(file)) {
+                                resources.put(name, resource(name, entry + "!/" + name, stream));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return obj("classes", classes, "resources", new ArrayList<>(resources.values()));
+    }
+
+    private static void recordClass(Map<String, String> classes, String entry, String name) {
+        if (name.endsWith(".class") && !name.startsWith("META-INF/")
+                && !name.endsWith("module-info.class") && !name.endsWith("package-info.class")) {
+            classes.putIfAbsent(name.substring(0, name.length() - 6).replace('/', '.'), entry);
+        }
+    }
+
+    private static Map<String, Object> resource(String name, String origin, InputStream stream) throws IOException {
+        byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
+        if (bytes.length > MAX_BYTES) throw new IOException("resource exceeds " + MAX_BYTES + " bytes at " + origin);
+        return obj("path", name, "origin", origin, "hex", HexFormat.of().formatHex(bytes));
     }
 
     private static Map<String, Object> read(InputStream stream, String origin) throws IOException {

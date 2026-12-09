@@ -8,7 +8,7 @@ use std::{
     process::Command,
 };
 use ultrafast_javac::{Frontend, classpath::Classpath};
-use ultrafast_translate::{Diagnostic, generate};
+use ultrafast_translate::{Diagnostic, Resource, generate};
 
 mod registry;
 
@@ -77,7 +77,8 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             (false, false) => Classpath::default(),
         },
     };
-    let program = match Frontend::new(args.java_release).analyze_project(&root, cp.entries()) {
+    let frontend = Frontend::new(args.java_release);
+    let program = match frontend.analyze_project(&root, cp.entries()) {
         Ok(program) => program,
         Err(error) => {
             if let Some(path) = &args.report {
@@ -147,15 +148,57 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         || Ok(root.join("target/ultrafast/gen")),
         std::path::absolute,
     )?;
-    generated.write(&destination, Some(entry))?;
-    let resources = root.join("src/main/resources");
-    if resources.symlink_metadata().is_ok() {
-        copy_resources(&resources, &destination.join("resources"))?;
+    let inputs = cp.application_inputs(&frontend)?;
+    let mut resources = std::collections::BTreeMap::new();
+    let resource_root = root.join("src/main/resources");
+    if resource_root.symlink_metadata().is_ok() {
+        read_resources(&resource_root, &root, &resource_root, &mut resources)?;
     }
+    for item in inputs.resources {
+        resources.entry(item.path.clone()).or_insert(Resource {
+            path: item.path,
+            origin: item.origin,
+            bytes: item.bytes,
+        });
+    }
+    generated.write_application(
+        &destination,
+        Some(entry),
+        &resources.into_values().collect::<Vec<_>>(),
+        &inputs.classes,
+    )?;
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    if generated.needs_preflight() {
+        let result = Command::new(&cargo)
+            .current_dir(&destination)
+            .args([
+                "run",
+                "--release",
+                "--quiet",
+                "--bin",
+                "ultrafast-preflight",
+                "--target-dir",
+            ])
+            .arg(&target)
+            .output()?;
+        if !result.status.success() {
+            let diagnostic = String::from_utf8_lossy(&result.stderr);
+            return Err(io::Error::other(format!(
+                "Boot preflight failed ({}):\n{diagnostic}",
+                result.status
+            ))
+            .into());
+        }
+    }
     let result = Command::new(cargo)
         .current_dir(&destination)
-        .args(["build", "--release", "--target-dir"])
+        .args([
+            "build",
+            "--release",
+            "--bin",
+            "ultrafast-generated",
+            "--target-dir",
+        ])
         .arg(&target)
         .output()?;
     if !result.status.success() {
@@ -179,17 +222,40 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
     Ok(format!("{}", native.display()))
 }
 
-fn copy_resources(source: &Path, destination: &Path) -> io::Result<()> {
+fn read_resources(
+    source: &Path,
+    root: &Path,
+    resource_root: &Path,
+    output: &mut std::collections::BTreeMap<String, Resource>,
+) -> io::Result<()> {
     let kind = fs::symlink_metadata(source)?.file_type();
     if kind.is_dir() {
-        fs::create_dir(destination)?;
         for child in fs::read_dir(source)? {
-            let child = child?;
-            copy_resources(&child.path(), &destination.join(child.file_name()))?;
+            read_resources(&child?.path(), root, resource_root, output)?;
         }
         Ok(())
     } else if kind.is_file() {
-        fs::copy(source, destination).map(|_| ())
+        let relative = |base| -> io::Result<String> {
+            let path = source.strip_prefix(base).map_err(io::Error::other)?;
+            path.to_str()
+                .map(|text| text.replace(std::path::MAIN_SEPARATOR, "/"))
+                .ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        format!("invalid UTF-8 resource name {}", source.display()),
+                    )
+                })
+        };
+        let path = relative(resource_root)?;
+        output.insert(
+            path.clone(),
+            Resource {
+                path,
+                origin: relative(root)?,
+                bytes: fs::read(source)?,
+            },
+        );
+        Ok(())
     } else {
         Err(io::Error::new(
             io::ErrorKind::InvalidInput,

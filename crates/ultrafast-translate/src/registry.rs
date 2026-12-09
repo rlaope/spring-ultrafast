@@ -77,6 +77,7 @@ pub struct Mapping {
     pub retention: Option<String>,
     #[serde(default)]
     pub intercept: bool,
+    pub preflight: Option<String>,
     pub sam: Option<Sam>,
     #[serde(default)]
     pub constant_arguments: Vec<ConstantArgument>,
@@ -216,6 +217,7 @@ impl Registry {
                 write: None,
                 retention: None,
                 intercept: false,
+                preflight: None,
                 sam: None,
                 constant_arguments: Vec::new(),
             },
@@ -278,6 +280,14 @@ impl Registry {
                 || entry.intercept
                     && (key.kind != Kind::Annotation
                         || entry.retention.as_deref() != Some("RUNTIME"))
+                || entry.preflight.as_deref().is_some_and(|hook| {
+                    key.kind != Kind::Method
+                        || !entry.is_static
+                        || !rust_path(hook)
+                        || entry.package.as_deref().is_none_or(|package| {
+                            !hook.starts_with(&format!("{}::", package.replace('-', "_")))
+                        })
+                })
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
                 || !entry.constant_constraints_valid()
                 || entry.rust.starts_with("intrinsic::")

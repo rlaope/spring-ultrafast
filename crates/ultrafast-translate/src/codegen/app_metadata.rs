@@ -6,7 +6,6 @@ use ultrafast_javac::hir::{
 
 pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
     let mut classes = String::new();
-    let mut classpath = String::new();
     for class in &program.declarations {
         let name = &class.name;
         let binary_name = &class.binary_name;
@@ -19,14 +18,6 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
             .iter()
             .flat_map(|c| c.captures.keys())
             .collect::<Vec<_>>();
-        if let DeclarationOrigin::Classpath { entry } = &class.declaration.origin {
-            add(
-                &mut classpath,
-                format_args!(
-                    "runtime::ClasspathClass {{ binary_name:{binary_name:?},entry:{entry:?} }},\n"
-                ),
-            );
-        }
         add(
             &mut classes,
             format_args!(
@@ -86,7 +77,7 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
         classes.push_str("]},\n");
     }
     format!(
-        "/// Declarations and classpath facts captured at translation time.\npub static APP_METADATA: runtime::AppMetadata = runtime::AppMetadata {{ classes:&[{classes}],classpath:&[{classpath}],resources:&[] }};\n"
+        "include!(\"app-inputs.rs\");\n/// Declarations and classpath facts captured at translation time.\npub static APP_METADATA: runtime::AppMetadata = runtime::AppMetadata {{ classes:&[{classes}],classpath:APP_CLASSPATH,resources:PACKED_RESOURCES }};\n"
     )
 }
 

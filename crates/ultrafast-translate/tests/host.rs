@@ -75,7 +75,18 @@ intercept = true
         .unwrap();
     let generated = generate(&program, &registry).unwrap();
     let workspace = scratch.path().join("gen");
-    generated.write(&workspace, Some("HostProbe")).unwrap();
+    generated
+        .write_application(
+            &workspace,
+            Some("HostProbe"),
+            &[ultrafast_translate::Resource {
+                path: "templates/view.html".into(),
+                origin: "src/main/resources/templates/view.html".into(),
+                bytes: b"<p>unchanged</p>\r\n".to_vec(),
+            }],
+            &std::collections::BTreeMap::new(),
+        )
+        .unwrap();
     // Keep the generated library name. Give this test its own binary target.
     let bin = workspace.join("src/bin");
     fs::create_dir(&bin).unwrap();

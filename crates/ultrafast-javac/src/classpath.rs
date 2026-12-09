@@ -114,6 +114,22 @@ impl Classpath {
             )
             .into());
         }
+        self.inspect(frontend, binary_name)
+    }
+
+    /// Index classpath class names and copy WebJar assets without defining Java classes.
+    pub fn application_inputs(&self, frontend: &Frontend) -> Result<ApplicationInputs, Error> {
+        if self.0.is_empty() {
+            return Ok(ApplicationInputs::default());
+        }
+        self.inspect(frontend, "--application-inputs")
+    }
+
+    fn inspect<T: serde::de::DeserializeOwned>(
+        &self,
+        frontend: &Frontend,
+        selector: &str,
+    ) -> Result<T, Error> {
         let directory = tempfile::tempdir()?;
         let reader = directory.path().join("UltrafastClassfile.java");
         fs::write(&reader, READER)?;
@@ -129,12 +145,38 @@ impl Classpath {
                 .java()
                 .arg(reader)
                 .arg(inputs)
-                .arg(binary_name)
+                .arg(selector)
                 .arg(frontend.release.to_string()),
             "Java classfile reader",
         )?;
         Ok(serde_json::from_slice(&response)?)
     }
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct ApplicationInputs {
+    pub classes: BTreeMap<String, String>,
+    pub resources: Vec<ClasspathResource>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ClasspathResource {
+    pub path: String,
+    pub origin: String,
+    #[serde(rename = "hex", deserialize_with = "resource_bytes")]
+    pub bytes: Vec<u8>,
+}
+
+fn resource_bytes<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::Error> {
+    use serde::de::Error as _;
+    let hex = String::deserialize(deserializer)?;
+    if !hex.is_ascii() || !hex.len().is_multiple_of(2) {
+        return Err(D::Error::custom("invalid classpath resource hex length"));
+    }
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).map_err(D::Error::custom))
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
