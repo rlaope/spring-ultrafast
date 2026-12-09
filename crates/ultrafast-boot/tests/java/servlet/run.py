@@ -40,21 +40,30 @@ def main():
             "/probe/item/-0x8000000000000000?limit=%20%231f%20&brief=ON",
             "/probe/query?name=A%26B&name=C+%E2%98%95", "/probe/query?name%5B%5D=fallback",
         )
+        cases = [Case(path, path) for path in paths] + [
+            Case("present entity", "/probe/result/1"),
+            Case("absent entity", "/probe/result/0", 404),
+            Case("typed advice", "/probe/result/-1", 404),
+            Case("form response status", "/probe/result/7?source=query", 201,
+                 form={"phrase": "<New & Name>", "source": "body"}),
+        ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
-            jvm = [exchange(port, Case(path, path), {}) for path in paths]
+            jvm = [exchange(port, case, {}) for case in cases]
         with server([result.stdout.strip()], work, work / "native.log") as port:
-            native = [exchange(port, Case(path, path), {}) for path in paths]
+            native = [exchange(port, case, {}) for case in cases]
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
         expected += [(200, value.encode()) for value in (
             "42:10:false:null", "7:10:true:Spring Boot", "9223372036854775807:3:true:null",
             "-9223372036854775808:31:true:null",
             "A&B,C ☕", "fallback",
         )]
+        expected += [(200, b"found"), (404, b""), (404, b"not found"),
+                     (201, b"7:<New & Name>:query,body")]
         if [(status, body) for status, _, _, body in jvm] != expected:
             raise SystemExit(f"JVM did not observe the expected startup state: {jvm!r}")
         if native != jvm:
             raise SystemExit(f"Servlet differential failed:\nJVM: {jvm!r}\nNative: {native!r}")
-        print(f"{len(paths)} servlet cases identical: named bean identity and live state after main")
+        print(f"{len(cases)} servlet cases identical: live bean state, form POST, response entity and typed advice")
 
         source = app / "src/main/java/servletprobe/ServletProbe.java"
         original = source.read_text(encoding="utf-8")

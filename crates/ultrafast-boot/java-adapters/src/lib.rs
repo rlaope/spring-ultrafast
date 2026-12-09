@@ -7,6 +7,7 @@
 mod arguments;
 mod beans;
 mod jdbc;
+mod responses;
 mod servlet;
 pub mod validation;
 

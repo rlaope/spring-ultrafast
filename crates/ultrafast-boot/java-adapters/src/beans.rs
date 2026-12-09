@@ -159,20 +159,30 @@ impl Beans {
             let stereotype = configuration
                 .or_else(|| site(class.annotations, COMPONENT))
                 .or_else(|| site(class.annotations, SERVICE))
-                .or_else(|| site(class.annotations, super::servlet::REST));
+                .or_else(|| site(class.annotations, super::servlet::REST))
+                .or_else(|| site(class.annotations, super::responses::ADVICE));
             if class.name != primary.name && stereotype.is_none() {
                 continue;
             }
             let name = if let Some(site) = stereotype {
                 beans.allow(site);
-                match text(argument(site, "value")) {
+                match text(argument(
+                    site,
+                    if site.name == super::responses::ADVICE {
+                        "name"
+                    } else {
+                        "value"
+                    },
+                )) {
                     Some(value) if !value.is_empty() => value.to_owned(),
                     _ => bean_name(class),
                 }
             } else {
                 bean_name(class)
             };
-            if site(class.annotations, super::servlet::REST).is_some() {
+            if site(class.annotations, super::servlet::REST).is_some()
+                || site(class.annotations, super::responses::ADVICE).is_some()
+            {
                 beans.controllers.insert(name.clone(), class);
             }
             let ctor = constructor(class)?;

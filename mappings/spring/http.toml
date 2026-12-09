@@ -1,6 +1,14 @@
 version = 1
 
 [[mapping]]
+kind = "field"
+symbol = "org.springframework.http.HttpStatus#CREATED"
+descriptor = "Lorg/springframework/http/HttpStatus;"
+static = true
+crate = "ultrafast-spring-adapters"
+rust = "ultrafast_spring_adapters::http::created"
+
+[[mapping]]
 kind = "type"
 symbol = "org.springframework.http.HttpEntity"
 rust = "ultrafast_spring_adapters::http::entity_type"

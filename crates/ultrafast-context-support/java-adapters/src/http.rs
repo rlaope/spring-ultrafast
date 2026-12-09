@@ -12,6 +12,7 @@ const STATUS_CODE: &str = "org.springframework.http.HttpStatusCode";
 const OBJECT: &str = "java.lang.Object";
 
 const OK: (&str, i32, i32, &str) = ("OK", 200, 4, "OK");
+const CREATED: (&str, i32, i32, &str) = ("CREATED", 201, 5, "Created");
 const NO_CONTENT: (&str, i32, i32, &str) = ("NO_CONTENT", 204, 8, "No Content");
 const NOT_FOUND: (&str, i32, i32, &str) = ("NOT_FOUND", 404, 25, "Not Found");
 
@@ -124,7 +125,7 @@ fn method_compare(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
 fn status(heap: &mut Heap, name: &str) -> JavaResult {
     let key = format!("{STATUS}#{name}");
     heap.initialize(STATUS, |heap| {
-        for (name, code, ordinal, reason) in [OK, NO_CONTENT, NOT_FOUND] {
+        for (name, code, ordinal, reason) in [OK, CREATED, NO_CONTENT, NOT_FOUND] {
             let name_value = heap.intern(&name.encode_utf16().collect::<Vec<_>>());
             let reason = heap.intern(&reason.encode_utf16().collect::<Vec<_>>());
             let status = heap.object(
@@ -145,6 +146,10 @@ fn status(heap: &mut Heap, name: &str) -> JavaResult {
         Ok(())
     })?;
     heap.get_static(&key)
+}
+
+pub fn created(heap: &mut Heap) -> JavaResult {
+    status(heap, CREATED.0)
 }
 
 pub fn no_content(heap: &mut Heap) -> JavaResult {

@@ -42,7 +42,18 @@ impl Request {
             Some((p, q)) => (p.to_string(), Some(q.to_string())),
             None => (uri.to_string(), None),
         };
-        let params = query.as_deref().map(parse_query_string).unwrap_or_default();
+        let mut params = query.as_deref().map(parse_query_string).unwrap_or_default();
+        if method == HttpMethod::POST
+            && headers
+                .get_first(HttpHeaders::CONTENT_TYPE)
+                .and_then(|value| MediaType::parse_media_type(value).ok())
+                .is_some_and(|ty| {
+                    ty.get_type() == "application" && ty.get_subtype() == "x-www-form-urlencoded"
+                })
+        {
+            // Tomcat exposes query values before form values of the same name.
+            params.add_all(&parse_query_string(&String::from_utf8_lossy(&body)));
+        }
         let cookies = headers
             .get(HttpHeaders::COOKIE)
             .map(|v| v.iter().flat_map(|h| parse_cookie_header(h)).collect())

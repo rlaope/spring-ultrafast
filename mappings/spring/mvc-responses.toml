@@ -1,0 +1,41 @@
+version = 1
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.PostMapping"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.ResponseStatus"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.ResponseBody"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.ControllerAdvice"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.ExceptionHandler"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"

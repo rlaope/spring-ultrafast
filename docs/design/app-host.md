@@ -33,6 +33,14 @@ unrelated async wait. Hooks run against the heap already borrowed by generated
 Java, not by locking or starting a second host. Existing `JavaDispatch` and
 `Heap::invoke_virtual` handle SAMs and erased virtual slots.
 
+The metadata route plan pairs each handler with its exact HTTP method and
+return category. Request parameters use both the query string and decoded
+POST form fields, in servlet order. A translated `ResponseEntity<String>`
+keeps its body reference until the final HTTP conversion and its status takes
+precedence over the handler's `@ResponseStatus`. Typed controller advice runs
+on the original thrown reference before HTTP conversion; returning an error
+response never becomes a second Java execution.
+
 After a controller returns, release its borrow before invoking the view
 resolver. Generated `spel::ViewScope::new(Box<dyn AppHost>)` temporarily owns
 the existing execution. `value(Value)` wraps a reference from that execution;
