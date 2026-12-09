@@ -137,3 +137,49 @@ fn math_matches_openjdk() {
 fn atomics_match_openjdk() {
     golden("AtomicProbe");
 }
+
+#[test]
+fn date_pattern_matches_openjdk() {
+    golden("DateFormatProbe");
+}
+
+#[test]
+fn unsupported_date_patterns_fail_closed() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mappings = here
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("mappings/jdk");
+    let mut registry = Registry::standard();
+    registry.extend_directory(&mappings).unwrap();
+    registry.bind_package("ultrafast-jdk", here).unwrap();
+    let scratch = tempfile::tempdir().unwrap();
+    for expression in ["args[0]", "\"dd/MM/uuuu\""] {
+        let file = scratch.path().join("RejectedPattern.java");
+        fs::write(
+            &file,
+            format!("import java.time.format.DateTimeFormatter;\nclass RejectedPattern {{\n    public static void main(String[] args) {{\n        DateTimeFormatter.ofPattern({expression});\n    }}\n}}\n"),
+        ).unwrap();
+        let program = Frontend::new(17)
+            .analyze(scratch.path(), &[file], &[])
+            .unwrap();
+        let diagnostics = generate(&program, &registry).err().unwrap();
+        assert_eq!(diagnostics.len(), 1);
+        let error = &diagnostics[0];
+        assert_eq!(error.code(), "UF0001");
+        assert_eq!(error.file, "RejectedPattern.java");
+        assert_eq!(error.line, 4);
+        assert!(
+            error
+                .what
+                .contains("java.time.format.DateTimeFormatter#ofPattern(java.lang.String)")
+        );
+        assert!(
+            error
+                .issue_url()
+                .starts_with("https://github.com/rlaope/spring-ultrafast/issues/new?")
+        );
+    }
+}

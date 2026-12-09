@@ -16,6 +16,11 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `zones.toml` | `ZoneProbe` | Region IDs and aliases, fixed and prefixed offsets, historical and recurring transitions, DST gaps and overlaps, epoch round trips, Object protocol and exception classes |
 | `math.toml` | `MathProbe` | BigInteger arithmetic beyond 64 bits, scaled BigDecimal factories and comparison, extreme scales, caches, object protocol and null arguments |
 | `atomic.toml` | `AtomicProbe` | AtomicInteger construction, volatile set/get, get-and-update, compare-and-set, signed wraparound and receiver identity |
+| `date_formatter.toml` | `DateFormatProbe` | PetClinic's `yyyy-MM-dd` pattern with the ISO calendar, year of era and EXCEEDS_PAD sign rules |
+
+`DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
+constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
+`UF0001`; no general pattern parser or locale-specific styles are linked.
 
 For `ZoneId.of(String)` and `Instant.atZone(ZoneId)`, the `jdk-zone-data`
 feature exports the build JDK's IANA tzdb wall-offset history and recurring

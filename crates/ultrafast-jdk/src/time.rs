@@ -2,6 +2,7 @@
 use chrono::{Datelike, Local, Utc};
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
+pub mod formatter;
 #[cfg(feature = "jdk-zone-data")]
 pub mod zones;
 

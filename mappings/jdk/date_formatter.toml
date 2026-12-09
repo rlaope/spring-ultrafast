@@ -1,0 +1,30 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.format.DateTimeFormatter"
+rust = "ultrafast_jdk::time::formatter::formatter_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.format.DateTimeFormatter#ofPattern(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/time/format/DateTimeFormatter;"
+static = true
+constant_arguments = [{ index = 0, one_of = ["yyyy-MM-dd"] }]
+rust = "ultrafast_jdk::time::formatter::of_pattern"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.format.DateTimeFormatter#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::time::formatter::formatter_text"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#format(java.time.format.DateTimeFormatter)"
+descriptor = "(Ljava/time/format/DateTimeFormatter;)Ljava/lang/String;"
+rust = "ultrafast_jdk::time::formatter::format_local_date"
+crate = "ultrafast-jdk"
