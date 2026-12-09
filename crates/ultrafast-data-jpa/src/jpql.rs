@@ -75,23 +75,30 @@ impl Error {
 
     /// Convert a rejected query into a source-located build diagnostic.
     pub fn at(&self, file: &str, line: usize) -> String {
-        fn encode(input: &str) -> String {
-            input
-                .bytes()
-                .map(|b| {
-                    if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
-                        (b as char).to_string()
-                    } else {
-                        format!("%{b:02X}")
-                    }
-                })
-                .collect()
-        }
-        let title = encode(&format!("UF0200 unsupported JPQL: {self}"));
-        format!(
-            "UF0200 unsupported JPQL: {self} at {file}:{line}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}"
-        )
+        diagnostic("UF0200", &format!("JPQL: {self}"), file, line)
     }
+}
+
+pub(crate) fn diagnostic(code: &str, what: &str, file: &str, line: usize) -> String {
+    fn encode(input: &str) -> String {
+        input
+            .bytes()
+            .map(|b| {
+                if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                    (b as char).to_string()
+                } else {
+                    format!("%{b:02X}")
+                }
+            })
+            .collect()
+    }
+    let title = encode(&format!("{code} unsupported {what}"));
+    let fqn = encode(what);
+    let location = format!("{file}:{line}");
+    let snippet = encode(&location);
+    format!(
+        "{code} unsupported {what} at {location}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code={code}&snippet={snippet}"
+    )
 }
 
 impl fmt::Display for Error {
@@ -300,7 +307,7 @@ impl<'q> Tokens<'_, 'q> {
     }
 }
 
-fn quote_ident(value: &str) -> Result<String> {
+pub(crate) fn quote_ident(value: &str) -> Result<String> {
     if value.is_empty() || value.len() > 63 || value.contains('\0') {
         return Err(Error::new(format!(
             "invalid PostgreSQL identifier {value:?}"

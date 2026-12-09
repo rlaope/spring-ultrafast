@@ -1,3 +1,4 @@
 test = [
   { spring = "org.springframework.data.jpa.repository.query.JpqlQueryTransformerTests#removesOrderByFromCountQuery", rust = "ultrafast-data-jpa::jpql::removes_order_by_from_count_query", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#testFinderInvocationWithNullParameter", rust = "ultrafast-data-jpa::derived::spring_null_parameter_and_collection_binding", status = "ported" },
 ]
