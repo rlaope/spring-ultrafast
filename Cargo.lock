@@ -3788,6 +3788,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-jdk"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "tempfile",
+ "ultrafast-javac",
+ "ultrafast-translate",
+]
+
+[[package]]
 name = "ultrafast-jms"
 version = "0.0.1"
 dependencies = [

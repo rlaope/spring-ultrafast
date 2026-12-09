@@ -1,0 +1,56 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Base64"
+rust = "ultrafast_jdk::base64_url::base64_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Base64.Encoder"
+rust = "ultrafast_jdk::base64_url::encoder_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Base64.Decoder"
+rust = "ultrafast_jdk::base64_url::decoder_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Base64#getUrlEncoder()"
+descriptor = "()Ljava/util/Base64$Encoder;"
+static = true
+rust = "ultrafast_jdk::base64_url::url_encoder"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Base64#getUrlDecoder()"
+descriptor = "()Ljava/util/Base64$Decoder;"
+static = true
+rust = "ultrafast_jdk::base64_url::url_decoder"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Base64.Encoder#withoutPadding()"
+descriptor = "()Ljava/util/Base64$Encoder;"
+rust = "ultrafast_jdk::base64_url::without_padding"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Base64.Encoder#encodeToString(byte[])"
+descriptor = "([B)Ljava/lang/String;"
+rust = "ultrafast_jdk::base64_url::encode_string"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Base64.Decoder#decode(java.lang.String)"
+descriptor = "(Ljava/lang/String;)[B"
+rust = "ultrafast_jdk::base64_url::decode_string"
+crate = "ultrafast-jdk"

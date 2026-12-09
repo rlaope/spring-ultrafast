@@ -1,0 +1,76 @@
+use std::{
+    env,
+    path::{Path, PathBuf},
+    process::{Command, Output},
+};
+use ultrafast_javac::Frontend;
+use ultrafast_translate::{Registry, generate};
+
+fn checked(command: &mut Command) -> Output {
+    let output = command.output().unwrap();
+    assert!(
+        output.status.success(),
+        "{command:?}\nstdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    output
+}
+
+fn java(tool: &str) -> Command {
+    env::var_os("JAVA_HOME").map_or_else(
+        || Command::new(tool),
+        |home| Command::new(PathBuf::from(home).join("bin").join(tool)),
+    )
+}
+
+// Same real javac/JVM, attributed HIR, bound registry and generated Cargo
+// execution as the translator's tests/adapter.rs; no Java/Rust test doubles.
+fn golden(class: &str) {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = here.parent().unwrap().parent().unwrap();
+    let fixtures = here.join("tests/java");
+    let source = fixtures.join(format!("{class}.java"));
+    let scratch = tempfile::tempdir().unwrap();
+    checked(
+        java("javac")
+            .args(["--release", "17", "-d"])
+            .arg(scratch.path())
+            .arg(&source),
+    );
+    let jvm = checked(java("java").arg("-cp").arg(scratch.path()).arg(class));
+    assert!(!jvm.stdout.is_empty());
+    let program = Frontend::new(17)
+        .analyze(&fixtures, &[source], &[])
+        .unwrap();
+    let mut registry = Registry::standard();
+    let mappings = root.join("mappings/jdk");
+    if mappings.exists() {
+        registry.extend_directory(&mappings).unwrap();
+    }
+    registry.bind_package("ultrafast-jdk", here).unwrap();
+    let generated = generate(&program, &registry).unwrap_or_else(|diagnostics| {
+        panic!("{class} lowering failed:\n{diagnostics:#?}");
+    });
+    let workspace = scratch.path().join("gen");
+    generated.write(&workspace, Some(class)).unwrap();
+    let target = env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || root.join("target/ultrafast-gen"),
+        |path| PathBuf::from(path).join("ultrafast-gen"),
+    );
+    let native = checked(
+        Command::new(env!("CARGO"))
+            .current_dir(workspace)
+            .args(["run", "--offline", "--quiet", "--target-dir"])
+            .arg(target)
+            .env("CARGO_INCREMENTAL", "0")
+            .env("CARGO_BUILD_JOBS", "3"),
+    );
+    assert_eq!(native.stdout, jvm.stdout, "{class} JVM/native stdout");
+    println!("{class}: JVM/native stdout matches");
+}
+
+#[test]
+fn base64_matches_openjdk() {
+    golden("Base64Probe");
+}
