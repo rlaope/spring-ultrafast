@@ -15,5 +15,8 @@ public class HostOracle {
         System.out.println(external.getParameters()[0].getName());
         System.out.println(external.getAnnotation(oracle.Library.External.class).numbers()[1]);
         System.out.println(external.getAnnotation(oracle.Library.External.class).type().getName());
+        Store repository = new ConcreteStore();
+        System.out.println(HostProbe.storeResult(repository));
+        System.out.println(repository.find(17));
     }
 }

@@ -57,6 +57,15 @@ class OverridingBean extends Bean {
     @Override public int calculate(int offset) { return super.calculate(offset) * 3; }
 }
 
+interface Store {
+    int find(int key);
+    default int findPlusTwo(int key) { return find(key) + 2; }
+}
+class ConcreteStore implements Store {
+    public int find(int key) { return key * 3; }
+}
+
 public class HostProbe {
+    static int storeResult(Store store) { return store.findPlusTwo(11); }
     public static void main(String[] args) { System.out.println(Bean.exercise()); }
 }

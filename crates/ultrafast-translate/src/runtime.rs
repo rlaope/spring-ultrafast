@@ -43,6 +43,7 @@ impl Value {
 pub struct Thrown(pub Value);
 pub type JavaResult<T = Value> = Result<T, Thrown>;
 pub type VirtualAdapter = fn(&mut Heap, Value, &[Value]) -> JavaResult;
+pub type AbstractHandler = fn(&mut Heap, MemberId<'static>, Value, &[Value]) -> JavaResult;
 
 /// A generated program's re-entrant virtual dispatch table. Implementations
 /// borrow the execution's heap only for the duration of the call, so callbacks
@@ -295,6 +296,8 @@ pub struct Heap {
     dispatch: Option<&'static dyn JavaDispatch>,
     app_dispatch: Option<&'static dyn HostDispatch>,
     app_metadata: Option<&'static AppMetadata>,
+    abstract_handlers: BTreeMap<String, AbstractHandler>,
+    abstract_slots: BTreeMap<&'static str, Vec<MemberId<'static>>>,
 }
 
 impl Heap {
@@ -345,6 +348,63 @@ impl Heap {
             .ok_or_else(|| self.throw("java.lang.NoSuchFieldError"))?
             .field(self, id, receiver, Some(value))
             .map(|_| ())
+    }
+
+    /// Install the runtime implementation of an interface on this heap.
+    pub fn register_abstract_handler(&mut self, interface: &str, handler: AbstractHandler) {
+        self.abstract_handlers.insert(interface.into(), handler);
+    }
+
+    #[doc(hidden)]
+    pub fn register_abstract_slot(&mut self, slot: &'static str, id: MemberId<'static>) {
+        self.abstract_slots.entry(slot).or_default().push(id);
+    }
+
+    /// Enter a runtime-only interface method. A mapped external interface can
+    /// call this with its own checked, erased declaration ID.
+    pub fn invoke_abstract(
+        &mut self,
+        id: MemberId<'static>,
+        receiver: Value,
+        args: &[Value],
+    ) -> JavaResult {
+        self.checked_index(receiver)?;
+        if !self.is_instance(receiver, id.class) {
+            return Err(self.throw("java.lang.IncompatibleClassChangeError"));
+        }
+        let handler = self
+            .abstract_handlers
+            .get(id.class)
+            .copied()
+            .ok_or_else(|| self.throw("java.lang.AbstractMethodError"))?;
+        handler(self, id, receiver, args)
+    }
+
+    /// Resolve an owner-less erased slot when ordinary virtual dispatch found
+    /// no implementation. Unrelated interface declarations are ambiguous.
+    #[doc(hidden)]
+    pub fn invoke_abstract_slot(
+        &mut self,
+        receiver: Value,
+        slot: &str,
+        args: &[Value],
+    ) -> Option<JavaResult> {
+        let candidates = self.abstract_slots.get(slot)?;
+        let applicable = || {
+            candidates
+                .iter()
+                .copied()
+                .filter(|id| self.is_instance(receiver, id.class))
+        };
+        let id = applicable()
+            .find(|id| applicable().all(|other| self.is_assignable(id.class, other.class)));
+        if let Some(id) = id {
+            Some(self.invoke_abstract(id, receiver, args))
+        } else if applicable().next().is_some() {
+            Some(Err(self.throw("java.lang.AbstractMethodError")))
+        } else {
+            None
+        }
     }
 
     /// Install the generated program's vtable before executing Java code.

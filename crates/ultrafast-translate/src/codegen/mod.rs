@@ -659,6 +659,17 @@ impl<'a> Codegen<'a> {
                                 &mut methods,
                                 format_args!("{key:?} => method_{number}(h, this, args),\n"),
                             );
+                            if class.node.kind == "INTERFACE"
+                                && flags(method, "default")
+                                && let Some((_, slot)) = key.split_once('#')
+                            {
+                                add(
+                                    &mut parents,
+                                    format_args!(
+                                        "h.register_virtual({name:?},{slot:?},method_{number});\n"
+                                    ),
+                                );
+                            }
                             if flags(method, "public")
                                 && flags(method, "static")
                                 && sym(method).and_then(|s| s.descriptor.as_deref())
@@ -673,7 +684,29 @@ impl<'a> Codegen<'a> {
                                     ),
                                 );
                             }
-                        } else if !flags(method, "abstract") && class.node.kind != "INTERFACE" {
+                        } else if class.node.kind == "INTERFACE" {
+                            let symbol = sym(method).ok_or_else(|| {
+                                emitter.unsupported(method, "unbound interface method")
+                            })?;
+                            let descriptor = symbol.descriptor.as_deref().ok_or_else(|| {
+                                emitter.unsupported(method, "interface method without descriptor")
+                            })?;
+                            let (_, slot) = key.split_once('#').ok_or_else(|| {
+                                emitter.unsupported(method, "interface method without erased slot")
+                            })?;
+                            let method_name = &symbol.name;
+                            let id = format!(
+                                "runtime::MemberId {{ class:{name:?},name:{method_name:?},descriptor:{descriptor:?} }}"
+                            );
+                            add(
+                                &mut parents,
+                                format_args!("h.register_abstract_slot({slot:?},{id});\n"),
+                            );
+                            add(
+                                &mut methods,
+                                format_args!("{key:?} => h.invoke_abstract({id},this,args),\n"),
+                            );
+                        } else if !flags(method, "abstract") {
                             return Err(emitter.unsupported(method, "method without a Java body"));
                         }
                         Ok(())
@@ -750,6 +783,7 @@ fn dispatch_virtual(h: &mut Heap, this: Value, sig: &str, fallback: &str, args: 
         ("java.lang.String", "toString()") => "java.lang.String#toString()",
         _ => {{
             if let Some(native) = h.native_virtual(this,sig) {{ return native(h,this,args); }}
+            if fallback == sig && let Some(stub) = h.invoke_abstract_slot(this,sig,args) {{ return stub; }}
             if h.is_instance(this, "java.lang.Throwable") {{
                 match sig {{
                     "toString()" => "java.lang.Throwable#toString()",

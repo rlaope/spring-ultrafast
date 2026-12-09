@@ -177,13 +177,19 @@ pub type Interceptor = fn(&mut Heap, MemberId<'static>, Value, &[Value],
                           &mut Proceed<'_>) -> JavaResult;
 impl Heap {
     pub fn register_abstract_handler(&mut self, interface: &str, handler: AbstractHandler);
+    pub fn invoke_abstract(&mut self, id: MemberId<'static>, receiver: Value,
+                           args: &[Value]) -> JavaResult;
     pub fn register_interceptor(&mut self, annotation: &str, interceptor: Interceptor);
 }
 ```
 
 A repository receiver is a heap identity registered as implementing the
 interface; adapter state may be attached with `Heap::set_native`. Generated
-stubs handle the interface call when there is no Java implementation.
+stubs handle the interface call when there is no Java implementation. An
+external interface still needs a linked registry entry; its ordinary instance
+adapter (`fn(&mut Heap, Value, &[Value]) -> JavaResult`) can forward the exact
+interface/member/descriptor to `Heap::invoke_abstract`. Having a classpath
+interface declaration alone does not link it or grant support.
 `intercept = true` on an annotation mapping marks a runtime-retention
 interception point. The wrapper surrounds the Java body (not just the external
 host call), so direct, virtual, and reentrant execution see it exactly once per

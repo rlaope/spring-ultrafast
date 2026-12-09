@@ -1,6 +1,6 @@
 use ultrafast_generated::{
     new_host,
-    runtime::{MemberId, Value},
+    runtime::{Heap, JavaResult, MemberId, Value},
 };
 
 fn id<'a>(class: &'a str, name: &'a str, descriptor: &'a str) -> MemberId<'a> {
@@ -9,6 +9,20 @@ fn id<'a>(class: &'a str, name: &'a str, descriptor: &'a str) -> MemberId<'a> {
         name,
         descriptor,
     }
+}
+
+fn repository(
+    heap: &mut Heap,
+    method: MemberId<'static>,
+    receiver: Value,
+    args: &[Value],
+) -> JavaResult {
+    assert_eq!(method, id("Store", "find", "(I)I"));
+    assert_eq!(heap.class(receiver), Some("AdapterStore"));
+    let [Value::Int(key)] = args else {
+        panic!("invalid repository invocation")
+    };
+    Ok(Value::Int(key * 3))
 }
 
 fn main() {
@@ -201,4 +215,24 @@ fn main() {
     };
     println!("{number}");
     println!("{ty}");
+    let heap = host.heap();
+    heap.set_parents("AdapterStore", &["Store"]);
+    let store = heap.object("AdapterStore", &[]);
+    let call = id("HostProbe", "storeResult", "(LStore;)I");
+    let missing = heap.app_invoke(call, None, &[store]).unwrap_err();
+    assert_eq!(heap.class(missing.0), Some("java.lang.AbstractMethodError"));
+    heap.register_abstract_handler("Store", repository);
+    let Value::Int(result) = heap.app_invoke(call, None, &[store]).unwrap() else {
+        panic!("not int")
+    };
+    println!("{result}");
+    let Value::Int(result) = heap
+        .invoke_virtual(store, "find(int)", &[Value::Int(17)])
+        .unwrap()
+    else {
+        panic!("not int")
+    };
+    println!("{result}");
+    let original = heap.app_construct("ConcreteStore", "()V", &[]).unwrap();
+    assert_eq!(heap.app_invoke(call, None, &[original]), Ok(Value::Int(35)));
 }
