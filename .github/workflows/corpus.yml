@@ -1,0 +1,146 @@
+name: Corpus
+
+on:
+  schedule:
+    # Mondays, 04:23 UTC; avoid the top-of-hour Actions traffic.
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      CARGO_BUILD_JOBS: '3'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - name: Install repository Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Build the native-check CLI
+        run: cargo build --locked -p ultrafast-cli
+      - name: Measure the pinned corpus
+        env:
+          ULTRAFAST_CORPUS_CLI: ${{ github.workspace }}/target/debug/ultrafast
+        run: |
+          export GRADLE_OPTS="-Dorg.gradle.java.home=$JAVA_HOME_17_X64"
+          cargo xtask corpus
+          python3 - <<'PY'
+          import json
+          import tomllib
+          from pathlib import Path
+
+          corpus = Path('corpus')
+          pins = tomllib.loads((corpus / 'apps.toml').read_text())['apps']
+          rows = json.loads((corpus / 'dashboard.json').read_text())['apps']
+          expected = {(app['id'], app['repo'], app['commit']) for app in pins}
+          measured = {(app['id'], app['repo'], app['commit']) for app in rows}
+          if len(pins) != 30 or len(rows) != 30 or len(expected) != 30 or measured != expected:
+              raise SystemExit('The dashboard does not account for all 30 corpus pins')
+          if not any(app['status'] in {'native_check_passed', 'native_unsupported'} for app in rows):
+              raise SystemExit('No pin reached native translation; refusing to publish an infrastructure failure')
+          PY
+          cat corpus/dashboard.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload generated dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-dashboard
+          path: |
+            corpus/dashboard.md
+            corpus/dashboard.json
+          if-no-files-found: error
+
+  publish:
+    needs: measure
+    if: github.ref == 'refs/heads/main' && github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: corpus-publish-main
+    steps:
+      # Never execute upstream builds on the runner that holds the write token.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus-dashboard
+          path: ${{ runner.temp }}/corpus-dashboard
+      - name: Publish updated Markdown on main
+        run: |
+          # Ignore a measurement if a newer snapshot is already published.
+          previous=$(git log -1 --format='%(trailers:key=Corpus-Source,valueonly)' -- corpus/dashboard.md)
+          if [[ -n "$previous" && "$previous" != "$GITHUB_SHA" ]] &&
+             git merge-base --is-ancestor "$GITHUB_SHA" "$previous"; then
+            echo 'A newer corpus snapshot is already published.'
+            exit 0
+          fi
+          install -m 644 "$RUNNER_TEMP/corpus-dashboard/dashboard.md" corpus/dashboard.md
+          git add -- corpus/dashboard.md
+          if git diff --cached --quiet; then
+            echo 'Corpus dashboard is unchanged.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -s -m 'chore(corpus): refresh the app dashboard' -m "Corpus-Source: $GITHUB_SHA"
+          git push origin HEAD:refs/heads/main || {
+            git pull --rebase origin main
+            git push origin HEAD:refs/heads/main
+          }
+
+  label-gap:
+    if: github.event_name == 'issues' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Label a single-symbol coverage report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(python3 - <<'PY'
+          import json
+          import os
+          import re
+
+          with open(os.environ['GITHUB_EVENT_PATH']) as event:
+              issue = json.load(event)['issue']
+          parts = re.split(r'^### (.+)\s*$', issue.get('body') or '', flags=re.MULTILINE)
+          fields = dict(zip(parts[1::2], (part.strip() for part in parts[2::2])))
+          if not {'Fully qualified Java symbol', 'Library and version', 'Sample code', 'UF diagnostic code'} <= fields.keys():
+              raise SystemExit(0)
+          symbol = fields['Fully qualified Java symbol'].strip('`')
+          identifier = r'[\w$]+'
+          type_name = rf'{identifier}(?:\.{identifier})+'
+          parameter = rf'{identifier}(?:\.{identifier})*(?:\[\])*'
+          parameters = rf'(?:{parameter}(?:,\s*{parameter})*)?'
+          member = rf'(?:{identifier}|<init>)(?:\({parameters}\))?'
+          if (fields['UF diagnostic code'].strip('`') == 'UF0001'
+                  and re.fullmatch(rf'{type_name}(?:#{member})?', symbol)):
+              print(int(issue['number']))
+          PY
+          )
+          if [[ -n "$number" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/labels" \
+              -f 'labels[]=coverage' -f 'labels[]=good first issue' --jq 'map(.name)'
+          fi

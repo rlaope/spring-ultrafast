@@ -50,12 +50,26 @@ pub fn run(app: &App, cli: &Path, project: &Path, checkout: &Path) -> Smoke {
     if app.smoke_urls.is_empty() {
         return Smoke::NotApplicable;
     }
-    let native = checkout.join("corpus-native");
+    // The CLI's --out is a workspace directory, not an executable. Every
+    // corpus worker needs its own target because the binary name is fixed.
+    let target = checkout.join("corpus-cargo");
+    let native = target.join("release").join(format!(
+        "ultrafast-generated{}",
+        std::env::consts::EXE_SUFFIX
+    ));
     if let Err(error) = checked(
         Command::new(cli)
             .current_dir(project)
-            .args(["build", "--java", ".", "--out"])
-            .arg(&native),
+            .env("CARGO_TARGET_DIR", &target)
+            .args([
+                "build",
+                "--java",
+                ".",
+                "--java-release",
+                &app.java.to_string(),
+                "--out",
+            ])
+            .arg(checkout.join("corpus-generated")),
     ) {
         return Smoke::NativeBuildError {
             detail: message(&error, checkout),
@@ -63,7 +77,7 @@ pub fn run(app: &App, cli: &Path, project: &Path, checkout: &Path) -> Smoke {
     }
     if !native.is_file() {
         return Smoke::NativeBuildError {
-            detail: "native CLI did not produce the requested --out executable".into(),
+            detail: "native CLI did not produce the generated executable".into(),
         };
     }
     let jar = match java_build(app, project) {

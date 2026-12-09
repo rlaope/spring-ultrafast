@@ -292,6 +292,8 @@ fn probe(app: &App, work: &Path, cli: Option<&Path>) -> Result<Row> {
             "build",
             "--java",
             ".",
+            "--java-release",
+            &app.java.to_string(),
             "--check-only",
         ]));
         match output {
