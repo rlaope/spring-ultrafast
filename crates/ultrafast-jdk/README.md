@@ -1,0 +1,29 @@
+# ultrafast-jdk
+
+`ultrafast-jdk` implements selected JDK APIs for translated Java programs.
+The registry entries in `mappings/jdk/` are the supported symbol list, not a
+claim of general JDK or Spring application compatibility. Every entry is
+exercised in `tests/java` by comparing actual JVM and native stdout.
+
+| Registry | Golden | Coverage exercised |
+| --- | --- | --- |
+| `base64.toml` | `Base64Probe` | URL alphabet, complete or omitted padding, ignored trailing bits, errors, singleton identity |
+| `lang.toml` | `LangProbe` | UTF-16 concatenation, prefix and suffix operations, Java whitespace, null and index errors, signed `Math.max` |
+| `charset.toml` | `CharsetProbe` | Standard UTF-8 singleton, supplementary characters, unpaired surrogate replacement, independent byte arrays |
+| `time.toml` | `TimeProbe` | ISO `LocalDate`, clock and normalized epoch `Instant`, calendar bounds, formatting, equality and hashes |
+| `locale.toml` | `LocaleProbe` | `Locale.ENGLISH` and the Java object protocol through both declared and erased receiver types |
+
+Run `cargo test --locked -p ultrafast-jdk -- --nocapture` with Java 17 or
+newer (`JAVA_HOME` or `PATH`). The golden runner uses javac attribution and
+the same mapped registry, Rust generation and byte comparison as the
+translator's adapter test.
+
+For development against the current CLI, load `--mappings mappings/jdk` and
+bind `--adapter-crate ultrafast-jdk=crates/ultrafast-jdk` from the workspace
+root. Use absolute paths when invoking the CLI elsewhere. Unknown symbols
+still fail lowering with `UF0001`. Check-only does not run generated Rust.
+
+No collection or map iteration-order guarantee is claimed. Additional
+charset producers, non-ISO chronologies, zone databases and locale-sensitive
+formatters are not linked. `LocalDate.now()` uses the host local time zone;
+this is not evidence of parity with JVM-specific time-zone overrides.

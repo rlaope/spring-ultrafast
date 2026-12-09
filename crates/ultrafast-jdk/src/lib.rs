@@ -4,6 +4,7 @@
 pub mod base64_url;
 pub mod charset;
 pub mod lang;
+pub mod locale;
 pub mod time;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
