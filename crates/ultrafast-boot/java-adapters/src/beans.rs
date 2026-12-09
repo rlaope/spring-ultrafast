@@ -461,6 +461,7 @@ impl Beans {
         heap: &mut Heap,
         env: &StandardEnvironment,
         mut values: BTreeMap<String, Value>,
+        advice: &super::advice::Plan,
     ) -> JavaResult<BTreeMap<String, Value>> {
         for name in &self.order {
             let bean = &self.definitions[name];
@@ -493,6 +494,11 @@ impl Beans {
                     "translated @Bean returned null",
                 ));
             }
+            let value = if heap.class(value).is_some_and(|class| advice.proxies(class)) {
+                heap.proxy(value)?
+            } else {
+                value
+            };
             values.insert(name.clone(), value);
         }
         Ok(values)

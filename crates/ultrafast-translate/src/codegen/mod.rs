@@ -751,7 +751,7 @@ impl<'a> Codegen<'a> {
                         if let Some(body) = method.child("Body") {
                             emitter.locals.clear();
                             emitter.ret = method_return(method).into();
-                            let mut setup = String::new();
+                            let mut setup = String::from("let this = h.proxy_target(this);\n");
                             for (i, p) in kids(method, "Parameters").enumerate() {
                                 let binding = emitter.local(p)?;
                                 add(&mut setup, format_args!("let mut {binding} = args[{i}];\n"));
@@ -948,7 +948,7 @@ fn call_direct(h: &mut Heap, this: Value, id: &str, args: &[Value]) -> JavaResul
 }}
 fn dispatch_virtual(h: &mut Heap, this: Value, sig: &str, fallback: &str, args: &[Value]) -> JavaResult {{
     if this == Value::Null {{ return Err(h.throw("java.lang.NullPointerException")); }}
-    let Some(class) = h.class(this) else {{ return Err(h.throw("java.lang.VerifyError")); }};
+    let Some(class) = h.class(h.proxy_target(this)) else {{ return Err(h.throw("java.lang.VerifyError")); }};
     let id = match (class, sig) {{
         {virtuals}
         ("java.lang.String", "equals(java.lang.Object)") => "java.lang.String#equals(java.lang.Object)",

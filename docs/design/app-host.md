@@ -230,12 +230,15 @@ adapter (`fn(&mut Heap, Value, &[Value]) -> JavaResult`) can forward the exact
 interface/member/descriptor to `Heap::invoke_abstract`. Having a classpath
 interface declaration alone does not link it or grant support.
 `intercept = true` on an annotation mapping marks a runtime-retention
-interception point. The wrapper surrounds the Java body (not just the external
-host call) or the registered handler of a bodyless interface stub, so direct,
-virtual, and reentrant execution see it once per invocation. A concrete override
-without the annotation does not enter the interface stub. The chain follows
-generated annotation order; an interceptor may short-circuit, call `proceed`, or
-observe/replace its result. Static methods pass
+interception point. The generated wrapper surrounds the Java body (or
+registered abstract handler). Generic interceptors see direct and virtual
+invocations. Spring transaction/cache interceptors are separately registered
+as proxy-only: an external call reaches the proxy, but the wrapper invokes
+the body with the original target. Calls on `this`, including self-invocation
+of another annotated method, do not reenter Spring advice. A concrete
+override without the annotation does not enter the interface stub. The chain
+follows generated annotation order; an interceptor may short-circuit, call
+`proceed`, or observe/replace its result. Static methods pass
 `Value::Null` to the chain. An unregistered required interceptor fails closed;
 it does not silently call the body. Do not hold `native_mut` across `proceed` or
 another call into Java.
@@ -316,8 +319,14 @@ build. The Boot-owned H2 pool is ready before repository injection. A
 translated request enters a blocking region for JDBC work, avoiding a nested
 async executor; the serialized application still owns every Java reference.
 JPQL and PartTree produce bound SQL, and rows hydrate declared fields on
-that same heap. The standalone HTTP golden proves repository read, save,
-update and page results; transaction and cache advice have a separate gate.
+that same heap. `@Transactional` joins the active REQUIRED transaction or
+owns a new H2 transaction and its entity identity map. Unchecked Java errors
+mark that transaction for rollback, preserving the thrown object for MVC.
+`@Cacheable` uses the Boot named cache manager; writes made inside an active
+transaction are published only after commit. The translated scope here is
+method advice on simple concrete services, default transaction options, and
+a single `long` cache key with an `int` result. The HTTP differentials exercise
+commit, rollback, cache misses/hits, and self-invocation bypass.
 
 `SpelObject`/live getters use the existing generated property bridge; a
 conversion to JSON is not a substitute for the live Java object.

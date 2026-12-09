@@ -72,6 +72,17 @@ def main():
             Case("read back assigned key", "/probe/repo/find/10", witness="Cherry"),
             Case("update assigned key", "/probe/repo/store/10", witness="true:Berry", form={"label": "Berry"}),
             Case("read updated key", "/probe/repo/label/10", witness="label=Berry"),
+            Case("cache loads once", "/probe/advice/cache/1", witness="loads=1"),
+            Case("cache hit", "/probe/advice/cache/1", witness="loads=1"),
+            Case("cache self-invocation bypasses advice", "/probe/advice/self-cache/2", witness="sum=5"),
+            Case("self-call did not publish to cache", "/probe/advice/cache/2", witness="loads=4"),
+            Case("tx commits", "/probe/advice/save/11", 200, "saved", {"label": "Commit"}),
+            Case("committed row", "/probe/repo/find/11", witness="Commit"),
+            Case("tx rollback", "/probe/advice/save/12?fail=true", 404, "not found", {"label": "Rollback"}),
+            Case("rolled back row absent", "/probe/repo/find/12", witness="absent"),
+            Case("tx self-invocation bypasses advice", "/probe/advice/self-save/13", 404,
+                 "not found", {"label": "Direct"}),
+            Case("self-invoked save committed in repository", "/probe/repo/find/13", witness="Direct"),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
             cookies = {}

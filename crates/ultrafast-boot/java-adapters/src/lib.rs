@@ -4,6 +4,7 @@
 //! Unsupported startup, bean, and handler shapes are rejected in preflight.
 #![forbid(unsafe_code)]
 
+mod advice;
 mod arguments;
 mod beans;
 pub mod flash;
@@ -93,6 +94,7 @@ struct Inputs {
     annotation: &'static AnnotationSite,
     beans: beans::Beans,
     repositories: repository::Plan,
+    advice: advice::Plan,
     servlet: Option<servlet::Routes>,
     jdbc: bool,
     banner_origin: Option<(&'static PackedResource, usize)>,
@@ -153,6 +155,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         ));
     }
     let repositories = repository::Plan::build(metadata, primary)?;
+    let advice = advice::Plan::build(metadata, primary, !repositories.is_empty())?;
     let beans = beans::Beans::plan(metadata, primary, &repositories)?;
     let has_class = |binary_name| {
         metadata
@@ -189,6 +192,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 && site.name != BOOT_APP
                 && !beans.handles(site)
                 && !repositories.handles(site)
+                && !advice.handles(site)
                 && !route_sites.contains(&(site.target, site.name))
                 && (site.name.starts_with("org.springframework.")
                     || site.name.starts_with("jakarta."))
@@ -282,11 +286,17 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     } else {
         plan
     };
+    let plan = if advice.has_cache() {
+        ultrafast_boot::cache::register(plan)
+    } else {
+        plan
+    };
     Ok(Inputs {
         primary,
         annotation,
         beans,
         repositories,
+        advice,
         servlet,
         jdbc,
         banner_origin,
@@ -412,6 +422,7 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         !inputs.repositories.is_empty(),
         &env,
     )?;
+    inputs.advice.validate(&env)?;
     let factory = DefaultListableBeanFactory::new();
     for name in inputs.beans.names() {
         factory
@@ -544,8 +555,15 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             "translated Boot banner mode must be off",
         ));
     }
-    let mut beans = if inputs.repositories.is_empty() {
-        inputs.beans.create(heap, &active_env, BTreeMap::new())?
+    inputs
+        .advice
+        .validate(&active_env)
+        .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
+    let needs_runtime_beans = !inputs.repositories.is_empty() || inputs.advice.has_cache();
+    let mut beans = if !needs_runtime_beans {
+        inputs
+            .beans
+            .create(heap, &active_env, BTreeMap::new(), &inputs.advice)?
     } else {
         BTreeMap::new()
     };
@@ -575,19 +593,37 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     .map_err(|error| {
         heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
     })?;
-    if !inputs.repositories.is_empty() {
+    if needs_runtime_beans {
         let initialize = |heap: &mut Heap| -> JavaResult<_> {
-            let source = context
-                .get_bean::<repository::DataSource>()
+            let repositories = if !inputs.repositories.is_empty() {
+                let source = context
+                    .get_bean::<repository::DataSource>()
+                    .map_err(|error| {
+                        heap.throw_with_message(
+                            "java.lang.IllegalStateException",
+                            &error.to_string(),
+                        )
+                    })?;
+                let handle = runtime
+                    .as_ref()
+                    .map(BlockingRuntime::handle)
+                    .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?;
+                inputs.repositories.install(heap, &source, handle)?
+            } else {
+                BTreeMap::new()
+            };
+            let cache = inputs
+                .advice
+                .has_cache()
+                .then(|| context.get_bean::<dyn ultrafast_context_support::CacheManager>())
+                .transpose()
                 .map_err(|error| {
                     heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
                 })?;
-            let handle = runtime
-                .as_ref()
-                .map(BlockingRuntime::handle)
-                .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?;
-            let repositories = inputs.repositories.install(heap, &source, handle)?;
-            let beans = inputs.beans.create(heap, &active_env, repositories)?;
+            inputs.advice.install(heap, cache)?;
+            let beans = inputs
+                .beans
+                .create(heap, &active_env, repositories, &inputs.advice)?;
             for (name, &bean) in &beans {
                 context
                     .bean_factory()

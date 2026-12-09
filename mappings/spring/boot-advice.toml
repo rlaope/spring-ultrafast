@@ -1,0 +1,27 @@
+version = 1
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.transaction.annotation.Transactional"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+intercept = true
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.cache.annotation.EnableCaching"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.cache.annotation.Cacheable"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+intercept = true

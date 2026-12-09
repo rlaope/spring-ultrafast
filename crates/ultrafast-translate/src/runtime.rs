@@ -323,7 +323,8 @@ pub struct Heap {
     app_metadata: Option<&'static AppMetadata>,
     abstract_handlers: BTreeMap<String, AbstractHandler>,
     abstract_slots: BTreeMap<&'static str, Vec<MemberId<'static>>>,
-    interceptors: BTreeMap<String, Interceptor>,
+    interceptors: BTreeMap<String, (Interceptor, bool)>,
+    proxy_targets: BTreeMap<usize, Value>,
     application_launch: Option<(Value, ApplicationLaunch)>,
 }
 
@@ -486,7 +487,41 @@ impl Heap {
 
     /// Attach advice for an annotation on this execution's heap.
     pub fn register_interceptor(&mut self, annotation: &str, interceptor: Interceptor) {
-        self.interceptors.insert(annotation.into(), interceptor);
+        self.interceptors
+            .insert(annotation.into(), (interceptor, false));
+    }
+
+    /// Install advice that is entered only across a managed proxy boundary.
+    pub fn register_proxy_interceptor(&mut self, annotation: &str, interceptor: Interceptor) {
+        self.interceptors
+            .insert(annotation.into(), (interceptor, true));
+    }
+
+    /// Return a separate subclass identity that dispatches to a managed target.
+    pub fn proxy(&mut self, target: Value) -> JavaResult {
+        self.checked_index(target)?;
+        if self.proxy_target(target) != target {
+            return Err(self.throw("java.lang.IllegalStateException"));
+        }
+        let Some(class) = self.class(target).map(str::to_owned) else {
+            return Err(self.throw("java.lang.VerifyError"));
+        };
+        let proxy_class = format!("{class}$UltrafastAdviceProxy");
+        self.set_parents(&proxy_class, &[&class]);
+        let proxy = self.object(&proxy_class, &[]);
+        let index = self.checked_index(proxy)?;
+        self.proxy_targets.insert(index, target);
+        Ok(proxy)
+    }
+
+    /// Calls in a translated method body use the original receiver, not its proxy.
+    pub fn proxy_target(&self, value: Value) -> Value {
+        match value {
+            Value::Ref(Reference(index)) => {
+                self.proxy_targets.get(&index).copied().unwrap_or(value)
+            }
+            _ => value,
+        }
     }
 
     #[doc(hidden)]
@@ -505,7 +540,14 @@ impl Heap {
         else {
             return Err(self.throw("java.lang.IllegalStateException"));
         };
-        self.proceed_interceptors(method, receiver, args, &chain, body)
+        let target = self.proxy_target(receiver);
+        let chain = chain
+            .into_iter()
+            .filter_map(|(interceptor, proxy_only)| {
+                (!proxy_only || receiver != target).then_some(interceptor)
+            })
+            .collect::<Vec<_>>();
+        self.proceed_interceptors(method, target, args, &chain, body)
     }
 
     fn proceed_interceptors(

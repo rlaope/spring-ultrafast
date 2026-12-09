@@ -493,11 +493,21 @@ impl Plan {
                 pool: source.pool().clone(),
                 runtime,
                 transaction: None,
+                read_only: false,
+                rollback_only: false,
                 identities: BTreeMap::new(),
             },
         )?;
         heap.set_static(STORE, reference);
         repository_type(heap);
+        heap.set_parents(
+            "org.springframework.dao.DataAccessResourceFailureException",
+            &["java.lang.RuntimeException"],
+        );
+        heap.set_parents(
+            "org.springframework.dao.IncorrectResultSizeDataAccessException",
+            &["java.lang.RuntimeException"],
+        );
         heap.register_abstract_handler(CRUD, invoke);
         self.repositories
             .into_iter()
@@ -519,6 +529,8 @@ struct Store {
     pool: SqlitePool,
     runtime: Handle,
     transaction: Option<Transaction<'static, Sqlite>>,
+    read_only: bool,
+    rollback_only: bool,
     identities: BTreeMap<(&'static str, i64), Value>,
 }
 fn store(heap: &mut Heap) -> JavaResult<&mut Store> {
@@ -533,7 +545,7 @@ fn database_error(heap: &mut Heap, err: impl std::fmt::Display) -> Thrown {
 }
 
 /// A nested REQUIRED scope reuses the outer transaction. The caller owns its rollback policy.
-pub fn begin(heap: &mut Heap) -> JavaResult<bool> {
+pub fn begin(heap: &mut Heap, read_only: bool) -> JavaResult<bool> {
     let state = store(heap)?;
     if state.transaction.is_some() {
         return Ok(false);
@@ -541,17 +553,30 @@ pub fn begin(heap: &mut Heap) -> JavaResult<bool> {
     match state.runtime.block_on(state.pool.begin()) {
         Ok(tx) => {
             state.transaction = Some(tx);
+            state.read_only = read_only;
+            state.rollback_only = false;
             Ok(true)
         }
         Err(err) => Err(database_error(heap, err)),
     }
 }
+pub fn rollback_only(heap: &mut Heap) -> JavaResult<()> {
+    store(heap)?.rollback_only = true;
+    Ok(())
+}
+
+pub fn is_rollback_only(heap: &mut Heap) -> JavaResult<bool> {
+    Ok(store(heap)?.rollback_only)
+}
+
 pub fn finish(heap: &mut Heap, commit: bool) -> JavaResult<()> {
     let state = store(heap)?;
     let Some(tx) = state.transaction.take() else {
         return Err(heap.throw("java.lang.IllegalStateException"));
     };
     state.identities.clear();
+    state.read_only = false;
+    state.rollback_only = false;
     state
         .runtime
         .block_on(async move {
@@ -659,7 +684,9 @@ fn invoke(
             }
             values.push(value);
         }
-        rows(heap, &entity.save_sql, values.clone(), true)?;
+        if !store(heap)?.read_only {
+            rows(heap, &entity.save_sql, values.clone(), true)?;
+        }
         return entity.hydrate(heap, &values);
     }
     let Some((_, plan)) = repo.methods.iter().find(|(id, _)| *id == method) else {
