@@ -2,9 +2,11 @@
 #![forbid(unsafe_code)]
 
 mod authentication;
+pub mod boot;
 mod chain;
 mod cors;
 mod jwt;
+mod method;
 mod password;
 mod session;
 
@@ -16,6 +18,8 @@ pub use chain::{
 pub use session::{CsrfError, CsrfToken};
 
 pub use jwt::{JwtDecoder, JwtError, JwtValidators};
+pub use method::{MethodExpressionError, PreAuthorize, method_argument};
+pub use ultrafast_security_macros::{authentication_principal, pre_authorize};
 
 pub use authentication::{Access, AccessError, Authentication, SecurityContextHolder};
 pub use password::{

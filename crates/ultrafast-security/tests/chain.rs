@@ -132,3 +132,50 @@ async fn custom_authentication_is_scoped_and_runs_once_before_authorization() {
     assert_eq!(count.load(Ordering::SeqCst), 1);
     assert!(SecurityContextHolder::authentication().is_none());
 }
+
+#[tokio::test]
+async fn cors_preflight_runs_before_authentication_and_checks_origin() {
+    let mut cors = ultrafast_web::CorsConfiguration::new();
+    cors.add_allowed_origin("https://ui.example");
+    cors.set_allowed_methods(Some(vec!["POST"]));
+    cors.add_allowed_header("X-CSRF-TOKEN");
+    cors.set_allow_credentials(Some(true));
+    let chain = HttpSecurity::new()
+        .cors(|spec| spec.configuration(cors))
+        .authorize_http_requests(|rules| rules.any_request(Access::Authenticated))
+        .unwrap()
+        .build()
+        .unwrap();
+    for (origin, status) in [("https://ui.example", 200), ("https://other.example", 403)] {
+        let mut headers = HttpHeaders::new();
+        headers.set("Origin", origin);
+        headers.set("Access-Control-Request-Method", "POST");
+        headers.set("Access-Control-Request-Headers", "X-CSRF-TOKEN");
+        let request = Request::new(HttpMethod::OPTIONS, "/", headers, Default::default());
+        let response = chain
+            .handle(request, |_| async {
+                panic!("preflight must not reach handler")
+            })
+            .await;
+        assert_eq!(response.status().value(), status);
+        if status == 200 {
+            assert_eq!(
+                response.headers().get_first("Access-Control-Allow-Origin"),
+                Some(origin)
+            );
+            assert_eq!(
+                response
+                    .headers()
+                    .get_first("Access-Control-Allow-Credentials"),
+                Some("true")
+            );
+        } else {
+            assert!(
+                response
+                    .headers()
+                    .get_first("Access-Control-Allow-Origin")
+                    .is_none()
+            );
+        }
+    }
+}

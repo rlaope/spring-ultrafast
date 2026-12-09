@@ -1,0 +1,17 @@
+[package]
+name = "ultrafast-security-macros"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Compile-time method security annotations for spring-ultrafast"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
+ultrafast-expression = { path = "../ultrafast-expression", default-features = false }

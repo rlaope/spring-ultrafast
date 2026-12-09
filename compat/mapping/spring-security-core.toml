@@ -12,3 +12,13 @@ status = "ported"
 spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasRoleWhenContainRoleWithRolePrefixThenException"
 rust = "ultrafast-security::core::has_role_when_already_prefixed_is_an_error"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.method.PreAuthorizeAuthorizationManagerTests#checkDoSomethingStringWhenArgIsGrantThenGrantedDecision"
+rust = "ultrafast-security::method_security::pre_authorize_grants_when_argument_is_grant"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.method.PreAuthorizeAuthorizationManagerTests#checkDoSomethingStringWhenArgIsNotGrantThenDeniedDecision"
+rust = "ultrafast-security::method_security::pre_authorize_denies_when_argument_is_not_grant"
+status = "ported"

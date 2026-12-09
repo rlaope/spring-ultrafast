@@ -3905,14 +3905,29 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "log",
  "ring",
  "serde",
  "serde_json",
  "subtle",
  "thiserror",
  "tokio",
+ "ultrafast-boot",
+ "ultrafast-context",
+ "ultrafast-expression",
+ "ultrafast-security-macros",
  "ultrafast-web",
  "ultrafast-webmvc",
+]
+
+[[package]]
+name = "ultrafast-security-macros"
+version = "0.0.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "ultrafast-expression",
 ]
 
 [[package]]

@@ -15,6 +15,11 @@ serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 ultrafast-web = { path = "../ultrafast-web" }
 ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+ultrafast-boot = { path = "../ultrafast-boot", default-features = false }
+ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-expression = { path = "../ultrafast-expression", default-features = false, features = ["json"] }
+ultrafast-security-macros = { path = "../ultrafast-security-macros" }
+log = "0.4"
 bcrypt = "0.18"
 subtle = { version = "2.6", default-features = false }
 thiserror = "2"

@@ -5,6 +5,23 @@ use ultrafast_security::{JwtDecoder, JwtError, JwtValidators};
 
 const TEST_KEY: &[u8] = b"spring-ultrafast-twin-only-key-123456";
 
+#[test]
+fn verifies_rs256_signed_by_openssl() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/rs256.json")).unwrap();
+    let key = B64.decode(fixture["public_der"].as_str().unwrap()).unwrap();
+    let token = fixture["token"].as_str().unwrap();
+    let authentication = JwtDecoder::rs256(key).authenticate_at(token, 500).unwrap();
+    assert_eq!(authentication.name(), "rsa-user");
+    assert!(authentication.has_authority("SCOPE_read"));
+    assert!(matches!(
+        JwtDecoder::hs256(TEST_KEY)
+            .unwrap()
+            .authenticate_at(token, 500),
+        Err(JwtError::Algorithm)
+    ));
+}
+
 fn sign(claims: serde_json::Value) -> String {
     let input = format!(
         "{}.{}",

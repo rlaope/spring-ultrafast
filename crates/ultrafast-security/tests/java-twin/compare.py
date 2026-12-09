@@ -50,9 +50,11 @@ def probes(base):
         except HTTPError as error:
             response = error
         with response:
+            status = response.getcode()
+            assert status is not None
             raw = response.read().decode()
             normalized = raw
-            if raw and "application/json" in response.headers.get("Content-Type", "") and (response.status >= 400 or path == "/csrf"):
+            if raw and "application/json" in response.headers.get("Content-Type", "") and (status >= 400 or path == "/csrf"):
                 raw = json.loads(raw)
                 normalized = raw
                 if isinstance(raw, dict):

@@ -2,7 +2,7 @@ use std::{collections::HashSet, future::Future, sync::Arc};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ultrafast_web::{
-    CorsConfiguration, HttpMethod, PathContainer, PathPattern, PathPatternParser,
+    CorsConfiguration, HttpHeaders, HttpMethod, PathContainer, PathPattern, PathPatternParser,
     util::parse_query_string,
 };
 use ultrafast_webmvc::{Request, Response};
@@ -116,6 +116,8 @@ pub enum SecurityError {
     AccessDenied,
     #[error("security service unavailable")]
     Unavailable,
+    #[error("invalid security expression")]
+    InvalidExpression,
 }
 
 #[derive(Default)]
@@ -599,18 +601,27 @@ impl SecurityFilterChain {
                     state.authentication(),
                 );
             }
-            let denied =
-                self.translate(request, SecurityError::AccessDenied, state.authentication());
-            let unauthenticated =
-                self.translate(request, SecurityError::AuthenticationRequired, None);
-            let unavailable = send_error(request, path, 503);
+            // Keep only exception-translation inputs when the downstream future takes ownership.
+            let mut headers = HttpHeaders::new();
+            for name in ["Accept", "X-Requested-With"] {
+                if let Some(value) = request.header(name) {
+                    headers.set(name, value);
+                }
+            }
+            let error_request = Request::new(
+                request.method().clone(),
+                request.path(),
+                headers,
+                Default::default(),
+            );
             let owned = std::mem::replace(request, Request::get("/"));
-            let future = async move { next(owned).await };
-            match SecurityContextHolder::scope(state.authentication, future).await {
+            match SecurityContextHolder::scope(state.authentication.clone(), async move {
+                next(owned).await
+            })
+            .await
+            {
                 Ok(response) => response,
-                Err(SecurityError::AccessDenied) => denied,
-                Err(SecurityError::AuthenticationRequired) => unauthenticated,
-                Err(SecurityError::Unavailable) => unavailable,
+                Err(error) => self.translate(&error_request, error, state.authentication()),
             }
         };
         let mut response = response;
@@ -706,6 +717,7 @@ impl SecurityFilterChain {
         let path = &self.config.context_path;
         match error {
             SecurityError::Unavailable => send_error(request, path, 503),
+            SecurityError::InvalidExpression => send_error(request, path, 500),
             SecurityError::AccessDenied if authentication.is_some() => {
                 if self.config.jwt.is_some()
                     && authentication.is_some_and(|auth| auth.jwt_claims().is_some())
