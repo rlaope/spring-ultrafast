@@ -5,6 +5,26 @@ Spring PetClinic reference (Spring Boot 4.2, Java) on PostgreSQL. It is **local 
 needs a JDK, a local PostgreSQL and (the first time) Maven Central. CI does not run it; CI
 runs `cargo test -p petclinic`.
 
+## Native Maven swap (PostgreSQL)
+
+```sh
+difftest/petclinic/run.sh --dropin
+```
+
+This is separate from the hand-port test. It pins PetClinic at
+`1a87d2987d2cb7bd4247859db286b068cad1c40c`, takes two copies of the same git archive,
+and changes only the active Maven plugin coordinates in the native copy. The runner prints the
+`git diff --no-index` for the POM, verifies the Java/resource trees, installs the checkout plugin,
+and runs Maven `package` for both copies. The native side never executes the JVM app or the hand
+port. `ULTRAFAST` can name a prebuilt checkout CLI. The same PostgreSQL cases and normalization
+are used unchanged; `SKIP_BUILD` does not bypass the Maven swap.
+
+The `Drop-in Maven` workflow runs this gate on Linux when dispatched. Until its compiler coverage
+is complete, unsupported calls fail Maven with their original located `UF0001` diagnostics and
+no HTTP parity is claimed. Once both processes start, the run prints packaged bytes, time to the
+first successful `/vets` request and the target process's RSS. Logs and the measurement receipt
+are under `target/difftest/dropin/`.
+
 ## Default profile (H2)
 
 ```sh
