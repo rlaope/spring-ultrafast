@@ -48,7 +48,7 @@ def compare(cli, name, jars):
         expected = subprocess.check_output([java("java"), "-cp", f"{classes}{os.pathsep}{cp}", f"{name}Oracle"])
         generated = work / "generated"
         env = dict(os.environ, CARGO_BUILD_JOBS="3", CARGO_INCREMENTAL="0")
-        env.setdefault("CARGO_TARGET_DIR", str(REPO / "target/ultrafast-gen"))
+        env.setdefault("CARGO_TARGET_DIR", str(REPO / "target/ultrafast-gen/mvc-adapters"))
         subprocess.run(
             [cli, "build", "--java", work / "java", "--classpath", classpath, "--out", generated],
             check=True, env=env,
@@ -70,8 +70,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, default=REPO / "target/debug/ultrafast")
     parser.add_argument("--spring", default="7.0.11")
+    parser.add_argument("--probe", choices=("Formatter", "Locale"), action="append")
     args = parser.parse_args()
-    compare(args.cli.resolve(), "Formatter", oracle_jars(args.spring))
+    jars = oracle_jars(args.spring)
+    for probe in args.probe or ("Formatter", "Locale"):
+        compare(args.cli.resolve(), probe, jars)
 
 
 if __name__ == "__main__":

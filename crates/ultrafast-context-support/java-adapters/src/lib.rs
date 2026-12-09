@@ -6,6 +6,7 @@ pub mod aot;
 pub mod core;
 pub mod format;
 pub mod http;
+pub mod mvc_locale;
 pub mod style;
 
 /// Registers the Spring Core utility class's direct superclass.

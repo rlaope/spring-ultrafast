@@ -1,0 +1,78 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.config.annotation.WebMvcConfigurer"
+rust = "ultrafast_spring_adapters::mvc_locale::configurer_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::mvc_locale::require_mount"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.config.annotation.InterceptorRegistry"
+rust = "ultrafast_spring_adapters::mvc_locale::registry_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::mvc_locale::require_mount"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.HandlerInterceptor"
+rust = "ultrafast_spring_adapters::mvc_locale::interceptor_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::mvc_locale::require_mount"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.config.annotation.InterceptorRegistry#addInterceptor(org.springframework.web.servlet.HandlerInterceptor)"
+descriptor = "(Lorg/springframework/web/servlet/HandlerInterceptor;)Lorg/springframework/web/servlet/config/annotation/InterceptorRegistration;"
+rust = "ultrafast_spring_adapters::mvc_locale::add_interceptor"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.LocaleResolver"
+rust = "ultrafast_spring_adapters::mvc_locale::locale_resolver_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::mvc_locale::require_mount"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.i18n.SessionLocaleResolver"
+rust = "ultrafast_spring_adapters::mvc_locale::session_resolver_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::mvc_locale::require_mount"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.web.servlet.i18n.SessionLocaleResolver#<init>()"
+descriptor = "()V"
+rust = "ultrafast_spring_adapters::mvc_locale::new_session_resolver"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.i18n.AbstractLocaleResolver#setDefaultLocale(java.util.Locale)"
+descriptor = "(Ljava/util/Locale;)V"
+rust = "ultrafast_spring_adapters::mvc_locale::set_default_locale"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.i18n.LocaleChangeInterceptor"
+rust = "ultrafast_spring_adapters::mvc_locale::locale_change_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::mvc_locale::require_mount"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.web.servlet.i18n.LocaleChangeInterceptor#<init>()"
+descriptor = "()V"
+rust = "ultrafast_spring_adapters::mvc_locale::new_locale_change"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.i18n.LocaleChangeInterceptor#setParamName(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+rust = "ultrafast_spring_adapters::mvc_locale::set_param_name"
+crate = "ultrafast-spring-adapters"

@@ -802,10 +802,12 @@ fn after_completion(
     }
 }
 
-/// The preferred locale of `Accept-Language` as a language tag (Servlet
-/// `getLocale` + `Locale#toLanguageTag`: highest quality first, `*` skipped). `None` when the
-/// header is absent; Spring then uses the JVM default locale, which has no equivalent here.
+/// The servlet-resolved locale, or the preferred locale of `Accept-Language` if
+/// no resolver ran. `None` when neither is present.
 pub fn request_locale(req: &Request) -> Option<String> {
+    if let Some(locale) = req.resolved_locale() {
+        return Some(locale.to_owned());
+    }
     let header = req.header("Accept-Language")?;
     let mut best: Option<(f64, String)> = None;
     for part in header.split(',') {

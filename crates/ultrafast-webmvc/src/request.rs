@@ -97,6 +97,15 @@ impl Request {
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers.get_first(name)
     }
+    /// Locale selected by the servlet's LocaleResolver, as a BCP 47 language tag.
+    pub fn resolved_locale(&self) -> Option<&str> {
+        self.attribute::<String>("ultrafast.mvc.resolvedLocale")
+            .map(String::as_str)
+    }
+    /// Publish the handler's locale without mutating the client's `Accept-Language`.
+    pub fn set_resolved_locale(&mut self, language_tag: String) {
+        self.set_attribute("ultrafast.mvc.resolvedLocale", language_tag);
+    }
     /// The raw body.
     pub fn body(&self) -> &Bytes {
         &self.body

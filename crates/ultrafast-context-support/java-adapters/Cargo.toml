@@ -10,5 +10,5 @@ publish = false
 
 [dependencies]
 serde_json = "1"
-ultrafast-jdk = { path = "../../ultrafast-jdk" }
+ultrafast-jdk = { path = "../../ultrafast-jdk", features = ["jdk-full-case"] }
 ultrafast-translate = { path = "../../ultrafast-translate" }
