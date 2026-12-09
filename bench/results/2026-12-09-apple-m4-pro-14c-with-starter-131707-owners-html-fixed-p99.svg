@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="272" viewBox="0 0 820 272" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<rect width="820" height="272" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="600" fill="#222">GET /owners?lastName= (HTML, database, paged list): p99 at 1000 req/s</text>
+<text x="16" y="42" fill="#666">ms, median of repeats; lower is better</text>
+<text x="220" y="69.7" text-anchor="end" fill="#222">JVM</text>
+<rect x="230" y="52" width="312.9" height="26" rx="3" fill="#6db33f"/>
+<text x="548.9" y="69.7" fill="#222">129</text>
+<text x="220" y="107.7" text-anchor="end" fill="#222">JVM + VT</text>
+<rect x="230" y="90" width="420.0" height="26" rx="3" fill="#3d7a1f"/>
+<text x="656.0" y="107.7" fill="#222">174</text>
+<text x="220" y="145.7" text-anchor="end" fill="#222">GraalVM native</text>
+<rect x="230" y="128" width="115.3" height="26" rx="3" fill="#e8a33d"/>
+<text x="351.3" y="145.7" fill="#222">47.67</text>
+<text x="220" y="183.7" text-anchor="end" fill="#222">ultrafast</text>
+<rect x="230" y="166" width="11.6" height="26" rx="3" fill="#b7410e"/>
+<text x="247.6" y="183.7" fill="#222">4.81</text>
+<text x="220" y="221.7" text-anchor="end" fill="#222">Starter</text>
+<rect x="230" y="204" width="180.9" height="26" rx="3" fill="#387bc4"/>
+<text x="416.9" y="221.7" fill="#222">74.80</text>
+</svg>

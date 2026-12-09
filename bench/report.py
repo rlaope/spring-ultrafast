@@ -183,6 +183,8 @@ def main():
         for title, t, s in flagged:
             vals = ", ".join(f"{v:.4g}" for v in s["values"])
             md.append(f"- {title} — {SHORT[t]}: {vals} (spread {s['spread_pct']:.1f}%)")
+    elif len(doc["runs"]) < 2:
+        md.append("Only one repeat; run-to-run spread cannot be estimated.")
     else:
         md.append(f"No metric varies by more than {SPREAD_FLAG_PCT:.0f}% across repeats.")
     md.append("")

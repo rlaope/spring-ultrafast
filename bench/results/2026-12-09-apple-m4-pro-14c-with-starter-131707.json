@@ -1,0 +1,849 @@
+{
+ "schema": 1,
+ "started": "2026-12-09T13:17:07+09:00",
+ "host": {
+  "cpu": "Apple M4 Pro",
+  "ncpu": 14,
+  "memsize_bytes": 51539607552,
+  "os": "macOS 26.6.2 (25G83)",
+  "kernel": "25.6.0",
+  "arch": "arm64"
+ },
+ "tools": {
+  "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+  "cargo": "cargo 1.97.1 (c980f4866 2026-06-30)",
+  "rust_profile": {
+   "profile": "release (cargo build --release)",
+   "overrides_in_Cargo_toml": "none (Cargo defaults: opt-level=3, lto=false, codegen-units=16, debug=false, strip=none, panic=unwind)"
+  },
+  "java": "openjdk version \"26.0.2.1\" 2026-08-18\nOpenJDK Runtime Environment Homebrew (build 26.0.2.1)\nOpenJDK 64-Bit Server VM Homebrew (build 26.0.2.1, mixed mode, sharing)",
+  "jvm_flags": "JVM defaults (ergonomics below); starter adds --enable-native-access=ALL-UNNAMED",
+  "jvm_ergonomics": "-XX:-AOTAdapterCaching -XX:-AOTInvokeDynamicLinking -XX:-AOTRecordTraining -XX:-AOTReplayTraining -XX:-AOTStubCaching -XX:ConcGCThreads=3 -XX:G1ConcRefinementThreads=11 -XX:InitialHeapSize=6815736 -XX:MarkStackSize=4194304 -XX:MaxHeapSize=12884901888 -XX:MaxRAM=51539607552 -XX:MinHeapSize=6815736 -XX:+PrintCommandLineFlags -XX:ReservedCodeCacheSize=251658240 -XX:+SegmentedCodeCache -XX:+UseCompressedOops -XX:+UseG1GC \nopenjdk version \"26.0.2.1\" 2026-08-18\nOpenJDK Runtime Environment Homebrew (build 26.0.2.1)\nOpenJDK 64-Bit Server VM Homebrew (build 26.0.2.1, mixed mode, sharing)",
+  "graalvm": "native-image 25.0.5.1 2026-11-17\nGraalVM Runtime Environment GraalVM CE 25.6.5.1+2.1 (build 25.0.5.1+2-jvmci-25.6-b29)\nSubstrate VM GraalVM CE 25.6.5.1+2.1 (build 25.0.5.1+2, serial gc, compressed references)",
+  "oha": "oha 1.17.0",
+  "hyperfine": "hyperfine 2.0.0",
+  "postgres_server": "17.12 (Homebrew)",
+  "python": "3.14.7"
+ },
+ "sources": {
+  "repo_commit": "0efdab6a018c910a687c63f14905447bdbf1347d",
+  "petclinic_ref_commit": "1a87d2987d2cb7bd4247859db286b068cad1c40c"
+ },
+ "config": {
+  "repeats": 1,
+  "startup_runs": 5,
+  "startup_url": "/",
+  "duration_s": 5,
+  "warmup_s_per_endpoint": 5,
+  "connections": 64,
+  "fixed_rps": 1000,
+  "pool_size": 10,
+  "port": 18180,
+  "client": "oha on the same machine, same flags for every target",
+  "endpoints": [
+   {
+    "name": "vets_json",
+    "path": "/vets",
+    "desc": "GET /vets (JSON, database)"
+   },
+   {
+    "name": "owners_html",
+    "path": "/owners?lastName=",
+    "desc": "GET /owners?lastName= (HTML, database, paged list)"
+   },
+   {
+    "name": "welcome_html",
+    "path": "/",
+    "desc": "GET / (HTML welcome page, no database)"
+   }
+  ],
+  "targets": [
+   "jvm",
+   "vt",
+   "native",
+   "ultrafast",
+   "starter"
+  ]
+ },
+ "builds": {
+  "skipped": true
+ },
+ "notes": [
+  "Both apps run as shipped. The Java PetClinic's VetRepository is @Cacheable(\"vets\") (JCache), so after the first request Java serves GET /vets from an in-memory cache; the spring-ultrafast port has no cache yet and queries PostgreSQL on every GET /vets. The /vets rows compare a cache hit (Java) with a database round trip (Rust).",
+  "GET /owners?lastName= hits the database on every request on all targets (no cache in either app).",
+  "The JVM targets run on the Homebrew OpenJDK; the native target is built with GraalVM CE, whose JDK version differs (both versions are recorded under tools).",
+  "Server and client (oha) share the same machine; the client's CPU use is the same for every target at a fixed rate but competes with the server at max rate.",
+  "Startup includes the probe's own overhead (one process spawn, a 2 ms polling interval and a SIGKILL), identical for every target.",
+  "The starter uses the same OpenJDK as jvm/vt and adds only the starter dependency and --enable-native-access=ALL-UNNAMED. Its executable jar contains the Hyper cdylib."
+ ],
+ "targets": {
+  "jvm": {
+   "blocked": null,
+   "command": "/opt/homebrew/opt/openjdk/bin/java -jar '<repo>/target/bench/petclinic-java/target/spring-petclinic-4.0.0-SNAPSHOT.jar' --server.port=18180 --spring.profiles.active=postgres --spring.datasource.url=jdbc:postgresql://127.0.0.1:18543/uf_bench_java '--spring.datasource.username=***' '--spring.datasource.password=***' --spring.datasource.hikari.maximum-pool-size=10",
+   "database": "uf_bench_java",
+   "artifact": {
+    "kind": "Spring Boot executable jar",
+    "bytes": 66871059
+   }
+  },
+  "vt": {
+   "blocked": null,
+   "command": "/opt/homebrew/opt/openjdk/bin/java -jar '<repo>/target/bench/petclinic-java/target/spring-petclinic-4.0.0-SNAPSHOT.jar' --server.port=18180 --spring.profiles.active=postgres --spring.datasource.url=jdbc:postgresql://127.0.0.1:18543/uf_bench_java '--spring.datasource.username=***' '--spring.datasource.password=***' --spring.datasource.hikari.maximum-pool-size=10 --spring.threads.virtual.enabled=true",
+   "database": "uf_bench_java",
+   "artifact": {
+    "kind": "Spring Boot executable jar",
+    "bytes": 66871059
+   }
+  },
+  "native": {
+   "blocked": null,
+   "command": "'<repo>/target/bench/petclinic-native/target/spring-petclinic' --server.port=18180 --spring.profiles.active=postgres --spring.datasource.url=jdbc:postgresql://127.0.0.1:18543/uf_bench_java '--spring.datasource.username=***' '--spring.datasource.password=***' --spring.datasource.hikari.maximum-pool-size=10",
+   "database": "uf_bench_java",
+   "artifact": {
+    "kind": "GraalVM native executable",
+    "bytes": 159877232
+   }
+  },
+  "ultrafast": {
+   "blocked": null,
+   "command": "'<repo>/target/release/petclinic' --server.port=18180 --spring.datasource.url=jdbc:postgresql://127.0.0.1:18543/uf_bench_rust '--spring.datasource.username=***' '--spring.datasource.password=***' --spring.datasource.hikari.maximum-pool-size=10",
+   "database": "uf_bench_rust",
+   "artifact": {
+    "kind": "Rust release executable (templates embedded)",
+    "bytes": 12342832,
+    "static_dir_bytes": 2231982,
+    "note": "static/ (CSS, images, webjars) is served from disk; the jar and native image embed theirs"
+   }
+  },
+  "starter": {
+   "blocked": null,
+   "command": "/opt/homebrew/opt/openjdk/bin/java --enable-native-access=ALL-UNNAMED -jar '<repo>/target/bench/petclinic-starter/target/spring-petclinic-4.0.0-SNAPSHOT.jar' --server.port=18180 --spring.profiles.active=postgres --spring.datasource.url=jdbc:postgresql://127.0.0.1:18543/uf_bench_starter '--spring.datasource.username=***' '--spring.datasource.password=***' --spring.datasource.hikari.maximum-pool-size=10",
+   "database": "uf_bench_starter",
+   "artifact": {
+    "kind": "Spring Boot executable jar including Hyper cdylib",
+    "bytes": 67393219
+   }
+  }
+ },
+ "runs": [
+  {
+   "repeat": 1,
+   "order": [
+    "jvm",
+    "vt",
+    "native",
+    "ultrafast",
+    "starter"
+   ],
+   "results": {
+    "jvm": {
+     "quiet_before_startup": {
+      "quiet": false,
+      "waited_s": 31.1,
+      "foreign": [],
+      "rustc_processes": 2,
+      "loadavg": [
+       16.6,
+       20.2,
+       19.31
+      ]
+     },
+     "startup": {
+      "median_ms": 3729.904083,
+      "mean_ms": 4266.090467,
+      "stddev_ms": 1029.035571163964,
+      "min_ms": 3407.4333340000003,
+      "max_ms": 5708.23475,
+      "runs_ms": [
+       3490.785209,
+       3407.4333340000003,
+       3729.904083,
+       4994.094959,
+       5708.23475
+      ]
+     },
+     "quiet_before_load": {
+      "quiet": false,
+      "waited_s": 31.1,
+      "foreign": [
+       "46945 <home>/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo test -p ultrafast-javac --locked",
+       "47276 /opt/homebrew/opt/openjdk/bin/java <home>/.hermes/profiles/omh-tui/cache/scratch/.tmpJxp2UQ/UltrafastClassfile.java <home>/.hermes/profiles/omh-tui/cache/scratch/"
+      ],
+      "rustc_processes": 4,
+      "loadavg": [
+       22.33,
+       20.83,
+       19.59
+      ]
+     },
+     "rss_idle_kb": 371680,
+     "content_types": {
+      "vets_json": "application/json",
+      "owners_html": "text/html;charset=UTF-8",
+      "welcome_html": "text/html;charset=UTF-8"
+     },
+     "rss_after_warmup_kb": 609200,
+     "load": {
+      "vets_json": {
+       "fixed": {
+        "rps": 998.9320030092852,
+        "success_rate": 1.0,
+        "p50_ms": 0.183333,
+        "p90_ms": 6.363542,
+        "p99_ms": 31.966541,
+        "p999_ms": 46.652791,
+        "max_ms": 47.431708,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 69869.42572454359,
+        "success_rate": 1.0,
+        "p50_ms": 0.482958,
+        "p90_ms": 1.4032090000000002,
+        "p99_ms": 9.191625,
+        "p999_ms": 29.527624999999997,
+        "max_ms": 65.706208,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 349490
+        },
+        "errors": {}
+       }
+      },
+      "owners_html": {
+       "fixed": {
+        "rps": 990.1706543669958,
+        "success_rate": 1.0,
+        "p50_ms": 18.962625,
+        "p90_ms": 61.727833000000004,
+        "p99_ms": 129.375208,
+        "p999_ms": 167.747459,
+        "max_ms": 186.140625,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 4998
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 1647.6056718481877,
+        "success_rate": 1.0,
+        "p50_ms": 22.917958,
+        "p90_ms": 91.188292,
+        "p99_ms": 164.56229199999999,
+        "p999_ms": 207.797209,
+        "max_ms": 259.73666699999995,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 8277
+        },
+        "errors": {}
+       }
+      },
+      "welcome_html": {
+       "fixed": {
+        "rps": 999.5838399946011,
+        "success_rate": 1.0,
+        "p50_ms": 0.376542,
+        "p90_ms": 1.445541,
+        "p99_ms": 51.765959,
+        "p999_ms": 112.75833300000001,
+        "max_ms": 121.318,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 8063.692349248587,
+        "success_rate": 1.0,
+        "p50_ms": 4.587584,
+        "p90_ms": 15.048,
+        "p99_ms": 60.676542,
+        "p999_ms": 128.3165,
+        "max_ms": 255.666375,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 40365
+        },
+        "errors": {}
+       }
+      }
+     },
+     "rss_after_load_kb": 692144
+    },
+    "vt": {
+     "quiet_before_startup": {
+      "quiet": false,
+      "waited_s": 31.3,
+      "foreign": [
+       "49532 <home>/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/cargo test -p ultrafast-javac --locked",
+       "49606 <home>/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --crate-name attribution --edition=2024 crates/ultrafast-javac/tests/attribution.rs --error-format=json --json=di",
+       "49607 <home>/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --crate-name classpath --edition=2024 crates/ultrafast-javac/tests/classpath.rs --error-format=json --json=diagno"
+      ],
+      "rustc_processes": 4,
+      "loadavg": [
+       30.0,
+       24.47,
+       21.14
+      ]
+     },
+     "startup": {
+      "median_ms": 5800.92025,
+      "mean_ms": 5343.3067584,
+      "stddev_ms": 921.3337837591912,
+      "min_ms": 4150.365417,
+      "max_ms": 6202.999833,
+      "runs_ms": [
+       6202.999833,
+       4568.348207999999,
+       4150.365417,
+       5993.900084,
+       5800.92025
+      ]
+     },
+     "quiet_before_load": {
+      "quiet": false,
+      "waited_s": 31.0,
+      "foreign": [],
+      "rustc_processes": 0,
+      "loadavg": [
+       20.3,
+       22.95,
+       20.83
+      ]
+     },
+     "rss_idle_kb": 428592,
+     "content_types": {
+      "vets_json": "application/json",
+      "owners_html": "text/html;charset=UTF-8",
+      "welcome_html": "text/html;charset=UTF-8"
+     },
+     "rss_after_warmup_kb": 498944,
+     "load": {
+      "vets_json": {
+       "fixed": {
+        "rps": 999.2296978436392,
+        "success_rate": 1.0,
+        "p50_ms": 0.12804200000000002,
+        "p90_ms": 0.23762499999999998,
+        "p99_ms": 10.802792,
+        "p999_ms": 23.147709,
+        "max_ms": 28.540583,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 81377.51207644769,
+        "success_rate": 1.0,
+        "p50_ms": 0.463667,
+        "p90_ms": 0.9741249999999999,
+        "p99_ms": 7.425625,
+        "p999_ms": 35.934917,
+        "max_ms": 72.390875,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 410616
+        },
+        "errors": {}
+       }
+      },
+      "owners_html": {
+       "fixed": {
+        "rps": 999.4027705788669,
+        "success_rate": 1.0,
+        "p50_ms": 17.151375,
+        "p90_ms": 92.695708,
+        "p99_ms": 173.642375,
+        "p999_ms": 245.23524999999998,
+        "max_ms": 296.36091700000003,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 1598.0901238493298,
+        "success_rate": 1.0,
+        "p50_ms": 31.046,
+        "p90_ms": 78.940084,
+        "p99_ms": 121.25066600000001,
+        "p999_ms": 160.5075,
+        "max_ms": 218.843333,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 8012
+        },
+        "errors": {}
+       }
+      },
+      "welcome_html": {
+       "fixed": {
+        "rps": 999.605301877327,
+        "success_rate": 1.0,
+        "p50_ms": 0.307583,
+        "p90_ms": 0.601792,
+        "p99_ms": 5.453125,
+        "p999_ms": 31.124084,
+        "max_ms": 43.897708,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 9401.375226942173,
+        "success_rate": 1.0,
+        "p50_ms": 5.3529160000000005,
+        "p90_ms": 10.959208,
+        "p99_ms": 52.494333999999995,
+        "p999_ms": 72.078042,
+        "max_ms": 89.48575,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 47052
+        },
+        "errors": {}
+       }
+      }
+     },
+     "rss_after_load_kb": 811056
+    },
+    "native": {
+     "quiet_before_startup": {
+      "quiet": false,
+      "waited_s": 31.0,
+      "foreign": [],
+      "rustc_processes": 3,
+      "loadavg": [
+       14.46,
+       20.76,
+       20.21
+      ]
+     },
+     "startup": {
+      "median_ms": 197.87637500000002,
+      "mean_ms": 200.52154159999998,
+      "stddev_ms": 10.931124734234931,
+      "min_ms": 186.42225000000002,
+      "max_ms": 213.294333,
+      "runs_ms": [
+       197.87637500000002,
+       195.396125,
+       186.42225000000002,
+       213.294333,
+       209.618625
+      ]
+     },
+     "quiet_before_load": {
+      "quiet": false,
+      "waited_s": 30.9,
+      "foreign": [],
+      "rustc_processes": 0,
+      "loadavg": [
+       11.04,
+       19.23,
+       19.67
+      ]
+     },
+     "rss_idle_kb": 153792,
+     "content_types": {
+      "vets_json": "application/json",
+      "owners_html": "text/html;charset=UTF-8",
+      "welcome_html": "text/html;charset=UTF-8"
+     },
+     "rss_after_warmup_kb": 336896,
+     "load": {
+      "vets_json": {
+       "fixed": {
+        "rps": 998.4065904156358,
+        "success_rate": 1.0,
+        "p50_ms": 0.370041,
+        "p90_ms": 1.9117089999999999,
+        "p99_ms": 7.480458,
+        "p999_ms": 18.081417,
+        "max_ms": 21.918875,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 56850.67431486568,
+        "success_rate": 1.0,
+        "p50_ms": 0.6775,
+        "p90_ms": 1.346541,
+        "p99_ms": 10.654625,
+        "p999_ms": 26.1115,
+        "max_ms": 48.791459,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 284744
+        },
+        "errors": {}
+       }
+      },
+      "owners_html": {
+       "fixed": {
+        "rps": 999.5914102624635,
+        "success_rate": 1.0,
+        "p50_ms": 2.488333,
+        "p90_ms": 15.732667,
+        "p99_ms": 47.673125,
+        "p999_ms": 67.56099999999999,
+        "max_ms": 86.593333,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 1327.157894736842,
+        "success_rate": 1.0,
+        "p50_ms": 25.706042,
+        "p90_ms": 114.44045899999999,
+        "p99_ms": 247.584458,
+        "p999_ms": 400.263292,
+        "max_ms": 608.870041,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 6698
+        },
+        "errors": {}
+       }
+      },
+      "welcome_html": {
+       "fixed": {
+        "rps": 999.5863711596143,
+        "success_rate": 1.0,
+        "p50_ms": 0.660625,
+        "p90_ms": 1.9045830000000001,
+        "p99_ms": 13.838125,
+        "p999_ms": 17.969708,
+        "max_ms": 27.821792000000002,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 5000
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 6626.964229619979,
+        "success_rate": 1.0,
+        "p50_ms": 4.4092080000000005,
+        "p90_ms": 22.767125,
+        "p99_ms": 81.554042,
+        "p999_ms": 143.112333,
+        "max_ms": 182.644541,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 33486
+        },
+        "errors": {}
+       }
+      }
+     },
+     "rss_after_load_kb": 354048
+    },
+    "ultrafast": {
+     "quiet_before_startup": {
+      "quiet": false,
+      "waited_s": 31.3,
+      "foreign": [],
+      "rustc_processes": 0,
+      "loadavg": [
+       12.91,
+       18.19,
+       19.25
+      ]
+     },
+     "startup": {
+      "median_ms": 22.1675,
+      "mean_ms": 31.072883200000003,
+      "stddev_ms": 23.525257267509975,
+      "min_ms": 18.077625,
+      "max_ms": 72.927958,
+      "runs_ms": [
+       72.927958,
+       18.077625,
+       22.1675,
+       23.800416000000002,
+       18.390916999999998
+      ]
+     },
+     "quiet_before_load": {
+      "quiet": false,
+      "waited_s": 31.1,
+      "foreign": [],
+      "rustc_processes": 0,
+      "loadavg": [
+       10.23,
+       16.95,
+       18.76
+      ]
+     },
+     "rss_idle_kb": 12640,
+     "content_types": {
+      "vets_json": "application/json",
+      "owners_html": "text/html;charset=UTF-8",
+      "welcome_html": "text/html;charset=UTF-8"
+     },
+     "rss_after_warmup_kb": 26048,
+     "load": {
+      "vets_json": {
+       "fixed": {
+        "rps": 999.2793862586373,
+        "success_rate": 1.0,
+        "p50_ms": 0.620875,
+        "p90_ms": 2.419209,
+        "p99_ms": 11.1405,
+        "p999_ms": 22.328792,
+        "max_ms": 24.573625000000003,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 5000
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 19261.87977743567,
+        "success_rate": 1.0,
+        "p50_ms": 3.140084,
+        "p90_ms": 3.493708,
+        "p99_ms": 7.577959000000001,
+        "p999_ms": 25.287083,
+        "max_ms": 31.793667,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 96435
+        },
+        "errors": {}
+       }
+      },
+      "owners_html": {
+       "fixed": {
+        "rps": 999.7564593265081,
+        "success_rate": 1.0,
+        "p50_ms": 0.5409590000000001,
+        "p90_ms": 1.3947910000000001,
+        "p99_ms": 4.809917,
+        "p999_ms": 11.827375,
+        "max_ms": 20.026917,
+        "bytes_per_request": 4553,
+        "status": {
+         "200": 5000
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 12156.043474924702,
+        "success_rate": 1.0,
+        "p50_ms": 4.421792,
+        "p90_ms": 4.974292,
+        "p99_ms": 28.1515,
+        "p999_ms": 39.727416,
+        "max_ms": 46.303125,
+        "bytes_per_request": 4553,
+        "status": {
+         "200": 60854
+        },
+        "errors": {}
+       }
+      },
+      "welcome_html": {
+       "fixed": {
+        "rps": 999.3499759167652,
+        "success_rate": 1.0,
+        "p50_ms": 0.207791,
+        "p90_ms": 1.082208,
+        "p99_ms": 5.464709,
+        "p999_ms": 12.904250000000001,
+        "max_ms": 16.558459000000003,
+        "bytes_per_request": 2648,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 115696.40495909672,
+        "success_rate": 1.0,
+        "p50_ms": 0.422875,
+        "p90_ms": 0.7707919999999999,
+        "p99_ms": 3.3584169999999998,
+        "p999_ms": 9.719666,
+        "max_ms": 63.192125000000004,
+        "bytes_per_request": 2648,
+        "status": {
+         "200": 579033
+        },
+        "errors": {}
+       }
+      }
+     },
+     "rss_after_load_kb": 27568
+    },
+    "starter": {
+     "quiet_before_startup": {
+      "quiet": false,
+      "waited_s": 31.9,
+      "foreign": [],
+      "rustc_processes": 2,
+      "loadavg": [
+       26.99,
+       19.24,
+       19.39
+      ]
+     },
+     "startup": {
+      "median_ms": 3427.4119170000004,
+      "mean_ms": 3579.165992,
+      "stddev_ms": 614.0248147418873,
+      "min_ms": 2906.7169590000003,
+      "max_ms": 4313.875875,
+      "runs_ms": [
+       2906.7169590000003,
+       3129.399834,
+       3427.4119170000004,
+       4313.875875,
+       4118.425375
+      ]
+     },
+     "quiet_before_load": {
+      "quiet": false,
+      "waited_s": 31.2,
+      "foreign": [],
+      "rustc_processes": 0,
+      "loadavg": [
+       22.61,
+       20.44,
+       19.9
+      ]
+     },
+     "rss_idle_kb": 570592,
+     "content_types": {
+      "vets_json": "application/json",
+      "owners_html": "text/html;charset=UTF-8",
+      "welcome_html": "text/html;charset=UTF-8"
+     },
+     "rss_after_warmup_kb": 1135456,
+     "load": {
+      "vets_json": {
+       "fixed": {
+        "rps": 980.4483316137453,
+        "success_rate": 1.0,
+        "p50_ms": 129.99333299999998,
+        "p90_ms": 393.084833,
+        "p99_ms": 679.702041,
+        "p999_ms": 696.309166,
+        "max_ms": 697.92575,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 4963
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 48859.66903792801,
+        "success_rate": 1.0,
+        "p50_ms": 0.874125,
+        "p90_ms": 1.801917,
+        "p99_ms": 10.184125,
+        "p999_ms": 39.486667000000004,
+        "max_ms": 126.5855,
+        "bytes_per_request": 797,
+        "status": {
+         "200": 244429
+        },
+        "errors": {}
+       }
+      },
+      "owners_html": {
+       "fixed": {
+        "rps": 999.8380678262757,
+        "success_rate": 1.0,
+        "p50_ms": 1.171584,
+        "p90_ms": 27.72925,
+        "p99_ms": 74.803167,
+        "p999_ms": 104.455833,
+        "max_ms": 117.36945899999999,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 5000
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 2444.5007470663127,
+        "success_rate": 1.0,
+        "p50_ms": 19.74525,
+        "p90_ms": 52.004666,
+        "p99_ms": 118.48425,
+        "p999_ms": 170.439375,
+        "max_ms": 226.787541,
+        "bytes_per_request": 4616,
+        "status": {
+         "200": 12275
+        },
+        "errors": {}
+       }
+      },
+      "welcome_html": {
+       "fixed": {
+        "rps": 999.5973316410098,
+        "success_rate": 1.0,
+        "p50_ms": 0.686917,
+        "p90_ms": 1.78925,
+        "p99_ms": 7.12425,
+        "p999_ms": 12.871041,
+        "max_ms": 23.976875000000003,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 4999
+        },
+        "errors": {}
+       },
+       "max": {
+        "rps": 10649.63932478626,
+        "success_rate": 1.0,
+        "p50_ms": 5.207209,
+        "p90_ms": 10.207791,
+        "p99_ms": 20.372542,
+        "p999_ms": 46.306292,
+        "max_ms": 93.65537499999999,
+        "bytes_per_request": 2658,
+        "status": {
+         "200": 53521
+        },
+        "errors": {}
+       }
+      }
+     },
+     "rss_after_load_kb": 987952
+    }
+   }
+  }
+ ],
+ "finished": "2026-12-09T13:28:19+09:00",
+ "quiet_after": {
+  "foreign": [
+   "58393 bash difftest/petclinic/run.sh",
+   "58402 <home>/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/cargo build -q -p petclinic -p difftest-runner"
+  ]
+ },
+ "metadata_fixes": [
+  "Home directory paths shortened in observed process command lines; no measurement changed."
+ ]
+}
