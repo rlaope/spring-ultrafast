@@ -97,6 +97,10 @@ def main():
             Case("self-invoked save committed in repository", "/probe/repo/find/13", witness="Direct"),
             Case("class route prefix and inferred model name", "/probe/display/7/detail", witness="<p>7</p>"),
             Case("class route alias and inferred model name", "/probe/show/19/detail", witness="<p>19</p>"),
+            Case("identity assigned to persisted entity", "/probe/codes", witness="true:1:Alpha code", form={"name": "Alpha code"}),
+            Case("second generated identity", "/probe/codes", witness="true:2:Beta code", form={"name": "Beta code"}),
+            Case("read inherited identity and column", "/probe/codes/1", witness="Alpha code"),
+            Case("base Repository searches mapped column", "/probe/codes/search?name=Bet", witness="matches=1"),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar"), *jvm_db_args], work, work / "jvm.log") as port:
             cookies = {}

@@ -34,3 +34,16 @@ crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::bean_annotation"
 preflight = "ultrafast_boot_host::preflight"
 retention = "RUNTIME"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.repository.Repository"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::repository_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.jpa.repository.JpaRepository#saveAndFlush(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::save_and_flush"

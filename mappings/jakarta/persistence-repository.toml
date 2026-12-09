@@ -23,3 +23,27 @@ crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::bean_annotation"
 preflight = "ultrafast_boot_host::preflight"
 retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.persistence.Column"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.persistence.GeneratedValue"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.persistence.MappedSuperclass"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"

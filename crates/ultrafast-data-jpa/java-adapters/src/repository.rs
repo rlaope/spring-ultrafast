@@ -15,8 +15,8 @@ use ultrafast_data_jpa::{
 };
 use ultrafast_orm::{Pageable, dialect::Dialect, jdbc::SqlValue};
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, Heap, JavaResult, MemberId,
-    Origin, Retention, Thrown, Value,
+    AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, FieldMetadata, Heap, JavaResult,
+    MemberId, Origin, Retention, Thrown, Value,
 };
 
 pub use ultrafast_orm::jdbc::{DataSource, DatabaseDriver};
@@ -27,9 +27,13 @@ pub const JPA: &str = "org.springframework.data.jpa.repository.JpaRepository";
 const ENTITY: &str = "jakarta.persistence.Entity";
 const TABLE: &str = "jakarta.persistence.Table";
 const ID: &str = "jakarta.persistence.Id";
+const MAPPED: &str = "jakarta.persistence.MappedSuperclass";
+const GENERATED: &str = "jakarta.persistence.GeneratedValue";
+const COLUMN: &str = "jakarta.persistence.Column";
 const QUERY: &str = "org.springframework.data.jpa.repository.Query";
 const STORE: &str = "ultrafast.jpa#store";
 const TEXT: &str = "Ljava/lang/String;";
+const BOXED_INT: &str = "Ljava/lang/Integer;";
 const BOXED_ID: &str = "Ljava/lang/Long;";
 const FIND: MemberId<'static> = MemberId {
     class: CRUD,
@@ -101,20 +105,125 @@ pub fn save(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     heap.invoke_abstract(SAVE, receiver, args)
 }
 
+// Returns immediately after writing: the repository does not queue SQL outside a call.
+pub fn save_and_flush(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    save(heap, receiver, args)
+}
+
+#[derive(Clone)]
+struct Column {
+    field: MemberId<'static>,
+    name: String,
+}
+
+fn column_name(field: &FieldMetadata) -> Result<String, String> {
+    let mut name = None;
+    let annotation = site(field.annotations, COLUMN);
+    if let Some(column) = annotation {
+        for (key, value) in column.arguments {
+            match (*key, value) {
+                ("name", AnnotationValue::Constant("STRING", "")) => {}
+                ("name", AnnotationValue::Constant("STRING", s)) if sql_ident(s) => {
+                    name = Some((*s).to_owned())
+                }
+                (
+                    "insertable" | "updatable" | "nullable",
+                    AnnotationValue::Constant("BOOLEAN", "true"),
+                )
+                | ("unique", AnnotationValue::Constant("BOOLEAN", "false"))
+                | (
+                    "columnDefinition" | "table" | "options" | "comment",
+                    AnnotationValue::Constant("STRING", ""),
+                )
+                | ("check", AnnotationValue::Array([]))
+                | ("precision" | "scale", AnnotationValue::Constant("INT", "0"))
+                | ("secondPrecision", AnnotationValue::Constant("INT", "-1")) => {}
+                ("length", AnnotationValue::Constant("INT", len))
+                    if len.parse::<u32>().is_ok_and(|n| n > 0) => {}
+                _ => {
+                    return Err(at(
+                        source(column),
+                        &format!("unsupported translated @Column option {key}"),
+                    ));
+                }
+            }
+        }
+    }
+    let name = name.unwrap_or_else(|| {
+        let mut name = String::new();
+        let mut prior_is_lower = false;
+        for byte in field.id.name.bytes() {
+            if prior_is_lower && byte.is_ascii_uppercase() {
+                name.push('_');
+            }
+            name.push(char::from(byte.to_ascii_lowercase()));
+            prior_is_lower = byte.is_ascii_lowercase() || byte.is_ascii_digit();
+        }
+        name
+    });
+    if !sql_ident(&name) || !field.id.name.is_ascii() {
+        return Err(at(
+            field.origin,
+            "translated JPA requires an ASCII property and simple column name",
+        ));
+    }
+    Ok(name)
+}
+
+fn mapped_hierarchy<'a>(
+    class: &'a ClassMetadata,
+    metadata: &'a AppMetadata,
+    consumed: &mut BTreeSet<(&'static str, &'static str)>,
+) -> Result<Vec<&'a ClassMetadata>, String> {
+    let mut classes = vec![class];
+    let mut next = class.superclass;
+    while let Some(parent) = next.filter(|p| *p != "java.lang.Object") {
+        let superclass = metadata
+            .classes
+            .iter()
+            .find(|candidate| {
+                candidate.name == parent && matches!(candidate.origin, Origin::Source { .. })
+            })
+            .ok_or_else(|| {
+                at(
+                    class.origin,
+                    "translated JPA only inherits from translated mapped superclasses",
+                )
+            })?;
+        let tag = site(superclass.annotations, MAPPED).ok_or_else(|| {
+            at(
+                superclass.origin,
+                "translated JPA inheritance requires @MappedSuperclass",
+            )
+        })?;
+        if !tag.arguments.is_empty() || classes.iter().any(|c| c.name == superclass.name) {
+            return Err(at(source(tag), "unsupported mapped-superclass metadata"));
+        }
+        consumed.insert((tag.target, tag.name));
+        classes.push(superclass);
+        next = superclass.superclass;
+    }
+    classes.reverse();
+    Ok(classes)
+}
+
 #[derive(Clone)]
 struct Entity {
     class: &'static str,
     jpql: &'static str,
     table: &'static str,
     id: MemberId<'static>,
-    fields: Vec<MemberId<'static>>,
+    fields: Vec<Column>,
     find_sql: String,
     save_sql: String,
+    insert_sql: Option<String>,
 }
 
 impl Entity {
     fn plan(
         class: &ClassMetadata,
+        metadata: &AppMetadata,
+        generic_id: &str,
         consumed: &mut BTreeSet<(&'static str, &'static str)>,
         dialect: Dialect,
     ) -> Result<Self, String> {
@@ -133,8 +242,10 @@ impl Entity {
         };
         if class.enclosing.is_some()
             || class.modifiers & (0x0010 | 0x0200 | 0x0400) != 0
-            || class.superclass.is_some_and(|s| s != "java.lang.Object")
-            || !class.interfaces.is_empty()
+            || class
+                .interfaces
+                .iter()
+                .any(|ty| *ty != "java.io.Serializable")
             || !class
                 .methods
                 .iter()
@@ -170,63 +281,145 @@ impl Entity {
         let table_name =
             name.ok_or_else(|| at(source(table), "translated entity requires @Table(name=...)"))?;
         let mut id = None;
-        let mut fields = Vec::new();
-        for field in class
-            .fields
-            .iter()
-            .filter(|f| f.modifiers & (0x0008 | 0x0080) == 0)
-        {
-            if !sql_ident(field.id.name) || field.modifiers & 0x0010 != 0 {
-                return Err(at(
-                    field.origin,
-                    "translated JPA fields require simple column names and writable storage",
-                ));
-            }
-            if let Some(annotation) = site(field.annotations, ID) {
-                if field.id.descriptor != BOXED_ID || id.replace(field.id).is_some() {
+        let mut identity = false;
+        let mut fields = Vec::<Column>::new();
+        for declaring in mapped_hierarchy(class, metadata, consumed)? {
+            for field in declaring
+                .fields
+                .iter()
+                .filter(|f| f.modifiers & (0x0008 | 0x0080) == 0)
+            {
+                if field.modifiers & 0x0010 != 0 {
                     return Err(at(
-                        source(annotation),
-                        "translated entity requires one assigned Long id",
+                        field.origin,
+                        "translated JPA fields require writable storage",
                     ));
                 }
-                consumed.insert((annotation.target, annotation.name));
-            } else if field.id.descriptor != TEXT {
-                return Err(at(
-                    field.origin,
-                    "translated entity persistent fields must be String (except its Long id)",
-                ));
+                let generation = site(field.annotations, GENERATED);
+                if let Some(annotation) = site(field.annotations, ID) {
+                    if field.id.descriptor != generic_id || id.replace(field.id).is_some() {
+                        return Err(at(
+                            source(annotation),
+                            "translated entity requires one Integer or Long id matching its repository",
+                        ));
+                    }
+                    consumed.insert((annotation.target, annotation.name));
+                    if let Some(generation) = generation {
+                        let mut strategy = false;
+                        for (key, value) in generation.arguments {
+                            match (*key, value) {
+                                ("strategy", AnnotationValue::Enum(e))
+                                    if e.rsplit(['.', '#']).next() == Some("IDENTITY") =>
+                                {
+                                    strategy = true
+                                }
+                                ("generator", AnnotationValue::Constant("STRING", "")) => {}
+                                _ => {
+                                    return Err(at(
+                                        source(generation),
+                                        "translated generated id only supports IDENTITY without a named generator",
+                                    ));
+                                }
+                            }
+                        }
+                        if !strategy {
+                            return Err(at(
+                                source(generation),
+                                "translated generated id requires explicit IDENTITY",
+                            ));
+                        }
+                        identity = true;
+                        consumed.insert((generation.target, generation.name));
+                    }
+                } else if field.id.descriptor != TEXT || generation.is_some() {
+                    return Err(at(
+                        field.origin,
+                        "translated persistent field must be String or an Integer/Long @Id",
+                    ));
+                }
+                let name = column_name(field)?;
+                if fields
+                    .iter()
+                    .any(|other| other.field.name == field.id.name || other.name == name)
+                {
+                    return Err(at(
+                        field.origin,
+                        "duplicate translated JPA property or column",
+                    ));
+                }
+                if let Some(tag) = site(field.annotations, COLUMN) {
+                    consumed.insert((tag.target, tag.name));
+                }
+                fields.push(Column {
+                    field: field.id,
+                    name,
+                });
             }
-            fields.push(field.id);
         }
-        let id = id.ok_or_else(|| at(origin, "translated entity requires one assigned @Id"))?;
-        if fields.len() < 2 {
+        let id = id.ok_or_else(|| at(origin, "translated entity requires one @Id"))?;
+        let id_column = fields
+            .iter()
+            .find(|f| f.field == id)
+            .ok_or_else(|| at(origin, "translated JPA id column is absent"))?;
+        let columns = fields
+            .iter()
+            .map(|f| dialect.identifier(&f.name))
+            .collect::<Vec<_>>();
+        let non_id = fields
+            .iter()
+            .filter(|f| f.field != id)
+            .map(|f| dialect.identifier(&f.name))
+            .collect::<Vec<_>>();
+        if non_id.is_empty() {
             return Err(at(
                 origin,
                 "translated entity requires a persistent field other than its id",
             ));
         }
-        let columns = fields
-            .iter()
-            .map(|f| dialect.identifier(f.name))
-            .collect::<Vec<_>>();
-        let set = fields
-            .iter()
-            .filter(|f| f.name != id.name)
-            .map(|f| {
-                let column = dialect.identifier(f.name);
-                format!("{column} = excluded.{column}")
-            })
-            .collect::<Vec<_>>()
-            .join(", ");
-        let identifiers = columns.join(", ");
         let from = dialect.identifier(table_name);
-        let key = dialect.identifier(id.name);
-        let mut binds = ultrafast_data_jpa::dialect::Binds::new(dialect);
-        let placeholders = (0..fields.len())
-            .map(|i| binds.marker(i))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let key = dialect.identifier(&id_column.name);
         let marker = ultrafast_data_jpa::dialect::Binds::new(dialect).marker(0);
+        let markers = |len| {
+            let mut binds = ultrafast_data_jpa::dialect::Binds::new(dialect);
+            (0..len).map(|i| binds.marker(i)).collect::<Vec<_>>()
+        };
+        let identifiers = columns.join(", ");
+        let find_sql = format!("SELECT {identifiers} FROM {from} WHERE {key} = {marker}");
+        let (save_sql, insert_sql) = if identity {
+            let insert_columns = non_id.join(", ");
+            let mut positions = markers(fields.len());
+            let key_marker = positions
+                .pop()
+                .ok_or_else(|| at(origin, "missing generated id bind marker"))?;
+            let set = non_id
+                .iter()
+                .zip(&positions)
+                .map(|(col, marker)| format!("{col} = {marker}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let bind = positions.join(", ");
+            (
+                format!(
+                    "UPDATE {from} SET {set} WHERE {key} = {key_marker} RETURNING {identifiers}"
+                ),
+                Some(format!(
+                    "INSERT INTO {from} ({insert_columns}) VALUES ({bind}) RETURNING {key}"
+                )),
+            )
+        } else {
+            let set = non_id
+                .iter()
+                .map(|column| format!("{column} = excluded.{column}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let bind = markers(fields.len()).join(", ");
+            (
+                format!(
+                    "INSERT INTO {from} ({identifiers}) VALUES ({bind}) ON CONFLICT ({key}) DO UPDATE SET {set}"
+                ),
+                None,
+            )
+        };
         for annotation in [table, entity] {
             consumed.insert((annotation.target, annotation.name));
         }
@@ -236,25 +429,33 @@ impl Entity {
             table: table_name,
             id,
             fields,
-            find_sql: format!("SELECT {identifiers} FROM {from} WHERE {key} = {marker}"),
-            save_sql: format!(
-                "INSERT INTO {from} ({identifiers}) VALUES ({placeholders}) ON CONFLICT ({key}) DO UPDATE SET {set}"
-            ),
+            find_sql,
+            save_sql,
+            insert_sql,
         })
     }
 
     fn row(&self, row: &DbRow) -> Result<Vec<SqlValue>, String> {
         self.fields
             .iter()
-            .map(|f| row.named(f.name, f.name == self.id.name))
+            .map(|f| row.named(&f.name, f.field == self.id))
             .collect()
+    }
+
+    fn key_value(&self, heap: &mut Heap, id: i64) -> JavaResult {
+        let number = if self.id.descriptor == BOXED_INT {
+            Value::Int(i32::try_from(id).map_err(|e| database_error(heap, e))?)
+        } else {
+            Value::Long(id)
+        };
+        heap.box_primitive(number)
     }
 
     fn hydrate(&self, heap: &mut Heap, values: &[SqlValue]) -> JavaResult {
         let index = self
             .fields
             .iter()
-            .position(|f| *f == self.id)
+            .position(|f| f.field == self.id)
             .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
         let Some(id) = values.get(index).and_then(SqlValue::as_i64) else {
             return Err(heap.throw("java.lang.VerifyError"));
@@ -264,17 +465,16 @@ impl Entity {
             Some(value) => value,
             None => heap.app_construct(self.class, "()V", &[])?,
         };
-        for (&field, value) in self.fields.iter().zip(values) {
-            let value = match value {
-                SqlValue::Null => Value::Null,
-                SqlValue::Text(s) => heap.string(s.encode_utf16().collect()),
-                value if value.as_i64().is_some() && field == self.id => {
-                    let id = value
-                        .as_i64()
-                        .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
-                    heap.box_primitive(Value::Long(id))?
+        for (column, value) in self.fields.iter().zip(values) {
+            let field = column.field;
+            let value = if field == self.id {
+                self.key_value(heap, id)?
+            } else {
+                match value {
+                    SqlValue::Null => Value::Null,
+                    SqlValue::Text(s) => heap.string(s.encode_utf16().collect()),
+                    _ => return Err(heap.throw("java.lang.VerifyError")),
                 }
-                _ => return Err(heap.throw("java.lang.VerifyError")),
             };
             heap.app_write_field(field, Some(reference), value)?;
         }
@@ -312,13 +512,12 @@ impl Plan {
         let dialect = Dialect(driver);
         let mut plan = Self::default();
         let package = primary.name.rsplit_once('.').map(|(p, _)| p);
-        for class in metadata
-            .classes
-            .iter()
-            .filter(|c| matches!(c.origin, Origin::Source { .. }) && c.interfaces.contains(&JPA))
-        {
+        for class in metadata.classes.iter().filter(|c| {
+            matches!(c.origin, Origin::Source { .. })
+                && c.interfaces.iter().any(|i| matches!(*i, JPA | REPOSITORY))
+        }) {
             if class.modifiers & 0x0200 == 0
-                || class.interfaces != [JPA]
+                || class.interfaces.len() != 1
                 || class.enclosing.is_some()
                 || package.is_some_and(|p| {
                     !class
@@ -329,13 +528,18 @@ impl Plan {
             {
                 return Err(at(
                     class.origin,
-                    "translated JPA repository requires a top-level scanned interface extending JpaRepository directly",
+                    "translated JPA repository requires a top-level scanned interface extending JpaRepository or Repository directly",
                 ));
             }
-            let entity_binary = class.generic_signature.and_then(|s| s.split_once("Lorg/springframework/data/jpa/repository/JpaRepository<L").map(|(_, t)|t))
-                .and_then(|s| s.strip_suffix(";Ljava/lang/Long;>;"))
-                .ok_or_else(|| at(class.origin, "translated JpaRepository requires concrete Entity and Long generic arguments"))?
-                .replace('/', ".");
+            let interface_path = class.interfaces[0].replace('.', "/");
+            let generic = format!("L{interface_path}<L");
+            let (entity_binary, id_type) = class.generic_signature
+                .and_then(|s| s.split_once(&generic).map(|(_, tail)| tail))
+                .and_then(|s| s.strip_suffix(">;"))
+                .and_then(|s| s.split_once(';'))
+                .filter(|(_, id)| matches!(*id, BOXED_INT | BOXED_ID))
+                .ok_or_else(|| at(class.origin, "translated repository requires Entity and concrete Integer or Long generic arguments"))?;
+            let entity_binary = entity_binary.replace('/', ".");
             let entity_class = metadata
                 .classes
                 .iter()
@@ -343,18 +547,19 @@ impl Plan {
                     matches!(c.origin, Origin::Source { .. }) && c.binary_name == entity_binary
                 })
                 .ok_or_else(|| at(class.origin, "repository entity has no translated metadata"))?;
-            let entity = Entity::plan(entity_class, &mut plan.consumed, dialect)?;
+            let entity =
+                Entity::plan(entity_class, metadata, id_type, &mut plan.consumed, dialect)?;
             let columns = entity
                 .fields
                 .iter()
-                .map(|f| (f.name, f.name))
+                .map(|f| (f.field.name, f.name.as_str()))
                 .collect::<Vec<_>>();
             let field_types = entity
                 .fields
                 .iter()
                 .map(|f| derived::Field {
-                    property: f.name,
-                    kind: if f.name == entity.id.name {
+                    property: f.field.name,
+                    kind: if f.field == entity.id {
                         derived::FieldKind::Scalar
                     } else {
                         derived::FieldKind::Text
@@ -364,7 +569,11 @@ impl Plan {
             let catalog = jpql::Entity {
                 name: entity.jpql,
                 table: entity.table,
-                id: entity.id.name,
+                id: columns
+                    .iter()
+                    .find(|(property, _)| *property == entity.id.name)
+                    .map(|(_, column)| *column)
+                    .ok_or_else(|| at(class.origin, "missing id column"))?,
                 columns: &columns,
                 joins: &[],
             };
@@ -658,6 +867,16 @@ impl DbRow {
         }
     }
 
+    fn identity(&self) -> Result<i64, String> {
+        match self {
+            Self::H2(row) => row.try_get(0).map_err(|e| e.to_string()),
+            Self::Postgres(row) => SqlValue::from_column(row, 0)
+                .map_err(|e| e.to_string())?
+                .as_i64()
+                .ok_or_else(|| "generated identity must be an integer column".to_owned()),
+        }
+    }
+
     fn count(&self) -> Result<i64, sqlx::Error> {
         match self {
             Self::H2(row) => row.try_get(0),
@@ -677,6 +896,7 @@ fn rows(heap: &mut Heap, sql: &str, values: Vec<SqlValue>, write: bool) -> JavaR
                     for value in values {
                         query = match value {
                             SqlValue::Null => query.bind(Option::<String>::None),
+                            SqlValue::I32(i) => query.bind(i),
                             SqlValue::I64(i) => query.bind(i),
                             SqlValue::Text(s) => query.bind(s),
                             _ => {
@@ -746,6 +966,7 @@ fn rows(heap: &mut Heap, sql: &str, values: Vec<SqlValue>, write: bool) -> JavaR
 
 fn host_sql(heap: &mut Heap, value: Value) -> JavaResult<SqlValue> {
     match heap.boxed_value(value).unwrap_or(value) {
+        Value::Int(i) => Ok(SqlValue::I32(i)),
         Value::Long(i) => Ok(SqlValue::I64(i)),
         Value::Null => Ok(SqlValue::Null),
         value => {
@@ -771,13 +992,14 @@ fn invoke(
         let [id] = *args else {
             return Err(heap.throw("java.lang.VerifyError"));
         };
-        let SqlValue::I64(id) = host_sql(heap, id)? else {
+        let key = host_sql(heap, id)?;
+        let Some(id) = key.as_i64() else {
             return Err(crate::argument(heap, "The given id must not be null"));
         };
         let found = store(heap)?.identities.get(&(entity.class, id)).copied();
         let mut result = found.unwrap_or(Value::Null);
         if found.is_none()
-            && let Some(row) = rows(heap, &entity.find_sql, vec![SqlValue::I64(id)], false)?.first()
+            && let Some(row) = rows(heap, &entity.find_sql, vec![key], false)?.first()
         {
             let fields = entity.row(row).map_err(|err| database_error(heap, err))?;
             result = entity.hydrate(heap, &fields)?;
@@ -792,13 +1014,56 @@ fn invoke(
             return Err(crate::argument(heap, "Entity must not be null"));
         }
         let mut values = Vec::new();
-        for &field in &entity.fields {
+        let mut id_value = SqlValue::Null;
+        for column in &entity.fields {
+            let field = column.field;
             let value = heap.app_read_field(field, Some(bean))?;
             let value = host_sql(heap, value)?;
-            if field == entity.id && value == SqlValue::Null {
-                return Err(crate::argument(heap, "An assigned id is required"));
+            if field == entity.id {
+                id_value = value.clone();
+                if entity.insert_sql.is_some() {
+                    continue;
+                }
             }
             values.push(value);
+        }
+        if let Some(sql) = &entity.insert_sql {
+            if store(heap)?.read_only {
+                return Err(database_error(
+                    heap,
+                    "cannot save an IDENTITY entity in a read-only transaction",
+                ));
+            }
+            if id_value.is_null() {
+                let records = rows(heap, sql, values, false)?;
+                let [row] = records.as_slice() else {
+                    return Err(database_error(
+                        heap,
+                        "insert did not return one generated id",
+                    ));
+                };
+                let id = row.identity().map_err(|e| database_error(heap, e))?;
+                let key = entity.key_value(heap, id)?;
+                heap.app_write_field(entity.id, Some(bean), key)?;
+                let state = store(heap)?;
+                if state.transaction.is_some() {
+                    state.identities.insert((entity.class, id), bean);
+                }
+                return Ok(bean);
+            }
+            values.push(id_value);
+            let records = rows(heap, &entity.save_sql, values, false)?;
+            let [row] = records.as_slice() else {
+                return Err(database_error(
+                    heap,
+                    "assigned IDENTITY entity no longer exists",
+                ));
+            };
+            let fields = entity.row(row).map_err(|e| database_error(heap, e))?;
+            return entity.hydrate(heap, &fields);
+        }
+        if id_value.is_null() {
+            return Err(crate::argument(heap, "An assigned id is required"));
         }
         if !store(heap)?.read_only {
             rows(heap, &entity.save_sql, values.clone(), true)?;
