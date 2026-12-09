@@ -7,5 +7,12 @@ allprojects { project ->
                 new File(output).setText(entries.collect { it.absolutePath }.join(File.pathSeparator), 'UTF-8')
             }
         }
+        project.tasks.register('ultrafastPrintRuntimeClasspath') {
+            doLast {
+                def output = project.providers.gradleProperty('ultrafastRuntimeClasspathFile').get()
+                def entries = project.configurations.getByName('runtimeClasspath').files
+                new File(output).setText(entries.collect { it.absolutePath }.join(File.pathSeparator), 'UTF-8')
+            }
+        }
     }
 }

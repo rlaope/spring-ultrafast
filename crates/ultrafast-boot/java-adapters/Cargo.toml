@@ -9,6 +9,6 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-ultrafast-boot = { path = "..", default-features = false, features = ["webmvc"] }
+ultrafast-boot = { path = "..", default-features = false, features = ["jdbc", "webmvc"] }
 ultrafast-context = { path = "../../ultrafast-context" }
 ultrafast-translate = { path = "../../ultrafast-translate" }

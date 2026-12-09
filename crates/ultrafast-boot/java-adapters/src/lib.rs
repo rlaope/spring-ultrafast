@@ -5,13 +5,15 @@
 #![forbid(unsafe_code)]
 
 mod beans;
+mod jdbc;
 mod servlet;
 pub mod validation;
 
 use std::{collections::BTreeMap, sync::Arc};
 use ultrafast_boot::{
     AutoConfiguration, BootEnvironment, Condition, Plan, SpringApplication, WebApplication,
-    unsupported, web::BoundServlet,
+    unsupported,
+    web::{BlockingRuntime, BoundServlet},
 };
 use ultrafast_context::{
     ApplicationContext, BeanDefinition, DefaultListableBeanFactory, StandardEnvironment,
@@ -85,6 +87,7 @@ struct Inputs {
     annotation: &'static AnnotationSite,
     beans: beans::Beans,
     servlet: Option<servlet::Routes>,
+    jdbc: bool,
     banner_origin: Option<(&'static PackedResource, usize)>,
     environment: BootEnvironment,
     plan: Plan,
@@ -251,11 +254,13 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 })
                 .origin(file, line),
         );
+    let (plan, jdbc) = jdbc::add_jdbc(plan, metadata, annotation)?;
     Ok(Inputs {
         primary,
         annotation,
         beans,
         servlet,
+        jdbc,
         banner_origin,
         environment,
         plan,
@@ -265,6 +270,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
 fn validate_environment(
     annotation: &AnnotationSite,
     servlet: bool,
+    jdbc: bool,
     env: &StandardEnvironment,
 ) -> Result<(), String> {
     let setting_error = |what: &str| unsupported_site(annotation, what);
@@ -276,6 +282,19 @@ fn validate_environment(
         return Err(setting_error(&format!(
             "spring.main.web-application-type={selected} does not match the linked {web} application"
         )));
+    }
+    if jdbc {
+        for key in ["spring.datasource.url", "spring.datasource.hikari.jdbc-url"] {
+            if let Some(url) = env
+                .get_property(key)
+                .map_err(|e| setting_error(&e.to_string()))?
+                && !url.starts_with("jdbc:h2:mem:")
+            {
+                return Err(setting_error(&format!(
+                    "{key} must be an H2 in-memory JDBC URL"
+                )));
+            }
+        }
     }
     for key in [
         "spring.main.lazy-initialization",
@@ -329,7 +348,12 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         .without_system_environment()
         .build()
         .map_err(|error| source_error(&error))?;
-    validate_environment(inputs.annotation, inputs.servlet.is_some(), &env)?;
+    validate_environment(
+        inputs.annotation,
+        inputs.servlet.is_some(),
+        inputs.jdbc,
+        &env,
+    )?;
     let factory = DefaultListableBeanFactory::new();
     for name in inputs.beans.names() {
         factory
@@ -365,6 +389,7 @@ struct JavaContext {
     context: Arc<ApplicationContext>,
     beans: BTreeMap<String, Value>,
     servlet: Option<(BoundServlet, servlet::Routes)>,
+    runtime: Option<BlockingRuntime>,
 }
 
 pub fn get_bean_named(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
@@ -397,7 +422,11 @@ pub fn get_bean_named(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaR
 
 impl Drop for JavaContext {
     fn drop(&mut self) {
-        self.context.close();
+        if let Some(runtime) = &self.runtime {
+            runtime.block_on(self.context.close_async());
+        } else {
+            self.context.close();
+        }
     }
 }
 
@@ -434,8 +463,13 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     let active_env = environment.clone().build().map_err(|error| {
         heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
     })?;
-    validate_environment(inputs.annotation, inputs.servlet.is_some(), &active_env)
-        .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
+    validate_environment(
+        inputs.annotation,
+        inputs.servlet.is_some(),
+        inputs.jdbc,
+        &active_env,
+    )
+    .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
     let active = active_env
         .get_property_or(BANNER_MODE, "console")
         .map_err(|error| {
@@ -449,7 +483,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     }
     let beans = inputs.beans.create(heap, &active_env)?;
     let context_beans = beans.clone();
-    let context = SpringApplication::new(inputs.plan)
+    let app = SpringApplication::new(inputs.plan)
         .environment(environment)
         .configure(move |mut builder| {
             for (name, bean) in context_beans {
@@ -460,11 +494,20 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
                 builder = builder.register_definition(definition);
             }
             Ok(builder)
-        })
-        .run_blocking()
+        });
+    let runtime = (inputs.servlet.is_some() || inputs.jdbc)
+        .then(BlockingRuntime::new)
+        .transpose()
         .map_err(|error| {
             heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
         })?;
+    let context = match &runtime {
+        Some(runtime) => runtime.block_on(app.run()),
+        None => app.run_blocking(),
+    }
+    .map_err(|error| {
+        heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
+    })?;
     let servlet = inputs
         .servlet
         .map(|routes| BoundServlet::bind(&active_env).map(|bound| (bound, routes)))
@@ -482,6 +525,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             context: Arc::new(context),
             beans,
             servlet,
+            runtime,
         },
     )?;
     Ok(reference)
@@ -494,7 +538,10 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
         .map_err(|e| format!("invalid Boot context: {e:?}"))?;
     let context = Arc::clone(&state.context);
     let (bound, routes) = state.servlet.take().ok_or("no prepared servlet")?;
+    let runtime = state.runtime.take().ok_or("no prepared servlet runtime")?;
     let beans = std::mem::take(&mut state.beans);
     let dispatcher = routes.build(host, &beans)?;
-    bound.serve(context, dispatcher).map_err(|e| e.to_string())
+    bound
+        .serve(&runtime, context, dispatcher)
+        .map_err(|e| e.to_string())
 }

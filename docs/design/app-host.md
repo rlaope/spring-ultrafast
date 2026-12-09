@@ -268,6 +268,12 @@ the transaction owns the persistence context, and rollback must not publish
 cache entries. Unsupported annotations do not become marker-only mappings
 so that boot can proceed.
 
+The CLI uses the compile classpath for javac and resolves the runtime
+classpath separately for application inputs. Runtime-only JDBC drivers and
+WebJars are visible to preflight, while compile-only classes do not select
+runtime auto-configuration. `--classpath`, when explicitly provided, supplies
+both roles.
+
 `PackedResource::path` is slash-relative to the resource root; classpath
 WebJars are under `META-INF/resources/webjars/`. Bytes are embedded unchanged;
 `origin` is a diagnostic label, not a runtime lookup location. The generated

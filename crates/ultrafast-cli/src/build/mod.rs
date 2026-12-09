@@ -64,12 +64,11 @@ impl Error for Diagnostics {}
 
 pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
     let root = args.java.canonicalize()?;
+    let maven = root.join("pom.xml").is_file();
+    let gradle = root.join("build.gradle").is_file() || root.join("build.gradle.kts").is_file();
     let cp = match &args.classpath {
         Some(file) => Classpath::read_file(file)?,
-        None => match (
-            root.join("pom.xml").is_file(),
-            root.join("build.gradle").is_file() || root.join("build.gradle.kts").is_file(),
-        ) {
+        None => match (maven, gradle) {
             // The pinned PetClinic ships both build files; Maven is the
             // default in a dual-tool project. --classpath remains explicit.
             (true, _) => Classpath::maven(&root)?,
@@ -148,7 +147,12 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         || Ok(root.join("target/ultrafast/gen")),
         std::path::absolute,
     )?;
-    let inputs = cp.application_inputs(&frontend)?;
+    let runtime_cp = match (args.classpath.is_some(), maven, gradle) {
+        (false, true, _) => Classpath::maven_runtime(&root)?,
+        (false, false, true) => Classpath::gradle_runtime(&root, ":")?,
+        _ => cp,
+    };
+    let inputs = runtime_cp.application_inputs(&frontend)?;
     let mut resources = std::collections::BTreeMap::new();
     let resource_root = root.join("src/main/resources");
     if resource_root.symlink_metadata().is_ok() {
@@ -161,7 +165,7 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             bytes: item.bytes,
         });
     }
-    generated.write_application(
+    generated.write_runtime_application(
         &destination,
         Some(entry),
         &resources.into_values().collect::<Vec<_>>(),

@@ -8,12 +8,14 @@ use ultrafast_context::{
     BeanDefinition, BeansError, DefaultListableBeanFactory, StandardEnvironment, beans::Callback,
 };
 use ultrafast_jdbc::{
-    DataSource, DataSourceTransactionManager, DatabaseDriver, DatabaseUrl, JdbcTemplate,
+    DataSource, DataSourceTransactionManager, DatabaseDriver, DatabaseUrl,
     NamedParameterJdbcTemplate,
     h2::{H2DataSource, H2Script, ScriptSource},
     mysql::MySqlDataSource,
 };
 use ultrafast_tx::PlatformTransactionManager;
+
+pub use ultrafast_jdbc::JdbcTemplate;
 
 use crate::{AutoConfiguration, BeanSelector, BootError, Condition, Plan};
 

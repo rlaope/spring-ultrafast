@@ -262,6 +262,25 @@ impl SpringApplication {
     }
 }
 
+/// Owns the async server and JDBC reactor for a synchronous translated main.
+/// Keep it alive for the lifetime of the Boot context and all its pools.
+pub struct BlockingRuntime(tokio::runtime::Runtime);
+
+impl BlockingRuntime {
+    pub fn new() -> Result<Self, BootError> {
+        Ok(Self(
+            tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(1)
+                .enable_all()
+                .build()?,
+        ))
+    }
+
+    pub fn block_on<F: Future>(&self, future: F) -> F::Output {
+        self.0.block_on(future)
+    }
+}
+
 /// A listener prepared during translated Boot startup. It does not own Java
 /// references and can be moved into the runtime after the Java frame returns.
 pub struct BoundServlet {
@@ -284,25 +303,23 @@ impl BoundServlet {
     /// Run the normal Boot servlet transport and MVC dispatcher on this thread.
     pub fn serve(
         self,
+        runtime: &BlockingRuntime,
         context: Arc<ApplicationContext>,
         dispatcher: Dispatcher,
     ) -> Result<(), BootError> {
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()?
-            .block_on(async {
-                let listener = TcpListener::from_std(self.listener)?;
-                ServletApplication {
-                    listener,
-                    app: Arc::new(Serving {
-                        context,
-                        dispatcher,
-                        options: self.options,
-                    }),
-                }
-                .serve(std::future::pending())
-                .await
-            })
+        runtime.block_on(async {
+            let listener = TcpListener::from_std(self.listener)?;
+            ServletApplication {
+                listener,
+                app: Arc::new(Serving {
+                    context,
+                    dispatcher,
+                    options: self.options,
+                }),
+            }
+            .serve(std::future::pending())
+            .await
+        })
     }
 }
 

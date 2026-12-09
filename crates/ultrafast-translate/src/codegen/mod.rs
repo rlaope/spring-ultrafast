@@ -67,6 +67,21 @@ impl Generated {
         resources: &[Resource],
         classpath: &BTreeMap<String, String>,
     ) -> io::Result<()> {
+        let mut facts = self.classpath.clone();
+        facts.extend(classpath.clone());
+        self.write_runtime_application(path, entry, resources, &facts)
+    }
+
+    /// Emit an application with an authoritative runtime classpath inventory.
+    /// Compile-only declarations remain in the metadata, but do not enable
+    /// runtime auto-configuration or resource lookup.
+    pub fn write_runtime_application(
+        &self,
+        path: &Path,
+        entry: Option<&str>,
+        resources: &[Resource],
+        classpath: &BTreeMap<String, String>,
+    ) -> io::Result<()> {
         if let Some(entry) = entry
             && !self.mains.iter().any(|name| name == entry)
         {
@@ -174,9 +189,7 @@ fn main() -> std::process::ExitCode {{
             );
         }
         inputs.push_str("];\nconst APP_CLASSPATH: &[runtime::ClasspathClass] = &[\n");
-        let mut facts = self.classpath.clone();
-        facts.extend(classpath.clone());
-        for (binary_name, entry) in facts {
+        for (binary_name, entry) in classpath {
             add(
                 &mut inputs,
                 format_args!(

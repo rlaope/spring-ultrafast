@@ -56,6 +56,17 @@ def main():
             raise SystemExit(f"unsupported servlet handler was not rejected: {rejected.stderr}")
         print("Unsupported servlet handler rejected at its annotation before final build")
 
+        source.write_text(original, encoding="utf-8")
+        schema = app / "src/main/resources/schema.sql"
+        schema.write_text("-- original schema origin\nCREATE VIEW unsupported AS SELECT 1;\n", encoding="utf-8")
+        invalid_sql = subprocess.run([*command[:-1], work / "invalid-sql"], cwd=work, env=env,
+                                     capture_output=True, text=True)
+        if invalid_sql.returncode == 0 or not all(token in invalid_sql.stderr for token in (
+                "UF0300 unsupported H2", "src/main/resources/schema.sql:2",
+                "issues/new?template=unsupported-api.yml")):
+            raise SystemExit(f"unsupported H2 initialization was not rejected: {invalid_sql.stderr}")
+        print("Classpath-selected H2 rejected unsupported packed SQL before final build")
+
 
 if __name__ == "__main__":
     main()

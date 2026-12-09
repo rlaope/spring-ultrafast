@@ -40,20 +40,25 @@ impl Classpath {
     /// Run the project's Maven wrapper to ask Maven for the compile classpath.
     /// This executes the user's build logic; only run against a trusted project.
     pub fn maven(project: &Path) -> Result<Self, Error> {
+        Self::maven_scope(project, "compile")
+    }
+
+    /// Resolve the runtime classpath separately, including runtime-scoped drivers and WebJars.
+    pub fn maven_runtime(project: &Path) -> Result<Self, Error> {
+        Self::maven_scope(project, "runtime")
+    }
+
+    fn maven_scope(project: &Path, scope: &str) -> Result<Self, Error> {
         let root = project.canonicalize()?;
         let directory = tempfile::tempdir()?;
         let file = directory.path().join("classpath.txt");
         checked(
             Command::new(root.join("mvnw"))
                 .current_dir(&root)
-                .args([
-                    "-B",
-                    "-q",
-                    "dependency:build-classpath",
-                    "-DincludeScope=compile",
-                ])
+                .args(["-B", "-q", "dependency:build-classpath"])
+                .arg(format!("-DincludeScope={scope}"))
                 .arg(format!("-Dmdep.outputFile={}", file.display())),
-            "Maven compile classpath",
+            &format!("Maven {scope} classpath"),
         )?;
         Self::read_file(&file)
     }
@@ -61,6 +66,15 @@ impl Classpath {
     /// Run a Gradle init-script task in a trusted build; use `":"` for the root
     /// project or an absolute Gradle project path such as `":service:app"`.
     pub fn gradle(project: &Path, gradle_project: &str) -> Result<Self, Error> {
+        Self::gradle_scope(project, gradle_project, "Compile")
+    }
+
+    /// Resolve runtime dependencies without changing javac's compile classpath.
+    pub fn gradle_runtime(project: &Path, gradle_project: &str) -> Result<Self, Error> {
+        Self::gradle_scope(project, gradle_project, "Runtime")
+    }
+
+    fn gradle_scope(project: &Path, gradle_project: &str, scope: &str) -> Result<Self, Error> {
         let root = project.canonicalize()?;
         let directory = tempfile::tempdir()?;
         let init = directory.path().join("ultrafast.gradle");
@@ -73,9 +87,9 @@ impl Classpath {
             )
         })?;
         let task = if requested.is_empty() {
-            ":ultrafastPrintCompileClasspath".to_owned()
+            format!(":ultrafastPrint{scope}Classpath")
         } else {
-            format!(":{requested}:ultrafastPrintCompileClasspath")
+            format!(":{requested}:ultrafastPrint{scope}Classpath")
         };
         checked(
             Command::new(root.join("gradlew"))
@@ -88,11 +102,11 @@ impl Classpath {
                 ])
                 .arg(init)
                 .arg(format!(
-                    "-PultrafastCompileClasspathFile={}",
+                    "-Pultrafast{scope}ClasspathFile={}",
                     file.display()
                 ))
                 .arg(task),
-            "Gradle compile classpath",
+            &format!("Gradle {} classpath", scope.to_ascii_lowercase()),
         )?;
         Self::read_file(&file)
     }
