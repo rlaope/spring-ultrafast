@@ -5,6 +5,8 @@
 //! and the generated servlet/bean integrations are available.
 #![forbid(unsafe_code)]
 
+pub mod validation;
+
 use std::sync::Arc;
 use ultrafast_boot::{
     AutoConfiguration, BootEnvironment, Condition, Plan, SpringApplication, unsupported,

@@ -65,7 +65,7 @@ def main():
             print("RED: JVM constructs distinct contexts; native Boot startup is UF0001")
             return
 
-        command += ["--mappings", Path(__file__).resolve().parent,
+        command += ["--mappings", Path(__file__).resolve().parent / "boot-mappings",
                     "--adapter-crate", f"ultrafast-boot-host={repo / 'crates/ultrafast-boot/java-adapters'}"]
         result = subprocess.run(command, env=env, capture_output=True, text=True)
         if result.returncode:

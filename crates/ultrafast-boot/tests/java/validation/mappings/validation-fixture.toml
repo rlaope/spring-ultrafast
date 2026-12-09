@@ -1,0 +1,51 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "oracle.ValidationOracle"
+crate = "validation-host-fixture"
+rust = "validation_host_fixture::setup"
+
+[[mapping]]
+kind = "method"
+symbol = "oracle.ValidationOracle#report(java.lang.Object,java.lang.Class[])"
+descriptor = "(Ljava/lang/Object;[Ljava/lang/Class;)Ljava/lang/String;"
+static = true
+crate = "validation-host-fixture"
+rust = "validation_host_fixture::report"
+preflight = "validation_host_fixture::preflight"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.Valid"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.NotBlank"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.NotNull"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.Size"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.Pattern"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+retention = "RUNTIME"
