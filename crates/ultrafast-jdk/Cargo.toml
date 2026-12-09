@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 # The same base64 version is already used by the Spring runtime crates.
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 ultrafast-translate = { path = "../ultrafast-translate" }
 
 [dev-dependencies]

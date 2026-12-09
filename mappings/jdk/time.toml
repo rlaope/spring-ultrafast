@@ -1,0 +1,120 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.LocalDate"
+rust = "ultrafast_jdk::time::local_date_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.Instant"
+rust = "ultrafast_jdk::time::instant_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.DateTimeException"
+rust = "ultrafast_jdk::time::error_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.temporal.Temporal"
+rust = "ultrafast_jdk::time::temporal_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#of(int,int,int)"
+descriptor = "(III)Ljava/time/LocalDate;"
+static = true
+rust = "ultrafast_jdk::time::local_date_of"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#now()"
+descriptor = "()Ljava/time/LocalDate;"
+static = true
+rust = "ultrafast_jdk::time::local_date_now"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#plusDays(long)"
+descriptor = "(J)Ljava/time/LocalDate;"
+rust = "ultrafast_jdk::time::plus_days"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#isAfter(java.time.chrono.ChronoLocalDate)"
+descriptor = "(Ljava/time/chrono/ChronoLocalDate;)Z"
+rust = "ultrafast_jdk::time::is_after"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#equals(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Z"
+rust = "ultrafast_jdk::time::date_equals"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#hashCode()"
+descriptor = "()I"
+rust = "ultrafast_jdk::time::date_hash"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.LocalDate#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::time::date_text"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#now()"
+descriptor = "()Ljava/time/Instant;"
+static = true
+rust = "ultrafast_jdk::time::instant_now"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#ofEpochSecond(long,long)"
+descriptor = "(JJ)Ljava/time/Instant;"
+static = true
+rust = "ultrafast_jdk::time::instant_of_epoch_second"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#getEpochSecond()"
+descriptor = "()J"
+rust = "ultrafast_jdk::time::epoch_second"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#equals(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Z"
+rust = "ultrafast_jdk::time::instant_equals"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#hashCode()"
+descriptor = "()I"
+rust = "ultrafast_jdk::time::instant_hash"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::time::instant_text"
+crate = "ultrafast-jdk"

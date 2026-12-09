@@ -84,3 +84,8 @@ fn lang_matches_openjdk() {
 fn utf8_matches_openjdk() {
     golden("CharsetProbe");
 }
+
+#[test]
+fn java_time_matches_openjdk() {
+    golden("TimeProbe");
+}

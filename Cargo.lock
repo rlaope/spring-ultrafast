@@ -3792,6 +3792,7 @@ name = "ultrafast-jdk"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
  "tempfile",
  "ultrafast-javac",
  "ultrafast-translate",
