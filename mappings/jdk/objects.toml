@@ -1,0 +1,63 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Objects"
+rust = "ultrafast_jdk::objects::objects_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#equals(java.lang.Object,java.lang.Object)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)Z"
+static = true
+rust = "ultrafast_jdk::objects::equals"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#hash(java.lang.Object[])"
+descriptor = "([Ljava/lang/Object;)I"
+static = true
+rust = "ultrafast_jdk::objects::hash"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#hashCode(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)I"
+static = true
+rust = "ultrafast_jdk::objects::hash_code"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#toString(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/String;"
+static = true
+rust = "ultrafast_jdk::objects::text"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#toString(java.lang.Object,java.lang.String)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;"
+static = true
+rust = "ultrafast_jdk::objects::text_or"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#requireNonNull(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+static = true
+rust = "ultrafast_jdk::objects::require_non_null"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#valueOf(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/String;"
+static = true
+rust = "ultrafast_jdk::objects::text"
+crate = "ultrafast-jdk"

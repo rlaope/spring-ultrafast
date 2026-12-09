@@ -149,6 +149,11 @@ fn optional_matches_openjdk() {
 }
 
 #[test]
+fn objects_match_openjdk() {
+    golden("ObjectsProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here

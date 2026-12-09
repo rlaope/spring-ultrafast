@@ -10,6 +10,7 @@ pub mod function;
 pub mod lang;
 pub mod locale;
 pub mod math;
+pub mod objects;
 pub mod optional;
 pub mod time;
 

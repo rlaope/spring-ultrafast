@@ -18,6 +18,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `atomic.toml` | `AtomicProbe` | AtomicInteger construction, volatile set/get, get-and-update, compare-and-set, signed wraparound and receiver identity |
 | `date_formatter.toml` | `DateFormatProbe` | PetClinic's `yyyy-MM-dd` pattern with the ISO calendar, year of era and EXCEEDS_PAD sign rules |
 | `optional.toml` | `OptionalProbe` | Identity, lazy branches, erased SAM calls, null rules, Object methods and original thrown-object identity |
+| `objects.toml` | `ObjectsProbe` | Reentrant equality, hash and string conversion, varargs hashing, receiver and exception identity, and null handling |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
