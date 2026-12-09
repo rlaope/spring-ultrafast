@@ -7,7 +7,10 @@ use std::{
 use ultrafast_context::core::TypeKey;
 use ultrafast_context::{BeanDefinition, DefaultListableBeanFactory, StandardEnvironment};
 
-use crate::BootError;
+use crate::{
+    BootError,
+    condition_report::{ConditionReport, Negative, Outcome, Report},
+};
 
 /// What kind of application the translator inferred (or the launcher set explicitly).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -85,6 +88,21 @@ impl Condition {
             having_value: having_value.into(),
             match_if_missing,
         }
+    }
+
+    fn outcome(&self, matched: bool) -> Outcome {
+        let condition = match self {
+            Self::Classes(_) | Self::MissingClasses(_) => "OnClassCondition",
+            Self::Beans(_) | Self::MissingBeans(_) => "OnBeanCondition",
+            Self::Property { .. } => "OnPropertyCondition",
+            Self::Web(_) => "OnWebApplicationCondition",
+            Self::Resources(_) => "OnResourceCondition",
+        };
+        let message = format!(
+            "{self:?} {}",
+            if matched { "matched" } else { "did not match" }
+        );
+        Outcome { condition, message }
     }
 
     fn matches(
@@ -232,6 +250,7 @@ pub struct Plan {
     resources: BTreeSet<PathBuf>,
     excluded: BTreeSet<String>,
     web: WebApplication,
+    report: ConditionReport,
 }
 
 impl Plan {
@@ -260,6 +279,10 @@ impl Plan {
     }
     pub fn web_application(&self) -> WebApplication {
         self.web
+    }
+
+    pub fn condition_report(&self) -> ConditionReport {
+        self.report.clone()
     }
 
     pub fn ordered_names(&self) -> Result<Vec<&str>, BootError> {
@@ -337,6 +360,21 @@ impl Plan {
     ) -> Result<Vec<String>, BootError> {
         let mut selected = Vec::new();
         let exclude = env.get_property_or("spring.autoconfigure.exclude", "")?;
+        let mut report = Report {
+            exclusions: self
+                .excluded
+                .iter()
+                .cloned()
+                .chain(
+                    exclude
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|name| !name.is_empty())
+                        .map(str::to_owned),
+                )
+                .collect(),
+            ..Report::default()
+        };
         'config: for cfg in self.ordered()? {
             if exclude
                 .split(',')
@@ -345,12 +383,32 @@ impl Plan {
             {
                 continue;
             }
+            let mut outcomes = Vec::new();
             for condition in &cfg.conditions {
                 let matched = condition
                     .matches(self, env, factory)
                     .map_err(|error| if build { cfg.diagnostic(error) } else { error })?;
                 if !matched {
+                    if !build {
+                        report.negative_matches.insert(
+                            cfg.name.clone(),
+                            Negative {
+                                not_matched: vec![condition.outcome(false)],
+                                matched: outcomes,
+                            },
+                        );
+                    }
                     continue 'config;
+                }
+                if !build {
+                    outcomes.push(condition.outcome(true));
+                }
+            }
+            if !build {
+                if outcomes.is_empty() {
+                    report.unconditional_classes.push(cfg.name.clone());
+                } else {
+                    report.positive_matches.insert(cfg.name.clone(), outcomes);
                 }
             }
             for validate in &cfg.validators {
@@ -362,6 +420,9 @@ impl Plan {
                 }
             }
             selected.push(cfg.name.clone());
+        }
+        if !build {
+            self.report.store(report)?;
         }
         Ok(selected)
     }

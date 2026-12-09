@@ -13,6 +13,10 @@ pub(crate) const IDS: &[&str] = &[
     "mappings",
     "sbom",
     "scheduledtasks",
+    "caches",
+    "conditions",
+    "loggers",
+    "threaddump",
 ];
 
 #[derive(Debug)]
@@ -36,6 +40,7 @@ impl Settings {
         env: &StandardEnvironment,
         java_endpoints: Option<&BTreeSet<String>>,
         translated: bool,
+        complete_inventory: bool,
     ) -> Result<Self, BootError> {
         const SUPPORTED: &[&str] = &[
             "management.endpoints.web.base-path",
@@ -131,9 +136,18 @@ impl Settings {
             )));
         }
         if translated && port != Some(-1) && has(&include, "*") && !has(&exclude, "*") {
-            return Err(BootError::Config(
-                "Actuator wildcard requires the complete Java endpoint inventory".into(),
-            ));
+            if !complete_inventory {
+                return Err(BootError::Config(
+                    "Actuator wildcard requires the complete Java endpoint inventory".into(),
+                ));
+            }
+            if selected("logfile")
+                && ["logging.file.name", "logging.file.path"]
+                    .into_iter()
+                    .any(|key| env.contains_property(key))
+            {
+                return Err(BootError::Config("Actuator endpoint logfile".into()));
+            }
         }
         let mut exposed = exposed_ids;
         let app_port = env.get_property_as_or("server.port", 8080_u16)?;

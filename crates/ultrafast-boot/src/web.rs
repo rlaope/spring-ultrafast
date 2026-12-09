@@ -264,16 +264,33 @@ impl SpringApplication {
 
 /// Owns the async server and JDBC reactor for a synchronous translated main.
 /// Keep it alive for the lifetime of the Boot context and all its pools.
-pub struct BlockingRuntime(tokio::runtime::Runtime);
+pub struct BlockingRuntime(
+    tokio::runtime::Runtime,
+    crate::runtime_threads::RuntimeThreads,
+);
 
 impl BlockingRuntime {
     pub fn new() -> Result<Self, BootError> {
-        Ok(Self(
-            tokio::runtime::Builder::new_multi_thread()
-                .worker_threads(1)
-                .enable_all()
-                .build()?,
-        ))
+        let threads = crate::runtime_threads::RuntimeThreads::default();
+        threads.state("RUNNABLE");
+        let started = threads.clone();
+        let stopped = threads.clone();
+        let parked = threads.clone();
+        let resumed = threads.clone();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .thread_name("ultrafast-servlet")
+            .on_thread_start(move || started.state("RUNNABLE"))
+            .on_thread_stop(move || stopped.remove_current())
+            .on_thread_park(move || parked.state("WAITING"))
+            .on_thread_unpark(move || resumed.state("RUNNABLE"))
+            .enable_all()
+            .build()?;
+        Ok(Self(runtime, threads))
+    }
+
+    pub fn threads(&self) -> crate::runtime_threads::RuntimeThreads {
+        self.1.clone()
     }
 
     pub fn handle(&self) -> tokio::runtime::Handle {

@@ -86,6 +86,10 @@ pub trait Cache: Send + Sync {
         self.put(key, v.clone())?;
         Ok(v)
     }
+    /// The actual native backing cache type, for runtime diagnostics.
+    fn target_type(&self) -> &'static str {
+        std::any::type_name::<Self>()
+    }
     /// Downcast support.
     fn as_any(&self) -> &dyn Any;
 }

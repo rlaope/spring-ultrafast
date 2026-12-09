@@ -1,6 +1,7 @@
 //! Native Spring Boot Actuator endpoints. Install with [`register`].
 #![forbid(unsafe_code)]
 
+mod caches;
 mod info;
 mod metrics;
 pub use info::info_resources;
@@ -46,7 +47,7 @@ const TEXT: &str = "text/plain;version=0.0.4;charset=utf-8";
 /// Boot's servlet actuator auto-configuration. Also validates management options in
 /// `Plan::evaluate_build`; provide a source origin for the diagnostic.
 pub fn register(plan: Plan, source: impl Into<String>, line: usize) -> Plan {
-    register_with_endpoints(plan, source.into(), line, None, false, Sboms::default())
+    register_with_endpoints(plan, source.into(), line, None, None, Sboms::default())
 }
 
 /// Use the Java build's resolved available endpoint IDs for drop-in startup and
@@ -67,7 +68,7 @@ pub fn register_for_classpath(
         source.into(),
         line,
         Some(Arc::new(endpoints)),
-        false,
+        None,
         Sboms::default(),
     )
 }
@@ -79,6 +80,7 @@ pub fn register_translated_servlet(
     source: impl Into<String>,
     line: usize,
     endpoints: impl IntoIterator<Item = &'static str>,
+    complete_inventory: bool,
     sboms: Sboms,
 ) -> Plan {
     let endpoints = endpoints.into_iter().map(str::to_owned).collect();
@@ -87,7 +89,7 @@ pub fn register_translated_servlet(
         source.into(),
         line,
         Some(Arc::new(endpoints)),
-        true,
+        Some(complete_inventory),
         sboms,
     )
 }
@@ -97,11 +99,15 @@ fn register_with_endpoints(
     source: String,
     line: usize,
     endpoints: Option<Arc<BTreeSet<String>>>,
-    translated: bool,
+    translated_inventory: Option<bool>,
     sboms: Sboms,
 ) -> Plan {
+    let translated = translated_inventory.is_some();
+    let complete_inventory = translated_inventory.unwrap_or(false);
     let runtime_endpoints = endpoints.clone();
+    let conditions = plan.condition_report();
     let define = move || {
+        let conditions = conditions.clone();
         let endpoints = runtime_endpoints.clone();
         let sboms = sboms.clone();
         let mut lifecycle = BeanDefinition::builder::<Management>("actuatorManagement")
@@ -117,9 +123,15 @@ fn register_with_endpoints(
         let actuator = BeanDefinition::builder::<Actuator>("actuator")
             .factory(move |bf| {
                 let env = bf.inject::<StandardEnvironment>(None, None)?;
-                let settings = Settings::read(&env, endpoints.as_deref(), translated)
-                    .map_err(|e| BeansError::User(Box::new(e)))?;
-                Ok(Arc::new(Actuator::new(settings, env, sboms.clone())))
+                let settings =
+                    Settings::read(&env, endpoints.as_deref(), translated, complete_inventory)
+                        .map_err(|e| BeansError::User(Box::new(e)))?;
+                Ok(Arc::new(Actuator::new(
+                    settings,
+                    env,
+                    sboms.clone(),
+                    conditions.clone(),
+                )))
             })
             .provides::<dyn Controller>(|bean| bean)
             .provides::<dyn WebMvcConfigurer>(|bean| bean)
@@ -137,7 +149,7 @@ fn register_with_endpoints(
         )
         .origin(source, line)
         .when(Condition::Web(Some(WebApplication::Servlet)))
-        .validate_at_build(move |env| Settings::read(env, endpoints.as_deref(), translated).map(|_| ())),
+        .validate_at_build(move |env| Settings::read(env, endpoints.as_deref(), translated, complete_inventory).map(|_| ())),
     )
 }
 
@@ -164,10 +176,18 @@ pub struct Actuator {
     alive: AtomicBool,
     local_addr: Mutex<Option<SocketAddr>>,
     sboms: Sboms,
+    conditions: ultrafast_boot::condition_report::ConditionReport,
+    caches: RwLock<caches::Caches>,
+    threads: RwLock<Option<ultrafast_boot::runtime_threads::RuntimeThreads>>,
 }
 
 impl Actuator {
-    fn new(settings: Settings, env: Arc<StandardEnvironment>, sboms: Sboms) -> Self {
+    fn new(
+        settings: Settings,
+        env: Arc<StandardEnvironment>,
+        sboms: Sboms,
+        conditions: ultrafast_boot::condition_report::ConditionReport,
+    ) -> Self {
         Self {
             settings,
             env,
@@ -178,6 +198,9 @@ impl Actuator {
             alive: AtomicBool::new(true),
             local_addr: Mutex::new(None),
             sboms,
+            conditions,
+            caches: RwLock::default(),
+            threads: RwLock::default(),
         }
     }
 
@@ -198,7 +221,21 @@ impl Actuator {
         &self,
         context: &ApplicationContext,
         dispatcher: &Dispatcher,
+        threads: ultrafast_boot::runtime_threads::RuntimeThreads,
     ) -> Result<(), BoxError> {
+        *self
+            .caches
+            .write()
+            .map_err(|_| "actuator cache inventory unavailable")? = caches::Caches(
+            context
+                .get_beans_of_type::<dyn ultrafast_context_support::CacheManager>()?
+                .into_iter()
+                .collect(),
+        );
+        *self
+            .threads
+            .write()
+            .map_err(|_| "actuator thread inventory unavailable")? = Some(threads);
         *self
             .snapshot
             .write()
@@ -235,33 +272,54 @@ impl Actuator {
             } else {
                 format!("{context}{base}/{id}")
             };
-            routes.push(self.route(id, &path));
+            routes.push(self.route(id, &path, HttpMethod::GET));
             match id.as_str() {
                 "health" => {
-                    routes.push(self.route(id, &format!("{path}/{{component}}")));
+                    routes.push(self.route(id, &format!("{path}/{{component}}"), HttpMethod::GET));
                     if self.settings.probes {
-                        routes.push(self.route(id, &format!("{path}/{{group}}/{{component}}")));
+                        routes.push(self.route(
+                            id,
+                            &format!("{path}/{{group}}/{{component}}"),
+                            HttpMethod::GET,
+                        ));
                     }
                 }
-                "metrics" | "env" => routes.push(self.route(id, &format!("{path}/{{name}}"))),
-                "configprops" => routes.push(self.route(id, &format!("{path}/{{prefix}}"))),
-                "sbom" => routes.push(self.route(id, &format!("{path}/{{id}}"))),
+                "metrics" | "env" => {
+                    routes.push(self.route(id, &format!("{path}/{{name}}"), HttpMethod::GET))
+                }
+                "configprops" => {
+                    routes.push(self.route(id, &format!("{path}/{{prefix}}"), HttpMethod::GET))
+                }
+                "sbom" => routes.push(self.route(id, &format!("{path}/{{id}}"), HttpMethod::GET)),
+                "caches" => {
+                    let cache = format!("{path}/{{cache}}");
+                    routes.push(self.route(id, &cache, HttpMethod::GET));
+                    routes.push(self.route(id, &cache, HttpMethod::DELETE));
+                    routes.push(self.route(id, &path, HttpMethod::DELETE));
+                }
+                "loggers" => {
+                    let logger = format!("{path}/{{name}}");
+                    routes.push(self.route(id, &logger, HttpMethod::GET));
+                    routes.push(self.route(id, &logger, HttpMethod::POST));
+                }
                 _ => {}
             }
         }
         routes
     }
 
-    fn route(self: &Arc<Self>, id: &str, path: &str) -> HandlerMethod {
+    fn route(self: &Arc<Self>, id: &str, path: &str, method: HttpMethod) -> HandlerMethod {
         let media = if id == "prometheus" {
             &[TEXT][..]
-        } else if id == "sbom" && path.ends_with("/{id}") {
+        } else if method != HttpMethod::GET || id == "sbom" && path.ends_with("/{id}") {
             &[]
+        } else if id == "threaddump" {
+            &[JSON, V2, "application/json", "text/plain"][..]
         } else {
             &[JSON, V2, "application/json"][..]
         };
         let mapping = RequestMappingInfo::paths(&[path])
-            .methods(&[HttpMethod::GET])
+            .methods(&[method])
             .produces(media)
             .build()
             .expect("validated Actuator route");
@@ -296,6 +354,87 @@ impl Actuator {
                     info.extend(properties);
                 }
                 Value::Object(info)
+            }
+            "caches" => {
+                return Ok(self
+                    .caches
+                    .read()
+                    .map_err(|_| "actuator cache inventory unavailable")?
+                    .respond(request));
+            }
+            "conditions" => {
+                let report = self
+                    .conditions
+                    .snapshot()
+                    .ok_or("actuator condition report unavailable")?;
+                let context = self
+                    .env
+                    .get_property_or("spring.application.name", "application")?;
+                json!({"contexts": {(context): report}})
+            }
+            "loggers" => {
+                let Some(logging) = ultrafast_boot::logging::LoggingLevels::active() else {
+                    return Ok(Reply::empty().with_status(503u16));
+                };
+                let name = request.path_variable("name");
+                if request.method() == &HttpMethod::POST {
+                    let name = name.ok_or("missing logger selector")?;
+                    let Ok(Value::Object(body)) = serde_json::from_slice(request.body()) else {
+                        return Ok(Reply::empty().with_status(400u16));
+                    };
+                    let level = match body.get("configuredLevel") {
+                        None | Some(Value::Null) => None,
+                        Some(Value::String(level)) => Some(level.as_str()),
+                        _ => return Ok(Reply::empty().with_status(400u16)),
+                    };
+                    return Ok(Reply::empty().with_status(
+                        if logging.configure(name, level).is_ok() {
+                            204u16
+                        } else {
+                            400u16
+                        },
+                    ));
+                }
+                let Some(report) = logging.report(name) else {
+                    return Ok(not_found());
+                };
+                report
+            }
+            "threaddump" => {
+                let Some(threads) = self
+                    .threads
+                    .read()
+                    .map_err(|_| "actuator thread inventory unavailable")?
+                    .as_ref()
+                    .and_then(ultrafast_boot::runtime_threads::RuntimeThreads::capture)
+                else {
+                    return Ok(Reply::empty().with_status(503u16));
+                };
+                let mut accepted =
+                    ultrafast_webmvc::condition::accepted_media_types(request).unwrap_or_default();
+                MediaType::sort_by_specificity(&mut accepted);
+                if accepted.first().is_some_and(|media| {
+                    media.get_type() == "text" && media.get_subtype() == "plain"
+                }) {
+                    use std::fmt::Write as _;
+                    let mut dump = String::new();
+                    for thread in &threads {
+                        let _ = writeln!(
+                            dump,
+                            "\"{}\" #{} {}",
+                            thread.thread_name, thread.thread_id, thread.thread_state
+                        );
+                        for frame in &thread.stack_trace {
+                            let _ = writeln!(dump, "\tat {}", frame.function_name);
+                        }
+                        dump.push('\n');
+                    }
+                    return Ok(Reply::bytes(
+                        dump,
+                        Some(media_type("text/plain;charset=UTF-8")),
+                    ));
+                }
+                json!({"threads": threads})
             }
             "sbom" => match request.path_variable("id") {
                 Some(id) => return Ok(self.sboms.document(id).unwrap_or_else(not_found)),
@@ -386,6 +525,8 @@ impl Actuator {
                 "metrics" => &[("metrics-requiredMetricName", "{requiredMetricName}")][..],
                 "configprops" => &[("configprops-prefix", "{prefix}")][..],
                 "sbom" => &[("sbom-id", "{id}")][..],
+                "caches" => &[("caches-cache", "{cache}")][..],
+                "loggers" => &[("loggers-name", "{name}")][..],
                 _ => &[],
             } {
                 links.insert(

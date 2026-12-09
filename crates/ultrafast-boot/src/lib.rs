@@ -4,6 +4,7 @@
 #[cfg(feature = "cache")]
 pub mod cache;
 mod condition;
+pub mod condition_report;
 mod config;
 #[cfg(feature = "webmvc")]
 pub mod jackson;
@@ -12,6 +13,8 @@ pub mod jdbc;
 pub mod logging;
 pub mod messages;
 mod random;
+#[cfg(feature = "webmvc")]
+pub mod runtime_threads;
 #[cfg(feature = "validation")]
 pub mod validation;
 #[cfg(feature = "webmvc")]
@@ -83,6 +86,7 @@ pub struct SpringApplication {
     environment: BootEnvironment,
     configure: Vec<Configure>,
     banner: String,
+    observe_logging: bool,
 }
 
 impl SpringApplication {
@@ -92,6 +96,7 @@ impl SpringApplication {
             environment: BootEnvironment::new(),
             configure: Vec::new(),
             banner: ":: Spring Ultrafast ::\n".into(),
+            observe_logging: false,
         }
     }
 
@@ -120,6 +125,11 @@ impl SpringApplication {
     /// Generated launchers use this for the application class and its scan configuration.
     pub fn application<A: ultrafast_context::Application>(self) -> Self {
         self.configure(|builder| Ok(builder.application::<A>()))
+    }
+
+    pub fn observe_logging(mut self, observe: bool) -> Self {
+        self.observe_logging = observe;
+        self
     }
 
     pub fn banner(mut self, text: impl Into<String>) -> Self {
@@ -161,7 +171,7 @@ impl SpringApplication {
 
     fn prepare(self) -> Result<ApplicationContextBuilder, BootError> {
         let early = self.environment.load(false)?;
-        logging::LoggingLevels::from_environment(&early)?.initialize()?;
+        logging::LoggingLevels::from_environment(&early)?.initialize(self.observe_logging)?;
         let env = Arc::new(self.environment.build()?);
         let mut builder = ApplicationContextBuilder::new().shared_environment(Arc::clone(&env));
         for configure in self.configure {

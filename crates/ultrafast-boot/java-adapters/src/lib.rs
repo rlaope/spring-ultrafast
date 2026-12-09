@@ -556,6 +556,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     };
     let context_beans = beans.clone();
     let app = SpringApplication::new(plan)
+        .observe_logging(inputs.servlet.is_some() && actuator::has_actuator(metadata))
         .banner(banner)
         .environment(environment)
         .configure(move |mut builder| {
@@ -718,7 +719,7 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
     let dispatcher = routes.build(host, &beans, resolver, context_path, dispatcher)?;
     if let Some(actuator) = actuator {
         actuator
-            .translated_ready(&context, &dispatcher)
+            .translated_ready(&context, &dispatcher, runtime.threads())
             .map_err(|error| error.to_string())?;
     }
     bound

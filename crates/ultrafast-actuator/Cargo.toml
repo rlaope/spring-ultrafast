@@ -21,6 +21,7 @@ serde_json = "1"
 tokio = { version = "1", features = ["net", "rt", "time"] }
 ultrafast-boot = { path = "../ultrafast-boot", features = ["webmvc"] }
 ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-context-support = { path = "../ultrafast-context-support" }
 ultrafast-jdbc = { path = "../ultrafast-jdbc" }
 ultrafast-webmvc = { path = "../ultrafast-webmvc" }
 

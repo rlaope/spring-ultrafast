@@ -53,6 +53,46 @@ const ENDPOINTS: &[(&str, &str)] = &[
     ),
 ];
 
+fn complete_inventory(metadata: &AppMetadata) -> bool {
+    let boot_42 = metadata.classpath.iter().any(|item| {
+        item.binary_name == "org.springframework.boot.SpringBootVersion"
+            && item.entry.rsplit(['/', '\\']).next() == Some("spring-boot-4.2.0.jar")
+    });
+    if !boot_42 {
+        return false;
+    }
+    // Boot 4.2 defaults: shutdown and heapdump have access NONE; startup,
+    // audit and exchanges require a separately supplied runtime bean (not
+    // linked by translated Boot). Logfile is checked against the active env.
+    const INFRASTRUCTURE_AND_DORMANT: &[&str] = &[
+        "org.springframework.boot.actuate.autoconfigure.endpoint.condition.ConditionalOnAvailableEndpoint",
+        "org.springframework.boot.actuate.audit.AuditEventsEndpoint",
+        "org.springframework.boot.actuate.context.ShutdownEndpoint",
+        "org.springframework.boot.actuate.logging.LogFileWebEndpoint",
+        "org.springframework.boot.actuate.management.HeapDumpWebEndpoint",
+        "org.springframework.boot.actuate.startup.StartupEndpoint",
+        "org.springframework.boot.actuate.web.exchanges.HttpExchangesEndpoint",
+        "org.springframework.boot.webmvc.autoconfigure.actuate.web.ManagementErrorEndpoint",
+        "org.springframework.boot.cache.actuate.endpoint.CachesEndpoint",
+        "org.springframework.boot.micrometer.metrics.actuate.endpoint.PrometheusScrapeEndpoint",
+    ];
+    !metadata.classpath.iter().any(|item| {
+        let name = item.binary_name;
+        name.contains(".actuate.")
+            && name.ends_with("Endpoint")
+            && !name.starts_with("org.springframework.boot.actuate.endpoint.")
+            && !INFRASTRUCTURE_AND_DORMANT.contains(&name)
+            && !ENDPOINTS.iter().any(|(_, known)| *known == name)
+    })
+}
+
+pub(super) fn has_actuator(metadata: &AppMetadata) -> bool {
+    metadata
+        .classpath
+        .iter()
+        .any(|class| class.binary_name == WEB_ENDPOINTS)
+}
+
 pub(super) fn register(
     plan: Plan,
     metadata: &AppMetadata,
@@ -103,6 +143,7 @@ pub(super) fn register(
         file,
         line,
         endpoints.chain(caches).chain(prometheus),
+        complete_inventory(metadata),
         ultrafast_actuator::Sboms::from_resources(
             metadata
                 .resources
