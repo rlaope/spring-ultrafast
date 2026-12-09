@@ -67,6 +67,10 @@ impl Plan {
                     line,
                 ));
             }
+            // The CORS plan independently validates this direct, CORS-only configurer.
+            if super::cors::callback(class).is_some() {
+                continue;
+            }
             if let Some(callback) = mvc_locale::configurer_callback(class)? {
                 if !resolver || !callbacks.is_empty() {
                     return Err(unsupported(

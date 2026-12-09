@@ -10,6 +10,7 @@ mod arguments;
 mod assets;
 mod banner;
 mod beans;
+pub mod cors;
 pub mod flash;
 mod formatters;
 pub mod forms;
@@ -209,6 +210,8 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             beans.locale_plan(metadata)?,
             formatters::Plan::new(metadata, beans.classes(metadata))?,
         )?;
+        let mut routes = routes;
+        routes.cors = cors::Plan::new(metadata, beans.classes(metadata))?;
         if security_required && routes.has_views() {
             return Err(unsupported_site(
                 annotation,

@@ -5,6 +5,12 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -32,18 +38,36 @@ public class SecurityProbe {
 }
 
 @Configuration(proxyBeanMethods = false)
-class PolicyConfiguration {
+@EnableConfigurationProperties(ProbeCorsProperties.class)
+class PolicyConfiguration implements WebMvcConfigurer {
+    private final ProbeCorsProperties cors;
+
+    PolicyConfiguration(ProbeCorsProperties cors) { this.cors = cors; }
+
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+                .allowedMethods("GET", "HEAD", "POST", "DELETE", "PUT")
+                .allowedOrigins(cors.getAllowedOrigins().toArray(new String[0]))
+                .allowedHeaders("*")
+                .allowCredentials(true);
+    }
+
     @Bean
     WebSecurityCustomizer webSecurityCustomizer() {
         return web -> web.ignoring().requestMatchers(HttpMethod.POST, "/ignored");
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, TokenVerifier verifier) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, TokenVerifier verifier,
+                                            @Value("${probe.stateless:true}") String stateless) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable);
+        http.cors(cors -> {});
         http.formLogin(AbstractHttpConfigurer::disable);
         http.logout(AbstractHttpConfigurer::disable);
-        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        if ("true".equals(stateless)) {
+            http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        }
         http.exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, problem) -> response.setStatus(401))
                 .accessDeniedHandler((request, response, problem) -> response.setStatus(403)));
@@ -54,6 +78,15 @@ class PolicyConfiguration {
                 .anyRequest().authenticated());
         return http.build();
     }
+}
+
+@ConfigurationProperties("probe.cors")
+class ProbeCorsProperties {
+    private final List<String> allowedOrigins;
+
+    ProbeCorsProperties(List<String> allowedOrigins) { this.allowedOrigins = allowedOrigins; }
+
+    List<String> getAllowedOrigins() { return allowedOrigins; }
 }
 
 @Component

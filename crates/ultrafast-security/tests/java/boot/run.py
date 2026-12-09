@@ -28,20 +28,46 @@ CASES = (
     ("unmatched route still secured", "GET", "/absent", {}, 401, b""),
     ("Java filter short circuit precedes controller", "GET", "/private", {"X-Fixture": "stop"}, 202, b""),
     ("Java filter cannot change committed MVC response", "GET", "/private", {**TOKEN, "X-Fixture": "after"}, 200, b"private"),
+    ("CORS preflight before authentication", "OPTIONS", "/private", {"Origin": "http://localhost:3000",
+        "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization"}, 200, b""),
+    ("CORS denied preflight", "OPTIONS", "/private", {"Origin": "https://elsewhere.invalid",
+        "Access-Control-Request-Method": "GET"}, 403, b"Invalid CORS request"),
+    ("CORS with the other configured origin", "GET", "/private", {**TOKEN, "Origin": "http://localhost:3001"}, 200, b"private"),
+    ("CORS keeps headers on authentication failures", "GET", "/private", {"Origin": "http://localhost:3000"}, 401, b""),
+)
+DEFAULT_CASES = (
+    ("JSON is not cached", "GET", "/private", {"Accept": "application/json"}, 401, b""),
+    ("XHR is not cached", "GET", "/private", {"Accept": "text/html", "X-Requested-With": "XMLHttpRequest"}, 401, b""),
+    ("authenticated bearer is not saved as a session", "GET", "/private", TOKEN, 200, b"private"),
+    ("browser request is cached", "GET", "/private", {"Accept": "text/html"}, 401, b""),
+    ("resume with saved cookie and bearer", "GET", "/private?continue", TOKEN, 200, b"private"),
+    ("saved cookie alone does not authenticate", "GET", "/private?continue", {"Accept": "application/json"}, 401, b""),
 )
 TRANSPORT = {"connection", "content-length", "date", "keep-alive", "transfer-encoding"}
 
 
-def trace(command, work, name):
+def trace(command, work, name, cases=CASES):
     results = []
+    cookie = None
     with server(command, work, work / f"{name}.log") as port:
-        for _, method, path, headers, _, _ in CASES:
+        for label, method, path, headers, _, _ in cases:
+            headers = dict(headers)
+            if "saved cookie" in label and cookie:
+                headers["Cookie"] = cookie
             connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
             try:
                 connection.request(method, path, headers=headers)
                 response = connection.getresponse()
-                visible = tuple(sorted((key.lower(), value) for key, value in response.getheaders()
+                def visible_value(key, value):
+                    if key.lower() != "set-cookie":
+                        return value
+                    pair, delim, attrs = value.partition(";")
+                    return pair.partition("=")[0] + "=<session>" + delim + attrs
+                visible = tuple(sorted((key.lower(), visible_value(key, value)) for key, value in response.getheaders()
                                        if key.lower() not in TRANSPORT))
+                saved = response.getheader("Set-Cookie")
+                if saved:
+                    cookie = saved.partition(";")[0]
                 results.append((response.status, visible, response.read()))
             finally:
                 connection.close()
@@ -69,7 +95,12 @@ def main():
         for (name, _, _, _, status, body), result in zip(CASES, jvm, strict=True):
             if (result[0], result[2]) != (status, body):
                 raise SystemExit(f"JVM {name}: expected {(status, body)!r}, observed {result!r}")
-        print(f"JVM security oracle: {len(jvm)} cases")
+        jvm_default = trace([java, "-jar", app / "target/security-probe-0.0.1.jar", "--probe.stateless=false"], work, "jvm-default", DEFAULT_CASES)
+        for (name, _, _, _, status, body), result in zip(DEFAULT_CASES, jvm_default, strict=True):
+            cookie = any(header == "set-cookie" for header, _ in result[1])
+            if (result[0], result[2], cookie) != (status, body, name == "browser request is cached"):
+                raise SystemExit(f"JVM {name}: unexpected status, body or session: {result!r}")
+        print(f"JVM security oracle: {len(jvm) + len(jvm_default)} cases")
         if args.jvm_only:
             return
         command = [cli, "build", "--java", app]
@@ -77,9 +108,13 @@ def main():
                                       env=env, check=False, capture_output=True, text=True)
         if native_build.returncode:
             raise SystemExit(native_build.stderr)
-        native = trace([native_build.stdout.strip()], work, "native")
+        binary = native_build.stdout.strip()
+        native = trace([binary], work, "native")
+        native_default = trace([binary, "--probe.stateless=false"], work, "native-default", DEFAULT_CASES)
+        jvm += jvm_default
+        native += native_default
         different = 0
-        for (name, *_), expected, actual in zip(CASES, jvm, native, strict=True):
+        for (name, *_), expected, actual in zip(CASES + DEFAULT_CASES, jvm, native, strict=True):
             if actual != expected:
                 different += 1
                 print(f"DIFF {name}:\n  JVM {expected!r}\n  native {actual!r}")

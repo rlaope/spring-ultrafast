@@ -1,11 +1,19 @@
 use ultrafast_web::{CorsConfiguration, HttpMethod};
 use ultrafast_webmvc::{Request, Response};
 
-pub(crate) type Headers = Vec<(&'static str, String)>;
+pub type Headers = Vec<(&'static str, String)>;
 
 pub(crate) fn process(
     request: &Request,
     config: &CorsConfiguration,
+) -> Result<Headers, Box<Response>> {
+    process_optional(request, Some(config))
+}
+
+/// Evaluate CORS before the security chain using the selected MVC mapping.
+pub fn process_optional(
+    request: &Request,
+    config: Option<&CorsConfiguration>,
 ) -> Result<Headers, Box<Response>> {
     let mut headers = Vec::from([
         ("Vary", "Origin".into()),
@@ -29,13 +37,20 @@ pub(crate) fn process(
         response.set_body("Invalid CORS request");
         Box::new(apply(response, headers.clone()))
     };
+    let preflight = request.method() == &HttpMethod::OPTIONS
+        && request.header("Access-Control-Request-Method").is_some();
+    let Some(config) = config else {
+        return if preflight {
+            Err(rejected())
+        } else {
+            Ok(headers)
+        };
+    };
     let allowed = config
         .check_origin(Some(origin))
         .ok()
         .flatten()
         .ok_or_else(&rejected)?;
-    let preflight = request.method() == &HttpMethod::OPTIONS
-        && request.header("Access-Control-Request-Method").is_some();
     let requested_method = if preflight {
         request
             .header("Access-Control-Request-Method")
@@ -86,7 +101,7 @@ pub(crate) fn process(
     Ok(headers)
 }
 
-pub(crate) fn apply(mut response: Response, headers: Headers) -> Response {
+pub fn apply(mut response: Response, headers: Headers) -> Response {
     for (name, value) in headers {
         if name == "Vary" {
             let present = response.headers().get(name).is_some_and(|values| {

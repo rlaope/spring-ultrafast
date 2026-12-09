@@ -9,7 +9,7 @@ use ultrafast_boot::web::mvc::{
     HandlerError, Reply, Request,
     dispatcher::request_locale,
     web::{
-        MultiValueMap,
+        HttpHeaders, MultiValueMap,
         uri::{UriComponentType, encode_uri_component},
         util::parse_query_string,
     },
@@ -164,6 +164,13 @@ struct Session {
     expires: Instant,
     targets: Vec<Target>,
     locale: Option<Value>,
+    saved_request: Option<SavedRequest>,
+}
+
+struct SavedRequest {
+    path: String,
+    query: Option<String>,
+    headers: HttpHeaders,
 }
 
 pub(super) struct Sessions {
@@ -221,9 +228,64 @@ impl Sessions {
                 expires: deadline,
                 targets: Vec::new(),
                 locale: Some(locale),
+                saved_request: None,
             },
         );
         request.set_new_session(id, cookie);
+    }
+
+    pub fn save_security_request(&mut self, request: &Request) -> Option<String> {
+        let now = Instant::now();
+        self.sessions.retain(|_, session| session.expires > now);
+        let target = SavedRequest {
+            path: request.path().to_owned(),
+            query: request.query().map(str::to_owned),
+            headers: request.headers().clone(),
+        };
+        let expires = now + SESSION_LIFETIME;
+        if let Some(session) = Self::session_id(request).and_then(|id| self.sessions.get_mut(id)) {
+            session.expires = expires;
+            session.saved_request = Some(target);
+            return None;
+        }
+        let id = uuid::Uuid::new_v4().simple().to_string();
+        let cookie = self.cookie(&id);
+        self.sessions.insert(
+            id,
+            Session {
+                expires,
+                targets: Vec::new(),
+                locale: None,
+                saved_request: Some(target),
+            },
+        );
+        Some(cookie)
+    }
+
+    pub fn continue_security_request(&mut self, request: &Request) -> Option<HttpHeaders> {
+        let query = request.query()?;
+        request.param("continue")?;
+        let raw = query
+            .split('&')
+            .filter(|part| {
+                !matches!(
+                    part.split_once('=').map_or(*part, |(name, _)| name),
+                    "continue"
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("&");
+        let raw = (!raw.is_empty()).then_some(raw.as_str());
+        if let Some(session) = Self::session_id(request).and_then(|id| self.sessions.get_mut(id))
+            && session.expires > Instant::now()
+            && session
+                .saved_request
+                .as_ref()
+                .is_some_and(|saved| saved.path == request.path() && saved.query.as_deref() == raw)
+        {
+            return session.saved_request.take().map(|saved| saved.headers);
+        }
+        None
     }
 
     pub fn consume(&mut self, request: &Request) -> Attributes {
@@ -328,6 +390,7 @@ impl Sessions {
                         expires: deadline,
                         targets: vec![target],
                         locale: None,
+                        saved_request: None,
                     },
                 );
                 location.push_str(";jsessionid=");

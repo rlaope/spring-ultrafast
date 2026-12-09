@@ -4,7 +4,8 @@
 mod authentication;
 pub mod boot;
 mod chain;
-mod cors;
+#[doc(hidden)]
+pub mod cors;
 mod jwt;
 mod method;
 mod password;

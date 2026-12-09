@@ -95,6 +95,10 @@ enum Input {
     Bean(String),
     Placeholder(&'static str),
     Property(String),
+    StringListProperty {
+        canonical: String,
+        bean_name: String,
+    },
     HttpSecurity,
 }
 
@@ -116,6 +120,37 @@ pub(super) struct Beans {
     sites: BTreeSet<(&'static str, &'static str)>,
 }
 
+fn string_list_property(
+    heap: &mut Heap,
+    env: &StandardEnvironment,
+    canonical: &str,
+    bean_name: &str,
+) -> JavaResult {
+    let values = env
+        .get_property_vec::<String>(canonical)
+        .and_then(|value| {
+            if value.is_none() && canonical != bean_name {
+                env.get_property_vec::<String>(bean_name)
+            } else {
+                Ok(value)
+            }
+        })
+        .map_err(|error| {
+            heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
+        })?;
+    let Some(values) = values else {
+        return Ok(Value::Null);
+    };
+    ultrafast_jdk::list::array_list_type(heap);
+    let list = heap.object("java.util.ArrayList", &[]);
+    ultrafast_jdk::list::initialize(heap, list, &[])?;
+    for text in values {
+        let value = heap.string(text.encode_utf16().collect());
+        heap.invoke_virtual(list, "add(java.lang.Object)", &[value])?;
+    }
+    Ok(list)
+}
+
 impl Beans {
     pub fn plan(
         metadata: &AppMetadata,
@@ -130,23 +165,42 @@ impl Beans {
             ..Self::default()
         };
         let package = primary.name.rsplit_once('.').map(|(p, _)| p);
-        let enable = site(primary.annotations, ENABLE_PROPERTIES);
-        let mut properties = BTreeSet::new();
-        if let Some(enable) = enable {
-            let Some(AnnotationValue::Array(classes)) = argument(enable, "value") else {
-                return Err(at(
-                    enable,
-                    "@EnableConfigurationProperties requires attributed class literals",
-                ));
+        let mut properties = BTreeMap::new();
+        for class in metadata
+            .classes
+            .iter()
+            .filter(|class| matches!(class.origin, Origin::Source { .. }))
+        {
+            let scanned_config = package.is_none_or(|prefix| {
+                class
+                    .name
+                    .strip_prefix(prefix)
+                    .is_some_and(|suffix| suffix.starts_with('.'))
+            }) && site(class.annotations, CONFIGURATION).is_some();
+            if class.name != primary.name && !scanned_config {
+                continue;
+            }
+            let Some(enable) = site(class.annotations, ENABLE_PROPERTIES) else {
+                continue;
             };
-            for class in *classes {
+            let classes = match argument(enable, "value") {
+                Some(AnnotationValue::Array(classes)) => *classes,
+                Some(value @ AnnotationValue::Class(_)) => std::slice::from_ref(value),
+                _ => {
+                    return Err(at(
+                        enable,
+                        "@EnableConfigurationProperties requires attributed class literals",
+                    ));
+                }
+            };
+            for class in classes {
                 let AnnotationValue::Class(class) = class else {
                     return Err(at(
                         enable,
                         "@EnableConfigurationProperties requires attributed class literals",
                     ));
                 };
-                properties.insert(*class);
+                properties.insert(*class, enable);
             }
             beans.allow(enable);
         }
@@ -155,7 +209,7 @@ impl Beans {
             .iter()
             .filter(|c| matches!(c.origin, Origin::Source { .. }))
         {
-            if properties.remove(class.name) {
+            if properties.remove(class.name).is_some() {
                 beans.properties(class)?;
                 continue;
             }
@@ -226,9 +280,9 @@ impl Beans {
                 }
             }
         }
-        if let Some(class) = properties.first() {
+        if let Some((class, enable)) = properties.first_key_value() {
             return Err(at(
-                enable.expect("property names require @EnableConfigurationProperties"),
+                enable,
                 &format!("@ConfigurationProperties type {class} was not translated"),
             ));
         }
@@ -374,7 +428,6 @@ impl Beans {
         let prefix = if left.is_empty() { right } else { left };
         if prefix.is_empty()
             || (!left.is_empty() && !right.is_empty() && left != right)
-            || class.superclass != Some("java.lang.Record")
             || !matches!(
                 argument(site, "ignoreInvalidFields"),
                 Some(AnnotationValue::Constant("BOOLEAN", "false"))
@@ -386,7 +439,7 @@ impl Beans {
         {
             return Err(at(
                 site,
-                "@ConfigurationProperties requires a record, canonical prefix, and default flags",
+                "@ConfigurationProperties requires a canonical prefix and default flags",
             ));
         }
         let method = constructor(class)?;
@@ -398,13 +451,23 @@ impl Beans {
                     .name
                     .filter(|n| n.bytes().all(|c| c.is_ascii_lowercase()));
                 if let Some(name) = name
-                    && parameter.descriptor == STRING
+                    && parameter.descriptor == STRING && class.superclass == Some("java.lang.Record")
                 {
                     Ok(Input::Property(format!("{prefix}.{name}")))
+                } else if let Some(name) = parameter.name
+                    && method.id.descriptor == "(Ljava/util/List;)V"
+                    && method.generic_signature == Some("(Ljava/util/List<Ljava/lang/String;>;)V")
+                {
+                    let mut canonical = format!("{prefix}.");
+                    for ch in name.chars() {
+                        if ch.is_ascii_uppercase() { canonical.push('-'); }
+                        canonical.push(ch.to_ascii_lowercase());
+                    }
+                    Ok(Input::StringListProperty { canonical, bean_name: format!("{prefix}.{name}") })
                 } else {
                     Err(at(
                         site,
-                        "@ConfigurationProperties requires simple String record components",
+                        "@ConfigurationProperties requires String record components or one List<String> constructor component",
                     ))
                 }
             })
@@ -594,6 +657,10 @@ impl Beans {
                             value.map_or(Value::Null, |s| heap.string(s.encode_utf16().collect()))
                         }),
                         Input::HttpSecurity => return ultrafast_security_host::dsl::new_http(heap),
+                        Input::StringListProperty {
+                            canonical,
+                            bean_name,
+                        } => return string_list_property(heap, env, canonical, bean_name),
                     }
                     .map_err(|err| {
                         heap.throw_with_message("java.lang.IllegalStateException", &err.to_string())

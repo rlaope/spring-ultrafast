@@ -100,6 +100,11 @@ impl Request {
     pub fn headers(&self) -> &HttpHeaders {
         &self.headers
     }
+    /// Replace MVC's header view with the matching saved servlet request's
+    /// headers. The transport, request cookies and prior filters stay unchanged.
+    pub fn use_saved_headers(&mut self, headers: HttpHeaders) {
+        self.headers = headers;
+    }
     /// Spring: `getHeader` (first value, case-insensitive name).
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers.get_first(name)

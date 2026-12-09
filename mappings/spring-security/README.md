@@ -29,5 +29,8 @@ probes for JVM/native comparison of nested filters and servlet callbacks.
 under `crates/ultrafast-security` for the production servlet mount over HTTP.
 The same translated factories run against the Boot-owned heap. Missing chains,
 unsupported builder methods, or unbuilt policies do not open unsecured routes.
-The supported production shape is one stateless servlet chain for response-body
-handlers. CORS and MVC principal binding are not supplied by this mapping.
+The supported production shape is one servlet chain for response-body handlers.
+Explicit `STATELESS` uses no request cache; the default uses the servlet session
+for saved requests without persisting a bearer authentication. `HttpSecurity#cors`
+uses the translated `WebMvcConfigurer` mappings (legacy Security CorsFilter or
+MVC's preflight handler according to the resolved framework classpath).

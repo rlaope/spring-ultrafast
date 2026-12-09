@@ -1,7 +1,10 @@
 //! Production mounting for the translated servlet security policy.
 use std::{collections::BTreeMap, sync::Arc};
 
-use ultrafast_boot::web::mvc::{Dispatcher, HandlerError, Invocation, Reply, Request, Response};
+use ultrafast_boot::web::mvc::{
+    Dispatcher, HandlerError, Invocation, Reply, Request, Response,
+    web::{CorsConfiguration, HttpHeaders, HttpMethod, MediaType, PathContainer},
+};
 use ultrafast_security_host::{dsl, servlet};
 use ultrafast_translate::runtime::{Heap, JavaResult, Thrown, Value};
 
@@ -24,6 +27,7 @@ pub(super) struct Plan<'a> {
 pub(super) struct Security {
     chain: Value,
     web: Value,
+    legacy_cors: bool,
 }
 
 impl Plan<'_> {
@@ -35,9 +39,16 @@ impl Plan<'_> {
         let chain = beans[self.chain];
         dsl::validate_chain(heap, chain)?;
         let customizer = self.customizer.map_or(Value::Null, |name| beans[name]);
+        let legacy_cors = heap.app_metadata().is_some_and(|metadata| {
+            metadata.classpath.iter().any(|class| {
+                class.binary_name
+                    == "org.springframework.web.servlet.handler.HandlerMappingIntrospector"
+            })
+        });
         Ok(Security {
             chain,
             web: dsl::new_web(heap, customizer)?,
+            legacy_cors,
         })
     }
 }
@@ -52,22 +63,38 @@ struct Exchange {
     handlers: Arc<Handlers>,
     outcome: Option<(Response, Arc<Request>)>,
     unhandled: Option<Thrown>,
+    mvc_cors: Option<CorsConfiguration>,
+    saved_headers: Option<HttpHeaders>,
 }
 
 fn mvc(heap: &mut Heap, _: Value, servlet_response: Value, binding: Value) -> JavaResult<()> {
     let exchange = heap.native_mut::<Exchange>(binding)?;
     let dispatcher = exchange.dispatcher.clone();
     let handlers = Arc::clone(&exchange.handlers);
-    let Some(request) = exchange.request.take() else {
+    let Some(mut request) = exchange.request.take() else {
         return Err(heap.throw_with_message(
             "java.lang.IllegalStateException",
             "servlet chain called MVC twice",
         ));
     };
+    if let Some(headers) = exchange.saved_headers.take() {
+        request.use_saved_headers(headers);
+    }
+    let cors_headers = match exchange.mvc_cors.as_ref() {
+        Some(config) => match dsl::http_cors::process_optional(&request, Some(config)) {
+            Ok(headers) => headers,
+            Err(response) => {
+                let status = i32::from(response.status().value());
+                exchange.outcome = Some((*response, Arc::new(request)));
+                servlet::response_set_status(heap, servlet_response, status)?;
+                return servlet::response_commit(heap, servlet_response);
+            }
+        },
+        None => Vec::new(),
+    };
     let mut unhandled = None;
-    let outcome = tokio::runtime::Handle::current().block_on(dispatcher.dispatch_using(
-        request,
-        |handler, invocation| {
+    let (response, request) = tokio::runtime::Handle::current().block_on(
+        dispatcher.dispatch_using(request, |handler, invocation| {
             handlers
                 .get(&handler.name)
                 .map(|route| match route(heap, invocation) {
@@ -77,8 +104,9 @@ fn mvc(heap: &mut Heap, _: Value, servlet_response: Value, binding: Value) -> Ja
                         Err(std::io::Error::other("unhandled translated security exception").into())
                     }
                 })
-        },
-    ));
+        }),
+    );
+    let outcome = (dsl::http_cors::apply(response, cors_headers), request);
     let exchange = heap.native_mut::<Exchange>(binding)?;
     exchange.unhandled = unhandled;
     let status = i32::from(outcome.0.status().value());
@@ -101,12 +129,18 @@ fn rejecting(request: Request, status: u16) -> (Response, Arc<Request>) {
 }
 
 impl Security {
+    pub fn uses_cors(self, heap: &mut Heap) -> JavaResult<bool> {
+        dsl::cors_enabled(heap, self.chain)
+    }
+
     pub fn dispatch(
         self,
         heap: &mut Heap,
         dispatcher: &Dispatcher,
         request: Request,
         handlers: Arc<Handlers>,
+        cors: &super::cors::Mappings,
+        sessions: &mut super::flash::Sessions,
     ) -> (Response, Arc<Request>) {
         let method = request.method().to_string();
         let path = request.path().to_owned();
@@ -116,6 +150,46 @@ impl Security {
         let Ok(ignored) = dsl::request_ignored(heap, self.web, &method, &path) else {
             return rejecting(request, 500);
         };
+        let Ok(cors_enabled) = dsl::cors_enabled(heap, self.chain) else {
+            return rejecting(request, 500);
+        };
+        let lookup = PathContainer::parse_path(&path);
+        let config = cors
+            .iter()
+            .find(|(path, _)| path.matches(&lookup))
+            .map(|(_, config)| config);
+        let preflight = request.method() == &HttpMethod::OPTIONS
+            && request.header("Origin").is_some()
+            && request.header("Access-Control-Request-Method").is_some();
+        // MVC 7.0 exposes the legacy mapping introspector for a full CorsFilter.
+        // MVC 7.1's dedicated handler only runs preflights before authorization.
+        let early_cors = !ignored && cors_enabled && (self.legacy_cors || preflight);
+        let cors_headers = if early_cors {
+            match dsl::http_cors::process_optional(&request, config) {
+                Ok(headers) if preflight => {
+                    let mut response = dsl::http_cors::apply(Response::new(), headers);
+                    if !ignored {
+                        dsl::add_security_headers(&mut response);
+                    }
+                    return (response, Arc::new(request));
+                }
+                Ok(headers) => headers,
+                Err(mut response) => {
+                    if !ignored {
+                        dsl::add_security_headers(&mut response);
+                    }
+                    return (*response, Arc::new(request));
+                }
+            }
+        } else {
+            Vec::new()
+        };
+        let saved_headers = if ignored {
+            None
+        } else {
+            sessions.continue_security_request(&request)
+        };
+        let mvc_cors = if early_cors { None } else { config.cloned() };
         let headers = request
             .headers()
             .iter()
@@ -135,13 +209,15 @@ impl Security {
                     handlers,
                     outcome: None,
                     unhandled: None,
+                    saved_headers,
+                    mvc_cors,
                 },
             )
             .is_err()
         {
             return rejecting(Request::get(&path), 500);
         }
-        let status = dsl::dispatch(
+        let status = dsl::dispatch_with_cache(
             heap,
             self.web,
             self.chain,
@@ -165,9 +241,10 @@ impl Security {
                 ),
             )
         });
+        let save_request = status.as_ref().is_ok_and(|(_, save)| *save);
         let status = status
             .ok()
-            .and_then(|status| u16::try_from(status).ok())
+            .and_then(|(status, _)| u16::try_from(status).ok())
             .filter(|status| (100..=599).contains(status));
         let status = match (heap.set_native(binding, ()), status) {
             (Ok(()), Some(status)) => status,
@@ -183,6 +260,52 @@ impl Security {
         if !ignored {
             dsl::add_security_headers(&mut response);
         }
-        (response, request)
+        if save_request
+            && cacheable_request(&request)
+            && let Some(cookie) = sessions.save_security_request(&request)
+        {
+            response.headers_mut().add("Set-Cookie", cookie);
+        }
+        (dsl::http_cors::apply(response, cors_headers), request)
     }
+}
+
+fn cacheable_request(request: &Request) -> bool {
+    let path = request.path();
+    if path.starts_with("/favicon.")
+        || path.starts_with("/apple-touch-icon")
+            && path.ends_with(".png")
+            && !path[1..].contains('/')
+        || matches!(
+            path,
+            "/manifest.json"
+                | "/manifest.webmanifest"
+                | "/browserconfig.xml"
+                | "/.well-known/appspecific/com.chrome.devtools.json"
+        )
+        || request.header("X-Requested-With") == Some("XMLHttpRequest")
+        || request.header("Upgrade") == Some("websocket")
+    {
+        return false;
+    }
+    !request
+        .headers()
+        .get("Accept")
+        .iter()
+        .flat_map(|values| values.iter())
+        .flat_map(|value| value.split(','))
+        .filter_map(|value| MediaType::parse_media_type(value).ok())
+        .any(|media| {
+            !(media.get_type() == "*" && media.get_subtype() == "*")
+                && [
+                    ("application", "json"),
+                    ("multipart", "form-data"),
+                    ("text", "event-stream"),
+                ]
+                .iter()
+                .any(|(ty, sub)| {
+                    (media.get_type() == *ty || media.get_type() == "*")
+                        && (media.get_subtype() == *sub || media.get_subtype() == "*")
+                })
+        })
 }

@@ -2,6 +2,14 @@
 version = 1
 
 [[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#cors(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::cors"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
 kind = "type"
 symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity"
 rust = "ultrafast_security_host::dsl::types"

@@ -1,0 +1,48 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistry"
+rust = "ultrafast_boot_host::cors::types"
+crate = "ultrafast-boot-host"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistration"
+rust = "ultrafast_boot_host::cors::types"
+crate = "ultrafast-boot-host"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistry#addMapping(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Lorg/springframework/web/servlet/config/annotation/CorsRegistration;"
+rust = "ultrafast_boot_host::cors::add_mapping"
+crate = "ultrafast-boot-host"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistration#allowedOrigins(java.lang.String[])"
+descriptor = "([Ljava/lang/String;)Lorg/springframework/web/servlet/config/annotation/CorsRegistration;"
+rust = "ultrafast_boot_host::cors::allowed_origins"
+crate = "ultrafast-boot-host"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistration#allowedMethods(java.lang.String[])"
+descriptor = "([Ljava/lang/String;)Lorg/springframework/web/servlet/config/annotation/CorsRegistration;"
+rust = "ultrafast_boot_host::cors::allowed_methods"
+crate = "ultrafast-boot-host"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistration#allowedHeaders(java.lang.String[])"
+descriptor = "([Ljava/lang/String;)Lorg/springframework/web/servlet/config/annotation/CorsRegistration;"
+rust = "ultrafast_boot_host::cors::allowed_headers"
+crate = "ultrafast-boot-host"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.config.annotation.CorsRegistration#allowCredentials(boolean)"
+descriptor = "(Z)Lorg/springframework/web/servlet/config/annotation/CorsRegistration;"
+rust = "ultrafast_boot_host::cors::allow_credentials"
+crate = "ultrafast-boot-host"

@@ -1,6 +1,6 @@
 //! Bounded translated `HttpSecurity` policy construction and servlet dispatch.
 
-pub use ultrafast_security::add_security_headers;
+pub use ultrafast_security::{add_security_headers, cors as http_cors};
 use ultrafast_translate::runtime::{Field, Heap, JavaResult, Thrown, Value};
 use ultrafast_web::{PathContainer, PathPattern, PathPatternParser};
 
@@ -73,8 +73,8 @@ impl Matcher {
 struct Http {
     // Spring Web configuration applies CSRF and logout by default. The oracle
     // supports only chains that explicitly disable both, and no form login.
-    enabled: [bool; 5],
-    configurers: [Value; 5],
+    enabled: [bool; 6],
+    configurers: [Value; 6],
     stateless: bool,
     errors: ErrorHandlers,
     registry: Value,
@@ -101,6 +101,7 @@ struct Policy {
     filters: Vec<Value>,
     errors: ErrorHandlers,
     stateless: bool,
+    cors: bool,
 }
 
 struct Web {
@@ -119,12 +120,13 @@ struct Url {
     matchers: Vec<Matcher>,
 }
 
-const CONFIGURERS: [&str; 5] = [
+const CONFIGURERS: [&str; 6] = [
     "org.springframework.security.config.annotation.web.configurers.CsrfConfigurer",
     "org.springframework.security.config.annotation.web.configurers.FormLoginConfigurer",
     "org.springframework.security.config.annotation.web.configurers.LogoutConfigurer",
     "org.springframework.security.config.annotation.web.configurers.SessionManagementConfigurer",
     "org.springframework.security.config.annotation.web.configurers.ExceptionHandlingConfigurer",
+    "org.springframework.security.config.annotation.web.configurers.CorsConfigurer",
 ];
 
 pub fn types(heap: &mut Heap) {
@@ -162,8 +164,8 @@ pub fn new_http(heap: &mut Heap) -> JavaResult {
     heap.set_native(
         http,
         Http {
-            enabled: [true, false, true, false, false],
-            configurers: [Value::Null; 5],
+            enabled: [true, false, true, false, false, false],
+            configurers: [Value::Null; 6],
             stateless: false,
             errors: IMPLICIT_ERRORS,
             registry,
@@ -197,13 +199,7 @@ pub fn new_web(heap: &mut Heap, customizer: Value) -> JavaResult {
 
 /// Reject a custom or unbuilt chain before the listening socket starts serving.
 pub fn validate_chain(heap: &mut Heap, chain: Value) -> JavaResult<()> {
-    if !heap.native_mut::<Policy>(chain)?.stateless {
-        return Err(heap.throw_with_message(
-            "java.lang.IllegalStateException",
-            "translated Boot currently requires a stateless SecurityFilterChain",
-        ));
-    }
-    Ok(())
+    heap.native_mut::<Policy>(chain).map(|_| ())
 }
 
 /// Test for exceptions handled by the translated ExceptionTranslationFilter.
@@ -230,6 +226,14 @@ fn configure(heap: &mut Heap, receiver: Value, args: &[Value], index: usize) -> 
     heap.native_mut::<Http>(receiver)?.enabled[index] = true;
     heap.invoke_virtual(callback, CUSTOMIZE, &[config])?;
     Ok(receiver)
+}
+
+pub fn cors(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    configure(heap, receiver, args, 5)
+}
+
+pub fn cors_enabled(heap: &mut Heap, chain: Value) -> JavaResult<bool> {
+    Ok(heap.native_mut::<Policy>(chain)?.cors)
 }
 
 pub fn csrf(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
@@ -485,6 +489,7 @@ pub fn build(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         filters: std::mem::take(&mut state.filters),
         errors: state.errors,
         stateless: state.stateless,
+        cors: state.enabled[5],
     };
     let chain = heap.object(DEFAULT_CHAIN, &[]);
     heap.set_native(chain, policy)?;
@@ -496,6 +501,8 @@ struct RequestPolicy {
     errors: ErrorHandlers,
     terminate: Terminal,
     binding: Value,
+    cache_request: bool,
+    stateless: bool,
 }
 
 fn authorize_terminal(
@@ -507,6 +514,7 @@ fn authorize_terminal(
     let state = heap.native_mut::<RequestPolicy>(invocation)?;
     let (access, errors, terminate, binding) =
         (state.access, state.errors, state.terminate, state.binding);
+    let stateless = state.stateless;
     let allowed = match access {
         Access::Permit => true,
         Access::Deny => false,
@@ -520,7 +528,9 @@ fn authorize_terminal(
     } else {
         heap.throw_with_message(AUTHORIZATION_DENIED, "Access Denied")
     };
-    process_security_exception(heap, request, response, errors, thrown)
+    let cache = process_security_exception(heap, request, response, errors, thrown)?;
+    heap.native_mut::<RequestPolicy>(invocation)?.cache_request = cache && !stateless;
+    Ok(())
 }
 
 fn process_security_exception(
@@ -529,7 +539,7 @@ fn process_security_exception(
     response: Value,
     errors: ErrorHandlers,
     mut thrown: Thrown,
-) -> JavaResult<()> {
+) -> JavaResult<bool> {
     let (callback, slot) = if heap.is_instance(thrown.0, AUTH_EXCEPTION) {
         (errors.entry_point, COMMENCE)
     } else if heap.is_instance(thrown.0, DENIED) {
@@ -550,11 +560,11 @@ fn process_security_exception(
     }
     if callback == Value::Null {
         // Http403ForbiddenEntryPoint and AccessDeniedHandlerImpl default to 403.
-        servlet::response_set_status(heap, response, 403)
+        servlet::response_set_status(heap, response, 403)?;
     } else {
         heap.invoke_virtual(callback, slot, &[request, response, thrown.0])?;
-        Ok(())
     }
+    Ok(slot == COMMENCE)
 }
 
 /// Apply the same strict servlet firewall path check as the native security chain.
@@ -586,6 +596,20 @@ pub fn dispatch(
     binding: Value,
     terminate: Terminal,
 ) -> JavaResult<i32> {
+    dispatch_with_cache(heap, web, chain, target, headers, binding, terminate)
+        .map(|(status, _)| status)
+}
+
+/// The second result signals a default session-cache save at the entry point.
+pub fn dispatch_with_cache(
+    heap: &mut Heap,
+    web: Value,
+    chain: Value,
+    target: (&str, &str),
+    headers: impl IntoIterator<Item = (String, String)>,
+    binding: Value,
+    terminate: Terminal,
+) -> JavaResult<(i32, bool)> {
     let (method, path) = target;
     let path = PathContainer::parse_path(path);
     let ignored = heap
@@ -595,14 +619,15 @@ pub fn dispatch(
         .any(|matcher| matcher.matches(method, &path));
     let policy = heap.native_mut::<Policy>(chain)?;
     if ignored {
-        return servlet::dispatch_filters(heap, &[], headers, binding, terminate);
+        return servlet::dispatch_filters(heap, &[], headers, binding, terminate)
+            .map(|status| (status, false));
     }
     let access = policy
         .rules
         .iter()
         .find_map(|(matcher, access)| matcher.matches(method, &path).then_some(*access))
         .unwrap_or(Access::Deny);
-    let (filters, errors) = (policy.filters.clone(), policy.errors);
+    let (filters, errors, stateless) = (policy.filters.clone(), policy.errors, policy.stateless);
     let invocation = heap.object("ultrafast.servlet.RequestPolicy", &[]);
     heap.set_native(
         invocation,
@@ -611,9 +636,12 @@ pub fn dispatch(
             errors,
             terminate,
             binding,
+            cache_request: false,
+            stateless,
         },
     )?;
     let result = servlet::dispatch_filters(heap, &filters, headers, invocation, authorize_terminal);
+    let cache_request = heap.native_mut::<RequestPolicy>(invocation)?.cache_request;
     heap.set_native(invocation, ())?;
-    result
+    result.map(|status| (status, cache_request))
 }

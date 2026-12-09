@@ -36,6 +36,7 @@ pub(crate) struct Routes {
     locale: super::locale::Plan,
     formatters: super::formatters::Plan,
     pub(super) security: Option<super::security::Security>,
+    pub(super) cors: super::cors::Plan,
 }
 struct Route {
     bean: String,
@@ -397,6 +398,7 @@ impl Routes {
                 locale,
                 formatters,
                 security: None,
+                cors: super::cors::Plan::default(),
             },
             used,
         ))
@@ -421,6 +423,21 @@ impl Routes {
             .locale
             .install(host.heap(), beans)
             .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?;
+        let cors = self
+            .cors
+            .install(host.heap(), beans)
+            .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?;
+        if let Some(security) = self.security
+            && !cors.is_empty()
+            && !security
+                .uses_cors(host.heap())
+                .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?
+        {
+            return Err(
+                "translated MVC CORS mappings require HttpSecurity.cors on the mounted chain"
+                    .into(),
+            );
+        }
         let host = Arc::new(Mutex::new(Execution {
             host: Some(host),
             sessions: Sessions::new(context_path),
@@ -681,21 +698,28 @@ impl Routes {
             let secured = Arc::new(secured);
             dispatcher = dispatcher.request_dispatch(move |dispatcher, request| {
                 tokio::task::block_in_place(|| {
-                    if let Ok(mut execution) = host.lock()
-                        && let Some(host) = execution.host.as_mut()
-                    {
-                        return security.dispatch(
-                            host.heap(),
-                            dispatcher,
-                            request,
-                            Arc::clone(&secured),
-                        );
+                    if let Ok(mut execution) = host.lock() {
+                        let Execution { host, sessions, .. } = &mut *execution;
+                        if let Some(host) = host.as_mut() {
+                            return security.dispatch(
+                                host.heap(),
+                                dispatcher,
+                                request,
+                                Arc::clone(&secured),
+                                &cors,
+                                sessions,
+                            );
+                        }
                     }
                     let mut response = HttpResponse::new();
                     response.set_status(500u16);
                     (response, Arc::new(request))
                 })
             });
+        } else {
+            for (path, configuration) in cors {
+                dispatcher = dispatcher.cors(path, configuration);
+            }
         }
         Ok(dispatcher.build())
     }
