@@ -10,6 +10,8 @@ from urllib.parse import urlencode
 
 from compare import jwt, response
 
+AUDIT_CASES = {'create first Alice article', 'get first slug', 'update article as owner'}
+
 
 class Trace:
     def __init__(self, port):
@@ -18,6 +20,7 @@ class Trace:
         self.tokens = {}
         self.cookie = None
         self.errors = []
+        self.audit_timestamps = {}
 
     def send(self, name, method, path, *, actor=None, data=None, more=None, status=None, session=False):
         headers = {'Accept': 'application/json'}
@@ -54,7 +57,12 @@ class Trace:
         if status is not None and res.status != status:
             self.errors.append(f'{name}: expected status {status}, got {res.status}')
         if res.getheader('Content-Type', '').startswith('application/json'):
-            return json.loads(raw)
+            result = json.loads(raw)
+            if name in AUDIT_CASES and res.status == 200:
+                self.audit_timestamps[name] = {
+                    field: result['article'][field] for field in ('createdAt', 'updatedAt')
+                }
+            return result
         return None
 
     def sign_in(self, label, user, path, data):
@@ -226,6 +234,8 @@ def main():
         cases(trace)
     finally:
         args.report.write_text(json.dumps(trace.cases, indent=2) + '\n')
+        args.report.with_name('audit-timestamps.json').write_text(
+            json.dumps(trace.audit_timestamps, indent=2) + '\n')
     for error in trace.errors:
         print(f'Extra case expectation failed: {error}', flush=True)
     print(f'{args.report.parent.name} extra HTTP: {len(trace.cases)} responses, {len(trace.errors)} expectation failures')

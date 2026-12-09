@@ -90,6 +90,9 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 difftest/realworld/mvc_fixture.py
       - name: Compare unchanged RealWorld on the JVM and as a Rust binary
         run: difftest/realworld/run.sh --dropin
+      - name: Replay unchanged RealWorld on the JVM alone
+        if: success() || failure()
+        run: difftest/realworld/run.sh --jvm-only
       - name: Save differential logs and measurements
         uses: actions/upload-artifact@v4
         if: always()
@@ -99,5 +102,7 @@ jobs:
             target/difftest/realworld.*/*.log
             target/difftest/realworld.*/*.diff
             target/difftest/realworld.*/*/*.log
+            target/difftest/realworld.*/*/extra.json
+            target/difftest/realworld.*/*/audit-timestamps.json
             target/difftest/realworld.*/metrics.txt
           if-no-files-found: ignore
