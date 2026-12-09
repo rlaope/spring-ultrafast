@@ -1,0 +1,6 @@
+test = [
+  { spring = "org.springframework.data.repository.query.parser.PartTreeUnitTests#parsesCombinedAndAndOrPropertiesCorrectly", rust = "ultrafast-data-jpa::part_tree::parses_combined_and_and_or_properties_correctly", status = "ported" },
+  { spring = "org.springframework.data.repository.query.parser.PartTreeUnitTests#identifiesFindTopKDistinctUsersExplicit", rust = "ultrafast-data-jpa::part_tree::identifies_find_top_k_distinct_users_explicit", status = "ported" },
+  { spring = "org.springframework.data.repository.query.parser.PartTreeUnitTests#detectsIgnoreAllCase", rust = "ultrafast-data-jpa::part_tree::detects_ignore_all_case", status = "ported" },
+  { spring = "org.springframework.data.repository.query.parser.PartTreeUnitTests#rejectsMultipleOrderBy", rust = "ultrafast-data-jpa::part_tree::rejects_multiple_order_by", status = "ported" },
+]
