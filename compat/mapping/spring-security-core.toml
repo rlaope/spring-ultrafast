@@ -1,0 +1,14 @@
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasRoleWhenUserHasRoleThenGrantedDecision"
+rust = "ultrafast-security::core::has_role_when_user_has_role_then_granted_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasRoleWhenUserHasNotRoleThenDeniedDecision"
+rust = "ultrafast-security::core::has_role_when_user_has_not_role_then_denied_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasRoleWhenContainRoleWithRolePrefixThenException"
+rust = "ultrafast-security::core::has_role_when_already_prefixed_is_an_error"
+status = "ported"

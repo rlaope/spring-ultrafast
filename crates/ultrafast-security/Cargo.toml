@@ -1,0 +1,17 @@
+[package]
+name = "ultrafast-security"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Experimental Spring Security runtime for spring-ultrafast"
+
+[dependencies]
+bcrypt = "0.18"
+subtle = { version = "2.6", default-features = false }
+thiserror = "2"
+tokio = { version = "1", features = ["rt"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
