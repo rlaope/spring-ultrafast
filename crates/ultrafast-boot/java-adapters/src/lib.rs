@@ -194,6 +194,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         .find(|site| {
             site.retention == Retention::Runtime
                 && site.name != BOOT_APP
+                && site.name != ultrafast_spring_adapters::aot::IMPORT
                 && !beans.handles(site)
                 && !repositories.handles(site)
                 && !advice.handles(site)

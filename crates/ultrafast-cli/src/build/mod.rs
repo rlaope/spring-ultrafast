@@ -172,23 +172,26 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         &inputs.classes,
     )?;
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
-    if generated.needs_preflight() {
+    for (enabled, label, bin) in [
+        (
+            generated.needs_preflight(),
+            "preflight",
+            "ultrafast-preflight",
+        ),
+        (generated.needs_aot(), "AOT", "ultrafast-aot"),
+    ] {
+        if !enabled {
+            continue;
+        }
         let result = Command::new(&cargo)
             .current_dir(&destination)
-            .args([
-                "run",
-                "--release",
-                "--quiet",
-                "--bin",
-                "ultrafast-preflight",
-                "--target-dir",
-            ])
+            .args(["run", "--release", "--quiet", "--bin", bin, "--target-dir"])
             .arg(&target)
             .output()?;
         if !result.status.success() {
             let diagnostic = String::from_utf8_lossy(&result.stderr);
             return Err(io::Error::other(format!(
-                "Application preflight failed ({}):\n{diagnostic}",
+                "Application {label} failed ({}):\n{diagnostic}",
                 result.status
             ))
             .into());

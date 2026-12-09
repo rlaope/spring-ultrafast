@@ -151,3 +151,12 @@ symbol = "org.springframework.aot.hint.ResourcePatternHint#getPattern()"
 descriptor = "()Ljava/lang/String;"
 rust = "ultrafast_spring_adapters::aot::get_pattern"
 crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.context.annotation.ImportRuntimeHints"
+rust = "ultrafast_spring_adapters::aot::import_annotation"
+crate = "ultrafast-spring-adapters"
+retention = "RUNTIME"
+preflight = "ultrafast_spring_adapters::aot::validate_imports"
+aot = "ultrafast_spring_adapters::aot::execute_imports"

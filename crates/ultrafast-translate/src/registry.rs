@@ -78,6 +78,7 @@ pub struct Mapping {
     #[serde(default)]
     pub intercept: bool,
     pub preflight: Option<String>,
+    pub aot: Option<String>,
     pub sam: Option<Sam>,
     #[serde(default)]
     pub constant_arguments: Vec<ConstantArgument>,
@@ -249,6 +250,7 @@ impl Registry {
                 retention: None,
                 intercept: false,
                 preflight: None,
+                aot: None,
                 sam: None,
                 constant_arguments: Vec::new(),
                 typed_arguments: Vec::new(),
@@ -312,12 +314,18 @@ impl Registry {
                 || entry.intercept
                     && (key.kind != Kind::Annotation
                         || entry.retention.as_deref() != Some("RUNTIME"))
-                || entry.preflight.as_deref().is_some_and(|hook| {
-                    !rust_path(hook)
-                        || entry.package.as_deref().is_none_or(|package| {
-                            !hook.starts_with(&format!("{}::", package.replace('-', "_")))
-                        })
-                })
+                || entry.aot.is_some()
+                    && (key.kind != Kind::Annotation
+                        || entry.retention.as_deref() != Some("RUNTIME"))
+                || [entry.preflight.as_deref(), entry.aot.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|hook| {
+                        !rust_path(hook)
+                            || entry.package.as_deref().is_none_or(|package| {
+                                !hook.starts_with(&format!("{}::", package.replace('-', "_")))
+                            })
+                    })
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
                 || !entry.constant_constraints_valid()
                 || !entry.typed_constraints_valid()

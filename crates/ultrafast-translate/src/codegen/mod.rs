@@ -40,6 +40,7 @@ pub struct Generated {
     shared_runtime: bool,
     classpath: BTreeMap<String, String>,
     preflight: Vec<String>,
+    aot: Vec<String>,
 }
 
 impl Generated {
@@ -56,6 +57,10 @@ impl Generated {
 
     pub fn needs_preflight(&self) -> bool {
         !self.preflight.is_empty()
+    }
+
+    pub fn needs_aot(&self) -> bool {
+        !self.aot.is_empty()
     }
 
     /// Write application resources alongside the generated library and embed
@@ -118,8 +123,10 @@ impl Generated {
             fs::write(path.join("src/lib.rs"), &self.lib)?;
             self.write_inputs(path, resources, classpath)?;
             if let Some(entry) = entry {
-                if self.needs_preflight() {
+                if self.needs_preflight() || self.needs_aot() {
                     fs::create_dir(path.join("src/bin"))?;
+                }
+                if self.needs_preflight() {
                     let hooks = self.preflight.join(", ");
                     fs::write(
                         path.join("src/bin/ultrafast-preflight.rs"),
@@ -134,6 +141,29 @@ fn main() -> std::process::ExitCode {{
         }}
     }}
     std::process::ExitCode::SUCCESS
+}}
+"#
+                        ),
+                    )?;
+                }
+                if self.needs_aot() {
+                    let hooks = self.aot.join(", ");
+                    fs::write(
+                        path.join("src/bin/ultrafast-aot.rs"),
+                        format!(
+                            r#"use std::path::Path;
+use ultrafast_generated::{{new_host, runtime::AppHost}};
+fn run() -> Result<(), String> {{
+    let mut host = new_host().map_err(|error| format!("AOT heap initialization threw {{error:?}}"))?;
+    let hooks: &[fn(&mut dyn AppHost, &Path) -> Result<(), String>] = &[{hooks}];
+    for hook in hooks {{ hook(host.as_mut(), Path::new("aot"))?; }}
+    Ok(())
+}}
+fn main() -> std::process::ExitCode {{
+    match run() {{
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(message) => {{ eprintln!("{{message}}"); std::process::ExitCode::FAILURE }}
+    }}
 }}
 "#
                         ),
@@ -1035,6 +1065,7 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
                 })
                 .collect(),
             preflight: links.preflight.into_iter().map(str::to_owned).collect(),
+            aot: links.aot.into_iter().map(str::to_owned).collect(),
         })
     }
 

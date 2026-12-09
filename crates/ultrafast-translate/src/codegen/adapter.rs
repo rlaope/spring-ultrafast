@@ -16,6 +16,7 @@ pub(super) struct Links<'a> {
     pub(super) methods: String,
     pub(super) setup: String,
     pub(super) preflight: BTreeSet<&'a str>,
+    pub(super) aot: BTreeSet<&'a str>,
 }
 
 impl<'a> Links<'a> {
@@ -105,6 +106,7 @@ impl<'a> Links<'a> {
             .or_insert_with(|| (source, BTreeSet::new()));
         features.extend(mapping.feature.as_deref());
         self.preflight.extend(mapping.preflight.as_deref());
+        self.aot.extend(mapping.aot.as_deref());
         true
     }
 

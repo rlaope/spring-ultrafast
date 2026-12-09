@@ -1,9 +1,17 @@
 //! Heap-backed Spring runtime hints. Java consumers run against the heap that owns the builders.
 
-use std::collections::BTreeMap;
+use serde_json::{Value as Json, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
 
 use ultrafast_jdk::{list, stream};
-use ultrafast_translate::runtime::{Field, Heap, JavaResult, Value};
+use ultrafast_translate::runtime::{
+    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, Field, Heap, JavaResult,
+    MemberId, Origin, Retention, Thrown, Value,
+};
 
 const OBJECT: &str = "java.lang.Object";
 const STRING: &str = "java.lang.String";
@@ -425,4 +433,222 @@ pub fn get_includes(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult
 
 pub fn get_pattern(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     heap.get(receiver, "pattern")
+}
+
+pub const IMPORT: &str = "org.springframework.context.annotation.ImportRuntimeHints";
+const REGISTER: &str = "(Lorg/springframework/aot/hint/RuntimeHints;Ljava/lang/ClassLoader;)V";
+
+struct Import {
+    source: AnnotationSite,
+    class: &'static ClassMetadata,
+    register: MemberId<'static>,
+}
+
+fn import_error(site: &AnnotationSite, reason: &str) -> String {
+    ultrafast_translate::Diagnostic {
+        what: format!("{IMPORT} ({reason})"),
+        file: site.file.into(),
+        line: site.line,
+        column: 1,
+        kind: Some(ultrafast_translate::Kind::Annotation),
+        descriptor: None,
+    }
+    .to_string()
+}
+
+fn imports(metadata: &AppMetadata) -> Result<Vec<Import>, String> {
+    let mut imports = Vec::new();
+    let mut seen = BTreeSet::new();
+    for class in metadata
+        .classes
+        .iter()
+        .filter(|c| matches!(c.origin, Origin::Source { .. }))
+    {
+        if let Some(site) = class
+            .methods
+            .iter()
+            .flat_map(|method| method.annotations)
+            .find(|site| site.name == IMPORT && site.retention == Retention::Runtime)
+        {
+            return Err(import_error(
+                site,
+                "translated AOT imports require a primary Boot configuration class, not a method",
+            ));
+        }
+        for site in class
+            .annotations
+            .iter()
+            .filter(|site| site.name == IMPORT && site.retention == Retention::Runtime)
+        {
+            if !metadata
+                .boot_calls
+                .iter()
+                .any(|call| call.primary == class.name)
+                || !class.annotations.iter().any(|s| {
+                    s.name == "org.springframework.boot.autoconfigure.SpringBootApplication"
+                        && s.retention == Retention::Runtime
+                })
+            {
+                return Err(import_error(
+                    site,
+                    "translated AOT imports require a statically selected primary Boot configuration",
+                ));
+            }
+            let [("value", AnnotationValue::Array(names))] = site.arguments else {
+                return Err(import_error(
+                    site,
+                    "expected attributed registrar class literals",
+                ));
+            };
+            for value in *names {
+                let AnnotationValue::Class(name) = value else {
+                    return Err(import_error(site, "expected a registrar class literal"));
+                };
+                let Some(registrar) = metadata
+                    .classes
+                    .iter()
+                    .find(|c| c.name == *name || c.binary_name == *name)
+                else {
+                    return Err(import_error(site, "registrar has no attributed metadata"));
+                };
+                if !seen.insert(registrar.name) {
+                    continue;
+                }
+                if !matches!(registrar.origin, Origin::Source { .. })
+                    || !registrar.interfaces.contains(&REGISTRAR)
+                    || registrar.modifiers & (0x0200 | 0x0400) != 0
+                    || !registrar.captures.is_empty()
+                    || (registrar.enclosing.is_some() && registrar.modifiers & 0x0008 == 0)
+                    || !registrar
+                        .methods
+                        .iter()
+                        .any(|m| m.id.name == "<init>" && m.id.descriptor == "()V")
+                {
+                    return Err(import_error(
+                        site,
+                        "registrar must be a translated, concrete RuntimeHintsRegistrar with a no-argument constructor",
+                    ));
+                }
+                let Some(register) = registrar.methods.iter().find(|method| {
+                    method.id.name == "registerHints"
+                        && method.id.descriptor == REGISTER
+                        && method.modifiers & (0x0001 | 0x0008 | 0x0400) == 1
+                }) else {
+                    return Err(import_error(
+                        site,
+                        "registrar needs an accessible registerHints method on its translated class",
+                    ));
+                };
+                imports.push(Import {
+                    source: *site,
+                    class: registrar,
+                    register: register.id,
+                });
+            }
+        }
+    }
+    Ok(imports)
+}
+
+pub fn validate_imports(metadata: &AppMetadata) -> Result<(), String> {
+    imports(metadata).map(|_| ())
+}
+
+pub fn import_annotation(heap: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
+    let Some(metadata) = heap.app_metadata() else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    validate_imports(metadata)
+        .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
+    heap.set_parents(site.name, &["java.lang.annotation.Annotation"]);
+    Ok(())
+}
+
+fn text_units(heap: &mut Heap, value: Value) -> JavaResult<String> {
+    let Some(units) = heap.string_units(value) else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    String::from_utf16(units).map_err(|e| illegal_argument(heap, &e.to_string()))
+}
+
+fn snapshot(heap: &mut Heap, hints: Value, imported: &[Import]) -> JavaResult<Json> {
+    let reflection = reflection(heap, hints, &[])?;
+    let registered: Vec<_> = heap
+        .native_mut::<Reflection>(reflection)?
+        .values()
+        .copied()
+        .collect();
+    let mut types = Vec::new();
+    for value in registered {
+        let hint = heap.native_mut::<Hint>(value)?.clone();
+        let mut methods = Vec::new();
+        for ((_, parameters), method) in hint.methods {
+            let name = text_units(heap, method.name)?;
+            let mode = heap.get(method.mode, "$enum_name")?;
+            let mode = text_units(heap, mode)?;
+            methods.push(json!({"name": name, "parameters": parameters, "mode": mode}));
+        }
+        types.push(
+            json!({"type": hint.kind.0, "serialization": hint.serialization, "methods": methods}),
+        );
+    }
+    let resources = resources(heap, hints, &[])?;
+    let groups = heap.native_mut::<Vec<Value>>(resources)?.clone();
+    let mut patterns = Vec::new();
+    for group in groups {
+        let values = get_includes(heap, group, &[])?;
+        let iterator = heap.invoke_virtual(values, "iterator()", &[])?;
+        let mut group = Vec::<String>::new();
+        while heap.invoke_virtual(iterator, "hasNext()", &[])? == Value::Boolean(true) {
+            let entry = heap.invoke_virtual(iterator, "next()", &[])?;
+            let pattern = get_pattern(heap, entry, &[])?;
+            group.push(text_units(heap, pattern)?);
+        }
+        patterns.push(group);
+    }
+    let registrars: Vec<_> = imported
+        .iter()
+        .map(|registrar| registrar.class.binary_name)
+        .collect();
+    Ok(json!({"registrars": registrars, "reflection": types, "resources": patterns}))
+}
+
+fn exception(heap: &mut Heap, thrown: Thrown) -> String {
+    let text = heap
+        .throwable_to_string(thrown.0)
+        .and_then(|value| text_units(heap, value));
+    text.unwrap_or_else(|_| {
+        heap.class(thrown.0)
+            .unwrap_or("java.lang.Throwable")
+            .to_owned()
+    })
+}
+
+/// Run on an isolated build-time heap, after static preflight and before compiling the final executable.
+pub fn execute_imports(host: &mut dyn AppHost, output: &Path) -> Result<(), String> {
+    let imported = imports(host.metadata())?;
+    let Some(first) = imported.first() else {
+        return Ok(());
+    };
+    let heap = host.heap();
+    hints_type(heap);
+    let hints = heap.object(HINTS, &[]);
+    hints_init(heap, hints, &[]).map_err(|e| import_error(&first.source, &exception(heap, e)))?;
+    heap.set_parents("java.lang.ClassLoader", &[OBJECT]);
+    let loader = heap.object("java.lang.ClassLoader", &[]);
+    for registration in &imported {
+        let result = host
+            .construct(registration.class.name, "()V", &[])
+            .and_then(|instance| {
+                host.invoke(registration.register, Some(instance), &[hints, loader])
+            });
+        result.map_err(|e| import_error(&registration.source, &exception(host.heap(), e)))?;
+    }
+    let heap = host.heap();
+    let manifest = snapshot(heap, hints, &imported)
+        .map_err(|e| import_error(&first.source, &exception(heap, e)))?;
+    let mut json = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+    json.push(b'\n');
+    fs::create_dir_all(output).map_err(|e| e.to_string())?;
+    fs::write(output.join("runtime-hints.json"), json).map_err(|e| e.to_string())
 }

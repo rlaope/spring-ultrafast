@@ -26,6 +26,20 @@ struct View {
     model: Attributes,
 }
 
+// Class-literal identities for runtime hints. Actual template calls use the
+// checked Thymeleaf utilities; the Java constructors are deliberately unlinked.
+pub fn numbers_type(heap: &mut Heap) {
+    heap.set_parents("org.thymeleaf.expression.Numbers", &["java.lang.Object"]);
+}
+
+pub fn strings_type(heap: &mut Heap) {
+    heap.set_parents("org.thymeleaf.expression.Strings", &["java.lang.Object"]);
+}
+
+pub fn temporals_type(heap: &mut Heap) {
+    heap.set_parents("org.thymeleaf.expression.Temporals", &["java.lang.Object"]);
+}
+
 pub fn model_type(heap: &mut Heap) {
     heap.set_parents(MODEL, &["java.lang.Object"]);
     model_map_type(heap);

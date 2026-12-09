@@ -1,0 +1,19 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.thymeleaf.expression.Numbers"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::views::numbers_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.thymeleaf.expression.Strings"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::views::strings_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.thymeleaf.expression.Temporals"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::views::temporals_type"

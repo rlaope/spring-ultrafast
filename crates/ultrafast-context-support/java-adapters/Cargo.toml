@@ -9,5 +9,6 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+serde_json = "1"
 ultrafast-jdk = { path = "../../ultrafast-jdk" }
 ultrafast-translate = { path = "../../ultrafast-translate" }
