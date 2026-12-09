@@ -1,0 +1,16 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.LinkedHashMap"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::linked_map_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.LinkedHashMap#<init>()"
+descriptor = "()V"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::initialize_linked_map"
+crate = "ultrafast-jdk"

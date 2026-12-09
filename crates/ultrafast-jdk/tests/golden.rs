@@ -209,6 +209,11 @@ fn sorted_streams_match_openjdk() {
 }
 
 #[test]
+fn linked_maps_match_openjdk() {
+    golden("LinkedMapProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here

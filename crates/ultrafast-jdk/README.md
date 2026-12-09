@@ -23,6 +23,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `comparator.toml` | `ComparatorProbe` | Both reference-key comparing factories, comparison dispatch, left-to-right callbacks, and original errors |
 | `stream.toml` | `StreamProbe`, `SetStreamProbe`, `SortStreamProbe` | Lazy sequential stages, stable comparator sorting and callback order, short-circuit findFirst, list/set terminals and reuse errors |
 | `hash.toml` | `HashOrderProbe` | HashMap and HashSet encounter order, linked-set insertion order, Java callbacks, resizing/tree-bin split and deletion, null keys and live map views |
+| `linked_hashmap.toml` | `LinkedMapProbe` | Insertion-ordered maps, overwrites, removal/reinsertion and identity/order of the live key view |
 | `throwable.toml` | `ThrowableProbe` | Exception constructors, message and cause identity, localized-message dispatch, parse offsets and intrinsic fault messages |
 | `class.toml` | `ClassProbe` | Canonical class tokens, assignability, names, and the default application class-loader token (no dynamic loading) |
 | `string_bridge.toml` | `StringBridgeProbe` | UTF-16 substring search via CharSequence callbacks; byte/char construction into the original receiver, with UTF-8 as the default charset |

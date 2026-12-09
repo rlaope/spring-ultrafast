@@ -8,11 +8,13 @@ use self::table::{Table, table};
 use super::{collections as protocol, objects};
 
 const HASH_MAP: &str = "java.util.HashMap";
+const LINKED_MAP: &str = "java.util.LinkedHashMap";
 const HASH_SET: &str = "java.util.HashSet";
 const LINKED_SET: &str = "java.util.LinkedHashSet";
 const MAP: &str = "java.util.Map";
 const SET: &str = "java.util.Set";
 const KEY_SET: &str = "java.util.HashMap$KeySet";
+const LINKED_KEY_SET: &str = "java.util.LinkedHashMap$LinkedKeySet";
 const ITERATOR: &str = "java.util.HashMap$KeyIterator";
 const LINKED_ITERATOR: &str = "java.util.LinkedHashMap$LinkedKeyIterator";
 const OBJECT: &str = "java.lang.Object";
@@ -62,9 +64,16 @@ pub fn hash_map_type(heap: &mut Heap) {
             ("toString()", map_text),
         ],
     );
-    heap.set_parents(KEY_SET, &["java.util.AbstractSet", SET]);
-    register_set(heap, KEY_SET);
-    heap.register_virtual(KEY_SET, "add(java.lang.Object)", unsupported);
+    for keys in [KEY_SET, LINKED_KEY_SET] {
+        heap.set_parents(keys, &["java.util.AbstractSet", SET]);
+        register_set(heap, keys);
+        heap.register_virtual(keys, "add(java.lang.Object)", unsupported);
+    }
+}
+
+pub fn linked_map_type(heap: &mut Heap) {
+    hash_map_type(heap);
+    heap.set_parents(LINKED_MAP, &[HASH_MAP, MAP]);
 }
 
 pub fn hash_set_type(heap: &mut Heap) {
@@ -122,6 +131,11 @@ fn single(heap: &mut Heap, args: &[Value]) -> JavaResult {
 
 pub fn initialize_map(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     heap.set_native(receiver, Table::new(None, false))?;
+    Ok(Value::Void)
+}
+
+pub fn initialize_linked_map(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    heap.set_native(receiver, Table::new(None, true))?;
     Ok(Value::Void)
 }
 
@@ -195,14 +209,19 @@ fn key_set(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     if let Some(set) = table(heap, receiver)?.key_set {
         return Ok(set);
     }
-    let view = heap.object(KEY_SET, &[]);
+    let class = if table(heap, receiver)?.linked() {
+        LINKED_KEY_SET
+    } else {
+        KEY_SET
+    };
+    let view = heap.object(class, &[]);
     heap.set_native(view, receiver)?;
     table(heap, receiver)?.key_set = Some(view);
     Ok(view)
 }
 
 fn set_receiver(heap: &mut Heap, receiver: Value) -> JavaResult {
-    if heap.class(receiver) == Some(KEY_SET) {
+    if matches!(heap.class(receiver), Some(KEY_SET | LINKED_KEY_SET)) {
         Ok(*heap.native_mut::<Value>(receiver)?)
     } else {
         Ok(receiver)
