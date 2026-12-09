@@ -3899,10 +3899,20 @@ dependencies = [
 name = "ultrafast-security"
 version = "0.0.1"
 dependencies = [
+ "base64 0.22.1",
  "bcrypt",
+ "chrono",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "ring",
+ "serde",
+ "serde_json",
  "subtle",
  "thiserror",
  "tokio",
+ "ultrafast-web",
+ "ultrafast-webmvc",
 ]
 
 [[package]]

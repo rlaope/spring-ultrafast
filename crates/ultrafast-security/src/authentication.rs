@@ -4,6 +4,7 @@ use std::{future::Future, sync::Arc};
 pub struct Authentication {
     name: Arc<str>,
     authorities: Arc<[String]>,
+    jwt_claims: Option<Arc<serde_json::Map<String, serde_json::Value>>>,
 }
 
 impl Authentication {
@@ -14,7 +15,20 @@ impl Authentication {
         Self {
             name: name.into(),
             authorities: authorities.into_iter().map(Into::into).collect(),
+            jwt_claims: None,
         }
+    }
+
+    pub(crate) fn with_jwt_claims(
+        mut self,
+        claims: serde_json::Map<String, serde_json::Value>,
+    ) -> Self {
+        self.jwt_claims = Some(Arc::new(claims));
+        self
+    }
+
+    pub fn jwt_claims(&self) -> Option<&serde_json::Map<String, serde_json::Value>> {
+        self.jwt_claims.as_deref()
     }
 
     pub fn name(&self) -> &str {

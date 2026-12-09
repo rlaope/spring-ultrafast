@@ -1,0 +1,4 @@
+[[test]]
+spring = "org.springframework.security.web.csrf.CsrfFilterTests#doFilterDefaultRequireCsrfProtectionMatcherAllowedMethods"
+rust = "ultrafast-security::chain::csrf_protects_unsafe_methods_even_when_permit_all"
+status = "ported"

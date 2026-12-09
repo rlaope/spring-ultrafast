@@ -1,0 +1,9 @@
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#configureWhenAuthorizedHttpRequestsAndNoRequestsThenException"
+rust = "ultrafast-security::chain::authorize_http_requests_rejects_empty_configuration"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenAnyRequestAuthenticatedConfiguredAndNoUserThenRespondsWithUnauthorized"
+rust = "ultrafast-security::chain::any_request_authenticated_with_no_user_is_unauthorized"
+status = "ported"
