@@ -5,6 +5,7 @@ use ultrafast_boot::web::mvc::{
     Dispatcher, HandlerError, Invocation, Reply, Request, Response,
     web::{CorsConfiguration, HttpHeaders, HttpMethod, MediaType, PathContainer},
 };
+use ultrafast_context::StandardEnvironment;
 use ultrafast_security_host::{dsl, servlet};
 use ultrafast_translate::runtime::{Heap, JavaResult, Thrown, Value};
 
@@ -23,11 +24,41 @@ pub(super) struct Plan<'a> {
     pub customizer: Option<&'a str>,
 }
 
-#[derive(Clone, Copy)]
 pub(super) struct Security {
     chain: Value,
     web: Value,
     legacy_cors: bool,
+    error_dispatch: Option<ErrorDispatch>,
+}
+
+struct ErrorDispatch {
+    path: String,
+    problem_details: bool,
+}
+
+impl ErrorDispatch {
+    fn plan(env: &StandardEnvironment) -> Result<Option<Self>, String> {
+        let types = env
+            .get_property_vec::<String>("spring.security.filter.dispatcher-types")
+            .map_err(|error| error.to_string())?;
+        if types.is_some_and(|values| {
+            !values
+                .iter()
+                .any(|item| item.trim().eq_ignore_ascii_case("ERROR"))
+        }) {
+            return Ok(None);
+        }
+        let path = env
+            .get_property_or("spring.web.error.path", "/error")
+            .map_err(|error| error.to_string())?;
+        let problem_details = env
+            .get_property_as_or("spring.mvc.problemdetails.enabled", false)
+            .map_err(|error| error.to_string())?;
+        Ok(Some(Self {
+            path,
+            problem_details,
+        }))
+    }
 }
 
 impl Plan<'_> {
@@ -35,6 +66,7 @@ impl Plan<'_> {
         &self,
         heap: &mut Heap,
         beans: &BTreeMap<String, Value>,
+        env: &StandardEnvironment,
     ) -> JavaResult<Security> {
         let chain = beans[self.chain];
         dsl::validate_chain(heap, chain)?;
@@ -49,6 +81,9 @@ impl Plan<'_> {
             chain,
             web: dsl::new_web(heap, customizer)?,
             legacy_cors,
+            error_dispatch: ErrorDispatch::plan(env).map_err(|error| {
+                heap.throw_with_message("java.lang.IllegalStateException", &error)
+            })?,
         })
     }
 }
@@ -137,12 +172,12 @@ fn rejecting(request: Request, status: u16) -> (Response, Arc<Request>) {
 }
 
 impl Security {
-    pub fn uses_cors(self, heap: &mut Heap) -> JavaResult<bool> {
+    pub fn uses_cors(&self, heap: &mut Heap) -> JavaResult<bool> {
         dsl::cors_enabled(heap, self.chain)
     }
 
     pub fn dispatch(
-        self,
+        &self,
         heap: &mut Heap,
         dispatcher: &Dispatcher,
         request: Request,
@@ -230,10 +265,11 @@ impl Security {
             self.web,
             self.chain,
             (&method, &path),
-            headers,
+            headers.iter().cloned(),
             binding,
             mvc,
         );
+        let filter_failed = status.is_err();
         let Ok(exchange) = heap.native_mut::<Exchange>(binding) else {
             return rejecting(Request::get(&path), 500);
         };
@@ -265,6 +301,27 @@ impl Security {
             response = Response::new();
         }
         response.set_status(status);
+        if let Some(error) = &self.error_dispatch
+            && (filter_failed
+                || response.is_default_error()
+                    && !(error.problem_details && response.is_mvc_error()))
+        {
+            // ERROR authorization is a separate dispatch; do not reuse the JWT
+            // context or rerun application filters. Header writers are once per request.
+            let result = dsl::dispatch_error_policy(
+                heap,
+                self.web,
+                self.chain,
+                (&method, &error.path),
+                headers,
+            );
+            if let Ok((code @ 400..=599, _)) = result {
+                response.set_status(code as u16);
+                response.set_body(Vec::new());
+                response.headers_mut().remove(HttpHeaders::CONTENT_TYPE);
+                response.headers_mut().remove(HttpHeaders::CONTENT_LENGTH);
+            }
+        }
         if !ignored {
             dsl::add_security_headers(&mut response);
         }

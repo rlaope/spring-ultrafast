@@ -703,6 +703,7 @@ impl Dispatcher {
     /// Spring Boot's error handling for everything else (500).
     fn write_default_error(&self, error: &HandlerError, req: &Request, res: &mut Response) {
         res.reset_body();
+        res.mark_default_error();
         let (problem, headers) = if let Some(e) = error.downcast_ref::<MvcError>() {
             res.mark_mvc_error();
             (e.problem_detail(), e.headers())

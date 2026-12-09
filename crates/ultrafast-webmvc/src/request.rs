@@ -208,6 +208,7 @@ pub struct Response {
     headers: HttpHeaders,
     body: Bytes,
     mvc_error: bool,
+    default_error: bool,
 }
 
 impl Default for Response {
@@ -217,6 +218,7 @@ impl Default for Response {
             headers: HttpHeaders::new(),
             body: Bytes::new(),
             mvc_error: false,
+            default_error: false,
         }
     }
 }
@@ -250,6 +252,13 @@ impl Response {
     pub fn is_mvc_error(&self) -> bool {
         self.mvc_error
     }
+    /// Whether dispatcher fallback (rather than a controller/advice reply) produced this response.
+    pub fn is_default_error(&self) -> bool {
+        self.default_error
+    }
+    pub(crate) fn mark_default_error(&mut self) {
+        self.default_error = true;
+    }
     pub(crate) fn mark_mvc_error(&mut self) {
         self.mvc_error = true;
     }
@@ -269,6 +278,7 @@ impl Response {
     /// keeps nothing; MVC keeps headers set by interceptors when resolving exceptions).
     pub(crate) fn reset_body(&mut self) {
         self.mvc_error = false;
+        self.default_error = false;
         self.body = Bytes::new();
         self.headers.remove(HttpHeaders::CONTENT_TYPE);
         self.headers.remove(HttpHeaders::CONTENT_LENGTH);

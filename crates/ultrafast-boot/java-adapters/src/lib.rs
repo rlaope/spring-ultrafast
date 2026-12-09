@@ -701,7 +701,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
         .security_factory(security::CUSTOMIZER)
         .map_err(|error| source_error(heap, error))?;
     let security = chain
-        .map(|chain| security::Plan { chain, customizer }.install(heap, &beans))
+        .map(|chain| security::Plan { chain, customizer }.install(heap, &beans, &active_env))
         .transpose()?;
     let servlet = inputs
         .servlet

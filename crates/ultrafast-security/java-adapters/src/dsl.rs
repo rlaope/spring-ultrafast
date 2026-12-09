@@ -611,6 +611,47 @@ pub fn dispatch_with_cache(
     binding: Value,
     terminate: Terminal,
 ) -> JavaResult<(i32, bool)> {
+    dispatch_policy(
+        heap,
+        web,
+        chain,
+        target,
+        headers,
+        (binding, terminate),
+        false,
+    )
+}
+
+/// Re-evaluate policy on the servlet error target with a fresh security context.
+/// Linked OncePerRequestFilters skip ERROR by default; the host keeps the original
+/// exception response if authorization lets the error controller run.
+pub fn dispatch_error_policy(
+    heap: &mut Heap,
+    web: Value,
+    chain: Value,
+    target: (&str, &str),
+    headers: impl IntoIterator<Item = (String, String)>,
+) -> JavaResult<(i32, bool)> {
+    dispatch_policy(
+        heap,
+        web,
+        chain,
+        target,
+        headers,
+        (Value::Null, |_, _, _, _| Ok(())),
+        true,
+    )
+}
+
+fn dispatch_policy(
+    heap: &mut Heap,
+    web: Value,
+    chain: Value,
+    target: (&str, &str),
+    headers: impl IntoIterator<Item = (String, String)>,
+    (binding, terminate): (Value, Terminal),
+    error_dispatch: bool,
+) -> JavaResult<(i32, bool)> {
     let (method, path) = target;
     let path = PathContainer::parse_path(path);
     let ignored = heap
@@ -628,7 +669,12 @@ pub fn dispatch_with_cache(
         .iter()
         .find_map(|(matcher, access)| matcher.matches(method, &path).then_some(*access))
         .unwrap_or(Access::Deny);
-    let (filters, errors, stateless) = (policy.filters.clone(), policy.errors, policy.stateless);
+    let filters = if error_dispatch {
+        Vec::new()
+    } else {
+        policy.filters.clone()
+    };
+    let (errors, stateless) = (policy.errors, policy.stateless);
     let invocation = heap.object("ultrafast.servlet.RequestPolicy", &[]);
     heap.set_native(
         invocation,

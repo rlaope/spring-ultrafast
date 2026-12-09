@@ -36,6 +36,7 @@ CASES = (
     ("ignored verb and path", "POST", "/ignored", {"X-Fixture": "stop"}, 200, b"ignored"),
     ("ignored path with other verb", "GET", "/ignored", {}, 401, b""),
     ("unmatched route still secured", "GET", "/absent", {}, 401, b""),
+    ("error dispatch does not reuse successful authentication", "GET", "/absent", {**TOKEN, "Accept": "application/json"}, 401, b""),
     ("Java filter short circuit precedes controller", "GET", "/private", {"X-Fixture": "stop"}, 202, b""),
     ("Java filter cannot change committed MVC response", "GET", "/private", {**TOKEN, "X-Fixture": "after"}, 200, b"alice"),
     ("CORS preflight before authentication", "OPTIONS", "/private", {"Origin": "http://localhost:3000",

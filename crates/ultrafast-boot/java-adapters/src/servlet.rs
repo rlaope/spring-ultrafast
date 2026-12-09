@@ -523,7 +523,7 @@ impl Routes {
             .cors
             .install(host.heap(), beans)
             .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?;
-        if let Some(security) = self.security
+        if let Some(security) = &self.security
             && !cors.is_empty()
             && !security
                 .uses_cors(host.heap())
