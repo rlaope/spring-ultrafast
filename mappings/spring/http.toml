@@ -1,0 +1,127 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.http.HttpEntity"
+rust = "ultrafast_spring_adapters::http::entity_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.http.ResponseEntity"
+rust = "ultrafast_spring_adapters::http::response_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.http.HttpHeaders"
+rust = "ultrafast_spring_adapters::http::headers_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.http.HttpMethod"
+rust = "ultrafast_spring_adapters::http::method_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.http.HttpStatus"
+rust = "ultrafast_spring_adapters::http::status_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.http.HttpStatusCode"
+rust = "ultrafast_spring_adapters::http::status_code_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.ResponseEntity#of(java.util.Optional)"
+descriptor = "(Ljava/util/Optional;)Lorg/springframework/http/ResponseEntity;"
+static = true
+rust = "ultrafast_spring_adapters::http::from_optional"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.ResponseEntity#getStatusCode()"
+descriptor = "()Lorg/springframework/http/HttpStatusCode;"
+rust = "ultrafast_spring_adapters::http::get_status"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.HttpEntity#getBody()"
+descriptor = "()Ljava/lang/Object;"
+rust = "ultrafast_spring_adapters::http::get_body"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.HttpEntity#hasBody()"
+descriptor = "()Z"
+rust = "ultrafast_spring_adapters::http::has_body"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.HttpStatusCode#value()"
+descriptor = "()I"
+rust = "ultrafast_spring_adapters::http::status_value"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.HttpStatus#value()"
+descriptor = "()I"
+rust = "ultrafast_spring_adapters::http::status_value"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.http.HttpStatus#NO_CONTENT"
+descriptor = "Lorg/springframework/http/HttpStatus;"
+static = true
+rust = "ultrafast_spring_adapters::http::no_content"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.http.HttpStatus#NOT_FOUND"
+descriptor = "Lorg/springframework/http/HttpStatus;"
+static = true
+rust = "ultrafast_spring_adapters::http::not_found"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.http.HttpHeaders#AUTHORIZATION"
+descriptor = "Ljava/lang/String;"
+static = true
+rust = "ultrafast_spring_adapters::http::authorization"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.http.HttpMethod#GET"
+descriptor = "Lorg/springframework/http/HttpMethod;"
+static = true
+rust = "ultrafast_spring_adapters::http::method_get"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.http.HttpMethod#POST"
+descriptor = "Lorg/springframework/http/HttpMethod;"
+static = true
+rust = "ultrafast_spring_adapters::http::method_post"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.http.HttpMethod#name()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_spring_adapters::http::method_name"
+crate = "ultrafast-spring-adapters"
