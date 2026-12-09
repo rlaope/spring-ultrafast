@@ -75,9 +75,58 @@ pub struct Heap {
     slots: Vec<Slot>,
     literals: BTreeMap<Vec<u16>, Value>,
     parents: BTreeMap<String, Vec<String>>,
+    statics: BTreeMap<String, Value>,
+    // Presence means initialization has started; success/in-progress are both
+    // reentrant on this single execution thread. Failures are sticky.
+    initialized: BTreeMap<String, bool>,
+    stdout: Option<Value>,
 }
 
 impl Heap {
+    pub fn get_static(&mut self, key: &str) -> JavaResult {
+        self.statics
+            .get(key)
+            .copied()
+            .ok_or_else(|| self.throw("java.lang.NoSuchFieldError"))
+    }
+
+    pub fn set_static(&mut self, key: &str, value: Value) {
+        self.statics.insert(key.into(), value);
+    }
+
+    pub fn stdout(&mut self) -> Value {
+        if let Some(value) = self.stdout {
+            return value;
+        }
+        let value = self.object("java.io.PrintStream", &[]);
+        self.stdout = Some(value);
+        value
+    }
+
+    pub fn initialize(
+        &mut self,
+        class: &str,
+        init: impl FnOnce(&mut Self) -> JavaResult<()>,
+    ) -> JavaResult<()> {
+        if let Some(&failed) = self.initialized.get(class) {
+            return if failed {
+                Err(self.throw("java.lang.NoClassDefFoundError"))
+            } else {
+                Ok(())
+            };
+        }
+        self.initialized.insert(class.into(), false);
+        if let Err(error) = init(self) {
+            self.initialized.insert(class.into(), true);
+            return Err(if self.is_instance(error.0, "java.lang.Error") {
+                error
+            } else {
+                self.throw("java.lang.ExceptionInInitializerError")
+            });
+        }
+        Ok(())
+    }
+
     fn allocate(&mut self, class: String, payload: Payload) -> Value {
         let id = Reference(self.slots.len());
         self.slots.push(Slot { class, payload });
@@ -155,6 +204,13 @@ impl Heap {
 
     pub fn class(&self, value: Value) -> Option<&str> {
         self.slot(value).map(|s| s.class.as_str())
+    }
+
+    pub fn identity_hash(&self, value: Value) -> i32 {
+        match value {
+            Value::Ref(Reference(i)) => (i as i32).wrapping_add(1),
+            _ => 0,
+        }
     }
 
     pub fn is_instance(&self, value: Value, target: &str) -> bool {

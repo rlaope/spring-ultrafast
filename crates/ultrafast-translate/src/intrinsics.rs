@@ -1,0 +1,129 @@
+use crate::{Key, Kind, Registry};
+
+// Keep these owned by the lowering runtime, without requiring a JDK shim for
+// language-level primitives, Java's launch ABI, and oracle stdout.
+pub(crate) fn standard() -> Registry {
+    let mut registry = Registry::default();
+    for ty in [
+        "java.lang.Object",
+        "java.lang.String",
+        "java.lang.System",
+        "java.io.PrintStream",
+        "java.lang.Throwable",
+        "java.lang.Exception",
+        "java.lang.RuntimeException",
+        "java.lang.ArithmeticException",
+        "java.lang.NullPointerException",
+        "java.lang.IndexOutOfBoundsException",
+        "java.lang.ArrayIndexOutOfBoundsException",
+        "java.lang.ArrayStoreException",
+        "java.lang.NegativeArraySizeException",
+        "java.lang.ClassCastException",
+        "java.lang.IllegalArgumentException",
+        "java.lang.IllegalStateException",
+        "java.lang.Error",
+        "java.lang.AssertionError",
+        "java.lang.AutoCloseable",
+        "java.lang.Cloneable",
+        "java.io.Serializable",
+    ] {
+        registry.intrinsic(Kind::Type, ty, None, "type");
+    }
+    for annotation in ["java.lang.Override", "java.lang.SuppressWarnings"] {
+        registry.intrinsic(Kind::Annotation, annotation, None, "source_annotation");
+    }
+    registry.intrinsic(
+        Kind::Field,
+        "java.lang.System#out",
+        Some("Ljava/io/PrintStream;"),
+        "stdout",
+    );
+    for owner in [
+        "java.lang.Object",
+        "java.lang.Throwable",
+        "java.lang.Exception",
+        "java.lang.RuntimeException",
+        "java.lang.IllegalArgumentException",
+        "java.lang.IllegalStateException",
+        "java.lang.ArithmeticException",
+        "java.lang.NullPointerException",
+        "java.lang.Error",
+        "java.lang.AssertionError",
+    ] {
+        registry.intrinsic(
+            Kind::Constructor,
+            &format!("{owner}#<init>()"),
+            Some("()V"),
+            "default_constructor",
+        );
+    }
+    for (name, descriptor, handler) in [
+        (
+            "equals(java.lang.Object)",
+            "(Ljava/lang/Object;)Z",
+            "equals",
+        ),
+        ("hashCode()", "()I", "hash"),
+        ("toString()", "()Ljava/lang/String;", "to_string"),
+    ] {
+        registry.intrinsic(
+            Kind::Method,
+            &format!("java.lang.Object#{name}"),
+            Some(descriptor),
+            handler,
+        );
+    }
+    for (name, descriptor, handler) in [
+        (
+            "equals(java.lang.Object)",
+            "(Ljava/lang/Object;)Z",
+            "string_equals",
+        ),
+        ("hashCode()", "()I", "string_hash"),
+        ("toString()", "()Ljava/lang/String;", "string_self"),
+        ("length()", "()I", "length"),
+        ("charAt(int)", "(I)C", "char_at"),
+        ("isEmpty()", "()Z", "is_empty"),
+    ] {
+        registry.intrinsic(
+            Kind::Method,
+            &format!("java.lang.String#{name}"),
+            Some(descriptor),
+            handler,
+        );
+    }
+    for operation in ["print", "println"] {
+        for (ty, descriptor) in [
+            ("java.lang.String", "Ljava/lang/String;"),
+            ("java.lang.Object", "Ljava/lang/Object;"),
+            ("boolean", "Z"),
+            ("char", "C"),
+            ("int", "I"),
+            ("long", "J"),
+            ("char[]", "[C"),
+        ] {
+            registry.intrinsic(
+                Kind::Method,
+                &format!("java.io.PrintStream#{operation}({ty})"),
+                Some(&format!("({descriptor})V")),
+                operation,
+            );
+        }
+    }
+    registry.intrinsic(
+        Kind::Method,
+        "java.io.PrintStream#println()",
+        Some("()V"),
+        "println",
+    );
+    registry
+}
+
+pub(crate) fn abi(registry: &Registry, standard: &Registry, key: &Key) -> bool {
+    registry
+        .get(key)
+        .zip(standard.get(key))
+        .is_some_and(|(actual, builtin)| {
+            actual.rust == builtin.rust && actual.package.is_none() && actual.feature.is_none()
+        })
+}

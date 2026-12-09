@@ -101,6 +101,36 @@ impl From<io::Error> for RegistryError {
 }
 
 impl Registry {
+    /// Language/runtime intrinsics. Extend with the application's mapping roots.
+    pub fn standard() -> Self {
+        crate::intrinsics::standard()
+    }
+
+    pub(crate) fn intrinsic(
+        &mut self,
+        kind: Kind,
+        symbol: &str,
+        descriptor: Option<&str>,
+        handler: &str,
+    ) {
+        let key = Key {
+            kind,
+            symbol: symbol.into(),
+            descriptor: descriptor.map(str::to_owned),
+        };
+        self.entries.insert(
+            key.clone(),
+            Mapping {
+                kind: key.kind,
+                symbol: key.symbol,
+                descriptor: key.descriptor,
+                rust: format!("intrinsic::{handler}"),
+                package: None,
+                feature: None,
+            },
+        );
+    }
+
     pub fn parse(source: &str) -> Result<Self, RegistryError> {
         let mut registry = Self::default();
         registry.extend_toml(source)?;

@@ -1,0 +1,610 @@
+use crate::{Diagnostic, Registry, intrinsics, registry::external_symbols};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write as _,
+    fs, io,
+    path::Path,
+};
+use ultrafast_javac::hir::{Node, Program, Symbol};
+
+mod expr;
+mod stmt;
+
+type Lower<T = String> = Result<T, Diagnostic>;
+const RUNTIME: &str = include_str!("../runtime.rs");
+const SUPPORT: &str = include_str!("../generated_support.rs.in");
+
+pub struct Generated {
+    lib: String,
+    mains: Vec<String>,
+}
+
+impl Generated {
+    pub fn entries(&self) -> impl Iterator<Item = &str> {
+        self.mains.iter().map(String::as_str)
+    }
+
+    /// Write a fresh Cargo workspace. Select a Java main class for an executable,
+    /// or pass `None` for a library of the translated classes. Never overwrite an
+    /// existing directory or leave previous executable artifacts at this path.
+    pub fn write(&self, path: &Path, entry: Option<&str>) -> io::Result<()> {
+        if let Some(entry) = entry
+            && !self.mains.iter().any(|name| name == entry)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("no Java main method in {entry}"),
+            ));
+        }
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            fs::create_dir_all(parent)?;
+        }
+        fs::create_dir(path)?;
+        let result = (|| {
+            fs::create_dir(path.join("src"))?;
+            fs::write(
+                path.join("Cargo.toml"),
+                "[package]\nname = \"ultrafast-generated\"\nversion = \"0.0.0\"\nedition = \"2024\"\nrust-version = \"1.88\"\npublish = false\n\n[workspace]\n",
+            )?;
+            fs::write(path.join("src/runtime.rs"), RUNTIME)?;
+            fs::write(path.join("src/lib.rs"), &self.lib)?;
+            if let Some(entry) = entry {
+                fs::write(
+                    path.join("src/main.rs"),
+                    format!(
+                        "fn main() -> std::process::ExitCode {{\n    let args: Vec<String> = std::env::args().skip(1).collect();\n    if let Err(error) = ultrafast_generated::run({entry:?}, &args) {{ eprintln!(\"{{error}}\"); return std::process::ExitCode::FAILURE; }}\n    std::process::ExitCode::SUCCESS\n}}\n"
+                    ),
+                )?;
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = fs::remove_dir_all(path);
+        }
+        result
+    }
+}
+
+/// Lower attributed HIR. Missing symbols are reported together; recognized
+/// but unimplemented adapter ABIs and lowerings are build errors as well.
+pub fn generate(program: &Program, registry: &Registry) -> Result<Generated, Vec<Diagnostic>> {
+    let bindings = Registry::standard();
+    let missing: Vec<_> = external_symbols(program)
+        .into_iter()
+        .filter_map(|(key, mut diagnostic)| {
+            if registry.get(&key).is_none() {
+                return Some(diagnostic);
+            }
+            if !intrinsics::abi(registry, &bindings, &key) {
+                diagnostic.what =
+                    format!("{} (mapping adapter ABI not implemented)", diagnostic.what);
+                return Some(diagnostic);
+            }
+            None
+        })
+        .collect();
+    if !missing.is_empty() {
+        return Err(missing);
+    }
+    Codegen::new(program)
+        .and_then(Codegen::lower)
+        .map_err(|e| vec![e])
+}
+
+struct Class<'a> {
+    node: &'a Node,
+    file: &'a str,
+    parent: Option<&'a str>,
+    interfaces: Vec<&'a str>,
+    methods: Vec<&'a Node>,
+    fields: Vec<&'a Node>,
+    blocks: Vec<&'a Node>,
+}
+
+struct Codegen<'a> {
+    classes: BTreeMap<&'a str, Class<'a>>,
+    members: BTreeMap<&'a str, (&'a Node, usize)>,
+}
+
+fn kids<'a>(n: &'a Node, role: &'a str) -> impl Iterator<Item = &'a Node> {
+    n.children
+        .iter()
+        .filter(move |edge| edge.role == role)
+        .map(|edge| &edge.node)
+}
+fn flags(n: &Node, flag: &str) -> bool {
+    n.child("Modifiers")
+        .unwrap_or(n)
+        .properties
+        .get("Flags")
+        .is_some_and(|s| s.split(',').any(|x| x == flag))
+}
+fn sym(n: &Node) -> Option<&Symbol> {
+    n.symbol.as_ref()
+}
+fn ty(n: &Node) -> &str {
+    n.erased_type.as_deref().unwrap_or("void")
+}
+fn method_return(n: &Node) -> &str {
+    n.child("ReturnType").map_or("void", ty)
+}
+fn id(n: &Node) -> Option<&str> {
+    sym(n).map(|s| s.id.as_str())
+}
+fn constructor(n: &Node) -> bool {
+    sym(n).is_some_and(|symbol| symbol.kind == "CONSTRUCTOR")
+}
+fn declaration_kind(n: &Node) -> bool {
+    matches!(
+        n.kind.as_str(),
+        "CLASS" | "INTERFACE" | "ENUM" | "RECORD" | "ANNOTATION_TYPE"
+    )
+}
+
+impl<'a> Codegen<'a> {
+    fn new(program: &'a Program) -> Lower<Self> {
+        let mut this = Self {
+            classes: BTreeMap::new(),
+            members: BTreeMap::new(),
+        };
+        for unit in &program.units {
+            for n in kids(&unit.tree, "TypeDecls") {
+                if n.kind != "EMPTY_STATEMENT" {
+                    this.add_class(n, &unit.path, false)?;
+                }
+            }
+            if let Some(module) = unit.tree.child("Module") {
+                return Err(Diagnostic::at(module, &unit.path, "Java modules"));
+            }
+        }
+        Ok(this)
+    }
+
+    fn add_class(&mut self, node: &'a Node, file: &'a str, nested: bool) -> Lower<()> {
+        if !matches!(node.kind.as_str(), "CLASS" | "INTERFACE")
+            || nested && node.kind == "CLASS" && !flags(node, "static")
+        {
+            return Err(Diagnostic::at(
+                node,
+                file,
+                format!("{} class declaration", node.kind),
+            ));
+        }
+        if flags(node, "sealed") || flags(node, "non-sealed") {
+            return Err(Diagnostic::at(node, file, "sealed type lowering"));
+        }
+        let class =
+            id(node).ok_or_else(|| Diagnostic::at(node, file, "unbound class declaration"))?;
+        let parent = node.child("ExtendsClause").map(ty);
+        let interfaces = kids(node, "ImplementsClause").map(ty).collect();
+        let mut def = Class {
+            node,
+            file,
+            parent,
+            interfaces,
+            methods: Vec::new(),
+            fields: Vec::new(),
+            blocks: Vec::new(),
+        };
+        for m in kids(node, "Members") {
+            match m.kind.as_str() {
+                "EMPTY_STATEMENT" => (),
+                "BLOCK" => def.blocks.push(m),
+                _ if declaration_kind(m) => self.add_class(m, file, true)?,
+                "VARIABLE" | "METHOD" => {
+                    let key = id(m)
+                        .ok_or_else(|| Diagnostic::at(m, file, "unbound member declaration"))?;
+                    let index = self.members.len();
+                    if self.members.insert(key, (m, index)).is_some() {
+                        return Err(Diagnostic::at(m, file, "duplicate erased member"));
+                    }
+                    if m.kind == "METHOD" {
+                        def.methods.push(m);
+                    } else {
+                        def.fields.push(m);
+                    }
+                }
+                _ => return Err(Diagnostic::at(m, file, format!("class member {}", m.kind))),
+            }
+        }
+        self.classes.insert(class, def);
+        Ok(())
+    }
+
+    fn lower(self) -> Lower<Generated> {
+        // The template and generated glue use uniform internal signatures so a
+        // source program without a feature need not reference its helpers.
+        let mut out = format!(
+            "#![forbid(unsafe_code)]\n#![allow(dead_code, unused_variables, unused_mut, unreachable_code, unused_braces)]\nmod runtime;\n{SUPPORT}\n"
+        );
+        let mut mains = Vec::new();
+        let mut layouts = String::new();
+        let mut methods = String::new();
+        let mut virtuals = String::new();
+        let mut initializers = String::new();
+        let mut starts = String::new();
+        let mut parents = String::new();
+        for (&name, class) in &self.classes {
+            let mut emitter = Emitter {
+                cg: &self,
+                file: class.file,
+                class: name,
+                ret: "void",
+                serial: 0,
+                locals: BTreeMap::new(),
+            };
+            if let Some(parent) = class.parent
+                && !self.classes.contains_key(parent)
+                && !matches!(
+                    parent,
+                    "java.lang.Object"
+                        | "java.lang.Throwable"
+                        | "java.lang.Exception"
+                        | "java.lang.RuntimeException"
+                )
+            {
+                return Err(
+                    emitter.unsupported(class.node, format!("external superclass {parent}"))
+                );
+            }
+            for interface in &class.interfaces {
+                if !self.classes.contains_key(interface)
+                    && !matches!(
+                        *interface,
+                        "java.io.Serializable" | "java.lang.Cloneable" | "java.lang.AutoCloseable"
+                    )
+                {
+                    return Err(
+                        emitter.unsupported(class.node, format!("external interface {interface}"))
+                    );
+                }
+            }
+            let direct_parents = class
+                .parent
+                .into_iter()
+                .chain(class.interfaces.iter().copied())
+                .collect::<Vec<_>>();
+            add(
+                &mut parents,
+                format_args!("h.set_parents({name:?}, &{direct_parents:?});\n"),
+            );
+            let mut fields = Vec::new();
+            let mut lineage = Some(name);
+            while let Some(current) = lineage.and_then(|p| self.classes.get(p)) {
+                for field in &current.fields {
+                    if !flags(field, "static") {
+                        fields.push(format!(
+                            "runtime::Field::new({:?}, {:?})",
+                            id(field).unwrap_or_default(),
+                            ty(field)
+                        ));
+                    }
+                }
+                lineage = current.parent;
+            }
+            add(
+                &mut layouts,
+                format_args!("{name:?} => h.object({name:?}, &[{}]),\n", fields.join(",")),
+            );
+            let inum = self
+                .classes
+                .keys()
+                .position(|c| *c == name)
+                .unwrap_or_default();
+            add(
+                &mut initializers,
+                format_args!("{name:?} => init_{inum}(h),\n"),
+            );
+            let mut statics = String::new();
+            let mut instance = String::new();
+            // Iterate HIR members in source order, not map order.
+            for member in kids(class.node, "Members") {
+                if member.kind == "VARIABLE" {
+                    if flags(member, "volatile") {
+                        return Err(emitter.unsupported(member, "volatile field"));
+                    }
+                    let key = id(member).unwrap_or_default();
+                    if flags(member, "static") {
+                        let default = if let Some(c) = &member.constant {
+                            emitter.constant(member, c)?
+                        } else {
+                            format!("Value::default_for({:?})", ty(member))
+                        };
+                        add(
+                            &mut parents,
+                            format_args!("let v = {default}; h.set_static({key:?}, v);\n"),
+                        );
+                    }
+                    if (member.constant.is_none() || !flags(member, "static"))
+                        && let Some(init) = member.child("Initializer")
+                    {
+                        let expr = emitter.value_as(init, ty(member))?;
+                        if flags(member, "static") {
+                            add(
+                                &mut statics,
+                                format_args!("let v = {expr}; h.set_static({key:?},v);\n"),
+                            );
+                        } else {
+                            add(
+                                &mut instance,
+                                format_args!("let v = {expr}; h.put(this,{key:?},v)?;\n"),
+                            );
+                        }
+                    }
+                } else if member.kind == "BLOCK" {
+                    let body = emitter.stmt(member, None)?;
+                    let output = if member.properties.get("Static").is_some_and(|s| s == "true") {
+                        &mut statics
+                    } else {
+                        &mut instance
+                    };
+                    add(output, format_args!("let _ = {body}?;\n"));
+                }
+            }
+            // JLS 12.4.1: initialization of a class must also initialize all
+            // default-bearing superinterfaces (including inherited ones).
+            let mut dependencies = String::new();
+            if let Some(parent) = class.parent {
+                add(
+                    &mut dependencies,
+                    format_args!("initialize(h,{parent:?})?;\n"),
+                );
+            }
+            if class.node.kind != "INTERFACE" {
+                let mut seen = BTreeSet::new();
+                for interface in &class.interfaces {
+                    self.default_initializers(interface, &mut seen, &mut dependencies);
+                }
+            }
+            add(
+                &mut out,
+                format_args!(
+                    "fn init_{inum}(h: &mut Heap) -> JavaResult<()> {{\n let this = Value::Null;\n h.initialize({name:?}, |h| {{\n{dependencies}{statics}Ok(())\n}})\n}}\n"
+                ),
+            );
+            add(
+                &mut out,
+                format_args!(
+                    "fn fields_{inum}(h: &mut Heap,this: Value) -> JavaResult<()> {{\n{instance}Ok(())\n}}\n"
+                ),
+            );
+            if class.node.kind == "CLASS" && !class.methods.iter().any(|m| constructor(m)) {
+                let key = format!("{name}#<init>()");
+                let parent = class.parent.unwrap_or("java.lang.Object");
+                if !self.has_default_constructor(parent) {
+                    return Err(emitter.unsupported(class.node, "implicit superclass constructor"));
+                }
+                let parent = format!("{parent}#<init>()");
+                add(
+                    &mut methods,
+                    format_args!(
+                        "{key:?} => {{ call(h,this,{parent:?},&[],false)?; fields_{inum}(h,this)?; Ok(Value::Void) }},\n"
+                    ),
+                );
+            }
+            for method in &class.methods {
+                let key = id(method).unwrap_or_default();
+                let (_, number) = self.members[key];
+                if flags(method, "native") || flags(method, "synchronized") {
+                    return Err(emitter.unsupported(method, "native or synchronized method"));
+                }
+                if let Some(body) = method.child("Body") {
+                    emitter.locals.clear();
+                    emitter.ret = method_return(method);
+                    let mut setup = String::new();
+                    for (i, p) in kids(method, "Parameters").enumerate() {
+                        let binding = emitter.local(p)?;
+                        add(&mut setup, format_args!("let mut {binding} = args[{i}];\n"));
+                    }
+                    if flags(method, "static") {
+                        add(&mut setup, format_args!("initialize(h,{name:?})?;\n"));
+                    }
+                    let body = if constructor(method) {
+                        emitter.ctor_body(body, class.parent.unwrap_or("java.lang.Object"), inum)?
+                    } else {
+                        emitter.stmt(body, None)?
+                    };
+                    add(
+                        &mut out,
+                        format_args!(
+                            "fn method_{number}(h:&mut Heap,this:Value,args:&[Value])->JavaResult {{\n{setup}\nmatch {body}? {{ Flow::Next=>Ok(Value::Void), Flow::Return(v)=>Ok(v), _=>Err(h.throw(\"java.lang.VerifyError\")) }}\n}}\n"
+                        ),
+                    );
+                    add(
+                        &mut methods,
+                        format_args!("{key:?} => method_{number}(h, this, args),\n"),
+                    );
+                    if flags(method, "public")
+                        && flags(method, "static")
+                        && sym(method).and_then(|s| s.descriptor.as_deref())
+                            == Some("([Ljava/lang/String;)V")
+                        && method.name.as_deref() == Some("main")
+                    {
+                        mains.push(name.to_owned());
+                        add(
+                            &mut starts,
+                            format_args!(
+                                "{name:?} => call(&mut h,Value::Null,{key:?},&[argv],false),\n"
+                            ),
+                        );
+                    }
+                } else if !flags(method, "abstract") && class.node.kind != "INTERFACE" {
+                    return Err(emitter.unsupported(method, "method without a Java body"));
+                }
+            }
+            if class.node.kind == "CLASS" {
+                for (sig, implementation) in self.virtual_table(name)? {
+                    add(
+                        &mut virtuals,
+                        format_args!("({name:?}, {sig:?}) => {implementation:?},\n"),
+                    );
+                }
+            }
+        }
+        out.push_str(&format!(r#"
+fn initialize(h: &mut Heap, class: &str) -> JavaResult<()> {{ match class {{ {initializers} _ => Ok(()) }} }}
+fn allocate(h: &mut Heap, class: &str) -> JavaResult {{
+    initialize(h,class)?;
+    Ok(match class {{ {layouts} _ => h.object(class,&[]) }})
+}}
+fn call(h: &mut Heap, this: Value, id: &str, args: &[Value], virtual_call: bool) -> JavaResult {{
+    if virtual_call && this == Value::Null {{ return Err(h.throw("java.lang.NullPointerException")); }}
+    let id = if virtual_call {{
+        let sig = id.split_once('#').map_or(id, |(_,sig)| sig);
+        match (h.class(this).unwrap_or(""), sig) {{
+            {virtuals}
+            ("java.lang.String", "equals(java.lang.Object)") => "java.lang.String#equals(java.lang.Object)",
+            ("java.lang.String", "hashCode()") => "java.lang.String#hashCode()",
+            ("java.lang.String", "toString()") => "java.lang.String#toString()",
+            _ => id,
+        }}
+    }} else {{
+        // A direct instance call still null-checks, after evaluating arguments.
+        id
+    }};
+    match id {{ {methods} _ => intrinsic_call(h,this,id,args) }}
+}}
+/// Run one of the public Java main methods in a fresh Java heap.
+pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
+    let mut h = Heap::default();
+    {parents}
+    let argv = h.array("java.lang.String", i32::try_from(args.len()).map_err(|_| "too many Java arguments")?).map_err(|e| format!("{{:?}}", e))?;
+    for (i,arg) in args.iter().enumerate() {{
+        let v = h.string(arg.encode_utf16().collect());
+        h.array_put(argv,i as i32,v).map_err(|e| format!("{{:?}}",e))?;
+    }}
+    let result = match class {{ {starts} _ => return Err(format!("No translated main class: {{class}}")) }};
+    result.map(|_| ()).map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))
+}}
+"#));
+        Ok(Generated { lib: out, mains })
+    }
+
+    fn has_default_constructor(&self, class: &str) -> bool {
+        self.classes.get(class).is_none_or(|def| {
+            !def.methods.iter().any(|m| constructor(m))
+                || self
+                    .members
+                    .contains_key(format!("{class}#<init>()").as_str())
+        })
+    }
+
+    fn default_initializers(
+        &self,
+        interface: &str,
+        seen: &mut BTreeSet<&'a str>,
+        out: &mut String,
+    ) {
+        if let Some((&name, class)) = self.classes.get_key_value(interface) {
+            if !seen.insert(name) {
+                return;
+            }
+            for interface in &class.interfaces {
+                self.default_initializers(interface, seen, out);
+            }
+            if class.methods.iter().any(|m| flags(m, "default")) {
+                add(out, format_args!("initialize(h,{name:?})?;\n"));
+            }
+        }
+    }
+
+    fn virtual_table(&self, name: &'a str) -> Lower<BTreeMap<&'a str, &'a str>> {
+        let mut result = BTreeMap::new();
+        let mut interfaces = BTreeSet::new();
+        let mut current = Some(name);
+        while let Some(class) = current.and_then(|name| self.classes.get(name)) {
+            for method in &class.methods {
+                if constructor(method)
+                    || flags(method, "static")
+                    || flags(method, "private")
+                    || method.child("Body").is_none()
+                {
+                    continue;
+                }
+                if let Some((_, sig)) = id(method).and_then(|s| s.split_once('#')) {
+                    result.entry(sig).or_insert(id(method).unwrap_or_default());
+                }
+            }
+            for interface in &class.interfaces {
+                self.collect_interfaces(interface, &mut interfaces);
+            }
+            current = class.parent;
+        }
+        let mut candidates = BTreeMap::<&str, Vec<(&str, &str)>>::new();
+        for interface in interfaces {
+            if let Some(def) = self.classes.get(interface) {
+                for method in &def.methods {
+                    if flags(method, "default")
+                        && let Some((_, sig)) = id(method).and_then(|s| s.split_once('#'))
+                    {
+                        candidates
+                            .entry(sig)
+                            .or_default()
+                            .push((interface, id(method).unwrap_or_default()));
+                    }
+                }
+            }
+        }
+        for (sig, methods) in candidates {
+            if result.contains_key(sig) {
+                continue;
+            }
+            for &(owner, method) in &methods {
+                if !methods.iter().any(|&(other, _)| {
+                    let mut ancestors = BTreeSet::new();
+                    self.collect_interfaces(other, &mut ancestors);
+                    other != owner && ancestors.contains(owner)
+                }) {
+                    result.insert(sig, method);
+                    break;
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    fn collect_interfaces(&self, name: &'a str, result: &mut BTreeSet<&'a str>) {
+        if result.insert(name)
+            && let Some(def) = self.classes.get(name)
+        {
+            for interface in &def.interfaces {
+                self.collect_interfaces(interface, result);
+            }
+        }
+    }
+}
+
+struct Emitter<'a, 'b> {
+    cg: &'b Codegen<'a>,
+    file: &'a str,
+    class: &'a str,
+    ret: &'a str,
+    serial: usize,
+    locals: BTreeMap<String, String>,
+}
+
+impl Emitter<'_, '_> {
+    fn unsupported(&self, n: &Node, what: impl Into<String>) -> Diagnostic {
+        Diagnostic::at(n, self.file, what)
+    }
+    fn required<'n>(&self, n: &'n Node, role: &str) -> Lower<&'n Node> {
+        n.child(role)
+            .ok_or_else(|| self.unsupported(n, format!("{} without {role}", n.kind)))
+    }
+    fn fresh(&mut self) -> String {
+        let name = format!("v{}", self.serial);
+        self.serial += 1;
+        name
+    }
+    fn local(&mut self, n: &Node) -> Lower {
+        let key = id(n).ok_or_else(|| self.unsupported(n, "unbound local"))?;
+        let v = self.fresh();
+        self.locals.insert(key.into(), v.clone());
+        Ok(v)
+    }
+}
+
+fn add(out: &mut String, args: std::fmt::Arguments<'_>) {
+    // Writing to String via fmt cannot fail.
+    let _ = out.write_fmt(args);
+}

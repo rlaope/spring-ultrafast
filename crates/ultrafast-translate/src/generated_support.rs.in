@@ -1,0 +1,258 @@
+use runtime::{Heap, JavaResult, Thrown, Value};
+use std::io::{self, Write};
+
+#[derive(Clone, Copy)]
+enum Flow {
+    Next,
+    Return(Value),
+    Break(Option<&'static str>),
+    Continue(Option<&'static str>),
+}
+
+fn condition(h: &mut Heap, v: Value) -> JavaResult<bool> {
+    match v {
+        Value::Boolean(b) => Ok(b),
+        _ => Err(h.throw("java.lang.VerifyError")),
+    }
+}
+fn integer(h: &mut Heap, v: Value) -> JavaResult<i32> {
+    match v {
+        Value::Int(x) => Ok(x),
+        Value::Byte(x) => Ok(i32::from(x)),
+        Value::Short(x) => Ok(i32::from(x)),
+        Value::Char(x) => Ok(i32::from(x)),
+        _ => Err(h.throw("java.lang.VerifyError")),
+    }
+}
+fn long(h: &mut Heap, v: Value) -> JavaResult<i64> {
+    if let Value::Long(x) = v {
+        Ok(x)
+    } else {
+        integer(h, v).map(i64::from)
+    }
+}
+fn convert(h: &mut Heap, v: Value, target: &str) -> JavaResult {
+    Ok(match target {
+        "boolean" => Value::Boolean(condition(h, v)?),
+        "byte" => Value::Byte(long(h, v)? as i8),
+        "short" => Value::Short(long(h, v)? as i16),
+        "char" => Value::Char(long(h, v)? as u16),
+        "int" => Value::Int(long(h, v)? as i32),
+        "long" => Value::Long(long(h, v)?),
+        "void" => Value::Void,
+        _ if matches!(v, Value::Null | Value::Ref(_)) => v,
+        _ => return Err(h.throw("java.lang.VerifyError")),
+    })
+}
+fn unary(h: &mut Heap, op: &str, v: Value) -> JavaResult {
+    if op == "LOGICAL_COMPLEMENT" {
+        return Ok(Value::Boolean(!condition(h, v)?));
+    }
+    if matches!(v, Value::Long(_)) {
+        let x = long(h, v)?;
+        return Ok(Value::Long(match op {
+            "UNARY_PLUS" => x,
+            "UNARY_MINUS" => x.wrapping_neg(),
+            "BITWISE_COMPLEMENT" => !x,
+            _ => return Err(h.throw("java.lang.VerifyError")),
+        }));
+    }
+    let x = integer(h, v)?;
+    Ok(Value::Int(match op {
+        "UNARY_PLUS" => x,
+        "UNARY_MINUS" => x.wrapping_neg(),
+        "BITWISE_COMPLEMENT" => !x,
+        _ => return Err(h.throw("java.lang.VerifyError")),
+    }))
+}
+fn binary(h: &mut Heap, op: &str, a: Value, b: Value) -> JavaResult {
+    if op == "PLUS_STRING" {
+        let mut units = java_string(h, a)?;
+        units.extend(java_string(h, b)?);
+        return Ok(h.string(units));
+    }
+    if matches!(op, "EQUAL_TO" | "NOT_EQUAL_TO") {
+        let same = if runtime::primitive_type(a).is_some()
+            && runtime::primitive_type(b).is_some()
+            && !matches!(a, Value::Boolean(_))
+        {
+            long(h, a)? == long(h, b)?
+        } else {
+            a == b
+        };
+        return Ok(Value::Boolean(same == (op == "EQUAL_TO")));
+    }
+    if let (Value::Boolean(a), Value::Boolean(b)) = (a, b) {
+        return Ok(Value::Boolean(match op {
+            "AND" => a & b,
+            "OR" => a | b,
+            "XOR" => a ^ b,
+            _ => return Err(h.throw("java.lang.VerifyError")),
+        }));
+    }
+    let shift = matches!(op, "LEFT_SHIFT" | "RIGHT_SHIFT" | "UNSIGNED_RIGHT_SHIFT");
+    macro_rules! integral {
+        ($x:expr, $y:expr, $case:ident, $unsigned:ty, $signed:ty) => {{
+            let (x, y) = ($x, $y);
+            match op {
+                "LESS_THAN" => Value::Boolean(x < y),
+                "GREATER_THAN" => Value::Boolean(x > y),
+                "LESS_THAN_EQUAL" => Value::Boolean(x <= y),
+                "GREATER_THAN_EQUAL" => Value::Boolean(x >= y),
+                "PLUS" => Value::$case(x.wrapping_add(y)),
+                "MINUS" => Value::$case(x.wrapping_sub(y)),
+                "MULTIPLY" => Value::$case(x.wrapping_mul(y)),
+                "DIVIDE" if y != 0 => Value::$case(x.wrapping_div(y)),
+                "REMAINDER" if y != 0 => Value::$case(x.wrapping_rem(y)),
+                "DIVIDE" | "REMAINDER" => return Err(h.throw("java.lang.ArithmeticException")),
+                "OR" => Value::$case(x | y),
+                "AND" => Value::$case(x & y),
+                "XOR" => Value::$case(x ^ y),
+                "LEFT_SHIFT" => Value::$case(x.wrapping_shl(y as u32)),
+                "RIGHT_SHIFT" => Value::$case(x.wrapping_shr(y as u32)),
+                "UNSIGNED_RIGHT_SHIFT" => {
+                    Value::$case((x as $unsigned).wrapping_shr(y as u32) as $signed)
+                }
+                _ => return Err(h.throw("java.lang.VerifyError")),
+            }
+        }};
+    }
+    Ok(
+        if matches!(a, Value::Long(_)) || !shift && matches!(b, Value::Long(_)) {
+            integral!(long(h, a)?, long(h, b)?, Long, u64, i64)
+        } else {
+            integral!(
+                integer(h, a)?,
+                if shift {
+                    long(h, b)? as i32
+                } else {
+                    integer(h, b)?
+                },
+                Int,
+                u32,
+                i32
+            )
+        },
+    )
+}
+fn multi_array(h: &mut Heap, ty: &str, sizes: &[i32]) -> JavaResult {
+    if sizes.iter().any(|&n| n < 0) {
+        return Err(h.throw("java.lang.NegativeArraySizeException"));
+    }
+    fn make(h: &mut Heap, ty: &str, sizes: &[i32]) -> JavaResult {
+        let (Some(component), Some((&length, rest))) = (ty.strip_suffix("[]"), sizes.split_first())
+        else {
+            return Err(h.throw("java.lang.VerifyError"));
+        };
+        let array = h.array(component, length)?;
+        if !rest.is_empty() {
+            for i in 0..length {
+                let nested = make(h, component, rest)?;
+                h.array_put(array, i, nested)?;
+            }
+        }
+        Ok(array)
+    }
+    make(h, ty, sizes)
+}
+
+fn java_string(h: &mut Heap, v: Value) -> JavaResult<Vec<u16>> {
+    let text = match v {
+        Value::Null => "null".to_owned(),
+        Value::Boolean(v) => v.to_string(),
+        Value::Byte(v) => v.to_string(),
+        Value::Short(v) => v.to_string(),
+        Value::Char(v) => return Ok(vec![v]),
+        Value::Int(v) => v.to_string(),
+        Value::Long(v) => v.to_string(),
+        Value::Ref(_) => {
+            if let Some(units) = h.string_units(v) {
+                return Ok(units.to_vec());
+            }
+            let converted = call(h, v, "java.lang.Object#toString()", &[], true)?;
+            if let Some(units) = h.string_units(converted) {
+                return Ok(units.to_vec());
+            }
+            if converted == Value::Null {
+                "null".to_owned()
+            } else {
+                return Err(h.throw("java.lang.VerifyError"));
+            }
+        }
+        _ => return Err(h.throw("java.lang.VerifyError")),
+    };
+    Ok(text.encode_utf16().collect())
+}
+fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> JavaResult {
+    let arg = args.first().copied().unwrap_or(Value::Void);
+    match id {
+        "java.lang.Object#<init>()" => Ok(Value::Void),
+        "java.lang.Object#equals(java.lang.Object)" => Ok(Value::Boolean(receiver == arg)),
+        "java.lang.Object#hashCode()" => Ok(Value::Int(h.identity_hash(receiver))),
+        "java.lang.Object#toString()" => {
+            let class = h.class(receiver).unwrap_or("java.lang.Object");
+            let text = format!("{}@{:x}", class, h.identity_hash(receiver) as u32);
+            Ok(h.string(text.encode_utf16().collect()))
+        }
+        "java.lang.String#toString()" => Ok(receiver),
+        "java.lang.String#equals(java.lang.Object)" => Ok(Value::Boolean(
+            h.string_units(receiver)
+                .is_some_and(|s| Some(s) == h.string_units(arg)),
+        )),
+        "java.lang.String#hashCode()" => Ok(Value::Int(
+            h.string_units(receiver)
+                .unwrap_or_default()
+                .iter()
+                .fold(0_i32, |acc, &c| {
+                    acc.wrapping_mul(31).wrapping_add(i32::from(c))
+                }),
+        )),
+        "java.lang.String#length()" => Ok(Value::Int(
+            h.string_units(receiver).unwrap_or_default().len() as i32,
+        )),
+        "java.lang.String#isEmpty()" => Ok(Value::Boolean(
+            h.string_units(receiver).unwrap_or_default().is_empty(),
+        )),
+        "java.lang.String#charAt(int)" => {
+            let i = integer(h, arg)? as usize;
+            h.string_units(receiver)
+                .and_then(|units| units.get(i))
+                .copied()
+                .map(Value::Char)
+                .ok_or_else(|| h.throw("java.lang.StringIndexOutOfBoundsException"))
+        }
+        name if name.starts_with("java.lang.") && name.ends_with("#<init>()") => Ok(Value::Void),
+        name if name.starts_with("java.io.PrintStream#print") => {
+            let units = if arg == Value::Void {
+                Vec::new()
+            } else if name.ends_with("(char[])") {
+                let length = h.array_length(arg)?;
+                let length = integer(h, length)?;
+                let mut units = Vec::new();
+                for i in 0..length {
+                    let v = h.array_get(arg, i)?;
+                    if let Value::Char(unit) = v {
+                        units.push(unit);
+                    } else {
+                        return Err(h.throw("java.lang.VerifyError"));
+                    }
+                }
+                units
+            } else {
+                java_string(h, arg)?
+            };
+            // Java's UTF-8 PrintStream replaces malformed UTF-16 with '?' by default.
+            let text: String = char::decode_utf16(units)
+                .map(|x| x.unwrap_or('?'))
+                .collect();
+            let mut stdout = io::stdout().lock();
+            let _ = stdout.write_all(text.as_bytes());
+            if name.starts_with("java.io.PrintStream#println") {
+                let _ = stdout.write_all(if cfg!(windows) { b"\r\n" } else { b"\n" });
+            }
+            let _ = stdout.flush();
+            Ok(Value::Void)
+        }
+        _ => Err(h.throw("java.lang.NoSuchMethodError")),
+    }
+}
