@@ -195,7 +195,7 @@ struct Chunk {
     total: i64,
 }
 
-fn new_list(heap: &mut Heap) -> JavaResult {
+pub(crate) fn new_list(heap: &mut Heap) -> JavaResult {
     let list = heap.object(ARRAY_LIST, &[]);
     list::initialize(heap, list, &[])?;
     Ok(list)

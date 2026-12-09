@@ -175,7 +175,7 @@ impl RepositorySql {
     }
 }
 
-fn identifier(value: &str) -> bool {
+pub(crate) fn identifier(value: &str) -> bool {
     let mut bytes = value.bytes();
     value.len() <= 63
         && matches!(bytes.next(), Some(b'a'..=b'z' | b'_'))

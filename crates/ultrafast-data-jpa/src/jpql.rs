@@ -71,8 +71,16 @@ impl Statement {
 #[derive(Debug)]
 pub struct Query {
     pub select: Statement,
+    projects_root_entity: bool,
     /// None when Spring callers must supply an explicit count (grouped or aggregate queries).
     pub count: Option<Statement>,
+}
+
+impl Query {
+    /// Whether each result row is a projection of the full root entity.
+    pub fn projects_root_entity(&self) -> bool {
+        self.projects_root_entity
+    }
 }
 
 #[derive(Debug)]
@@ -1053,6 +1061,7 @@ fn compile_query(
             parameters,
         )?)
     };
+    let projects_root_entity = matches!(projection.as_slice(), [(Value::Entity(0), None)]);
     let mut projection = compiler.selections_sql(&projection)?;
     if fetch.is_some() {
         projection.push_str(", ");
@@ -1066,6 +1075,7 @@ fn compile_query(
                 compiler.params.clone(),
             )?,
             count,
+            projects_root_entity,
         },
         fetch,
     ))

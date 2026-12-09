@@ -167,11 +167,14 @@ impl<E: Entity> Repository<E> {
         if keys.is_empty() {
             return Ok(Vec::new());
         }
-        let foreign = self.sql.identifier(foreign);
-        let mut sql = format!("{} WHERE {foreign} IN (:keys)", self.sql.find_all());
-        if let Some(col) = order {
-            sql.push_str(&format!(" ORDER BY {}", self.sql.identifier(col)));
-        }
+        let mut sql = self.sql.find_all();
+        crate::relationship::foreign_filter(
+            &mut sql,
+            foreign,
+            ":keys",
+            order.map(|column| (column, false)),
+            self.sql.dialect,
+        )?;
         let params = MapSqlParameterSource::new().add_list("keys", keys.iter().cloned());
         self.named_query(&sql, &params).await
     }

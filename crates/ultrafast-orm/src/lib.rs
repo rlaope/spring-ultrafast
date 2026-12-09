@@ -17,6 +17,7 @@ pub use page::{Page, Pageable};
 pub use query::escape_like;
 #[doc(hidden)]
 pub use query::{Filter, Order};
+pub mod relationship;
 mod sql;
 pub use repository::Repository;
 pub use sql::RepositorySql;

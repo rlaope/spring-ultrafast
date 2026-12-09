@@ -1,4 +1,6 @@
 //! Metadata-planned Spring Data proxies over the Boot-owned JDBC DataSource.
+mod associations;
+use associations::{Association, Collection};
 use sqlx::{
     ColumnIndex, PgPool, Postgres, Row, Sqlite, SqlitePool, Transaction, error::ErrorKind,
     postgres::PgRow, sqlite::SqliteRow,
@@ -33,6 +35,7 @@ const COLUMN: &str = "jakarta.persistence.Column";
 const QUERY: &str = "org.springframework.data.jpa.repository.Query";
 const STORE: &str = "ultrafast.jpa#store";
 const TEXT: &str = "Ljava/lang/String;";
+const DATE: &str = "Ljava/time/LocalDate;";
 const BOXED_INT: &str = "Ljava/lang/Integer;";
 const BOXED_ID: &str = "Ljava/lang/Long;";
 const DATA_ACCESS: &str = "org.springframework.dao.DataAccessException";
@@ -134,6 +137,7 @@ pub fn save_and_flush(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaR
 struct Column {
     field: MemberId<'static>,
     name: String,
+    reference: Option<Box<Entity>>,
 }
 
 fn column_name(field: &FieldMetadata) -> Result<String, String> {
@@ -234,19 +238,36 @@ struct Entity {
     table: &'static str,
     id: MemberId<'static>,
     fields: Vec<Column>,
+    collections: Vec<Collection>,
+    find_all_sql: String,
     find_sql: String,
     save_sql: String,
     insert_sql: Option<String>,
 }
 
+struct EntityPlanner<'a> {
+    metadata: &'a AppMetadata,
+    consumed: &'a mut BTreeSet<(&'static str, &'static str)>,
+    active: BTreeSet<&'static str>,
+    dialect: Dialect,
+}
+
+impl EntityPlanner<'_> {
+    fn plan(&mut self, class: &ClassMetadata, generic_id: Option<&str>) -> Result<Entity, String> {
+        self.active.insert(class.name);
+        let result = Entity::plan(class, generic_id, self);
+        self.active.remove(class.name);
+        result
+    }
+}
+
 impl Entity {
     fn plan(
         class: &ClassMetadata,
-        metadata: &AppMetadata,
-        generic_id: &str,
-        consumed: &mut BTreeSet<(&'static str, &'static str)>,
-        dialect: Dialect,
+        generic_id: Option<&str>,
+        context: &mut EntityPlanner<'_>,
     ) -> Result<Self, String> {
+        let dialect = context.dialect;
         let origin = class.origin;
         let Some(entity) = site(class.annotations, ENTITY) else {
             return Err(at(
@@ -303,12 +324,25 @@ impl Entity {
         let mut id = None;
         let mut identity = false;
         let mut fields = Vec::<Column>::new();
-        for declaring in mapped_hierarchy(class, metadata, consumed)? {
+        let mut collections = Vec::new();
+        for declaring in mapped_hierarchy(class, context.metadata, context.consumed)? {
             for field in declaring
                 .fields
                 .iter()
                 .filter(|f| f.modifiers & (0x0008 | 0x0080) == 0)
             {
+                if let Some(relation) = associations::parse(field, context)? {
+                    if site(field.annotations, ID).is_some()
+                        || site(field.annotations, GENERATED).is_some()
+                    {
+                        return Err(at(field.origin, "an association cannot be the id field"));
+                    }
+                    match relation {
+                        Association::Column(column) => fields.push(column),
+                        Association::Collection(collection) => collections.push(collection),
+                    }
+                    continue;
+                }
                 if field.modifiers & 0x0010 != 0 {
                     return Err(at(
                         field.origin,
@@ -317,13 +351,18 @@ impl Entity {
                 }
                 let generation = site(field.annotations, GENERATED);
                 if let Some(annotation) = site(field.annotations, ID) {
-                    if field.id.descriptor != generic_id || id.replace(field.id).is_some() {
+                    if !matches!(field.id.descriptor, BOXED_INT | BOXED_ID)
+                        || generic_id.is_some_and(|id| id != field.id.descriptor)
+                        || id.replace(field.id).is_some()
+                    {
                         return Err(at(
                             source(annotation),
                             "translated entity requires one Integer or Long id matching its repository",
                         ));
                     }
-                    consumed.insert((annotation.target, annotation.name));
+                    context
+                        .consumed
+                        .insert((annotation.target, annotation.name));
                     if let Some(generation) = generation {
                         let mut strategy = false;
                         for (key, value) in generation.arguments {
@@ -349,12 +388,14 @@ impl Entity {
                             ));
                         }
                         identity = true;
-                        consumed.insert((generation.target, generation.name));
+                        context
+                            .consumed
+                            .insert((generation.target, generation.name));
                     }
-                } else if field.id.descriptor != TEXT || generation.is_some() {
+                } else if !matches!(field.id.descriptor, TEXT | DATE) || generation.is_some() {
                     return Err(at(
                         field.origin,
-                        "translated persistent field must be String or an Integer/Long @Id",
+                        "translated persistent field must be String, LocalDate or an Integer/Long @Id",
                     ));
                 }
                 let name = column_name(field)?;
@@ -368,12 +409,24 @@ impl Entity {
                     ));
                 }
                 if let Some(tag) = site(field.annotations, COLUMN) {
-                    consumed.insert((tag.target, tag.name));
+                    context.consumed.insert((tag.target, tag.name));
                 }
                 fields.push(Column {
                     field: field.id,
                     name,
+                    reference: None,
                 });
+            }
+        }
+        for (index, field) in fields.iter().enumerate() {
+            if fields[..index]
+                .iter()
+                .any(|prior| prior.name == field.name || prior.field.name == field.field.name)
+                || collections
+                    .iter()
+                    .any(|rel| rel.field.name == field.field.name)
+            {
+                return Err(at(origin, "duplicate translated JPA property or column"));
             }
         }
         let id = id.ok_or_else(|| at(origin, "translated entity requires one @Id"))?;
@@ -404,7 +457,8 @@ impl Entity {
             (0..len).map(|i| binds.marker(i)).collect::<Vec<_>>()
         };
         let identifiers = columns.join(", ");
-        let find_sql = format!("SELECT {identifiers} FROM {from} WHERE {key} = {marker}");
+        let find_all_sql = format!("SELECT {identifiers} FROM {from}");
+        let find_sql = format!("{find_all_sql} WHERE {key} = {marker}");
         let (save_sql, insert_sql) = if identity {
             let insert_columns = non_id.join(", ");
             let mut positions = markers(fields.len());
@@ -441,7 +495,9 @@ impl Entity {
             )
         };
         for annotation in [table, entity] {
-            consumed.insert((annotation.target, annotation.name));
+            context
+                .consumed
+                .insert((annotation.target, annotation.name));
         }
         Ok(Self {
             class: class.name,
@@ -449,16 +505,41 @@ impl Entity {
             table: table_name,
             id,
             fields,
+            collections,
+            find_all_sql,
             find_sql,
             save_sql,
             insert_sql,
         })
     }
 
+    fn id_column(&self) -> &str {
+        self.fields
+            .iter()
+            .find(|f| f.field == self.id)
+            .map_or("", |f| &f.name)
+    }
+
+    fn has_read_only_association(&self) -> bool {
+        self.collections
+            .iter()
+            .any(|collection| collection.foreign.is_none())
+    }
+
+    fn bound_id(&self, heap: &mut Heap, id: i64) -> JavaResult<SqlValue> {
+        if self.id.descriptor == BOXED_INT {
+            i32::try_from(id)
+                .map(SqlValue::I32)
+                .map_err(|e| database_error(heap, e))
+        } else {
+            Ok(SqlValue::I64(id))
+        }
+    }
+
     fn row(&self, row: &DbRow) -> Result<Vec<SqlValue>, String> {
         self.fields
             .iter()
-            .map(|f| row.named(&f.name, f.field == self.id))
+            .map(|f| row.named(&f.name, f.field == self.id || f.reference.is_some()))
             .collect()
     }
 
@@ -470,43 +551,93 @@ impl Entity {
         };
         heap.box_primitive(number)
     }
+    fn load(&self, heap: &mut Heap, key: SqlValue) -> JavaResult {
+        let Some(id) = key.as_i64() else {
+            return Ok(Value::Null);
+        };
+        if let Some(value) = store(heap)?.identities.get(&(self.class, id)) {
+            return Ok(*value);
+        }
+        let records = rows(heap, &self.find_sql, vec![key], false)?;
+        match records.first() {
+            Some(row) => self.hydrate_row(heap, row),
+            None => Ok(Value::Null),
+        }
+    }
 
-    fn hydrate(&self, heap: &mut Heap, values: &[SqlValue]) -> JavaResult {
+    fn hydrate_row(&self, heap: &mut Heap, row: &DbRow) -> JavaResult {
+        let fields = self.row(row).map_err(|err| database_error(heap, err))?;
+        self.hydrate(heap, &fields, false)
+    }
+
+    fn hydrate(&self, heap: &mut Heap, values: &[SqlValue], refresh: bool) -> JavaResult {
         let index = self
             .fields
             .iter()
             .position(|f| f.field == self.id)
             .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
-        let Some(id) = values.get(index).and_then(SqlValue::as_i64) else {
-            return Err(heap.throw("java.lang.VerifyError"));
-        };
-        let reference = store(heap)?.identities.get(&(self.class, id)).copied();
-        let reference = match reference {
+        let id = values
+            .get(index)
+            .and_then(SqlValue::as_i64)
+            .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+        let reference = match store(heap)?.identities.get(&(self.class, id)).copied() {
+            Some(value) if !refresh => return Ok(value),
             Some(value) => value,
             None => heap.app_construct(self.class, "()V", &[])?,
         };
+        // Register only after a complete graph was hydrated. Cyclic eager metadata is rejected.
         for (column, value) in self.fields.iter().zip(values) {
             let field = column.field;
             let value = if field == self.id {
                 self.key_value(heap, id)?
+            } else if let Some(target) = &column.reference {
+                target.load(heap, value.clone())?
             } else {
                 match value {
                     SqlValue::Null => Value::Null,
+                    SqlValue::Date(date) if field.descriptor == DATE => java_date(heap, *date)?,
+                    SqlValue::Text(s) if field.descriptor == DATE => {
+                        let date = s.parse().map_err(|e| database_error(heap, e))?;
+                        java_date(heap, date)?
+                    }
                     SqlValue::Text(s) => heap.string(s.encode_utf16().collect()),
                     _ => return Err(heap.throw("java.lang.VerifyError")),
                 }
             };
             heap.app_write_field(field, Some(reference), value)?;
         }
-        let state = store(heap)?;
-        if state.transaction.is_some() {
-            state.identities.insert((self.class, id), reference);
+        for collection in &self.collections {
+            let owner = self.bound_id(heap, id)?;
+            let records = rows(heap, &collection.select, vec![owner], false)?;
+            let values = records
+                .iter()
+                .map(|row| collection.target.hydrate_row(heap, row))
+                .collect::<JavaResult<Vec<_>>>()?;
+            associations::populate(heap, reference, collection, values)?;
         }
+        store(heap)?.identities.insert((self.class, id), reference);
         Ok(reference)
     }
 }
 
+fn java_date(heap: &mut Heap, date: chrono::NaiveDate) -> JavaResult {
+    use chrono::Datelike;
+    ultrafast_jdk::time::local_date_type(heap);
+    ultrafast_jdk::time::local_date_of(
+        heap,
+        &[
+            Value::Int(date.year()),
+            Value::Int(date.month() as i32),
+            Value::Int(date.day() as i32),
+        ],
+    )
+}
+
 enum Method {
+    ById,
+    All,
+    AllPaged(Dialect),
+    EntityList(jpql::Statement),
     Search(DerivedQuery),
     Scalar(jpql::Statement),
 }
@@ -567,8 +698,19 @@ impl Plan {
                     matches!(c.origin, Origin::Source { .. }) && c.binary_name == entity_binary
                 })
                 .ok_or_else(|| at(class.origin, "repository entity has no translated metadata"))?;
-            let entity =
-                Entity::plan(entity_class, metadata, id_type, &mut plan.consumed, dialect)?;
+            let entity = EntityPlanner {
+                metadata,
+                consumed: &mut plan.consumed,
+                active: BTreeSet::new(),
+                dialect,
+            }
+            .plan(entity_class, Some(id_type))?;
+            if class.interfaces[0] == JPA && entity.has_read_only_association() {
+                return Err(at(
+                    class.origin,
+                    "translated JoinTable associations require a read-only Repository",
+                ));
+            }
             let columns = entity
                 .fields
                 .iter()
@@ -577,6 +719,7 @@ impl Plan {
             let field_types = entity
                 .fields
                 .iter()
+                .filter(|f| f.reference.is_none() && f.field.descriptor != DATE)
                 .map(|f| derived::Field {
                     property: f.field.name,
                     kind: if f.field == entity.id {
@@ -631,15 +774,36 @@ impl Plan {
                         jpql::compile_for_dialect(query, std::slice::from_ref(&catalog), dialect)
                             .map_err(|e| e.at(file, line))?;
                     if method.id.descriptor != "(J)Ljava/lang/String;"
+                        || result.projects_root_entity()
                         || result.select.parameters.as_slice() != [jpql::Parameter::Positional(1)]
                     {
-                        return Err(at(
-                            source(annotation),
-                            "translated JPQL supports scalar String results with one positional long id",
-                        ));
+                        let expected = format!("()Ljava/util/List<L{};>;", entity_class.binary_name.replace('.', "/"));
+                        if method.generic_signature != Some(expected.as_str())
+                            || !result.select.parameters.is_empty()
+                            || !result.projects_root_entity()
+                        {
+                            return Err(at(source(annotation), "translated JPQL supports scalar String with a long id or an unbound full entity List"));
+                        }
+                        plan.consumed.insert((annotation.target, annotation.name));
+                        Method::EntityList(result.select)
+                    } else {
+                        plan.consumed.insert((annotation.target, annotation.name));
+                        Method::Scalar(result.select)
                     }
-                    plan.consumed.insert((annotation.target, annotation.name));
-                    Method::Scalar(result.select)
+                } else if method.id.name == "findById"
+                    && (method.id.descriptor == format!("({id_type})Ljava/util/Optional;")
+                        || method.id.descriptor == FIND.descriptor)
+                    && method.generic_signature == Some(format!("({id_type})Ljava/util/Optional<L{};>;", entity_class.binary_name.replace('.', "/")).as_str())
+                {
+                    Method::ById
+                } else if method.id.name == "findAll" && method.id.descriptor == "()Ljava/util/Collection;"
+                    && method.generic_signature == Some(format!("()Ljava/util/Collection<L{};>;", entity_class.binary_name.replace('.', "/")).as_str())
+                {
+                    Method::All
+                } else if method.id.name == "findAll" && method.id.descriptor == "(Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page;"
+                    && method.generic_signature == Some(format!("(Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page<L{};>;", entity_class.binary_name.replace('.', "/")).as_str())
+                {
+                    Method::AllPaged(dialect)
                 } else {
                     let expected = format!(
                         "Lorg/springframework/data/domain/Page<L{};>;",
@@ -877,8 +1041,8 @@ impl DbRow {
     fn named(&self, name: &str, number: bool) -> Result<SqlValue, String> {
         match self {
             Self::H2(row) if number => row
-                .try_get(name)
-                .map(SqlValue::I64)
+                .try_get::<Option<i64>, _>(name)
+                .map(|value| value.map_or(SqlValue::Null, SqlValue::I64))
                 .map_err(|e| e.to_string()),
             Self::H2(row) => row
                 .try_get::<Option<String>, _>(name)
@@ -930,6 +1094,7 @@ fn rows(heap: &mut Heap, sql: &str, values: Vec<SqlValue>, write: bool) -> JavaR
                             SqlValue::I32(i) => query.bind(i),
                             SqlValue::I64(i) => query.bind(i),
                             SqlValue::Text(s) => query.bind(s),
+                            SqlValue::Date(d) => query.bind(d.to_string()),
                             _ => {
                                 return Err(sqlx::Error::Protocol(
                                     "unsupported translated H2 bind type".into(),
@@ -1011,7 +1176,160 @@ fn host_sql(heap: &mut Heap, value: Value) -> JavaResult<SqlValue> {
     }
 }
 
+fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
+    if !heap.is_instance(bean, entity.class) || entity.has_read_only_association() {
+        return Err(crate::argument(
+            heap,
+            "unsupported entity in association save",
+        ));
+    }
+    let mut values = Vec::new();
+    let mut key = SqlValue::Null;
+    for column in &entity.fields {
+        let field = column.field;
+        let value = heap.app_read_field(field, Some(bean))?;
+        let value = if let Some(target) = &column.reference {
+            if value == Value::Null {
+                SqlValue::Null
+            } else {
+                let id = heap.app_read_field(target.id, Some(value))?;
+                if id == Value::Null {
+                    return Err(database_error(
+                        heap,
+                        "transient ManyToOne target without cascade",
+                    ));
+                }
+                host_sql(heap, id)?
+            }
+        } else if field.descriptor == DATE && value != Value::Null {
+            let text = ultrafast_jdk::time::date_text(heap, value, &[])?;
+            let Some(units) = heap.string_units(text) else {
+                return Err(heap.throw("java.lang.VerifyError"));
+            };
+            let text = String::from_utf16(units).map_err(|err| database_error(heap, err))?;
+            SqlValue::Date(text.parse().map_err(|err| database_error(heap, err))?)
+        } else {
+            host_sql(heap, value)?
+        };
+        if field == entity.id {
+            key = value.clone();
+            if entity.insert_sql.is_some() {
+                continue;
+            }
+        }
+        values.push(value);
+    }
+    if let Some(insert) = &entity.insert_sql {
+        if key.is_null() {
+            let records = rows(heap, insert, values, false)?;
+            let [row] = records.as_slice() else {
+                return Err(database_error(
+                    heap,
+                    "insert did not return one generated id",
+                ));
+            };
+            let id = row.identity().map_err(|e| database_error(heap, e))?;
+            let boxed = entity.key_value(heap, id)?;
+            heap.app_write_field(entity.id, Some(bean), boxed)?;
+            key = entity.bound_id(heap, id)?;
+        } else {
+            values.push(key.clone());
+            if rows(heap, &entity.save_sql, values, false)?.len() != 1 {
+                return Err(database_error(
+                    heap,
+                    "assigned IDENTITY entity no longer exists",
+                ));
+            }
+        }
+    } else {
+        if key.is_null() {
+            return Err(crate::argument(heap, "An assigned id is required"));
+        }
+        rows(heap, &entity.save_sql, values, true)?;
+    }
+    for collection in &entity.collections {
+        let (Some(link), Some(unlink)) = (&collection.link, &collection.unlink) else {
+            return Err(heap.throw("java.lang.VerifyError"));
+        };
+        let set = heap.app_read_field(collection.field, Some(bean))?;
+        let children = associations::read_collection(heap, set)?;
+        let target = &collection.target;
+        let prior = rows(heap, &collection.select, vec![key.clone()], false)?;
+        let mut retained = BTreeSet::new();
+        for child in children {
+            save_graph(heap, target, child)?;
+            let child_id = heap.app_read_field(target.id, Some(child))?;
+            let child_key = host_sql(heap, child_id)?;
+            let id = child_key
+                .as_i64()
+                .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+            retained.insert(id);
+            rows(heap, link, vec![key.clone(), child_key], true)?;
+        }
+        for row in prior {
+            let id = row
+                .named(target.id_column(), true)
+                .map_err(|err| database_error(heap, err))?
+                .as_i64()
+                .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+            if !retained.contains(&id) {
+                let child = target.bound_id(heap, id)?;
+                rows(heap, unlink, vec![key.clone(), child], true)?;
+            }
+        }
+    }
+    let id = key
+        .as_i64()
+        .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+    store(heap)?.identities.insert((entity.class, id), bean);
+    Ok(bean)
+}
+
+fn save_associations(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
+    if store(heap)?.read_only {
+        return Err(database_error(
+            heap,
+            "cannot save an association graph in a read-only transaction",
+        ));
+    }
+    let owns = begin(heap, false)?;
+    let saved = save_graph(heap, entity, bean);
+    if owns {
+        let completion = finish(heap, saved.is_ok());
+        saved.and_then(|value| completion.map(|()| value))
+    } else if saved.is_err() {
+        rollback_only(heap)?;
+        saved
+    } else {
+        saved
+    }
+}
+
+fn page_request(heap: &mut Heap, pageable: Value) -> JavaResult<Pageable> {
+    let Value::Int(index) = crate::page_number(heap, pageable, &[])? else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let Value::Int(size) = crate::page_size(heap, pageable, &[])? else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    Pageable::new(i64::from(index), i64::from(size)).map_err(|e| database_error(heap, e))
+}
+
 fn invoke(
+    heap: &mut Heap,
+    method: MemberId<'static>,
+    receiver: Value,
+    args: &[Value],
+) -> JavaResult {
+    let standalone = store(heap)?.transaction.is_none();
+    let result = invoke_repository(heap, method, receiver, args);
+    if standalone {
+        store(heap)?.identities.clear();
+    }
+    result
+}
+
+fn invoke_repository(
     heap: &mut Heap,
     method: MemberId<'static>,
     receiver: Value,
@@ -1019,22 +1337,20 @@ fn invoke(
 ) -> JavaResult {
     let repo = Arc::clone(heap.native_mut::<Arc<Repository>>(receiver)?);
     let entity = &repo.entity;
-    if method == FIND {
+    let method_plan = repo
+        .methods
+        .iter()
+        .find(|(id, _)| *id == method)
+        .map(|(_, plan)| plan);
+    if method == FIND || matches!(method_plan, Some(Method::ById)) {
         let [id] = *args else {
             return Err(heap.throw("java.lang.VerifyError"));
         };
         let key = host_sql(heap, id)?;
-        let Some(id) = key.as_i64() else {
+        if key.is_null() {
             return Err(crate::argument(heap, "The given id must not be null"));
-        };
-        let found = store(heap)?.identities.get(&(entity.class, id)).copied();
-        let mut result = found.unwrap_or(Value::Null);
-        if found.is_none()
-            && let Some(row) = rows(heap, &entity.find_sql, vec![key], false)?.first()
-        {
-            let fields = entity.row(row).map_err(|err| database_error(heap, err))?;
-            result = entity.hydrate(heap, &fields)?;
         }
+        let result = entity.load(heap, key)?;
         return ultrafast_jdk::optional::of_nullable(heap, &[result]);
     }
     if method == SAVE {
@@ -1043,6 +1359,14 @@ fn invoke(
         };
         if !heap.is_instance(bean, entity.class) {
             return Err(crate::argument(heap, "Entity must not be null"));
+        }
+        if !entity.collections.is_empty()
+            || entity
+                .fields
+                .iter()
+                .any(|f| f.reference.is_some() || f.field.descriptor == DATE)
+        {
+            return save_associations(heap, entity, bean);
         }
         let mut values = Vec::new();
         let mut id_value = SqlValue::Null;
@@ -1091,7 +1415,7 @@ fn invoke(
                 ));
             };
             let fields = entity.row(row).map_err(|e| database_error(heap, e))?;
-            return entity.hydrate(heap, &fields);
+            return entity.hydrate(heap, &fields, true);
         }
         if id_value.is_null() {
             return Err(crate::argument(heap, "An assigned id is required"));
@@ -1099,12 +1423,50 @@ fn invoke(
         if !store(heap)?.read_only {
             rows(heap, &entity.save_sql, values.clone(), true)?;
         }
-        return entity.hydrate(heap, &values);
+        return entity.hydrate(heap, &values, true);
     }
-    let Some((_, plan)) = repo.methods.iter().find(|(id, _)| *id == method) else {
+    let Some(plan) = method_plan else {
         return Err(heap.throw("java.lang.AbstractMethodError"));
     };
     match plan {
+        Method::ById => Err(heap.throw("java.lang.VerifyError")),
+        Method::All | Method::EntityList(_) => {
+            let sql = match plan {
+                Method::EntityList(statement) => &statement.sql,
+                _ => &entity.find_all_sql,
+            };
+            let data = rows(heap, sql, Vec::new(), false)?;
+            let result = crate::page::new_list(heap)?;
+            for row in &data {
+                let value = entity.hydrate_row(heap, row)?;
+                heap.invoke_virtual(result, "add(java.lang.Object)", &[value])?;
+            }
+            Ok(result)
+        }
+        Method::AllPaged(dialect) => {
+            let [pageable] = *args else {
+                return Err(heap.throw("java.lang.VerifyError"));
+            };
+            let page = page_request(heap, pageable)?;
+            let sql = format!(
+                "{}{}",
+                entity.find_all_sql,
+                dialect.page(page.size(), page.offset())
+            );
+            let data = rows(heap, &sql, Vec::new(), false)?;
+            let content = data
+                .iter()
+                .map(|row| entity.hydrate_row(heap, row))
+                .collect::<JavaResult<Vec<_>>>()?;
+            let count = format!("SELECT count(*) FROM {}", dialect.identifier(entity.table));
+            let result = rows(heap, &count, Vec::new(), false)?;
+            let total = result
+                .first()
+                .ok_or_else(|| heap.throw("java.lang.VerifyError"))?
+                .count()
+                .map_err(|err| database_error(heap, err))?;
+            crate::page_from_values(heap, &content, pageable, total)
+        }
         Method::Scalar(plan) => {
             let [Value::Long(id)] = *args else {
                 return Err(heap.throw("java.lang.VerifyError"));
@@ -1132,14 +1494,7 @@ fn invoke(
             let [prefix, pageable] = *args else {
                 return Err(heap.throw("java.lang.VerifyError"));
             };
-            let Value::Int(index) = crate::page_number(heap, pageable, &[])? else {
-                return Err(heap.throw("java.lang.VerifyError"));
-            };
-            let Value::Int(size) = crate::page_size(heap, pageable, &[])? else {
-                return Err(heap.throw("java.lang.VerifyError"));
-            };
-            let page = Pageable::new(i64::from(index), i64::from(size))
-                .map_err(|e| database_error(heap, e))?;
+            let page = page_request(heap, pageable)?;
             let prefix = host_sql(heap, prefix)?;
             let query = plan
                 .bind(&[derived::Argument::Scalar(prefix)], Some(page))
@@ -1147,8 +1502,7 @@ fn invoke(
             let data = rows(heap, &query.sql, query.args.clone(), false)?;
             let mut content = Vec::new();
             for row in &data {
-                let fields = entity.row(row).map_err(|err| database_error(heap, err))?;
-                content.push(entity.hydrate(heap, &fields)?);
+                content.push(entity.hydrate_row(heap, row)?);
             }
             let count = i64::try_from(content.len()).map_err(|err| database_error(heap, err))?;
             let total = if count < page.size() && (page.offset() == 0 || count != 0) {
