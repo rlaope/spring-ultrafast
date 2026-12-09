@@ -232,3 +232,52 @@ symbol = "java.lang.String#<init>(char[])"
 descriptor = "([C)V"
 rust = "adapter_fixture::string_chars"
 crate = "adapter-fixture"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.RuntimeException#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+rust = "adapter_fixture::throwable_with_message"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.lang.IllegalArgumentException#<init>(java.lang.Throwable)"
+descriptor = "(Ljava/lang/Throwable;)V"
+rust = "adapter_fixture::throwable_from_cause"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Throwable#getMessage()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::throwable_message"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Throwable#getCause()"
+descriptor = "()Ljava/lang/Throwable;"
+rust = "adapter_fixture::throwable_cause"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Throwable#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::throwable_string"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Throwable#addSuppressed(java.lang.Throwable)"
+descriptor = "(Ljava/lang/Throwable;)V"
+rust = "adapter_fixture::throwable_suppress"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.NullPointerException#getMessage()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::throwable_message"
+crate = "adapter-fixture"

@@ -743,7 +743,16 @@ fn dispatch_virtual(h: &mut Heap, this: Value, sig: &str, fallback: &str, args: 
         ("java.lang.String", "toString()") => "java.lang.String#toString()",
         _ => {{
             if let Some(native) = h.native_virtual(this,sig) {{ return native(h,this,args); }}
-            fallback
+            if h.is_instance(this, "java.lang.Throwable") {{
+                match sig {{
+                    "toString()" => "java.lang.Throwable#toString()",
+                    "getLocalizedMessage()" => "java.lang.Throwable#getLocalizedMessage()",
+                    "getMessage()" => "java.lang.Throwable#getMessage()",
+                    "getCause()" => "java.lang.Throwable#getCause()",
+                    "getSuppressed()" => "java.lang.Throwable#getSuppressed()",
+                    _ => fallback,
+                }}
+            }} else {{ fallback }}
         }},
     }};
     call_direct(h, this, id, args)

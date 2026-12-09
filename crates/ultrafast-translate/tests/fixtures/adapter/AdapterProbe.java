@@ -85,6 +85,29 @@ public class AdapterProbe {
         catch (NullPointerException expected) { System.out.println("null bytes"); }
     }
 
+    static final class Detailed extends RuntimeException {
+        public String getLocalizedMessage() { return "localized"; }
+    }
+
+    static void throwables() {
+        RuntimeException cause = new RuntimeException("cause");
+        Throwable wrapper = new IllegalArgumentException(cause);
+        System.out.println(wrapper.getMessage());
+        System.out.println(wrapper.getCause() == cause);
+        System.out.println(wrapper.toString());
+        System.out.println(new IllegalArgumentException(new Detailed()).getMessage());
+        try { int[] values = {1}; System.out.println(values[4]); }
+        catch (ArrayIndexOutOfBoundsException expected) { System.out.println(expected.getMessage()); }
+        try { int zero = 0; System.out.println(1 / zero); }
+        catch (ArithmeticException expected) { System.out.println(expected.toString()); }
+        try { java.util.Objects.requireNonNull(null); }
+        catch (NullPointerException expected) {
+            System.out.println(expected.getMessage() == null);
+            wrapper.addSuppressed(expected);
+            System.out.println(wrapper.getSuppressed()[0] == expected);
+        }
+    }
+
     public static void main(String[] args) {
         System.out.println(qualifier().abs(argument()));
         System.out.println(order);
@@ -102,6 +125,7 @@ public class AdapterProbe {
         callbacks();
         classObjects();
         mappedStrings();
+        throwables();
         counter = null;
         try { counter.addAndGet(argument()); }
         catch (NullPointerException expected) { System.out.println(order); }

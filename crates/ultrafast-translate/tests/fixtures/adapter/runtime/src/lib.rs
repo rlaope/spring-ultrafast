@@ -236,6 +236,42 @@ pub fn string_chars(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult
     Ok(Value::Void)
 }
 
+pub fn throwable_from_cause(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [cause] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    h.initialize_throwable_from_cause(receiver, *cause)?;
+    Ok(Value::Void)
+}
+
+pub fn throwable_with_message(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [message] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    h.initialize_throwable(receiver, *message, None)?;
+    Ok(Value::Void)
+}
+
+pub fn throwable_message(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.throwable_message(receiver)
+}
+
+pub fn throwable_cause(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.throwable_cause(receiver)
+}
+
+pub fn throwable_string(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.throwable_to_string(receiver)
+}
+
+pub fn throwable_suppress(h: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [secondary] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    h.add_suppressed(receiver, *secondary)?;
+    Ok(Value::Void)
+}
+
 pub fn deprecated(h: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
     if site.target != "AdapterProbe" || site.name != "java.lang.Deprecated" || site.line != 1 {
         return Err(h.throw("java.lang.VerifyError"));

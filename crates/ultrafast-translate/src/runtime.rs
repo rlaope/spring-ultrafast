@@ -114,6 +114,23 @@ struct Slot {
     payload: Payload,
 }
 
+#[derive(Debug)]
+struct ThrowableState {
+    message: Value,
+    cause: Option<Value>,
+    suppressed: Vec<Value>,
+}
+
+impl Default for ThrowableState {
+    fn default() -> Self {
+        Self {
+            message: Value::Null,
+            cause: None,
+            suppressed: Vec::new(),
+        }
+    }
+}
+
 /// A single isolated Java execution. References are heap-local and stable for
 /// its lifetime. This implementation retains all slots, including cycles.
 #[derive(Default, Debug)]
@@ -130,7 +147,7 @@ pub struct Heap {
     class_names: BTreeMap<String, (String, String)>,
     monitors: BTreeMap<usize, u32>,
     boxed: BTreeMap<(String, i64), Value>,
-    suppressed: BTreeMap<usize, Vec<Value>>,
+    throwables: BTreeMap<usize, ThrowableState>,
     native: BTreeMap<usize, Box<dyn Any + Send>>,
     native_virtual: BTreeMap<String, BTreeMap<String, VirtualAdapter>>,
     dispatch: Option<&'static dyn JavaDispatch>,
@@ -331,18 +348,104 @@ impl Heap {
         }
     }
 
-    pub fn add_suppressed(&mut self, primary: Value, secondary: Value) -> JavaResult<()> {
-        if primary == secondary {
-            return Err(self.throw("java.lang.IllegalArgumentException"));
+    pub fn initialize_throwable(
+        &mut self,
+        receiver: Value,
+        message: Value,
+        cause: Option<Value>,
+    ) -> JavaResult<()> {
+        let index = self.checked_index(receiver)?;
+        if !self.is_instance(receiver, "java.lang.Throwable")
+            || (message != Value::Null && self.string_units(message).is_none())
+            || cause
+                .is_some_and(|v| v != Value::Null && !self.is_instance(v, "java.lang.Throwable"))
+        {
+            return Err(self.throw("java.lang.VerifyError"));
         }
+        let state = self.throwables.entry(index).or_default();
+        state.message = message;
+        state.cause = cause;
+        Ok(())
+    }
+
+    pub fn initialize_throwable_from_cause(
+        &mut self,
+        receiver: Value,
+        cause: Value,
+    ) -> JavaResult<()> {
+        let message = if cause == Value::Null {
+            Value::Null
+        } else {
+            self.invoke_virtual(cause, "toString()", &[])?
+        };
+        self.initialize_throwable(receiver, message, Some(cause))
+    }
+
+    pub fn throwable_message(&mut self, receiver: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        Ok(self
+            .throwables
+            .get(&index)
+            .map_or(Value::Null, |state| state.message))
+    }
+
+    pub fn throwable_cause(&mut self, receiver: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        Ok(self
+            .throwables
+            .get(&index)
+            .and_then(|state| state.cause)
+            .unwrap_or(Value::Null))
+    }
+
+    pub fn throwable_to_string(&mut self, receiver: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        let class = self.java_class_name(&self.slots[index].class, false);
+        let mut units: Vec<u16> = class.encode_utf16().collect();
+        let message = if self.dispatch.is_some() {
+            self.invoke_virtual(receiver, "getLocalizedMessage()", &[])?
+        } else {
+            self.throwable_message(receiver)?
+        };
+        if message != Value::Null {
+            let Some(message) = self.string_units(message) else {
+                return Err(self.throw("java.lang.VerifyError"));
+            };
+            units.extend([58, 32]);
+            units.extend_from_slice(message);
+        }
+        Ok(self.string(units))
+    }
+
+    pub fn add_suppressed(&mut self, primary: Value, secondary: Value) -> JavaResult<()> {
         let i = self.checked_index(primary)?;
-        self.suppressed.entry(i).or_default().push(secondary);
+        if primary == secondary {
+            return Err(self.throw_with_message(
+                "java.lang.IllegalArgumentException",
+                "Self-suppression not permitted",
+            ));
+        }
+        if secondary == Value::Null {
+            return Err(self.throw_with_message(
+                "java.lang.NullPointerException",
+                "Cannot suppress a null exception.",
+            ));
+        }
+        self.throwables
+            .entry(i)
+            .or_default()
+            .suppressed
+            .push(secondary);
         Ok(())
     }
 
     pub fn get_suppressed(&mut self, primary: Value) -> JavaResult {
         let i = self.checked_index(primary)?;
-        let values = self.suppressed.get(&i).cloned().unwrap_or_default();
+        let values = self
+            .throwables
+            .get(&i)
+            .map(|state| state.suppressed.clone())
+            .unwrap_or_default();
         let result = self.array("java.lang.Throwable", values.len() as i32)?;
         for (i, v) in values.into_iter().enumerate() {
             self.array_put(result, i as i32, v)?;
@@ -616,7 +719,24 @@ impl Heap {
     }
 
     pub fn throw(&mut self, class: &str) -> Thrown {
-        Thrown(self.object(class, &[]))
+        let index = self.slots.len();
+        let value = self.object(class, &[]);
+        self.throwables.insert(index, ThrowableState::default());
+        Thrown(value)
+    }
+
+    pub fn throw_with_message(&mut self, class: &str, message: &str) -> Thrown {
+        let message = self.string(message.encode_utf16().collect());
+        let index = self.slots.len();
+        let value = self.object(class, &[]);
+        self.throwables.insert(
+            index,
+            ThrowableState {
+                message,
+                ..ThrowableState::default()
+            },
+        );
+        Thrown(value)
     }
 
     pub fn get(&mut self, receiver: Value, id: &str) -> JavaResult {
@@ -654,9 +774,17 @@ impl Heap {
             if let Some(&value) = elements.get(offset as usize) {
                 return Ok(value);
             }
-            return Err(self.throw("java.lang.ArrayIndexOutOfBoundsException"));
+            let len = elements.len();
+            return Err(self.array_bounds(offset, len));
         }
         Err(self.throw("java.lang.VerifyError"))
+    }
+
+    fn array_bounds(&mut self, offset: i32, len: usize) -> Thrown {
+        self.throw_with_message(
+            "java.lang.ArrayIndexOutOfBoundsException",
+            &format!("Index {offset} out of bounds for length {len}"),
+        )
     }
 
     pub fn array_put(&mut self, receiver: Value, offset: i32, value: Value) -> JavaResult {
@@ -669,7 +797,8 @@ impl Heap {
             return Err(self.throw("java.lang.VerifyError"));
         };
         if offset < 0 || offset as usize >= elements.len() {
-            return Err(self.throw("java.lang.ArrayIndexOutOfBoundsException"));
+            let len = elements.len();
+            return Err(self.array_bounds(offset, len));
         }
         let valid = if is_primitive(component) {
             primitive_type(value) == Some(component.as_str())

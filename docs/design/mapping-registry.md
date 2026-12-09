@@ -51,6 +51,12 @@ exactly once; `initialize_string_chars` copies a Java `char[]`, and
 `initialize_string_utf8` decodes a Java `byte[]` using the OpenJDK 18+ UTF-8
 default with Java malformed-sequence replacement.
 
+Exceptions thrown by an adapter use the same heap state as intrinsic faults.
+Constructors can call `initialize_throwable` (use `None` for an unset cause,
+`Some(Value::Null)` for an explicitly null cause) or
+`initialize_throwable_from_cause` for Java's virtual `cause.toString()` message.
+Use `throw_with_message` for a newly thrown exception with Rust text.
+
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
 ## Worked example

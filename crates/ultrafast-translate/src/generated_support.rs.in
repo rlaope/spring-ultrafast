@@ -152,7 +152,7 @@ fn binary(h: &mut Heap, op: &str, a: Value, b: Value) -> JavaResult {
                 "MULTIPLY" => Value::$case(x.wrapping_mul(y)),
                 "DIVIDE" if y != 0 => Value::$case(x.wrapping_div(y)),
                 "REMAINDER" if y != 0 => Value::$case(x.wrapping_rem(y)),
-                "DIVIDE" | "REMAINDER" => return Err(h.throw("java.lang.ArithmeticException")),
+                "DIVIDE" | "REMAINDER" => return Err(h.throw_with_message("java.lang.ArithmeticException", "/ by zero")),
                 "OR" => Value::$case(x | y),
                 "AND" => Value::$case(x & y),
                 "XOR" => Value::$case(x ^ y),
@@ -356,6 +356,10 @@ fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> Ja
             Ok(Value::Int(a - b))
         }
         "java.lang.Object#<init>()" => Ok(Value::Void),
+        "java.lang.Throwable#toString()" => h.throwable_to_string(receiver),
+        "java.lang.Throwable#getLocalizedMessage()" => h.invoke_virtual(receiver,"getMessage()",&[]),
+        "java.lang.Throwable#getMessage()" => h.throwable_message(receiver),
+        "java.lang.Throwable#getCause()" => h.throwable_cause(receiver),
         "java.lang.Throwable#getSuppressed()" => h.get_suppressed(receiver),
         "java.lang.Enum#ordinal()" => h.get(receiver,"$enum_ordinal"),
         "java.lang.Enum#name()" | "java.lang.Enum#toString()" => h.get(receiver,"$enum_name"),
@@ -394,7 +398,12 @@ fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> Ja
                 .map(Value::Char)
                 .ok_or_else(|| h.throw("java.lang.StringIndexOutOfBoundsException"))
         }
-        name if name.starts_with("java.lang.") && name.ends_with("#<init>()") => Ok(Value::Void),
+        name if name.starts_with("java.lang.") && name.ends_with("#<init>()") => {
+            if h.is_instance(receiver, "java.lang.Throwable") {
+                h.initialize_throwable(receiver, Value::Null, None)?;
+            }
+            Ok(Value::Void)
+        }
         name if name.starts_with("java.io.PrintStream#print") => {
             let units = if arg == Value::Void {
                 Vec::new()
