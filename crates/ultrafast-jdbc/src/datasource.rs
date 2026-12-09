@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use sqlx::pool::PoolConnection;
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::postgres::PgPoolOptions;
 use sqlx::{Executor, PgConnection, PgPool, Postgres};
 use ultrafast_context::core::env::StandardEnvironment;
 use ultrafast_tx::sync::{self, ResourceKey};
@@ -19,7 +19,7 @@ use ultrafast_tx::{
     TransactionObject, TransactionStatus, TxObject,
 };
 
-use crate::translate::translate_sqlx;
+use crate::{DatabaseUrl, translate::translate_sqlx};
 
 struct Inner {
     pool: PgPool,
@@ -55,8 +55,9 @@ impl DataSource {
 
     /// Connects eagerly (Spring: `DriverManagerDataSource` + a pool).
     pub async fn connect(url: &str) -> Result<Self, DataAccessError> {
+        let options = url.parse::<DatabaseUrl>()?.postgres_options()?;
         let pool = PgPoolOptions::new()
-            .connect(url)
+            .connect_with(options)
             .await
             .map_err(|e| translate_sqlx("Connect", None, &e))?;
         Ok(Self::from_pool(pool))
@@ -84,12 +85,7 @@ impl DataSource {
         let url = get(&["spring.datasource.url", "ultrafast.datasource.url"])?
             .or_else(|| std::env::var("DATABASE_URL").ok())
             .unwrap_or_else(|| DEFAULT_URL.to_string());
-        let url = url.strip_prefix("jdbc:").unwrap_or(&url).to_string();
-        let mut opts: PgConnectOptions = url.parse().map_err(|e: sqlx::Error| {
-            DataAccessError::InvalidDataAccessResourceUsage(format!(
-                "Invalid spring.datasource.url '{url}': {e}"
-            ))
-        })?;
+        let mut opts = url.parse::<DatabaseUrl>()?.postgres_options()?;
         if let Some(u) = get(&[
             "spring.datasource.username",
             "ultrafast.datasource.username",

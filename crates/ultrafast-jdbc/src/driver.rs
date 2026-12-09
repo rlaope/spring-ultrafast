@@ -1,0 +1,188 @@
+//! Database selection for JDBC URLs. Parsing does not connect to a server.
+
+use std::{fmt, str::FromStr};
+
+use ultrafast_tx::DataAccessError;
+
+/// The database whose SQL semantics apply (H2 is emulated on SQLite).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DatabaseDriver {
+    PostgreSql,
+    MySql,
+    MariaDb,
+    H2,
+}
+
+/// A normalized connection target. Debug output omits user info, database names and options.
+#[derive(Clone, Eq, PartialEq)]
+pub struct DatabaseUrl {
+    driver: DatabaseDriver,
+    target: String,
+}
+
+impl fmt::Debug for DatabaseUrl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DatabaseUrl")
+            .field("driver", &self.driver)
+            .finish_non_exhaustive()
+    }
+}
+
+fn invalid(message: &str) -> DataAccessError {
+    DataAccessError::InvalidDataAccessResourceUsage(message.into())
+}
+
+impl FromStr for DatabaseUrl {
+    type Err = DataAccessError;
+
+    fn from_str(url: &str) -> Result<Self, Self::Err> {
+        if url.is_empty() || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+            return Err(invalid(
+                "Invalid database URL: empty or contains whitespace",
+            ));
+        }
+        let (jdbc, url) = match url.strip_prefix("jdbc:") {
+            Some(rest) => (true, rest),
+            None => (false, url),
+        };
+        let (protocol, rest) = url
+            .split_once(':')
+            .ok_or_else(|| invalid("Invalid database URL: missing protocol"))?;
+        let driver = match protocol {
+            "postgresql" => DatabaseDriver::PostgreSql,
+            "postgres" if !jdbc => DatabaseDriver::PostgreSql,
+            "mysql" => DatabaseDriver::MySql,
+            "mariadb" => DatabaseDriver::MariaDb,
+            "h2" if jdbc => DatabaseDriver::H2,
+            _ => return Err(invalid("Unsupported database URL protocol")),
+        };
+        if driver == DatabaseDriver::H2 {
+            let rest = rest
+                .strip_prefix("mem:")
+                .ok_or_else(|| invalid("Unsupported H2 URL: only jdbc:h2:mem: is supported"))?;
+            let mut parts = rest.split(';');
+            let name = parts.next().unwrap_or_default();
+            if !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+            {
+                return Err(invalid("Unsupported H2 in-memory database name"));
+            }
+            let mut flags = [false; 2];
+            for part in parts {
+                let index = match part.to_ascii_uppercase().as_str() {
+                    "DB_CLOSE_DELAY=-1" => 0,
+                    "DB_CLOSE_ON_EXIT=FALSE" => 1,
+                    _ => return Err(invalid("Unsupported H2 in-memory URL option")),
+                };
+                if std::mem::replace(&mut flags[index], true) {
+                    return Err(invalid("Duplicate H2 in-memory URL option"));
+                }
+            }
+            return Ok(Self {
+                driver,
+                target: name.into(),
+            });
+        }
+        let scheme = match driver {
+            DatabaseDriver::PostgreSql => "postgresql",
+            _ => "mysql",
+        };
+        let target = if let Some(authority_and_path) = rest.strip_prefix("//") {
+            if jdbc {
+                let authority = authority_and_path
+                    .split(['/', '?', '#'])
+                    .next()
+                    .unwrap_or_default();
+                if authority.is_empty()
+                    || authority.contains(',')
+                    || rest.contains('#')
+                    || rest.contains('\\')
+                {
+                    return Err(invalid("Invalid or unsupported JDBC authority"));
+                }
+            }
+            format!("{scheme}:{rest}")
+        } else if jdbc
+            && driver == DatabaseDriver::PostgreSql
+            && !rest.is_empty()
+            && !rest.contains(['/', '#', '\\'])
+        {
+            format!("{scheme}://localhost/{rest}")
+        } else {
+            return Err(invalid("Invalid database URL: expected //host/database"));
+        };
+        Ok(Self { driver, target })
+    }
+}
+
+impl DatabaseUrl {
+    pub fn driver(&self) -> DatabaseDriver {
+        self.driver
+    }
+
+    /// The logical database name for `jdbc:h2:mem:`, if one was given.
+    pub fn h2_name(&self) -> Option<&str> {
+        (self.driver == DatabaseDriver::H2 && !self.target.is_empty()).then_some(&self.target)
+    }
+
+    /// Convert to typed sqlx options for the existing PostgreSQL-only API.
+    pub fn postgres_options(&self) -> Result<sqlx::postgres::PgConnectOptions, DataAccessError> {
+        if self.driver != DatabaseDriver::PostgreSql {
+            return Err(invalid("This DataSource API requires a PostgreSQL URL"));
+        }
+        self.target
+            .parse()
+            .map_err(|_| invalid("Invalid PostgreSQL connection URL"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn selects_jdbc_drivers_without_exposing_credentials() {
+        for (text, driver) in [
+            ("jdbc:postgresql://db:5432/pets", DatabaseDriver::PostgreSql),
+            ("jdbc:postgresql:pets", DatabaseDriver::PostgreSql),
+            (
+                "jdbc:mysql://user:password@localhost:3306/pets",
+                DatabaseDriver::MySql,
+            ),
+            ("jdbc:mariadb://[::1]/pets", DatabaseDriver::MariaDb),
+            (
+                "jdbc:h2:mem:pets;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+                DatabaseDriver::H2,
+            ),
+        ] {
+            let url: DatabaseUrl = text.parse().unwrap();
+            assert_eq!(url.driver(), driver);
+            assert!(!format!("{url:?}").contains("password"));
+        }
+        let h2: DatabaseUrl = "jdbc:h2:mem:pets".parse().unwrap();
+        assert_eq!(h2.h2_name(), Some("pets"));
+        assert!(h2.postgres_options().is_err());
+        let postgres: DatabaseUrl = "jdbc:postgresql:pets".parse().unwrap();
+        let options = postgres.postgres_options().unwrap();
+        assert_eq!(options.get_host(), "localhost");
+        assert_eq!(options.get_database(), Some("pets"));
+    }
+
+    #[test]
+    fn rejects_unsupported_urls() {
+        for text in [
+            "jdbc:sqlite:db",
+            "jdbc:h2:file:db",
+            "jdbc:h2:tcp://localhost/db",
+            "jdbc:h2:mem",
+            "jdbc:h2:mem:a;MODE=Oracle",
+            "jdbc:h2:mem:a;DB_CLOSE_DELAY=-1;DB_CLOSE_DELAY=-1",
+            "jdbc:mysql:/db",
+            "jdbc:postgresql://db1,db2/db",
+            "jdbc:mariadb://db/pets#fragment",
+        ] {
+            assert!(text.parse::<DatabaseUrl>().is_err(), "{text}");
+        }
+    }
+}
