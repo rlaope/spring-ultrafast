@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><title>Edit entry</title></head><body>
+<form method="post" th:action="@{/entries/{id}/edit(id=${id})}" th:object="${entryForm}">
+<input th:field="*{name}">
+<p th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Name error</p>
+<input th:field="*{date}">
+<p th:if="${#fields.hasErrors('date')}" th:errors="*{date}">Date error</p>
+<button type="submit">Save</button>
+</form>
+</body></html>
