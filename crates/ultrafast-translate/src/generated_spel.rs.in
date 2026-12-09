@@ -1,5 +1,6 @@
 //! SpEL view of live generated Java objects.
-use super::{Heap, Value, call, java_string, new_heap};
+use super::runtime::AppHost;
+use super::{APP_METADATA, Heap, Value, call, java_string, new_host};
 use std::{
     any::Any,
     sync::{Arc, Mutex},
@@ -8,10 +9,72 @@ use ultrafast_expression::{
     ExpressionException, JavaType, SpelObject, SpelResult, Value as SpelValue,
 };
 
+type Execution = Arc<Mutex<Option<Box<dyn AppHost>>>>;
+
+fn with_heap<T>(
+    execution: &Execution,
+    f: impl FnOnce(&mut Heap) -> SpelResult<T>,
+) -> SpelResult<T> {
+    // The render must not run inside an active Java frame. If a getter calls
+    // back into this view, signal an error instead of recursively locking it.
+    let mut guard = execution.try_lock().map_err(|error| {
+        ExpressionException::new(format!("Java view cannot borrow the execution: {error}"))
+    })?;
+    let host = guard
+        .as_mut()
+        .ok_or_else(|| ExpressionException::new("Java view scope expired"))?;
+    f(host.heap())
+}
+
+/// Owns the existing execution for the duration of rendering a view. Retained
+/// expression values cannot access the execution after the scope is closed.
+pub struct ViewScope {
+    execution: Execution,
+}
+impl ViewScope {
+    pub fn new(host: Box<dyn AppHost>) -> SpelResult<Self> {
+        if !std::ptr::eq(host.metadata(), &APP_METADATA) {
+            return Err(ExpressionException::new(
+                "Java view requires a host from this application",
+            ));
+        }
+        Ok(Self {
+            execution: Arc::new(Mutex::new(Some(host))),
+        })
+    }
+
+    /// `value` must have been returned by this execution. `Value::Ref` is
+    /// heap-local: identical slot numbers on other heaps are not identities.
+    pub fn value(&self, value: Value) -> SpelResult<SpelValue> {
+        with_heap(&self.execution, |heap| {
+            view(&self.execution, heap, value, &mut Vec::new())
+        })
+    }
+
+    pub fn into_host(self) -> SpelResult<Box<dyn AppHost>> {
+        self.execution
+            .lock()
+            .map_err(|_| ExpressionException::new("Java view execution is poisoned"))?
+            .take()
+            .ok_or_else(|| ExpressionException::new("Java view scope expired"))
+    }
+}
+impl Drop for ViewScope {
+    fn drop(&mut self) {
+        let host = self
+            .execution
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        // Drop application state outside the lock (a destructor may own SpEL values).
+        drop(host);
+    }
+}
+
 /// A reference to an object in the same Java heap as its originating view.
 #[derive(Clone)]
 pub struct JavaObject {
-    heap: Arc<Mutex<Heap>>,
+    execution: Execution,
     reference: Value,
     class: String,
 }
@@ -21,15 +84,25 @@ impl SpelObject for JavaObject {
         &self.class
     }
     fn is_instance_of(&self, name: &str) -> bool {
-        self.heap
-            .lock()
-            .is_ok_and(|heap| heap.is_instance(self.reference, name))
+        with_heap(&self.execution, |heap| {
+            Ok(heap.is_instance(self.reference, name))
+        })
+        .unwrap_or(false)
     }
     fn read_property(&self, name: &str) -> Option<SpelValue> {
+        self.read_property_result(name)?.ok()
+    }
+    fn read_property_result(&self, name: &str) -> Option<SpelResult<SpelValue>> {
         let (getter, _) = property(&self.class, name)?;
-        let mut heap = self.heap.lock().ok()?;
-        let value = call(&mut heap, self.reference, getter, &[], true).ok()?;
-        view(&self.heap, &mut heap, value, &mut Vec::new()).ok()
+        Some(with_heap(&self.execution, |heap| {
+            let value = call(heap, self.reference, getter, &[], true).map_err(|error| {
+                ExpressionException::new(format!(
+                    "Java getter threw {}",
+                    heap.class(error.0).unwrap_or("java.lang.Throwable")
+                ))
+            })?;
+            view(&self.execution, heap, value, &mut Vec::new())
+        }))
     }
     fn property_type(&self, name: &str) -> Option<JavaType> {
         let (_, ty) = property(&self.class, name)?;
@@ -40,12 +113,13 @@ impl SpelObject for JavaObject {
         })
     }
     fn to_java_string(&self) -> String {
-        self.heap
-            .lock()
-            .ok()
-            .and_then(|mut heap| java_string(&mut heap, self.reference).ok())
-            .and_then(|units| String::from_utf16(&units).ok())
-            .unwrap_or_else(|| format!("{}@object", self.class))
+        with_heap(&self.execution, |heap| {
+            let units = java_string(heap, self.reference)
+                .map_err(|_| ExpressionException::new("Java toString threw"))?;
+            String::from_utf16(&units).map_err(|err| ExpressionException::new(err.to_string()))
+        })
+        .ok()
+        .unwrap_or_else(|| format!("{}@object", self.class))
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -53,7 +127,7 @@ impl SpelObject for JavaObject {
 }
 
 fn view(
-    shared: &Arc<Mutex<Heap>>,
+    execution: &Execution,
     heap: &mut Heap,
     value: Value,
     arrays: &mut Vec<Value>,
@@ -98,7 +172,7 @@ fn view(
                     let element = heap.array_get(value, i).map_err(|_| {
                         ExpressionException::new("invalid generated Java array element")
                     })?;
-                    elements.push(view(shared, heap, element, arrays)?);
+                    elements.push(view(execution, heap, element, arrays)?);
                 }
                 arrays.pop();
                 SpelValue::array(
@@ -111,7 +185,7 @@ fn view(
                 )
             } else {
                 SpelValue::object(Arc::new(JavaObject {
-                    heap: shared.clone(),
+                    execution: execution.clone(),
                     reference: value,
                     class,
                 }))
@@ -128,17 +202,16 @@ pub fn from_static_factory(symbol: &str) -> SpelResult<SpelValue> {
             "unknown Java factory: {symbol}"
         )));
     }
-    let heap = new_heap()
+    let host = new_host()
         .map_err(|e| ExpressionException::new(format!("Java heap setup failed: {e:?}")))?;
-    let shared = Arc::new(Mutex::new(heap));
-    let mut heap = shared
-        .lock()
-        .map_err(|_| ExpressionException::new("Java heap lock poisoned"))?;
-    let value = call(&mut heap, Value::Null, symbol, &[], false).map_err(|e| {
-        ExpressionException::new(format!(
-            "Java factory threw {}",
-            heap.class(e.0).unwrap_or("java.lang.Throwable")
-        ))
-    })?;
-    view(&shared, &mut heap, value, &mut Vec::new())
+    let execution = Arc::new(Mutex::new(Some(host)));
+    with_heap(&execution, |heap| {
+        let value = call(heap, Value::Null, symbol, &[], false).map_err(|e| {
+            ExpressionException::new(format!(
+                "Java factory threw {}",
+                heap.class(e.0).unwrap_or("java.lang.Throwable")
+            ))
+        })?;
+        view(&execution, heap, value, &mut Vec::new())
+    })
 }

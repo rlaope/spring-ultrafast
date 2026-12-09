@@ -147,6 +147,12 @@ pub trait SpelObject: Send + Sync + 'static {
         None
     }
 
+    /// Reads a property whose getter can fail. An error must not be treated as
+    /// a missing property or trigger a fallback getter.
+    fn read_property_result(&self, name: &str) -> Option<SpelResult<Value>> {
+        self.read_property(name).map(Ok)
+    }
+
     /// Whether `name` can be written.
     fn can_write_property(&self, _name: &str) -> bool {
         false

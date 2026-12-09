@@ -137,8 +137,8 @@ pub(crate) fn read_property(
     match target {
         Value::Null => return None,
         Value::Object(o) => {
-            if let Some(v) = o.read_property(name) {
-                return Some(Ok(v));
+            if let Some(result) = o.read_property_result(name) {
+                return Some(result);
             }
         }
         Value::Array(a) if name == "length" => return ok(Value::Int(a.len() as i32)),

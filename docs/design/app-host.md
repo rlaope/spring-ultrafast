@@ -34,14 +34,16 @@ Java, not by locking or starting a second host. Existing `JavaDispatch` and
 `Heap::invoke_virtual` handle SAMs and erased virtual slots.
 
 After a controller returns, release its borrow before invoking the view
-resolver. A scoped SpEL view borrows the existing execution and wraps an
-existing `Value`; getters borrow only for the duration of the Java call.
-Nested properties wrap returned references in the same scope. The view and
-all objects it yields must be dropped before handing the result back to Java
-or starting another request. Never turn the controller's model into a JSON
-snapshot to make rendering easier. A getter failure fails rendering rather
-than being replaced by null. The HTTP boundary serializes only the final
-response.
+resolver. Generated `spel::ViewScope::new(Box<dyn AppHost>)` temporarily owns
+the existing execution. `value(Value)` wraps a reference from that execution;
+getters borrow only for the duration of the Java call. Nested properties wrap
+returned references in the same scope. `into_host()` returns ownership and
+invalidates all outstanding views, including any clones retained by a
+resolver. Do not render from a Java callback that already borrows the heap;
+reentrant property access fails rather than deadlocking. Never convert the
+controller's model to JSON to make rendering easier. A getter failure fails
+the render rather than being replaced by null. The HTTP boundary serializes
+only the final response.
 
 ```rust
 pub trait AppHost: Send {

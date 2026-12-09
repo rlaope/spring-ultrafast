@@ -1,5 +1,6 @@
 use std::{
     env, fs,
+    io::Write,
     path::{Path, PathBuf},
     process::{Command, Output},
 };
@@ -44,17 +45,43 @@ fn generated_spel_uses_getters_and_preserves_annotation_retention() {
     let generated = generate(&program, &Registry::standard()).unwrap();
     let workspace = scratch.path().join("gen");
     generated.write(&workspace, None).unwrap();
-    fs::write(workspace.join("src/main.rs"), r#"
+    // Link the actual native Thymeleaf renderer in the generated test driver,
+    // not in the translator or the application being translated.
+    let mut manifest = fs::OpenOptions::new()
+        .append(true)
+        .open(workspace.join("Cargo.toml"))
+        .unwrap();
+    writeln!(
+        manifest,
+        "ultrafast-thymeleaf = {{ path = {:?} }}",
+        root.join("../ultrafast-thymeleaf")
+    )
+    .unwrap();
+    fs::write(workspace.join("src/main.rs"), r##"
 use ultrafast_expression::{SpelExpressionParser, Value};
-use ultrafast_generated::{ANNOTATIONS, runtime::{AnnotationValue, Retention}, spel};
+use ultrafast_thymeleaf::{Engine, Model};
+use ultrafast_generated::{ANNOTATIONS, new_host, runtime::{AnnotationValue, MemberId, Retention}, spel};
 fn main() {
-    let root = spel::from_static_factory("PropertiesProbe#factory()").unwrap();
+    let mut host = new_host().unwrap();
+    let shelf = host.invoke(MemberId { class: "PropertiesProbe", name: "factory", descriptor: "()LPropertiesProbe$Shelf;" }, None, &[]).unwrap();
+    let scope = spel::ViewScope::new(host).unwrap();
+    let root = scope.value(shelf).unwrap();
     let parser = SpelExpressionParser::new();
-    let name = parser.parse_expression("item.name").unwrap().get_value_with_root(root.clone()).unwrap();
-    println!("{}", name.as_str().unwrap());
-    let available = parser.parse_expression("item.available").unwrap().get_value_with_root(root).unwrap();
+    let engine = Engine::new();
+    let model = Model::default().with("shelf", root.clone());
+    let html = engine.render_html("entry", r#"<p th:text="${shelf.item.name}">No entry</p>"#, &model).unwrap();
+    println!("{html}");
+    let available = parser.parse_expression("item.available").unwrap().get_value_with_root(root.clone()).unwrap();
     let Value::Bool(available) = available else { panic!("not a Java boolean") };
     println!("{available}");
+    let broken = engine.render_html("entry", r#"<p th:text="${shelf.item.broken}">No error</p>"#, &model).unwrap_err();
+    assert!(broken.to_string().contains("Java getter threw PropertiesProbe.GetterFailure"), "{broken}");
+    let mut host = scope.into_host().unwrap();
+    let item = host.invoke(MemberId { class: "PropertiesProbe.Shelf", name: "getItem", descriptor: "()LPropertiesProbe$Item;" }, Some(shelf), &[]).unwrap();
+    let name = host.invoke(MemberId { class: "PropertiesProbe.Item", name: "getName", descriptor: "()Ljava/lang/String;" }, Some(item), &[]).unwrap();
+    println!("{}", String::from_utf16(host.heap().string_units(name).unwrap()).unwrap());
+    let stale = parser.parse_expression("item.name").unwrap().get_value_with_root(root).unwrap_err();
+    assert!(stale.to_string().contains("Java view scope expired"), "{stale}");
     let field = ANNOTATIONS.iter().filter(|site| site.target == "PropertiesProbe.Item#name").collect::<Vec<_>>();
     assert_eq!(field.len(),2);
     let label = field.iter().find(|site| site.retention == Retention::Runtime).unwrap();
@@ -62,7 +89,7 @@ fn main() {
     assert_eq!(label.arguments,&[("rank", AnnotationValue::Constant("INT", "2")), ("value",AnnotationValue::Constant("STRING", "stored"))]);
     assert!(field.iter().any(|site| site.retention == Retention::Class && site.name == "PropertiesProbe.ClassOnly"));
 }
-"#).unwrap();
+"##).unwrap();
     let target = root.join("../../target/ultrafast-gen");
     let native = checked(
         Command::new(env!("CARGO"))

@@ -8,11 +8,15 @@ public class PropertiesProbe {
     @interface SourceOnly {}
     @interface ClassOnly {}
 
+    static class GetterFailure extends RuntimeException {}
+
     static class Item {
         @Label("stored") @ClassOnly @SourceOnly
         private String name;
         Item(String name) { this.name = name; }
-        public String getName() { return "getter:" + name; }
+        private int reads;
+        public String getName() { return "getter:" + name + ":" + ++reads; }
+        public String getBroken() { throw new GetterFailure(); }
         public boolean isAvailable() { return true; }
     }
     static class Shelf {
@@ -24,7 +28,12 @@ public class PropertiesProbe {
 
     public static void main(String[] args) {
         Shelf shelf = factory();
-        System.out.println(shelf.getItem().getName());
+        System.out.println("<p>" + shelf.getItem().getName() + "</p>");
         System.out.println(shelf.getItem().isAvailable());
+        System.out.println(shelf.getItem().getName());
+        try {
+            shelf.getItem().getBroken();
+            throw new AssertionError();
+        } catch (GetterFailure expected) {}
     }
 }
