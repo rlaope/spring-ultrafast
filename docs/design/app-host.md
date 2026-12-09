@@ -338,3 +338,86 @@ The servlet plan composes path-only class `@RequestMapping` with bounded method 
 ## Build-time AOT hooks
 
 A runtime-retained registry annotation may declare an `aot` hook in addition to `preflight`. After static preflight, generated builds run these hooks in path order on a new build-time `AppHost` without invoking application main. The bounded `@ImportRuntimeHints` Boot-primary adapter validates registrar shape statically, invokes each unique translated registrar on that heap, and emits `aot/runtime-hints.json`. A throwing registrar fails the build with its import annotation location; registrar state is not transferred to the runtime heap.
+
+## Boot MVC mounts for the unchanged PetClinic
+
+After translated `main` returns, Boot mounts the application's own MVC
+extensions on the servlet dispatcher, each against its original singleton
+on the request heap:
+
+- **Interceptors and locale.** A scanned `WebMvcConfigurer#addInterceptors`
+  runs once. A named translated `localeResolver` factory selects the
+  `SessionLocaleResolver`; query and form locale changes apply before binding
+  and are stored with flash targets under one servlet session. The resolved
+  tag is request-scoped metadata for Thymeleaf and redirects, not a rewritten
+  `Accept-Language` header. Until a session cookie is returned, same-context
+  links carry the active session ID after resource URL resolution.
+- **Forms and formatters.** Model factories run before the handler on the
+  real model map. Form arguments reuse named model references and bind
+  inherited JavaBean setters. A registered `Formatter` parses and prints owned
+  bean state, including option selection and retained `BindingResult` errors.
+  Validation messages resolve through the Boot `MessageSource` and the
+  request locale before the built-in fallback. Conversion failures keep the
+  rejected value. Strict `LocalDate` accepts ISO DATE and `yyyy-MM-dd`.
+- **Repository advice.** Installed repository interfaces may advise supported
+  public abstract methods. A managed wrapper calls the original receiver and
+  keeps its transaction and identity map. Read-only REQUIRED and default cache
+  advice may be combined; no-arg, `Pageable` (page and size, or unpaged) and
+  primitive keys stay distinct. Results are published only on commit.
+  Concrete self-invocation still bypasses proxy advice, as in Spring.
+- **Body negotiation.** A body-returning route may plan a JAXB root bean from
+  OXM metadata beside a Jackson 3-style getter plan. MVC negotiates the media
+  type before any getter runs, and both converters read the controller's
+  original response reference.
+- **Static resources and errors.** The packed classpath's standard static
+  roots and `/webjars/**` are served after Java routes; versionless WebJar
+  links and rendered `@{...}` URLs use the same inventory. Error views keep
+  the original request, locale and session, and resolve by status, series,
+  then generic view.
+- **Banner.** Console mode is the default. Boot prints a packed UTF-8
+  `banner.txt` or the standard logo, with version placeholders from the
+  resolved Spring Boot artifact. `off` suppresses output; other modes,
+  locations or encodings are build errors at their source line.
+
+## Actuator on the application dispatcher
+
+Endpoint availability is derived from the Java classpath and conditions, not
+from the native implementation list. Selected endpoints are mounted on the
+application dispatcher after `main`. Cache inventory and mutations read the
+live cache manager; logger and thread reports describe the running native
+process and never invent Java stack frames. SBOMs are served from packed
+bytes in their detected format. The scheduled task inventory is empty for the
+supported model, and scheduling annotations remain unlinked. A wildcard
+exposure whose resolved Java inventory contains an endpoint the runtime does
+not implement fails the build; it is never silently narrowed.
+
+## Spring Security on the servlet host
+
+Boot resolves one servlet `SecurityFilterChain` factory and an optional
+`WebSecurityCustomizer`, building a factory-local `HttpSecurity` on the same
+heap. The built chain is validated before the listener opens. The firewall
+and translated Java filters run before MVC lookup, including for unknown
+routes. MVC then invokes the handler with the already-borrowed heap, without
+re-acquiring the serialized owner, and returns the actual status and commit
+state to the Java filter. Request references are invalidated before the
+response is handed off.
+
+- **CORS and request cache.** The translated `addCorsMappings` callback runs
+  once before serving, on the original bound properties bean. Security uses
+  those mappings for preflights before authentication. The default request
+  cache saves a bounded browser request in the servlet session and replays
+  its headers after a matching `continue` request; it never makes a bearer
+  authentication persistent. Stateless chains create no saved request.
+- **Principals.** A direct, empty-expression `@AuthenticationPrincipal` is
+  resolved on the authorized heap from the attributed reference type and
+  `errorOnInvalidType`. The anonymous token is installed only when no real
+  authentication exists and never satisfies `authenticated`. Typed argument
+  errors reach MVC advice before response conversion.
+- **Blocking work in filters.** When the synchronous filter drives MVC's
+  async dispatcher, the translated handler runs in a blocking region with the
+  borrowed heap, so repository callbacks can use JDBC without nesting a Tokio
+  runtime or releasing the request owner.
+
+Factory methods that translated Java calls directly, or that need CGLIB
+enhancement, remain build errors. Secured views and non-stateless session
+policies stay fail-closed until they are covered by HTTP differentials.
