@@ -12,5 +12,6 @@ public class Launch {
         Transform<String, Payload> make = text -> new Payload(Status.QUEUED, text);
         System.out.println(writer.render(make.apply("job")));
         System.out.println(Status.values()[0].ordinal());
+        System.out.println(Math.max(-17, args[0].length()));
     }
 }

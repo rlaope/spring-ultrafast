@@ -61,7 +61,7 @@ impl Key {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Mapping {
     pub kind: Kind,
@@ -81,7 +81,7 @@ pub struct Mapping {
 }
 
 /// An allowed set of compile-time values at a zero-based argument index.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConstantArgument {
     pub index: usize,
@@ -134,7 +134,7 @@ impl Mapping {
 }
 
 /// Attributed erasure and specialization contract for an external Java SAM.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sam {
     pub method: String,
@@ -153,7 +153,14 @@ struct File {
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
     entries: BTreeMap<Key, Mapping>,
-    packages: BTreeMap<String, PathBuf>,
+    packages: BTreeMap<String, CargoSource>,
+    runtime_version: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum CargoSource {
+    Checkout(PathBuf),
+    Version(String),
 }
 
 #[derive(Debug)]
@@ -320,6 +327,92 @@ impl Registry {
         Ok(())
     }
 
+    /// Add another trusted registry without rejecting byte-equivalent entries
+    /// already supplied by the shipped registry. Conflicts still fail closed.
+    pub fn extend_directory_additions(&mut self, root: &Path) -> Result<(), RegistryError> {
+        let mut additions = Self::default();
+        additions.extend_directory(root)?;
+        for (key, mapping) in &additions.entries {
+            if self
+                .entries
+                .get(key)
+                .is_some_and(|existing| existing != mapping)
+            {
+                return Err(RegistryError::Invalid(format!(
+                    "{}: conflicting entry {key:?}",
+                    root.display()
+                )));
+            }
+        }
+        self.entries.append(&mut additions.entries);
+        Ok(())
+    }
+
+    pub fn adapter_packages(&self) -> BTreeSet<String> {
+        self.adapters()
+            .filter_map(|(_, mapping)| mapping.package.clone())
+            .collect()
+    }
+
+    /// Bind every required adapter from the repository's trusted crate tree.
+    /// A manual source that was bound first takes precedence.
+    pub fn bind_checkout_adapters(
+        &mut self,
+        crates: &Path,
+        required: &BTreeSet<String>,
+    ) -> Result<(), RegistryError> {
+        let mut nested = BTreeSet::new();
+        for name in required
+            .iter()
+            .filter(|name| !self.packages.contains_key(*name))
+        {
+            if !crates.join(name).join("Cargo.toml").is_file() {
+                nested.insert(name.clone());
+            }
+        }
+        let mut discovered = BTreeMap::new();
+        if !nested.is_empty() {
+            find_adapter_manifests(crates, &nested, &mut discovered)?;
+        }
+        for name in required {
+            if self.packages.contains_key(name) {
+                continue;
+            }
+            let dir = if nested.contains(name) {
+                discovered.remove(name).ok_or_else(|| {
+                    RegistryError::Invalid(format!(
+                        "shipped adapter package {name} not found under {}",
+                        crates.display()
+                    ))
+                })?
+            } else {
+                crates.join(name)
+            };
+            self.bind_package(name, &dir)?;
+        }
+        Ok(())
+    }
+
+    /// Use the same published version for the generated heap ABI and SpEL runtime.
+    pub fn use_registry_runtime(&mut self, version: &str) -> Result<(), RegistryError> {
+        validate_version(version)?;
+        self.runtime_version = Some(version.to_owned());
+        Ok(())
+    }
+
+    /// Fill an unbound shipped adapter from the release's Cargo registry.
+    pub fn bind_shipped_version(&mut self, name: &str, version: &str) -> Result<(), RegistryError> {
+        validate_version(version)?;
+        self.packages
+            .entry(name.into())
+            .or_insert_with(|| CargoSource::Version(version.into()));
+        Ok(())
+    }
+
+    pub(crate) fn runtime_version(&self) -> Option<&str> {
+        self.runtime_version.as_deref()
+    }
+
     /// Bind a Cargo package to an explicitly trusted source directory. Registry
     /// files and Java sources cannot choose dependency locations.
     pub fn bind_package(&mut self, package: &str, path: &Path) -> Result<(), RegistryError> {
@@ -337,21 +430,20 @@ impl Registry {
                 path.display()
             )));
         }
-        if self
-            .packages
-            .get(package)
-            .is_some_and(|existing| existing != &path)
-        {
+        if self.packages.get(package).is_some_and(
+            |existing| !matches!(existing, CargoSource::Checkout(existing) if existing == &path),
+        ) {
             return Err(RegistryError::Invalid(format!(
                 "duplicate source for {package}"
             )));
         }
-        self.packages.insert(package.into(), path);
+        self.packages
+            .insert(package.into(), CargoSource::Checkout(path));
         Ok(())
     }
 
-    pub(crate) fn package(&self, name: &str) -> Option<&Path> {
-        self.packages.get(name).map(PathBuf::as_path)
+    pub(crate) fn package(&self, name: &str) -> Option<&CargoSource> {
+        self.packages.get(name)
     }
 
     pub(crate) fn adapters(&self) -> impl Iterator<Item = (&Key, &Mapping)> {
@@ -368,6 +460,52 @@ impl Registry {
     pub fn get(&self, key: &Key) -> Option<&Mapping> {
         self.entries.get(key)
     }
+}
+
+fn validate_version(version: &str) -> Result<(), RegistryError> {
+    // Reject Cargo ranges or arbitrary TOML here. Cargo itself validates semver.
+    if version.is_empty()
+        || !version
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-+".contains(&b))
+    {
+        return Err(RegistryError::Invalid(format!(
+            "invalid adapter release version {version:?}"
+        )));
+    }
+    Ok(())
+}
+
+fn find_adapter_manifests(
+    directory: &Path,
+    wanted: &BTreeSet<String>,
+    found: &mut BTreeMap<String, PathBuf>,
+) -> Result<(), RegistryError> {
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir()
+            && !matches!(entry.file_name().to_str(), Some("target" | ".git"))
+        {
+            find_adapter_manifests(&path, wanted, found)?;
+        } else if entry.file_type()?.is_file() && entry.file_name() == "Cargo.toml" {
+            let source = fs::read_to_string(&path)?;
+            let manifest = toml::from_str::<toml::Table>(&source)
+                .map_err(|error| RegistryError::Invalid(format!("{}: {error}", path.display())))?;
+            if let Some(name) = manifest
+                .get("package")
+                .and_then(|p| p.get("name"))
+                .and_then(toml::Value::as_str)
+                && wanted.contains(name)
+                && found.insert(name.into(), directory.into()).is_some()
+            {
+                return Err(RegistryError::Invalid(format!(
+                    "multiple shipped manifests for {name}"
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn rust_path(path: &str) -> bool {

@@ -1,15 +1,18 @@
 use super::add;
-use crate::{Diagnostic, Kind, Mapping, Registry, intrinsics, registry::external_symbols};
+use crate::{
+    Diagnostic, Kind, Mapping, Registry, intrinsics,
+    registry::{CargoSource, external_symbols},
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
-    path::{Path, PathBuf},
+    path::Path,
 };
 use ultrafast_javac::hir::Program;
 
 #[derive(Default)]
 pub(super) struct Links<'a> {
-    packages: BTreeMap<&'a str, (PathBuf, BTreeSet<&'a str>)>,
+    packages: BTreeMap<&'a str, (&'a CargoSource, BTreeSet<&'a str>)>,
     pub(super) methods: String,
     pub(super) virtuals: String,
     pub(super) setup: String,
@@ -83,13 +86,13 @@ impl<'a> Links<'a> {
         let Some(package) = mapping.package.as_deref() else {
             return false;
         };
-        let Some(path) = registry.package(package) else {
+        let Some(source) = registry.package(package) else {
             return false;
         };
         let (_, features) = self
             .packages
             .entry(package)
-            .or_insert_with(|| (path.to_path_buf(), BTreeSet::new()));
+            .or_insert_with(|| (source, BTreeSet::new()));
         features.extend(mapping.feature.as_deref());
         true
     }
@@ -117,16 +120,21 @@ impl<'a> Links<'a> {
         !self.packages.is_empty()
     }
 
-    pub(super) fn cargo(&self) -> io::Result<String> {
+    pub(super) fn cargo(&self, registry: &Registry) -> io::Result<String> {
         let mut manifest = String::from(
             "\n[features]\ndefault = [\"spel\"]\nspel = [\"dep:ultrafast-expression\"]\n\n[dependencies]\n",
         );
         let runtime = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let expression = runtime.join("../ultrafast-expression");
+        let source = |name: &str| {
+            registry.runtime_version().map_or_else(
+                || CargoSource::Checkout(runtime.join("..").join(name)),
+                |version| CargoSource::Version(version.into()),
+            )
+        };
         add_dependency(
             &mut manifest,
             "ultrafast-expression",
-            &expression,
+            &source("ultrafast-expression"),
             &BTreeSet::new(),
             true,
         )?;
@@ -134,7 +142,7 @@ impl<'a> Links<'a> {
             add_dependency(
                 &mut manifest,
                 "ultrafast-translate",
-                runtime,
+                &source("ultrafast-translate"),
                 &BTreeSet::new(),
                 false,
             )?;
@@ -149,23 +157,29 @@ impl<'a> Links<'a> {
 fn add_dependency(
     out: &mut String,
     name: &str,
-    path: &Path,
+    source: &CargoSource,
     features: &BTreeSet<&str>,
     optional: bool,
 ) -> io::Result<()> {
-    let path = path
-        .to_str()
-        .filter(|path| !path.chars().any(char::is_control))
-        .ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Cargo dependency paths must be printable UTF-8",
-            )
-        })?;
+    let location = match source {
+        CargoSource::Version(version) => format!("version = \"={version}\""),
+        CargoSource::Checkout(path) => {
+            let path = path
+                .to_str()
+                .filter(|path| !path.chars().any(char::is_control))
+                .ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "Cargo dependency paths must be printable UTF-8",
+                    )
+                })?;
+            format!("path = {path:?}")
+        }
+    };
     add(
         out,
         format_args!(
-            "{name:?} = {{ path = {path:?}, optional = {optional}, features = {:?} }}\n",
+            "{name:?} = {{ {location}, optional = {optional}, features = {:?} }}\n",
             features.iter().collect::<Vec<_>>()
         ),
     );

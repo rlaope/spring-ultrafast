@@ -360,7 +360,7 @@ impl<'a> Codegen<'a> {
     ) -> Lower<Generated> {
         let shared_runtime = links.shared_runtime();
         let dependencies = links
-            .cargo()
+            .cargo(self.registry)
             .map_err(|error| Diagnostic::configuration(error.to_string()))?;
         let runtime = if shared_runtime {
             "pub use ultrafast_translate::runtime;"

@@ -57,6 +57,43 @@ fn check_only_keeps_construct_and_external_symbol_failures_separate() {
 }
 
 #[test]
+fn shipped_java_registry_selects_one_cargo_source_mode() {
+    let dir = project(
+        "public class Launch { public static void main(String[] args) { System.out.println(Math.max(1, args.length)); } }",
+    );
+    let root = dir.path();
+    let registry = registry::load(&args(root)).unwrap();
+    assert!(
+        registry
+            .adapter_packages()
+            .contains("ultrafast-spring-adapters")
+    );
+    let program = Frontend::new(17).analyze_project(root, &[]).unwrap();
+    let out = root.join("gen");
+    generate(&program, &registry)
+        .unwrap()
+        .write(&out, Some("Launch"))
+        .unwrap();
+    let manifest = fs::read_to_string(out.join("Cargo.toml")).unwrap();
+    let release = option_env!("ULTRAFAST_RELEASE_REGISTRY") == Some("1");
+    let binding = if release {
+        format!("version = \"={}\"", env!("CARGO_PKG_VERSION"))
+    } else {
+        "path = \"".into()
+    };
+    for name in [
+        "ultrafast-expression",
+        "ultrafast-translate",
+        "ultrafast-jdk",
+    ] {
+        assert!(
+            manifest.contains(&format!("{name:?} = {{ {binding}")),
+            "{manifest}"
+        );
+    }
+}
+
+#[test]
 fn builds_an_executable_and_preserves_resources() {
     let dir = project(include_str!("fixtures/Launch.java"));
     let root = dir.path();

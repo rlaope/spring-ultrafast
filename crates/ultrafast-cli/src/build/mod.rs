@@ -8,7 +8,9 @@ use std::{
     process::Command,
 };
 use ultrafast_javac::{Frontend, classpath::Classpath};
-use ultrafast_translate::{Diagnostic, Registry, generate};
+use ultrafast_translate::{Diagnostic, generate};
+
+mod registry;
 
 mod report;
 #[cfg(test)]
@@ -62,8 +64,8 @@ impl Error for Diagnostics {}
 
 pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
     let root = args.java.canonicalize()?;
-    let cp = match args.classpath {
-        Some(file) => Classpath::read_file(&file)?,
+    let cp = match &args.classpath {
+        Some(file) => Classpath::read_file(file)?,
         None => match (
             root.join("pom.xml").is_file(),
             root.join("build.gradle").is_file() || root.join("build.gradle.kts").is_file(),
@@ -84,22 +86,7 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             return Err(error.into());
         }
     };
-    let mut registry = Registry::standard();
-    for dir in &args.mappings {
-        registry.extend_directory(dir)?;
-    }
-    for dependency in &args.adapter_crate {
-        let (name, path) = dependency
-            .split_once('=')
-            .filter(|(name, path)| !name.is_empty() && !path.is_empty())
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "--adapter-crate requires NAME=DIR",
-                )
-            })?;
-        registry.bind_package(name, Path::new(path))?;
-    }
+    let registry = registry::load(&args)?;
     let lowered = generate(&program, &registry);
     if let Some(path) = &args.report {
         report::write(
