@@ -21,6 +21,8 @@ public class AdapterProbe {
         Object object = counter;
         System.out.println(object.toString());
         System.out.println(Boolean.TRUE);
+        java.util.List<String> list = java.util.Collections.singletonList("mapped iterable");
+        for (String item : list) System.out.println(item);
         counter = null;
         try { counter.addAndGet(argument()); }
         catch (NullPointerException expected) { System.out.println(order); }

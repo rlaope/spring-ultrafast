@@ -62,3 +62,23 @@ kind = "annotation"
 symbol = "java.lang.Deprecated"
 rust = "adapter_fixture::deprecated"
 crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.List"
+rust = "adapter_fixture::list_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Collections"
+rust = "adapter_fixture::collections_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Collections#singletonList(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/util/List;"
+static = true
+rust = "adapter_fixture::singleton"
+crate = "adapter-fixture"

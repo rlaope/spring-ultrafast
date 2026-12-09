@@ -181,29 +181,40 @@ impl Emitter<'_, '_> {
         let mut check = format!("if !{condition} {{ break; }}");
         if n.kind == "ENHANCED_FOR_LOOP" {
             let source = self.required(n, "Expression")?;
-            if !ty(source).ends_with("[]") {
-                return Err(
-                    self.unsupported(n, "enhanced for over Iterable (missing iterator adapter)")
-                );
-            }
-            let arr = self.expr(source)?;
+            let input = self.expr(source)?;
             let var = self.required(n, "Variable")?;
             let local = self.local(var)?;
-            add(
-                &mut before,
-                format_args!(
-                    "let arr = {arr}; let len = h.array_length(arr)?; let len = integer(h,len)?; let mut index = 0;"
-                ),
-            );
-            check = "if index == len { break; }".into();
-            add(
-                &mut iteration,
-                format_args!(
-                    "let item = h.array_get(arr,index)?; let mut {local} = convert(h,item,{:?})?;",
-                    ty(var)
-                ),
-            );
-            step.push_str("index += 1;");
+            let target = ty(var);
+            if ty(source).ends_with("[]") {
+                add(
+                    &mut before,
+                    format_args!(
+                        "let arr = {input}; let len = h.array_length(arr)?; let len = integer(h,len)?; let mut index = 0;"
+                    ),
+                );
+                check = "if index == len { break; }".into();
+                add(
+                    &mut iteration,
+                    format_args!(
+                        "let item = h.array_get(arr,index)?; let mut {local} = convert(h,item,{target:?})?;"
+                    ),
+                );
+                step.push_str("index += 1;");
+            } else {
+                add(
+                    &mut before,
+                    format_args!(
+                        r#"let input = {input}; let iterator = call(h,input,"java.lang.Iterable#iterator()",&[],true)?;"#
+                    ),
+                );
+                check = r#"let next = call(h,iterator,"java.util.Iterator#hasNext()",&[],true)?; if !condition(h,next)? { break; }"#.into();
+                add(
+                    &mut iteration,
+                    format_args!(
+                        r#"let item = call(h,iterator,"java.util.Iterator#next()",&[],true)?; let mut {local} = adapt(h,item,{target:?})?;"#
+                    ),
+                );
+            }
         }
         let stmt = self.stmt(self.required(n, "Statement")?, None)?;
         if n.kind == "DO_WHILE_LOOP" {

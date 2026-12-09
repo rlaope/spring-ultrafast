@@ -42,6 +42,7 @@ impl Value {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Thrown(pub Value);
 pub type JavaResult<T = Value> = Result<T, Thrown>;
+pub type VirtualAdapter = fn(&mut Heap, Value, &[Value]) -> JavaResult;
 
 /// Source location and attributed target of a marker annotation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,12 +98,13 @@ pub struct Heap {
     monitors: BTreeMap<usize, u32>,
     boxed: BTreeMap<(String, i64), Value>,
     suppressed: BTreeMap<usize, Vec<Value>>,
-    native: BTreeMap<usize, Box<dyn Any>>,
+    native: BTreeMap<usize, Box<dyn Any + Send>>,
+    native_virtual: BTreeMap<String, BTreeMap<String, VirtualAdapter>>,
 }
 
 impl Heap {
     /// Attach runtime crate state without replacing a Java object or its identity.
-    pub fn set_native<T: Any>(&mut self, receiver: Value, state: T) -> JavaResult<()> {
+    pub fn set_native<T: Any + Send>(&mut self, receiver: Value, state: T) -> JavaResult<()> {
         let index = self.checked_index(receiver)?;
         self.native.insert(index, Box::new(state));
         Ok(())
@@ -120,6 +122,21 @@ impl Heap {
             .get_mut(&index)
             .and_then(|state| state.downcast_mut())
             .expect("checked native state"))
+    }
+
+    /// Register a virtual slot on a concrete runtime-created Java class.
+    pub fn register_virtual(&mut self, class: &str, signature: &str, adapter: VirtualAdapter) {
+        self.native_virtual
+            .entry(class.into())
+            .or_default()
+            .insert(signature.into(), adapter);
+    }
+
+    pub fn native_virtual(&self, receiver: Value, signature: &str) -> Option<VirtualAdapter> {
+        self.native_virtual
+            .get(self.class(receiver)?)?
+            .get(signature)
+            .copied()
     }
 
     pub fn class_object(&mut self, class: &str) -> Value {

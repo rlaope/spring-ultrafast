@@ -344,7 +344,11 @@ impl<'a> Codegen<'a> {
                 if !self.classes.contains_key(interface)
                     && !matches!(
                         *interface,
-                        "java.io.Serializable" | "java.lang.Cloneable" | "java.lang.AutoCloseable"
+                        "java.io.Serializable"
+                            | "java.lang.Cloneable"
+                            | "java.lang.AutoCloseable"
+                            | "java.lang.Iterable"
+                            | "java.util.Iterator"
                     )
                 {
                     return Err(
@@ -626,7 +630,11 @@ fn call(h: &mut Heap, this: Value, id: &str, args: &[Value], virtual_call: bool)
         // A direct instance call still null-checks, after evaluating arguments.
         id
     }};
-    match id {{ {methods} _ => intrinsic_call(h,this,id,args) }}
+    match id {{ {methods} _ => {{
+        if virtual_call && let Some((_,sig)) = id.split_once('#')
+            && let Some(native) = h.native_virtual(this,sig) {{ return native(h,this,args); }}
+        intrinsic_call(h,this,id,args)
+    }} }}
 }}
 fn new_heap() -> JavaResult<Heap> {{
     let mut heap = Heap::default();

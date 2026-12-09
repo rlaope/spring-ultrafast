@@ -26,6 +26,8 @@ pub(crate) fn standard() -> Registry {
         "java.lang.Error",
         "java.lang.AssertionError",
         "java.lang.AutoCloseable",
+        "java.lang.Iterable",
+        "java.util.Iterator",
         "java.lang.Cloneable",
         "java.io.Serializable",
     ] {
@@ -44,6 +46,13 @@ pub(crate) fn standard() -> Registry {
             Some(descriptor),
             "enum_method",
         );
+    }
+    for (name, descriptor) in [
+        ("java.lang.Iterable#iterator()", "()Ljava/util/Iterator;"),
+        ("java.util.Iterator#hasNext()", "()Z"),
+        ("java.util.Iterator#next()", "()Ljava/lang/Object;"),
+    ] {
+        registry.intrinsic(Kind::Method, name, Some(descriptor), "iterator_dispatch");
     }
     for wrapper in ["Boolean", "Byte", "Short", "Character", "Integer", "Long"] {
         let owner = format!("java.lang.{wrapper}");

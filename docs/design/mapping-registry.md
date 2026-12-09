@@ -19,6 +19,12 @@ The translator links external symbols from attributed Java HIR, not import text 
 | Instance `field` | Getter `(heap: &mut Heap, receiver: Value) -> JavaResult`; optional `write` setter `(heap: &mut Heap, receiver: Value, value: Value) -> JavaResult<()>`. Without `write`, mutable use fails lowering. |
 | `annotation` | `(heap: &mut Heap, site: AnnotationSite) -> JavaResult<()>`. Called once per mapped marker occurrence during heap setup with its attributed target, annotation name and source location. Annotation arguments and type-use adapters are currently rejected rather than discarded. |
 
+A mapped collection that creates a concrete iterator at runtime may register
+its `iterator()`, `hasNext()` and `next()` slots with `Heap::register_virtual`.
+Use the actual receiver class and erased method signature. These slots are
+consulted for virtual calls not already resolved by generated dispatch, and
+are invoked with the same instance-method adapter signature.
+
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
 ## Worked example

@@ -25,6 +25,12 @@ covers erased class/method state, bridge casts, checked generic field and
 method results, and specialized generic lambdas and method references.
 `NestedObjects.java` covers captured locals, outer `this`, enclosing
 instance allocation/null checking, and local and anonymous class dispatch.
+`Iteration.java` covers generic Iterable dispatch on source classes, interface
+static/default methods, boxed iteration values, labeled continue/break and null.
+The adapter fixture `AdapterProbe.java` tests a mapped `Collections.singletonList`
+with runtime-created iterator slots and Object virtual dispatch. With
+`--features upstream-tests`, `PatternSwitches.java` checks Java 25 guarded
+binding-pattern cases, ordered guards and explicit `case null`.
 Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 

@@ -38,16 +38,29 @@ fn real_jvm_and_native_stdout_match() {
         sources.len() >= 150,
         "the standalone JVM/native corpus shrank"
     );
+    compare(&root, &sources, 17);
+}
+
+#[cfg(feature = "upstream-tests")]
+#[test]
+fn guarded_pattern_switch_matches_jvm() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    compare(&root, &[root.join("PatternSwitches.java")], 25);
+}
+
+fn compare(root: &Path, sources: &[PathBuf], release: u8) {
     let scratch = tempfile::tempdir().unwrap();
     let java_out = scratch.path().join("classes");
     fs::create_dir(&java_out).unwrap();
     checked(
         java("javac")
-            .args(["--release", "17", "-encoding", "UTF-8", "-d"])
+            .arg("--release")
+            .arg(release.to_string())
+            .args(["-encoding", "UTF-8", "-d"])
             .arg(&java_out)
-            .args(&sources),
+            .args(sources),
     );
-    let program = Frontend::new(17).analyze(&root, &sources, &[]).unwrap();
+    let program = Frontend::new(release).analyze(root, sources, &[]).unwrap();
     let generated = generate(&program, &Registry::standard()).unwrap();
     let workspace = scratch.path().join("gen");
     generated.write(&workspace, None).unwrap();

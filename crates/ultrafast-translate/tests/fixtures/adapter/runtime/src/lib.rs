@@ -54,6 +54,42 @@ pub fn boolean_true(h: &mut Heap) -> JavaResult {
     h.box_primitive(Value::Boolean(true))
 }
 
+const LIST: &str = "java.util.Collections$SingletonList";
+const ITER: &str = "java.util.Collections$SingletonIterator";
+pub fn list_type(h: &mut Heap) {
+    h.set_parents("java.util.List", &["java.lang.Iterable"]);
+    h.set_parents(LIST, &["java.util.List"]);
+    h.set_parents(ITER, &["java.util.Iterator"]);
+    h.register_virtual(LIST, "iterator()", iterator);
+    h.register_virtual(ITER, "hasNext()", has_next);
+    h.register_virtual(ITER, "next()", next);
+}
+pub fn collections_type(_: &mut Heap) {}
+pub fn singleton(h: &mut Heap, args: &[Value]) -> JavaResult {
+    let [item] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    let list = h.object(LIST, &[]);
+    h.set_native(list, *item)?;
+    Ok(list)
+}
+fn iterator(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    let item = *h.native_mut::<Value>(receiver)?;
+    let iter = h.object(ITER, &[]);
+    h.set_native(iter, Some(item))?;
+    Ok(iter)
+}
+fn has_next(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    Ok(Value::Boolean(
+        h.native_mut::<Option<Value>>(receiver)?.is_some(),
+    ))
+}
+fn next(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    h.native_mut::<Option<Value>>(receiver)?
+        .take()
+        .ok_or_else(|| h.throw("java.util.NoSuchElementException"))
+}
+
 pub fn deprecated(h: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
     if site.target != "AdapterProbe" || site.name != "java.lang.Deprecated" || site.line != 1 {
         return Err(h.throw("java.lang.VerifyError"));
