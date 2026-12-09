@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageRequest;
@@ -101,6 +103,23 @@ class GeneratedCodeProbe {
         code.setDisplayName(name);
         GeneratedCode saved = codes.saveAndFlush(code);
         return (code == saved) + ":" + code.getId() + ":" + saved.getDisplayName();
+    }
+
+    @PostMapping("/codes/constraint")
+    String constraint(@RequestParam String name, @RequestParam int broad) {
+        try {
+            return insert(name);
+        }
+        catch (DataIntegrityViolationException ex) {
+            if (broad == 0) {
+                return "integrity:" + ex.getMessage().toLowerCase().contains("generated_codes");
+            }
+            DataAccessException base = ex;
+            return "data-access:" + (base instanceof RuntimeException);
+        }
+        catch (DataAccessException ex) {
+            return "unexpected:" + ex.getClass().getName();
+        }
     }
 
     @GetMapping("/codes/{id}")

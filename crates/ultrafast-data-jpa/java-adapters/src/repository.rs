@@ -1,7 +1,7 @@
 //! Metadata-planned Spring Data proxies over the Boot-owned JDBC DataSource.
 use sqlx::{
-    ColumnIndex, PgPool, Postgres, Row, Sqlite, SqlitePool, Transaction, postgres::PgRow,
-    sqlite::SqliteRow,
+    ColumnIndex, PgPool, Postgres, Row, Sqlite, SqlitePool, Transaction, error::ErrorKind,
+    postgres::PgRow, sqlite::SqliteRow,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -35,6 +35,11 @@ const STORE: &str = "ultrafast.jpa#store";
 const TEXT: &str = "Ljava/lang/String;";
 const BOXED_INT: &str = "Ljava/lang/Integer;";
 const BOXED_ID: &str = "Ljava/lang/Long;";
+const DATA_ACCESS: &str = "org.springframework.dao.DataAccessException";
+const NON_TRANSIENT: &str = "org.springframework.dao.NonTransientDataAccessException";
+const INTEGRITY: &str = "org.springframework.dao.DataIntegrityViolationException";
+const RESOURCE_FAILURE: &str = "org.springframework.dao.DataAccessResourceFailureException";
+const WRONG_SIZE: &str = "org.springframework.dao.IncorrectResultSizeDataAccessException";
 const FIND: MemberId<'static> = MemberId {
     class: CRUD,
     name: "findById",
@@ -93,6 +98,21 @@ pub fn repository_type(heap: &mut Heap) {
     heap.set_parents(REPOSITORY, &["java.lang.Object"]);
     heap.set_parents(CRUD, &[REPOSITORY]);
     heap.set_parents(JPA, &[CRUD]);
+}
+
+pub fn data_access_type(heap: &mut Heap) {
+    const NESTED: &str = "org.springframework.core.NestedRuntimeException";
+    const NON_TRANSIENT_RESOURCE: &str =
+        "org.springframework.dao.NonTransientDataAccessResourceException";
+    const RETRIEVAL_FAILURE: &str = "org.springframework.dao.DataRetrievalFailureException";
+    heap.set_parents(NESTED, &["java.lang.RuntimeException"]);
+    heap.set_parents(DATA_ACCESS, &[NESTED]);
+    heap.set_parents(NON_TRANSIENT, &[DATA_ACCESS]);
+    heap.set_parents(INTEGRITY, &[NON_TRANSIENT]);
+    heap.set_parents(NON_TRANSIENT_RESOURCE, &[NON_TRANSIENT]);
+    heap.set_parents(RESOURCE_FAILURE, &[NON_TRANSIENT_RESOURCE]);
+    heap.set_parents(RETRIEVAL_FAILURE, &[NON_TRANSIENT]);
+    heap.set_parents(WRONG_SIZE, &[RETRIEVAL_FAILURE]);
 }
 
 pub fn consumed_annotation(_: &mut Heap, _: AnnotationSite) -> JavaResult<()> {
@@ -719,14 +739,7 @@ impl Plan {
         )?;
         heap.set_static(STORE, reference);
         repository_type(heap);
-        heap.set_parents(
-            "org.springframework.dao.DataAccessResourceFailureException",
-            &["java.lang.RuntimeException"],
-        );
-        heap.set_parents(
-            "org.springframework.dao.IncorrectResultSizeDataAccessException",
-            &["java.lang.RuntimeException"],
-        );
+        data_access_type(heap);
         heap.register_abstract_handler(CRUD, invoke);
         self.repositories
             .into_iter()
@@ -778,10 +791,28 @@ fn store(heap: &mut Heap) -> JavaResult<&mut Store> {
     heap.native_mut(key)
 }
 fn database_error(heap: &mut Heap, err: impl std::fmt::Display) -> Thrown {
-    heap.throw_with_message(
-        "org.springframework.dao.DataAccessResourceFailureException",
-        &err.to_string(),
-    )
+    heap.throw_with_message(RESOURCE_FAILURE, &err.to_string())
+}
+
+fn statement_error(heap: &mut Heap, err: &sqlx::Error) -> Thrown {
+    let Some(error) = err.as_database_error() else {
+        return database_error(heap, err);
+    };
+    if matches!(
+        error.kind(),
+        ErrorKind::UniqueViolation
+            | ErrorKind::ForeignKeyViolation
+            | ErrorKind::NotNullViolation
+            | ErrorKind::CheckViolation
+    ) || error
+        .try_downcast_ref::<sqlx::postgres::PgDatabaseError>()
+        .is_some_and(|error| error.code().starts_with("22") || error.code().starts_with("23"))
+    {
+        // Keep the driver's constraint detail, which callers can inspect via Throwable.getMessage().
+        heap.throw_with_message(INTEGRITY, error.message())
+    } else {
+        database_error(heap, err)
+    }
 }
 
 /// A nested REQUIRED scope reuses the outer transaction. The caller owns its rollback policy.
@@ -961,7 +992,7 @@ fn rows(heap: &mut Heap, sql: &str, values: Vec<SqlValue>, write: bool) -> JavaR
                 }
             }
         })
-        .map_err(|err| database_error(heap, err))
+        .map_err(|err| statement_error(heap, &err))
 }
 
 fn host_sql(heap: &mut Heap, value: Value) -> JavaResult<SqlValue> {

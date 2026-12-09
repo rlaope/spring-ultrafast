@@ -1,0 +1,13 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.dao.DataAccessException"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::data_access_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.dao.DataIntegrityViolationException"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::data_access_type"
