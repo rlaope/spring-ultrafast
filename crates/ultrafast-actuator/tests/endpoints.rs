@@ -319,6 +319,58 @@ async fn inspection_endpoints_do_not_serialize_property_values() {
     ctx.close_async().await;
 }
 
+#[tokio::test]
+async fn translated_wildcard_rejects_unsupported_java_endpoints_instead_of_silently_dropping_them()
+{
+    let plan = || {
+        ultrafast_actuator::register_for_classpath(
+            Plan::new().web(WebApplication::Servlet),
+            "application.yml",
+            10,
+            ["health", "info", "threaddump"],
+        )
+    };
+    let env = || {
+        BootEnvironment::new().without_system_environment().source(
+            Source::Defaults,
+            [
+                ("management.endpoints.web.exposure.include[0]", "*"),
+                ("ultrafast.web.enabled", "false"),
+                ("spring.main.banner-mode", "off"),
+            ],
+        )
+    };
+    let factory = || ultrafast_context::DefaultListableBeanFactory::new();
+    let error = plan()
+        .evaluate_build(&env().build().unwrap(), &factory())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("UF0100 unsupported Actuator endpoint threaddump at application.yml:10"),
+        "{error}"
+    );
+    let environment = || {
+        env().source(
+            Source::Devtools,
+            [("management.endpoints.web.exposure.exclude", "threaddump")],
+        )
+    };
+    plan()
+        .evaluate_build(&environment().build().unwrap(), &factory())
+        .unwrap();
+    let ctx = SpringApplication::new(plan())
+        .environment(environment())
+        .run()
+        .await
+        .unwrap();
+    let dispatcher = dispatch(&ctx);
+    let links = body(&get(&dispatcher, "/actuator").await);
+    assert!(links["_links"]["info"].is_object());
+    assert!(links["_links"]["threaddump"].is_null());
+    assert!(links["_links"]["prometheus"].is_null());
+    ctx.close_async().await;
+}
+
 #[test]
 fn preflight_rejects_unsupported_actuator_configuration_with_location_and_issue_url() {
     let env = BootEnvironment::new()

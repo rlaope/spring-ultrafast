@@ -30,7 +30,10 @@ pub(crate) struct Settings {
 }
 
 impl Settings {
-    pub fn read(env: &StandardEnvironment) -> Result<Self, BootError> {
+    pub fn read(
+        env: &StandardEnvironment,
+        java_endpoints: Option<&BTreeSet<String>>,
+    ) -> Result<Self, BootError> {
         const SUPPORTED: &[&str] = &[
             "management.endpoints.web.base-path",
             "management.endpoints.web.discovery.enabled",
@@ -75,24 +78,39 @@ impl Settings {
         };
         let prometheus =
             env.get_property_as_or("management.prometheus.metrics.export.enabled", true)?;
-        let mut exposed: BTreeSet<_> = IDS
-            .iter()
-            .filter(|&&id| {
-                (id != "prometheus" || prometheus) && has(&include, id) && !has(&exclude, id)
-            })
-            .map(|id| (*id).to_owned())
-            .collect();
-        for id in include.iter().chain(&exclude) {
-            if !id.is_empty()
-                && id != "*"
-                && !IDS.iter().any(|known| known.eq_ignore_ascii_case(id))
-            {
-                return Err(BootError::Config(format!(
-                    "unsupported Actuator endpoint {id}"
-                )));
+        let port = env.get_property_as::<i32>("management.server.port")?;
+        let selected = |id: &str| {
+            port != Some(-1)
+                && (id != "prometheus" || prometheus)
+                && has(&include, id)
+                && !has(&exclude, id)
+        };
+        let exposed_ids: BTreeSet<_> = if let Some(java_endpoints) = java_endpoints {
+            java_endpoints
+                .iter()
+                .filter(|id| selected(id))
+                .cloned()
+                .collect()
+        } else {
+            for id in include.iter().chain(&exclude) {
+                if !id.is_empty()
+                    && id != "*"
+                    && !IDS.iter().any(|known| known.eq_ignore_ascii_case(id))
+                {
+                    return Err(BootError::Config(format!("Actuator endpoint {id}")));
+                }
+            }
+            IDS.iter()
+                .filter(|&&id| selected(id))
+                .map(|id| (*id).to_owned())
+                .collect()
+        };
+        for id in &exposed_ids {
+            if !IDS.contains(&id.as_str()) {
+                return Err(BootError::Config(format!("Actuator endpoint {id}")));
             }
         }
-        let port = env.get_property_as::<i32>("management.server.port")?;
+        let mut exposed = exposed_ids;
         let app_port = env.get_property_as_or("server.port", 8080_u16)?;
         let port = match port {
             Some(-1) => {

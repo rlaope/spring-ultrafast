@@ -11,7 +11,7 @@ use hyper::{server::conn::http1, service::service_fn};
 use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     net::SocketAddr,
     sync::{
         Arc, Mutex, RwLock,
@@ -44,22 +44,65 @@ const TEXT: &str = "text/plain;version=0.0.4;charset=utf-8";
 /// Boot's servlet actuator auto-configuration. Also validates management options in
 /// `Plan::evaluate_build`; provide a source origin for the diagnostic.
 pub fn register(plan: Plan, source: impl Into<String>, line: usize) -> Plan {
-    plan.configuration(AutoConfiguration::new("org.springframework.boot.actuate.autoconfigure.endpoint.web.WebEndpointAutoConfiguration", || {
+    register_with_endpoints(plan, source.into(), line, None)
+}
+
+/// Use the Java build's resolved available endpoint IDs for drop-in startup and
+/// preflight. In particular `*` expands against the Java set, not the subset that
+/// native Actuator happens to implement. Excluded endpoints are not served.
+pub fn register_for_classpath(
+    plan: Plan,
+    source: impl Into<String>,
+    line: usize,
+    endpoints: impl IntoIterator<Item = impl Into<String>>,
+) -> Plan {
+    let endpoints = endpoints
+        .into_iter()
+        .map(|id| id.into().to_ascii_lowercase())
+        .collect();
+    register_with_endpoints(plan, source.into(), line, Some(Arc::new(endpoints)))
+}
+
+fn register_with_endpoints(
+    plan: Plan,
+    source: String,
+    line: usize,
+    endpoints: Option<Arc<BTreeSet<String>>>,
+) -> Plan {
+    let runtime_endpoints = endpoints.clone();
+    let define = move || {
+        let endpoints = runtime_endpoints.clone();
         let mut lifecycle = BeanDefinition::builder::<Management>("actuatorManagement")
-            .factory(|bf| Ok(Arc::new(Management { state: bf.inject::<Actuator>(None, None)?, context: bf.inject::<ApplicationContext>(None, None)?, running: Mutex::new(None) })))
+            .factory(|bf| {
+                Ok(Arc::new(Management {
+                    state: bf.inject::<Actuator>(None, None)?,
+                    context: bf.inject::<ApplicationContext>(None, None)?,
+                    running: Mutex::new(None),
+                }))
+            })
             .build();
         LifecycleRegistration::smart::<Management>().attach(&mut lifecycle);
-        vec![BeanDefinition::builder::<Actuator>("actuator")
-            .factory(|bf| {
+        let actuator = BeanDefinition::builder::<Actuator>("actuator")
+            .factory(move |bf| {
                 let env = bf.inject::<StandardEnvironment>(None, None)?;
-                let settings = Settings::read(&env).map_err(|e| BeansError::User(Box::new(e)))?;
+                let settings = Settings::read(&env, endpoints.as_deref())
+                    .map_err(|e| BeansError::User(Box::new(e)))?;
                 Ok(Arc::new(Actuator::new(settings, env)))
             })
             .provides::<dyn Controller>(|bean| bean)
             .provides::<dyn WebMvcConfigurer>(|bean| bean)
-            .build(), lifecycle]
-    }).origin(source, line).when(Condition::Web(Some(WebApplication::Servlet)))
-      .validate_at_build(|env| Settings::read(env).map(|_| ())))
+            .build();
+        vec![actuator, lifecycle]
+    };
+    plan.configuration(
+        AutoConfiguration::new(
+            "org.springframework.boot.actuate.autoconfigure.endpoint.web.WebEndpointAutoConfiguration",
+            define,
+        )
+        .origin(source, line)
+        .when(Condition::Web(Some(WebApplication::Servlet)))
+        .validate_at_build(move |env| Settings::read(env, endpoints.as_deref()).map(|_| ())),
+    )
 }
 
 /// A contributor bean for `/info`, consumed in bean registration order.
