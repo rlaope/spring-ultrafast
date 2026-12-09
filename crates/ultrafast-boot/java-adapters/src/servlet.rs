@@ -86,7 +86,11 @@ impl RouteArgument {
                 .map_err(ArgumentError::Java),
             Self::Pageable => {
                 let (page, size) = pageable.page_and_size(&invocation.request);
-                ultrafast_data_host::page_request_of(heap, &[Value::Int(page), Value::Int(size)])
+                let sort = invocation
+                    .request
+                    .param_values("sort")
+                    .map_or(&[][..], Vec::as_slice);
+                ultrafast_data_host::page_request_with_sort(heap, page, size, sort)
                     .map_err(ArgumentError::Java)
             }
             _ => Err(ArgumentError::Mvc(

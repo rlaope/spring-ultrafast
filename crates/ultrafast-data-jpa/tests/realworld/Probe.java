@@ -8,7 +8,7 @@ import io.github.raeperd.realworld.domain.user.UserFindService;
 import io.github.raeperd.realworld.domain.user.UserName;
 import io.github.raeperd.realworld.domain.user.UserRemoval;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +28,7 @@ public class Probe {
     }
 
     @GetMapping("/articles/__jpa/{operation}")
-    public String probe(@PathVariable("operation") String operation) {
+    public String probe(@PathVariable("operation") String operation, Pageable pageable) {
         try {
             if (operation.equals("detached")) {
                 return "" + comments.getComments("jpa-first").size();
@@ -41,7 +41,7 @@ public class Probe {
                 removal.deleteFollowingGraph();
                 return removal.followingGraphIsGone();
             }
-            return jpa.observe(operation);
+            return jpa.observe(operation, pageable);
         } catch (Throwable error) {
             if (operation.equals("detached")) {
                 return error.getClass().getName();
@@ -66,7 +66,7 @@ class JpaWitnesses {
     }
 
     @Transactional
-    public String observe(String operation) {
+    public String observe(String operation, Pageable page) {
         if (operation.equals("delete")) {
             articles.deleteArticleByAuthorAndContentsTitleSlug(users.findById(7000L).orElseThrow(), "jpa-first");
             return "deleted";
@@ -86,7 +86,6 @@ class JpaWitnesses {
                     + profiles.viewProfile(7000L, new UserName("Reader")).isFollowing();
         }
         if (operation.equals("pages")) {
-            var page = PageRequest.of(1, 1);
             return describe(articles.findAll(page)) + ":"
                     + describe(articles.findAllByAuthorProfileUserName(new UserName("Author"), page)) + ":"
                     + describe(articles.findAllByUserFavoritedContains(reader, page)) + ":"

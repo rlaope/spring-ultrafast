@@ -229,10 +229,10 @@ impl Query {
                 page(
                     heap,
                     entity,
-                    &select,
-                    &format!("SELECT count(*){from}"),
+                    (&select, &format!("SELECT count(*){from}")),
                     params,
                     pageable,
+                    "r.",
                 )
             }
             ResultShape::Delete => {
@@ -338,14 +338,43 @@ fn properties(
 pub(super) fn page(
     heap: &mut Heap,
     entity: &Entity,
-    select: &str,
-    count_sql: &str,
+    (select, count_sql): (&str, &str),
     params: Vec<SqlValue>,
     pageable: Value,
+    qualifier: &str,
 ) -> JavaResult {
     let page = page_request(heap, pageable)?;
     let dialect = store(heap)?.dialect;
-    let sql = format!("{select}{}", dialect.page(page.size(), page.offset()));
+    let mut order_by = Vec::new();
+    for order in crate::page::sort(heap, pageable)? {
+        let column = entity
+            .fields
+            .iter()
+            .find(|column| {
+                column.reference.is_none()
+                    && column.path.property(column.field.name) == order.property
+            })
+            .ok_or_else(|| {
+                database_error(
+                    heap,
+                    format!("unsupported repository sort property {}", order.property),
+                )
+            })?;
+        let column_sql = format!("{qualifier}{}", dialect.identifier(&column.name));
+        let column_sql = if order.ignore_case && column.field.descriptor == TEXT {
+            format!("LOWER({column_sql})")
+        } else {
+            column_sql
+        };
+        let direction = if order.descending { "DESC" } else { "ASC" };
+        order_by.push(format!("{column_sql} {direction}"));
+    }
+    let sort = if order_by.is_empty() {
+        String::new()
+    } else {
+        format!(" ORDER BY {}", order_by.join(", "))
+    };
+    let sql = format!("{select}{sort}{}", dialect.page(page.size(), page.offset()));
     let data = rows(heap, &sql, params.clone(), false)?;
     let content = data
         .iter()

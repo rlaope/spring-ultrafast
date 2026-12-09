@@ -46,16 +46,34 @@ pub fn page_request_type(heap: &mut Heap) {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Order {
+    pub property: String,
+    pub descending: bool,
+    pub ignore_case: bool,
+}
+
+#[derive(Clone, PartialEq, Eq)]
 struct Request {
     number: i32,
     size: i32,
+    sort: Vec<Order>,
 }
 
 pub fn page_request_of(heap: &mut Heap, args: &[Value]) -> JavaResult {
     let [Value::Int(number), Value::Int(size)] = *args else {
         return Err(heap.throw("java.lang.VerifyError"));
     };
+    page_request_with_sort(heap, number, size, &[])
+}
+
+/// Attach default Spring Data sort parameters to the original Pageable value.
+pub fn page_request_with_sort(
+    heap: &mut Heap,
+    number: i32,
+    size: i32,
+    parameters: &[String],
+) -> JavaResult {
     if number < 0 {
         return Err(argument(heap, "Page index must not be less than zero"));
     }
@@ -64,16 +82,63 @@ pub fn page_request_of(heap: &mut Heap, args: &[Value]) -> JavaResult {
     }
     page_request_type(heap);
     let reference = heap.object(REQUEST, &[]);
-    heap.set_native(reference, Request { number, size })?;
+    heap.set_native(
+        reference,
+        Request {
+            number,
+            size,
+            sort: parse_sort(parameters),
+        },
+    )?;
     Ok(reference)
+}
+
+fn parse_sort(parameters: &[String]) -> Vec<Order> {
+    let mut orders = Vec::new();
+    for param in parameters {
+        let mut parts = param
+            .split(',')
+            .filter(|part| part.chars().any(|ch| ch != '.' && !ch.is_whitespace()))
+            .collect::<Vec<_>>();
+        let ignore_case = parts
+            .last()
+            .is_some_and(|last| last.eq_ignore_ascii_case("ignorecase"));
+        if ignore_case {
+            parts.pop();
+        }
+        let descending = parts
+            .last()
+            .is_some_and(|last| last.eq_ignore_ascii_case("desc"));
+        if descending
+            || parts
+                .last()
+                .is_some_and(|last| last.eq_ignore_ascii_case("asc"))
+        {
+            parts.pop();
+        }
+        orders.extend(parts.into_iter().map(|property| Order {
+            property: property.to_owned(),
+            descending,
+            ignore_case,
+        }));
+    }
+    orders
+}
+
+pub(crate) fn sort(heap: &mut Heap, pageable: Value) -> JavaResult<Vec<Order>> {
+    Ok(heap.native_mut::<Request>(pageable)?.sort.clone())
 }
 
 /// Equality key for the supported immutable PageRequest and unpaged values.
 pub fn cache_key(heap: &mut Heap, pageable: Value) -> JavaResult<String> {
     match heap.class(pageable) {
         Some(REQUEST) => {
-            let Request { number, size } = *heap.native_mut::<Request>(pageable)?;
-            Ok(format!("page:{number}:{size}"))
+            let Request { number, size, sort } = heap.native_mut::<Request>(pageable)?;
+            if sort.is_empty() {
+                Ok(format!("page:{number}:{size}"))
+            } else {
+                Ok(format!("page:{number}:{size}:{sort:?}"))
+            }
         }
         Some(UNPAGED) => Ok("page:unpaged".into()),
         _ if pageable == Value::Null => Ok("null".into()),
@@ -106,7 +171,7 @@ fn request_equals(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
     if !heap.is_instance(other, REQUEST) {
         return Ok(Value::Boolean(false));
     }
-    let left = *heap.native_mut::<Request>(receiver)?;
+    let left = heap.native_mut::<Request>(receiver)?.clone();
     Ok(Value::Boolean(left == *heap.native_mut::<Request>(other)?))
 }
 
@@ -116,17 +181,45 @@ fn request_hash(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         .wrapping_add(request.number)
         .wrapping_mul(31)
         .wrapping_add(request.size);
-    // `Sort.unsorted()` hashes an empty orders list (1), within a one-item array.
-    Ok(Value::Int(abstract_hash.wrapping_mul(31).wrapping_add(32)))
+    // Keep the empty-list Java hash. Include equality fields for ordered requests.
+    let sort_hash = request.sort.iter().fold(1i32, |hash, order| {
+        let property = order.property.encode_utf16().fold(0i32, |h, code| {
+            h.wrapping_mul(31).wrapping_add(i32::from(code))
+        });
+        hash.wrapping_mul(31).wrapping_add(
+            property
+                .wrapping_mul(31)
+                .wrapping_add(i32::from(order.descending) * 2 + i32::from(order.ignore_case)),
+        )
+    });
+    Ok(Value::Int(
+        abstract_hash
+            .wrapping_mul(31)
+            .wrapping_add(31)
+            .wrapping_add(sort_hash),
+    ))
 }
 
 fn request_text(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    let Request { number, size } = *heap.native_mut::<Request>(receiver)?;
-    Ok(heap.string(
-        format!("Page request [number: {number}, size {size}, sort: UNSORTED]")
-            .encode_utf16()
-            .collect(),
-    ))
+    let Request { number, size, sort } = heap.native_mut::<Request>(receiver)?;
+    let sort = if sort.is_empty() {
+        "UNSORTED".to_owned()
+    } else {
+        sort.iter()
+            .map(|order| {
+                let direction = if order.descending { "DESC" } else { "ASC" };
+                let ignore = if order.ignore_case {
+                    ", ignoring case"
+                } else {
+                    ""
+                };
+                format!("{}: {direction}{ignore}", order.property)
+            })
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    let description = format!("Page request [number: {number}, size {size}, sort: {sort}]");
+    Ok(heap.string(description.encode_utf16().collect()))
 }
 
 fn is_paged(_: &mut Heap, _: Value, _: &[Value]) -> JavaResult {

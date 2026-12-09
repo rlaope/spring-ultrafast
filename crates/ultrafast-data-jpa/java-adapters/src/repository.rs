@@ -1609,10 +1609,10 @@ fn invoke_repository(
             queries::page(
                 heap,
                 entity,
-                &entity.find_all_sql,
-                &count,
+                (&entity.find_all_sql, &count),
                 Vec::new(),
                 pageable,
+                "",
             )
         }
         Method::Scalar(plan) => {
@@ -1642,6 +1642,12 @@ fn invoke_repository(
             let [prefix, pageable] = *args else {
                 return Err(heap.throw("java.lang.VerifyError"));
             };
+            if !crate::page::sort(heap, pageable)?.is_empty() {
+                return Err(database_error(
+                    heap,
+                    "requested sort is unsupported by this derived LIKE query",
+                ));
+            }
             let page = page_request(heap, pageable)?;
             let prefix = host_sql(heap, prefix)?;
             let query = plan

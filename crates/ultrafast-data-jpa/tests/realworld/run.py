@@ -16,7 +16,12 @@ from compare import Case, exchange, server
 
 CASES = (
     ("identity", 200, b"true:true:true:true:jpa-tag:true"),
-    ("pages", 200, b"2/2/jpa-second:2/2/jpa-second:2/2/jpa-second:2/2/jpa-second"),
+    ("pages?offset=1&limit=1&sort=id,asc", 200,
+     b"2/2/jpa-second:2/2/jpa-second:2/2/jpa-second:2/2/jpa-second"),
+    ("pages?offset=1&limit=1&sort=id,desc", 200,
+     b"2/2/jpa-first:2/2/jpa-first:2/2/jpa-first:2/2/jpa-first"),
+    ("pages?offset=0&limit=1&sort=contents.title.slug,desc", 200,
+     b"2/2/jpa-second:2/2/jpa-second:2/2/jpa-second:2/2/jpa-second"),
     ("detached", 200, b"org.hibernate.LazyInitializationException"),
     ("insert-comment", 200, b"true:true"),
     ("reload", 200, b"1:2:true"),
