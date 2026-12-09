@@ -378,9 +378,7 @@ impl Plan {
                                     == "org.springframework.data.jpa.repository.QueryRewriter.IdentityQueryRewriter"
                                     || *name
                                         == "org.springframework.data.jpa.repository.QueryRewriter$IdentityQueryRewriter" =>
-                            {
-                                ()
-                            }
+                                {}
                             _ => {
                                 return Err(at(
                                     source(annotation),
