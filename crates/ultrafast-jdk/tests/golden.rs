@@ -194,6 +194,11 @@ fn string_bridge_matches_openjdk() {
 }
 
 #[test]
+fn singleton_sets_match_openjdk() {
+    golden("SingletonProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here
