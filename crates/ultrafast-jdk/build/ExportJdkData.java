@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 class ExportJdkData {
     public static void main(String[] args) throws IOException {
@@ -28,6 +29,24 @@ class ExportJdkData {
                     int first = new HashSet<>(values).iterator().next();
                     if (first != 16 && first != 0) throw new IllegalStateException("Unrecognized JDK HashSet sizing");
                     output.println(first == 16);
+                }
+                case "sort" -> {
+                    // Older OpenJDKs link the previous stage before checking
+                    // for null; newer ones validate before the superclass call.
+                    var stream = Stream.of("value");
+                    try {
+                        stream.sorted(null);
+                        throw new IllegalStateException("JDK sorted accepted a null comparator");
+                    } catch (NullPointerException expected) {
+                        boolean links;
+                        try {
+                            stream.findFirst();
+                            links = false;
+                        } catch (IllegalStateException consumed) {
+                            links = true;
+                        }
+                        output.println(links);
+                    }
                 }
                 case "zone" -> writeZones(output);
                 default -> throw new IllegalArgumentException(args[0]);

@@ -204,6 +204,11 @@ fn bi_functions_match_openjdk() {
 }
 
 #[test]
+fn sorted_streams_match_openjdk() {
+    golden("SortStreamProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here

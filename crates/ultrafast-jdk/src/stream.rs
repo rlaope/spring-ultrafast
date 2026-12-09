@@ -1,4 +1,5 @@
 //! Sequential reference-stream pipelines. Stages are fused at terminal use.
+mod sort;
 use ultrafast_translate::runtime::{Heap, JavaResult, Value, VirtualAdapter};
 
 use super::{collections, list, optional};
@@ -9,11 +10,17 @@ const COLLECTOR_IMPL: &str = "java.util.stream.Collectors$CollectorImpl";
 const HEAD: &str = "java.util.stream.ReferencePipeline$Head";
 const FILTER: &str = "java.util.stream.ReferencePipeline$2";
 const MAP: &str = "java.util.stream.ReferencePipeline$3";
+const SORTED: &str = "java.util.stream.SortedOps$OfRef";
+#[cfg(feature = "jdk-sort-data")]
+const SORT_NULL_LINKS: bool = include!(concat!(env!("OUT_DIR"), "/sort_null_links.rs"));
+#[cfg(not(feature = "jdk-sort-data"))]
+const SORT_NULL_LINKS: bool = false;
 
 #[derive(Clone, Copy)]
 enum Stage {
     Filter(Value),
     Map(Value),
+    Sort(Value),
 }
 
 struct Pipeline {
@@ -43,14 +50,15 @@ pub fn stream_type(heap: &mut Heap) {
     heap.set_parents(STREAM, &["java.util.stream.BaseStream"]);
     list::list_type(heap);
     optional::optional_type(heap);
-    let slots: [(&str, VirtualAdapter); 5] = [
+    let slots: [(&str, VirtualAdapter); 6] = [
         ("filter(java.util.function.Predicate)", filter),
         ("map(java.util.function.Function)", map),
+        ("sorted(java.util.Comparator)", sorted),
         ("findFirst()", find_first),
         ("toList()", to_list),
         ("collect(java.util.stream.Collector)", collect),
     ];
-    for class in [HEAD, FILTER, MAP] {
+    for class in [HEAD, FILTER, MAP, SORTED] {
         heap.set_parents(class, &["java.util.stream.ReferencePipeline"]);
         for (slot, adapter) in slots {
             heap.register_virtual(class, slot, adapter);
@@ -107,40 +115,121 @@ fn map(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     create(heap, MAP, pipeline)
 }
 
+fn sorted(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let (ordering, mut pipeline) = if SORT_NULL_LINKS {
+        let pipeline = take(heap, receiver)?;
+        (callback(heap, args)?, pipeline)
+    } else {
+        let ordering = callback(heap, args)?;
+        (ordering, take(heap, receiver)?)
+    };
+    pipeline.stages.push(Stage::Sort(ordering));
+    create(heap, SORTED, pipeline)
+}
+
+fn apply(heap: &mut Heap, stages: &[Stage], mut value: Value) -> JavaResult<Option<Value>> {
+    for stage in stages {
+        match *stage {
+            Stage::Map(mapper) => {
+                value = heap.invoke_virtual(mapper, "apply(java.lang.Object)", &[value])?
+            }
+            Stage::Filter(predicate) => {
+                match heap.invoke_virtual(predicate, "test(java.lang.Object)", &[value])? {
+                    Value::Boolean(false) => return Ok(None),
+                    Value::Boolean(true) => (),
+                    _ => return Err(heap.throw("java.lang.VerifyError")),
+                }
+            }
+            Stage::Sort(_) => return Err(heap.throw("java.lang.VerifyError")),
+        }
+    }
+    Ok(Some(value))
+}
+
+fn source(
+    heap: &mut Heap,
+    source: Value,
+    short_circuit: bool,
+    mut visit: impl FnMut(&mut Heap, Value) -> JavaResult<bool>,
+) -> JavaResult<()> {
+    if list::is_array_list(heap, source) {
+        return list::traverse_array_list(heap, source, short_circuit, visit);
+    }
+    let iterator = collections::iterator_of(heap, source)?;
+    while collections::has_next(heap, iterator)? {
+        let item = collections::next(heap, iterator)?;
+        if visit(heap, item)? {
+            break;
+        }
+    }
+    Ok(())
+}
+
 fn traverse(
     heap: &mut Heap,
     pipeline: Pipeline,
     short_circuit: bool,
     mut sink: impl FnMut(&mut Heap, Value) -> JavaResult<bool>,
 ) -> JavaResult<()> {
-    let mut downstream = |heap: &mut Heap, mut value| {
-        for stage in &pipeline.stages {
-            match *stage {
-                Stage::Map(mapper) => {
-                    value = heap.invoke_virtual(mapper, "apply(java.lang.Object)", &[value])?
-                }
-                Stage::Filter(predicate) => {
-                    match heap.invoke_virtual(predicate, "test(java.lang.Object)", &[value])? {
-                        Value::Boolean(false) => return Ok(false),
-                        Value::Boolean(true) => (),
-                        _ => return Err(heap.throw("java.lang.VerifyError")),
-                    }
+    let mut steps = pipeline.stages.as_slice();
+    let mut buffered: Option<Vec<Value>> = None;
+    while let Some(index) = steps
+        .iter()
+        .position(|stage| matches!(stage, Stage::Sort(_)))
+    {
+        let (prefix, remaining) = steps.split_at(index);
+        let [Stage::Sort(ordering), rest @ ..] = remaining else {
+            return Err(heap.throw("java.lang.VerifyError"));
+        };
+        let mut items = Vec::new();
+        if let Some(values) = buffered.take() {
+            for item in values {
+                if let Some(value) = apply(heap, prefix, item)? {
+                    items.push(value);
                 }
             }
+        } else {
+            source(heap, pipeline.source, short_circuit, |heap, item| {
+                if let Some(value) = apply(heap, prefix, item)? {
+                    items.push(value);
+                }
+                Ok(false)
+            })?;
         }
-        sink(heap, value)
+        match sort::sort(&mut items, &mut |left, right| match heap.invoke_virtual(
+            *ordering,
+            super::comparator::COMPARE,
+            &[left, right],
+        )? {
+            Value::Int(order) => Ok(order.cmp(&0)),
+            _ => Err(heap.throw("java.lang.VerifyError")),
+        }) {
+            Ok(()) => (),
+            Err(sort::Error::Thrown(error)) => return Err(error),
+            Err(sort::Error::ComparisonContract) => {
+                return Err(heap.throw_with_message(
+                    "java.lang.IllegalArgumentException",
+                    "Comparison method violates its general contract!",
+                ));
+            }
+        }
+        buffered = Some(items);
+        steps = rest;
+    }
+    let mut visit = |heap: &mut Heap, item| match apply(heap, steps, item)? {
+        Some(item) => sink(heap, item),
+        None => Ok(false),
     };
-    if list::is_array_list(heap, pipeline.source) {
-        return list::traverse_array_list(heap, pipeline.source, short_circuit, downstream);
-    }
-    let iterator = collections::iterator_of(heap, pipeline.source)?;
-    while collections::has_next(heap, iterator)? {
-        let item = collections::next(heap, iterator)?;
-        if downstream(heap, item)? {
-            break;
+    if let Some(values) = buffered {
+        for item in values {
+            if visit(heap, item)? {
+                break;
+            }
         }
+        Ok(())
+    } else {
+        source(heap, pipeline.source, short_circuit, visit)
     }
-    Ok(())
 }
 
 fn find_first(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {

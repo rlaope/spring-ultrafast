@@ -3,6 +3,8 @@ fn main() {
     export("case", "case_table.rs");
     #[cfg(feature = "jdk-hash-data")]
     export("hash", "hash_sizing.rs");
+    #[cfg(feature = "jdk-sort-data")]
+    export("sort", "sort_null_links.rs");
     #[cfg(feature = "jdk-zone-data")]
     export("zone", "zone_table.rs");
 }
@@ -10,6 +12,7 @@ fn main() {
 #[cfg(any(
     feature = "jdk-case-data",
     feature = "jdk-hash-data",
+    feature = "jdk-sort-data",
     feature = "jdk-zone-data"
 ))]
 fn export(mode: &str, filename: &str) {
