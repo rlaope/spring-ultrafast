@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
+ultrafast-actuator = { path = "../../ultrafast-actuator" }
 ultrafast-data-host = { path = "../../ultrafast-data-jpa/java-adapters" }
 uuid = { version = "1", default-features = false, features = ["v4"] }
 ultrafast-boot = { path = "..", default-features = false, features = ["jdbc", "webmvc", "cache"] }

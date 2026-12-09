@@ -33,6 +33,7 @@ impl Settings {
     pub fn read(
         env: &StandardEnvironment,
         java_endpoints: Option<&BTreeSet<String>>,
+        translated: bool,
     ) -> Result<Self, BootError> {
         const SUPPORTED: &[&str] = &[
             "management.endpoints.web.base-path",
@@ -105,10 +106,32 @@ impl Settings {
                 .map(|id| (*id).to_owned())
                 .collect()
         };
-        for id in &exposed_ids {
-            if !IDS.contains(&id.as_str()) {
-                return Err(BootError::Config(format!("Actuator endpoint {id}")));
-            }
+        let unknown = include.iter().find(|id| {
+            !id.is_empty()
+                && *id != "*"
+                && selected(id)
+                && !IDS.iter().any(|known| known.eq_ignore_ascii_case(id))
+                && java_endpoints
+                    .is_none_or(|known| !known.iter().any(|name| name.eq_ignore_ascii_case(id)))
+        });
+        if translated && let Some(id) = unknown {
+            return Err(BootError::Config(format!("Actuator endpoint {id}")));
+        }
+        let unsupported: Vec<_> = exposed_ids
+            .iter()
+            .filter(|id| !IDS.contains(&id.as_str()))
+            .map(String::as_str)
+            .collect();
+        if !unsupported.is_empty() {
+            return Err(BootError::Config(format!(
+                "Actuator endpoint {}",
+                unsupported.join(", ")
+            )));
+        }
+        if translated && port != Some(-1) && has(&include, "*") && !has(&exclude, "*") {
+            return Err(BootError::Config(
+                "Actuator wildcard requires the complete Java endpoint inventory".into(),
+            ));
         }
         let mut exposed = exposed_ids;
         let app_port = env.get_property_as_or("server.port", 8080_u16)?;
@@ -125,6 +148,11 @@ impl Settings {
             }
             None => None,
         };
+        if translated && port.is_some() {
+            return Err(BootError::Config(
+                "translated Actuator requires the application servlet port".into(),
+            ));
+        }
         let address = env.get_property("management.server.address")?;
         if address.is_some() && port.is_none() {
             return Err(BootError::Config(
@@ -175,7 +203,7 @@ impl Settings {
         };
         let probes = env.get_property_as_or(
             "management.endpoint.health.probes.enabled",
-            env.contains_property("KUBERNETES_SERVICE_HOST"),
+            translated || env.contains_property("KUBERNETES_SERVICE_HOST"),
         )?;
         let disk = env
             .get_property_as_or("management.health.diskspace.enabled", true)?

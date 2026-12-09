@@ -367,6 +367,7 @@ impl Routes {
         beans: &BTreeMap<String, Value>,
         resolver: Option<Arc<ultrafast_thymeleaf::spring::ThymeleafViewResolver>>,
         context_path: String,
+        mut dispatcher: DispatcherBuilder,
     ) -> Result<Dispatcher, String> {
         // A view temporarily takes the same owner while this request lock is held.
         // Java references and the lock never cross an async I/O boundary.
@@ -375,7 +376,6 @@ impl Routes {
             sessions: Sessions::new(context_path),
         }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
-        let mut dispatcher = DispatcherBuilder::new();
         for Route {
             bean,
             member,

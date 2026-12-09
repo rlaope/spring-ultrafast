@@ -4,6 +4,7 @@
 //! Unsupported startup, bean, and handler shapes are rejected in preflight.
 #![forbid(unsafe_code)]
 
+mod actuator;
 mod advice;
 mod arguments;
 mod beans;
@@ -226,7 +227,6 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             class.binary_name,
             "org.springframework.web.reactive.DispatcherHandler"
                 | "org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration"
-                | "org.springframework.boot.actuate.endpoint.EndpointId"
         )
     }) {
         return Err(unsupported_site(
@@ -304,6 +304,13 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     } else {
         plan
     };
+    let plan = actuator::register(
+        plan,
+        metadata,
+        annotation,
+        servlet_enabled,
+        advice.has_cache(),
+    );
     Ok(Inputs {
         primary,
         annotation,
@@ -727,7 +734,24 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
         .get_environment()
         .get_property_or("server.servlet.context-path", "")
         .map_err(|error| error.to_string())?;
-    let dispatcher = routes.build(host, &beans, resolver, context_path)?;
+    let actuator = context
+        .get_beans_of_type::<ultrafast_actuator::Actuator>()
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .next()
+        .map(|(_, bean)| bean);
+    let dispatcher = ultrafast_boot::web::mvc::Dispatcher::builder();
+    let dispatcher = if let Some(actuator) = &actuator {
+        actuator.mount_translated(dispatcher)
+    } else {
+        dispatcher
+    };
+    let dispatcher = routes.build(host, &beans, resolver, context_path, dispatcher)?;
+    if let Some(actuator) = actuator {
+        actuator
+            .translated_ready(&context, &dispatcher)
+            .map_err(|error| error.to_string())?;
+    }
     bound
         .serve(&runtime, context, dispatcher)
         .map_err(|e| e.to_string())

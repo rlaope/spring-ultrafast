@@ -44,7 +44,7 @@ const TEXT: &str = "text/plain;version=0.0.4;charset=utf-8";
 /// Boot's servlet actuator auto-configuration. Also validates management options in
 /// `Plan::evaluate_build`; provide a source origin for the diagnostic.
 pub fn register(plan: Plan, source: impl Into<String>, line: usize) -> Plan {
-    register_with_endpoints(plan, source.into(), line, None)
+    register_with_endpoints(plan, source.into(), line, None, false)
 }
 
 /// Use the Java build's resolved available endpoint IDs for drop-in startup and
@@ -60,7 +60,19 @@ pub fn register_for_classpath(
         .into_iter()
         .map(|id| id.into().to_ascii_lowercase())
         .collect();
-    register_with_endpoints(plan, source.into(), line, Some(Arc::new(endpoints)))
+    register_with_endpoints(plan, source.into(), line, Some(Arc::new(endpoints)), false)
+}
+
+/// Register management beans without binding a second listener. The generated
+/// servlet mounts the routes on its existing dispatcher after Java main returns.
+pub fn register_translated_servlet(
+    plan: Plan,
+    source: impl Into<String>,
+    line: usize,
+    endpoints: impl IntoIterator<Item = &'static str>,
+) -> Plan {
+    let endpoints = endpoints.into_iter().map(str::to_owned).collect();
+    register_with_endpoints(plan, source.into(), line, Some(Arc::new(endpoints)), true)
 }
 
 fn register_with_endpoints(
@@ -68,6 +80,7 @@ fn register_with_endpoints(
     source: String,
     line: usize,
     endpoints: Option<Arc<BTreeSet<String>>>,
+    translated: bool,
 ) -> Plan {
     let runtime_endpoints = endpoints.clone();
     let define = move || {
@@ -85,14 +98,18 @@ fn register_with_endpoints(
         let actuator = BeanDefinition::builder::<Actuator>("actuator")
             .factory(move |bf| {
                 let env = bf.inject::<StandardEnvironment>(None, None)?;
-                let settings = Settings::read(&env, endpoints.as_deref())
+                let settings = Settings::read(&env, endpoints.as_deref(), translated)
                     .map_err(|e| BeansError::User(Box::new(e)))?;
                 Ok(Arc::new(Actuator::new(settings, env)))
             })
             .provides::<dyn Controller>(|bean| bean)
             .provides::<dyn WebMvcConfigurer>(|bean| bean)
             .build();
-        vec![actuator, lifecycle]
+        if translated {
+            vec![actuator]
+        } else {
+            vec![actuator, lifecycle]
+        }
     };
     plan.configuration(
         AutoConfiguration::new(
@@ -101,7 +118,7 @@ fn register_with_endpoints(
         )
         .origin(source, line)
         .when(Condition::Web(Some(WebApplication::Servlet)))
-        .validate_at_build(move |env| Settings::read(env, endpoints.as_deref()).map(|_| ())),
+        .validate_at_build(move |env| Settings::read(env, endpoints.as_deref(), translated).map(|_| ())),
     )
 }
 
@@ -141,6 +158,33 @@ impl Actuator {
             alive: AtomicBool::new(true),
             local_addr: Mutex::new(None),
         }
+    }
+
+    /// Add management handlers and their observation interceptor to the same
+    /// dispatcher that serves translated Java MVC handlers.
+    pub fn mount_translated(
+        self: &Arc<Self>,
+        mut dispatcher: ultrafast_webmvc::dispatcher::DispatcherBuilder,
+    ) -> ultrafast_webmvc::dispatcher::DispatcherBuilder {
+        for route in self.routes(false) {
+            dispatcher = dispatcher.route(route.mapping.clone(), route);
+        }
+        dispatcher.interceptor(self.interceptor())
+    }
+
+    /// Capture the dispatcher assembled after the Java startup lifecycle.
+    pub fn translated_ready(
+        &self,
+        context: &ApplicationContext,
+        dispatcher: &Dispatcher,
+    ) -> Result<(), BoxError> {
+        *self
+            .snapshot
+            .write()
+            .map_err(|_| "actuator snapshot unavailable")? =
+            Snapshot::capture(context, dispatcher, None)?;
+        self.set_readiness(true);
+        Ok(())
     }
 
     pub fn set_readiness(&self, accepting_traffic: bool) {
