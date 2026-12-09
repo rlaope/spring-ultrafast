@@ -1,0 +1,109 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.apache.commons.lang3.StringUtils"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::string_utils"
+
+[[mapping]]
+kind = "type"
+symbol = "org.apache.commons.lang3.ObjectUtils"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::object_utils"
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.ObjectUtils#defaultIfNull(java.lang.Object,java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::default_if_null"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#isBlank(java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::is_blank"
+descriptor = "(Ljava/lang/CharSequence;)Z"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#isEmpty(java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::is_empty"
+descriptor = "(Ljava/lang/CharSequence;)Z"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#isNotBlank(java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::is_not_blank"
+descriptor = "(Ljava/lang/CharSequence;)Z"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#isNotEmpty(java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::is_not_empty"
+descriptor = "(Ljava/lang/CharSequence;)Z"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#defaultIfBlank(java.lang.CharSequence,java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::default_if_blank"
+descriptor = "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#defaultIfEmpty(java.lang.CharSequence,java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::default_if_empty"
+descriptor = "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#defaultString(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::default_string"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#trimToEmpty(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::trim_to_empty"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#trimToNull(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::trim_to_null"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#stripToEmpty(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::strip_to_empty"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.apache.commons.lang3.StringUtils#stripToNull(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::commons_lang3::strip_to_null"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
