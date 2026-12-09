@@ -24,6 +24,7 @@ pub struct Request {
     attributes: HashMap<String, Box<dyn Any + Send + Sync>>,
     resolved_locale: OnceLock<String>,
     new_session: OnceLock<(String, String)>,
+    url_session: OnceLock<String>,
 }
 
 impl std::fmt::Debug for Request {
@@ -74,6 +75,7 @@ impl Request {
             attributes: HashMap::new(),
             resolved_locale: OnceLock::new(),
             new_session: OnceLock::new(),
+            url_session: OnceLock::new(),
         }
     }
 
@@ -119,6 +121,24 @@ impl Request {
     /// Publish the new servlet session before a handler runs; survive response error handling.
     pub fn set_new_session(&self, id: String, cookie: String) {
         let _ = self.new_session.set((id, cookie));
+    }
+    /// A session identifier encoded by the servlet into a path parameter.
+    pub fn requested_url_session(&self) -> Option<&str> {
+        self.path
+            .split('/')
+            .flat_map(|segment| segment.split(';').skip(1))
+            .filter_map(|parameter| parameter.strip_prefix("jsessionid="))
+            .find(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    }
+    /// Record an existing, validated URL-tracked session when no cookie was sent.
+    pub fn track_url_session(&self, id: &str) {
+        let _ = self.url_session.set(id.to_owned());
+    }
+    /// The ID to encode into new links until a session cookie comes back.
+    pub fn url_session(&self) -> Option<&str> {
+        self.new_session()
+            .map(|(id, _)| id)
+            .or_else(|| self.url_session.get().map(String::as_str))
     }
     /// The raw body.
     pub fn body(&self) -> &Bytes {

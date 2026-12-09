@@ -232,6 +232,9 @@ impl ThymeleafViewResolver {
         mut model: Model,
     ) -> crate::Result<RenderedView> {
         model = model.context_path(&self.props.context_path);
+        if let Some(id) = request.url_session() {
+            model = model.url_session(id);
+        }
         if let Some(locale) = request.resolved_locale().or_else(|| {
             request
                 .headers()

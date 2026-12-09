@@ -184,6 +184,7 @@ impl Sessions {
             .new_session()
             .map(|(id, _)| id)
             .or_else(|| request.cookie(SESSION))
+            .or_else(|| request.requested_url_session())
     }
 
     fn cookie(&self, id: &str) -> String {
@@ -233,9 +234,17 @@ impl Sessions {
             return Attributes::new();
         };
         session.expires = now + SESSION_LIFETIME;
+        if request.cookie(SESSION).is_none()
+            && let Some(id) = request.requested_url_session()
+        {
+            request.track_url_session(id);
+        }
         session.targets.retain(|target| target.expires > now);
         let params = request.query().map(parse_query_string).unwrap_or_default();
-        let path = request.path();
+        let path = request
+            .path()
+            .split_once(";jsessionid=")
+            .map_or(request.path(), |(path, _)| path);
         let matched = session
             .targets
             .iter()
@@ -325,7 +334,7 @@ impl Sessions {
                 location.push_str(&id);
             }
         }
-        if let Some((id, _)) = request.new_session() {
+        if let Some(id) = request.url_session() {
             location.push_str(";jsessionid=");
             location.push_str(id);
         }

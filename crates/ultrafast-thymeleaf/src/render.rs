@@ -174,7 +174,11 @@ impl Renderer<'_> {
                 let context_relative = base.starts_with('/') && !base.starts_with("//");
                 let link = build_link(base, args, "")?;
                 Value::str(if context_relative {
-                    let link = self.engine.resources.rewrite_url(link);
+                    let mut link = self.engine.resources.rewrite_url(link);
+                    if let Some(id) = &scope.model.url_session {
+                        let split = link.find(['?', '#']).unwrap_or(link.len());
+                        link.insert_str(split, &format!(";jsessionid={id}"));
+                    }
                     format!("{}{link}", scope.model.context_path.trim_end_matches('/'))
                 } else {
                     link

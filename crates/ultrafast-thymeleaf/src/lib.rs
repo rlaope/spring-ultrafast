@@ -126,6 +126,7 @@ pub struct Model {
     vars: BTreeMap<String, Value>,
     bindings: BTreeMap<String, Binding>,
     context_path: String,
+    url_session: Option<String>,
     locale: String,
     messages: Arc<MessageLookup>,
 }
@@ -135,6 +136,7 @@ impl Default for Model {
             vars: BTreeMap::new(),
             bindings: BTreeMap::new(),
             context_path: String::new(),
+            url_session: None,
             locale: "en".into(),
             messages: Arc::new(|_, _, _| None),
         }
@@ -151,6 +153,11 @@ impl Model {
     }
     pub fn context_path(mut self, path: impl Into<String>) -> Self {
         self.context_path = path.into();
+        self
+    }
+    /// Apply servlet URL rewriting to same-context links while tracking a session by URL.
+    pub fn url_session(mut self, id: &str) -> Self {
+        self.url_session = Some(id.to_owned());
         self
     }
     pub fn locale(mut self, locale: impl Into<String>) -> Self {

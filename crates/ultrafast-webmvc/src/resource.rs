@@ -160,8 +160,13 @@ impl ResourceHandler {
 
     pub(crate) fn handle_path(&self, req: &Request, within: &str) -> Result<Reply, HandlerError> {
         let path = normalize_input_path(within);
-        if !is_invalid_path(&path)
-            && let Ok(decoded) = ultrafast_web::util::uri_decode(&path)
+        let path = req
+            .requested_url_session()
+            .and_then(|id| path.strip_suffix(id))
+            .and_then(|path| path.strip_suffix(";jsessionid="))
+            .unwrap_or(&path);
+        if !is_invalid_path(path)
+            && let Ok(decoded) = ultrafast_web::util::uri_decode(path)
             && let Some(&data) = self.packed.get(&decoded)
         {
             if let Some(reply) = check_method(req)? {
