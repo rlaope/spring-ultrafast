@@ -13,6 +13,51 @@ pub enum DatabaseDriver {
     H2,
 }
 
+impl DatabaseDriver {
+    /// The corresponding Spring Boot driver class identifier, not a loaded JVM class.
+    pub fn jdbc_class_name(self) -> &'static str {
+        match self {
+            Self::PostgreSql => "org.postgresql.Driver",
+            Self::MySql => "com.mysql.cj.jdbc.Driver",
+            Self::MariaDb => "org.mariadb.jdbc.Driver",
+            Self::H2 => "org.h2.Driver",
+        }
+    }
+
+    /// Look up the native database adapter for a JDBC metadata product name.
+    pub fn from_product_name(name: &str) -> Option<Self> {
+        let name = common_database_name(Some(name))?;
+        if name.eq_ignore_ascii_case("MySQL") {
+            Some(Self::MySql)
+        } else if name.eq_ignore_ascii_case("MariaDB") {
+            Some(Self::MariaDb)
+        } else if name.eq_ignore_ascii_case("PostgreSQL") {
+            Some(Self::PostgreSql)
+        } else if name.eq_ignore_ascii_case("H2") {
+            Some(Self::H2)
+        } else {
+            None
+        }
+    }
+}
+
+/// Spring JDBC `JdbcUtils.commonDatabaseName`: normalize driver metadata aliases without
+/// conflating MySQL with MariaDB (which share the SQLx wire driver).
+pub fn common_database_name(source: Option<&str>) -> Option<&str> {
+    let name = source?;
+    Some(if name.starts_with("DB2") {
+        "DB2"
+    } else if matches!(
+        name,
+        "Sybase SQL Server" | "Adaptive Server Enterprise" | "ASE"
+    ) || name.eq_ignore_ascii_case("sql server")
+    {
+        "Sybase"
+    } else {
+        name
+    })
+}
+
 /// A normalized connection target. Debug output omits user info, database names and options.
 #[derive(Clone, Eq, PartialEq)]
 pub struct DatabaseUrl {

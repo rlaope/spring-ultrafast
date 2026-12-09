@@ -979,3 +979,8 @@ status = "ported"
 spring = "org.springframework.jdbc.core.JdbcTemplateTests#staticResultSetClosed"
 rust = "ultrafast-jdbc::ported_jdbc_template_closed_r1::jdbc_template_tests__static_result_set_closed"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.jdbc.support.JdbcUtilsTests#commonDatabaseName"
+rust = "ultrafast-jdbc::ported_jdbc_utils::common_database_name_preserves_mysql_and_mariadb"
+status = "ported"

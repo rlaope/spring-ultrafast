@@ -361,14 +361,13 @@ impl PoolSettings {
     }
 }
 
-fn data_source_options(
+fn select_url(
     env: &StandardEnvironment,
     resources: &SqlResources,
-) -> Result<ConnectOptions, BootError> {
+) -> Result<(&'static str, String), BootError> {
     const URL: &str = "spring.datasource.url";
     const HIKARI_URL: &str = "spring.datasource.hikari.jdbc-url";
     const EMBEDDED: &str = "spring.datasource.embedded-database-connection";
-    const DRIVER: &str = "spring.datasource.driver-class-name";
     let override_url = env.get_property(HIKARI_URL)?.filter(|url| !url.is_empty());
     let (property, url) = match override_url {
         Some(url) => (HIKARI_URL, Some(url)),
@@ -395,24 +394,27 @@ fn data_source_options(
     }
     let url =
         url.unwrap_or_else(|| "jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE".into());
+    Ok((property, url))
+}
+
+fn data_source_options(
+    env: &StandardEnvironment,
+    resources: &SqlResources,
+) -> Result<ConnectOptions, BootError> {
+    const DRIVER: &str = "spring.datasource.driver-class-name";
+    let (property, url) = select_url(env, resources)?;
     let url: DatabaseUrl = url
         .parse()
         .map_err(|e| resources.error("UF0300", property, e))?;
     let driver = url.driver();
-    if let Some(name) = env.get_property(DRIVER)? {
-        let expected = match driver {
-            DatabaseDriver::PostgreSql => "org.postgresql.Driver",
-            DatabaseDriver::MySql => "com.mysql.cj.jdbc.Driver",
-            DatabaseDriver::MariaDb => "org.mariadb.jdbc.Driver",
-            DatabaseDriver::H2 => "org.h2.Driver",
-        };
-        if name != expected {
-            return Err(resources.error(
-                "UF0100",
-                DRIVER,
-                "driver class does not match the supported URL driver",
-            ));
-        }
+    if let Some(name) = env.get_property(DRIVER)?
+        && name != driver.jdbc_class_name()
+    {
+        return Err(resources.error(
+            "UF0100",
+            DRIVER,
+            "driver class does not match the supported URL driver",
+        ));
     }
     for key in env.property_names() {
         let normalized = key.to_ascii_lowercase().replace(['-', '_'], "");
@@ -649,6 +651,51 @@ impl SqlInitializer {
                     .map_err(|e| BootError::Config(e.to_string()))?;
             }
         }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{BootEnvironment, Source};
+
+    #[test]
+    fn determine_driver_from_mysql_url() -> Result<(), BootError> {
+        for (url, driver) in [
+            ("jdbc:mysql://mydb", "com.mysql.cj.jdbc.Driver"),
+            ("jdbc:mariadb://mydb", "org.mariadb.jdbc.Driver"),
+            ("jdbc:h2:mem:testdb", "org.h2.Driver"),
+        ] {
+            let env = BootEnvironment::new()
+                .without_system_environment()
+                .source(Source::Defaults, [("spring.datasource.url", url)])
+                .build()?;
+            assert_eq!(
+                env.get_property("spring.datasource.driver-class-name")?,
+                None
+            );
+            let options = data_source_options(&env, &SqlResources::new())?;
+            assert_eq!(options.driver().jdbc_class_name(), driver);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn determine_url_with_explicit_mysql_config() -> Result<(), BootError> {
+        let url = "jdbc:mysql://mydb";
+        let env = BootEnvironment::new()
+            .without_system_environment()
+            .source(Source::Defaults, [("spring.datasource.url", url)])
+            .build()?;
+        assert_eq!(
+            env.get_property("spring.datasource.url")?.as_deref(),
+            Some(url)
+        );
+        assert_eq!(
+            select_url(&env, &SqlResources::new())?,
+            ("spring.datasource.url", url.to_string())
+        );
         Ok(())
     }
 }

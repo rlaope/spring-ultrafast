@@ -17,3 +17,13 @@ status = "ported"
 spring = "org.springframework.boot.autoconfigure.context.MessageSourceAutoConfigurationTests#testDefaultMessageSource"
 rust = "ultrafast-boot::boot_support::test_default_message_source"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.jdbc.autoconfigure.DataSourcePropertiesTests#determineDriver"
+rust = "ultrafast-boot::lib::jdbc::tests::determine_driver_from_mysql_url"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.jdbc.autoconfigure.DataSourcePropertiesTests#determineUrlWithExplicitConfig"
+rust = "ultrafast-boot::lib::jdbc::tests::determine_url_with_explicit_mysql_config"
+status = "ported"
