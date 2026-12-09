@@ -263,9 +263,20 @@ impl Beans {
                 receiver: None,
                 arguments,
             })?;
+            let security_configuration = class.methods.iter().any(|method| {
+                method
+                    .id
+                    .descriptor
+                    .rsplit_once(')')
+                    .is_some_and(|(_, ty)| ty == super::security::CHAIN)
+                    && site(method.annotations, BEAN).is_some()
+            });
             for method in class.methods {
                 if let Some(bean) = site(method.annotations, BEAN) {
                     if configuration.is_none_or(|cfg| {
+                        if security_configuration {
+                            return false;
+                        }
                         !matches!(
                             argument(cfg, "proxyBeanMethods"),
                             Some(AnnotationValue::Constant("BOOLEAN", "false"))

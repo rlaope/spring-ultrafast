@@ -19,6 +19,7 @@ mod jdbc;
 mod json;
 mod locale;
 mod model;
+mod principal;
 mod responses;
 mod security;
 mod servlet;
@@ -209,6 +210,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             beans.controllers(),
             beans.locale_plan(metadata)?,
             formatters::Plan::new(metadata, beans.classes(metadata))?,
+            security_required,
         )?;
         let mut routes = routes;
         routes.cors = cors::Plan::new(metadata, beans.classes(metadata))?;

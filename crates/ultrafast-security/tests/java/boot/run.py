@@ -21,26 +21,29 @@ CASES = (
     ("anonymous private", "GET", "/private", {}, 401, b""),
     ("denied route before MVC", "GET", "/denied", TOKEN, 403, b""),
     ("invalid bearer", "GET", "/private", {"Authorization": "Bearer invalid"}, 401, b""),
-    ("valid bearer", "GET", "/private", TOKEN, 200, b"private"),
+    ("valid bearer", "GET", "/private", TOKEN, 200, b"alice"),
     ("no authentication leak", "GET", "/private", {}, 401, b""),
     ("ignored verb and path", "POST", "/ignored", {"X-Fixture": "stop"}, 200, b"ignored"),
     ("ignored path with other verb", "GET", "/ignored", {}, 401, b""),
     ("unmatched route still secured", "GET", "/absent", {}, 401, b""),
     ("Java filter short circuit precedes controller", "GET", "/private", {"X-Fixture": "stop"}, 202, b""),
-    ("Java filter cannot change committed MVC response", "GET", "/private", {**TOKEN, "X-Fixture": "after"}, 200, b"private"),
+    ("Java filter cannot change committed MVC response", "GET", "/private", {**TOKEN, "X-Fixture": "after"}, 200, b"alice"),
     ("CORS preflight before authentication", "OPTIONS", "/private", {"Origin": "http://localhost:3000",
         "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization"}, 200, b""),
     ("CORS denied preflight", "OPTIONS", "/private", {"Origin": "https://elsewhere.invalid",
         "Access-Control-Request-Method": "GET"}, 403, b"Invalid CORS request"),
-    ("CORS with the other configured origin", "GET", "/private", {**TOKEN, "Origin": "http://localhost:3001"}, 200, b"private"),
-    ("CORS keeps headers on authentication failures", "GET", "/private", {"Origin": "http://localhost:3000"}, 401, b""),
+    ("CORS with the other configured origin", "GET", "/private", {**TOKEN, "Origin": "http://localhost:3001"}, 200, b"alice"),
+    ("anonymous principal on a permitted route", "GET", "/anonymous", {}, 200, b"anonymousUser"),
+    ("principal type mismatch returns null", "GET", "/type-mismatch", TOKEN, 200, b"null"),
+    ("strict principal mismatch reaches typed advice", "GET", "/strict-type", TOKEN, 404, b"incompatible principal"),
+    ("allowed origin still requires authentication", "GET", "/private", {"Origin": "http://localhost:3000"}, 401, b""),
 )
 DEFAULT_CASES = (
     ("JSON is not cached", "GET", "/private", {"Accept": "application/json"}, 401, b""),
     ("XHR is not cached", "GET", "/private", {"Accept": "text/html", "X-Requested-With": "XMLHttpRequest"}, 401, b""),
-    ("authenticated bearer is not saved as a session", "GET", "/private", TOKEN, 200, b"private"),
+    ("authenticated bearer is not saved as a session", "GET", "/private", TOKEN, 200, b"alice"),
     ("browser request is cached", "GET", "/private", {"Accept": "text/html"}, 401, b""),
-    ("resume with saved cookie and bearer", "GET", "/private?continue", TOKEN, 200, b"private"),
+    ("resume with saved cookie and bearer", "GET", "/private?continue", TOKEN, 200, b"alice"),
     ("saved cookie alone does not authenticate", "GET", "/private?continue", {"Accept": "application/json"}, 401, b""),
 )
 TRANSPORT = {"connection", "content-length", "date", "keep-alive", "transfer-encoding"}
@@ -134,6 +137,22 @@ def main():
         )):
             raise SystemExit(f"unsupported builder call was not rejected: {rejected.stderr}")
         print("Unsupported builder call rejected with Java location and issue URL")
+        source.write_text(original.replace("@AuthenticationPrincipal FixturePrincipal",
+                                           '@AuthenticationPrincipal(expression = "name") FixturePrincipal'))
+        rejected = subprocess.run([*command, "--out", work / "invalid-principal"], cwd=work, env=env, capture_output=True, text=True)
+        if rejected.returncode != 1 or not all(part in rejected.stderr for part in (
+            "UF0100 unsupported @AuthenticationPrincipal expression", "SecurityProbe.java:",
+            "issues/new?template=unsupported-api.yml",
+        )):
+            raise SystemExit(f"unsupported principal expression was not rejected: {rejected.stderr}")
+        print("Unsupported principal expression rejected with Java location and issue URL")
+        source.write_text(original.replace("    @Bean\n    WebSecurityCustomizer", "    private Object self() { return webSecurityCustomizer(); }\n\n    @Bean\n    WebSecurityCustomizer"))
+        rejected = subprocess.run([*command, "--check-only"], cwd=work, env=env, capture_output=True, text=True)
+        if rejected.returncode != 1 or not all(part in rejected.stderr for part in (
+            "direct use of a proxied Spring Security @Bean factory", "SecurityProbe.java:", "issues/new?template=unsupported-api.yml",
+        )):
+            raise SystemExit(f"proxied bean factory call was not rejected: {rejected.stderr}")
+        print("Proxied bean factory call rejected with Java location and issue URL")
 
 
 if __name__ == "__main__":

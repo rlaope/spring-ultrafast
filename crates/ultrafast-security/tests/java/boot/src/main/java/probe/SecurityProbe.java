@@ -16,18 +16,24 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @SpringBootApplication
@@ -37,7 +43,7 @@ public class SecurityProbe {
     }
 }
 
-@Configuration(proxyBeanMethods = false)
+@Configuration
 @EnableConfigurationProperties(ProbeCorsProperties.class)
 class PolicyConfiguration implements WebMvcConfigurer {
     private final ProbeCorsProperties cors;
@@ -73,7 +79,7 @@ class PolicyConfiguration implements WebMvcConfigurer {
                 .accessDeniedHandler((request, response, problem) -> response.setStatus(403)));
         http.addFilterBefore(new TokenFilter(verifier), UsernamePasswordAuthenticationFilter.class);
         http.authorizeHttpRequests(requests -> requests
-                .requestMatchers(HttpMethod.GET, "/public").permitAll()
+                .requestMatchers(HttpMethod.GET, "/public", "/anonymous").permitAll()
                 .requestMatchers(HttpMethod.GET, "/denied").denyAll()
                 .anyRequest().authenticated());
         return http.build();
@@ -124,9 +130,13 @@ class FixtureToken extends AbstractAuthenticationToken {
         super((java.util.Collection<org.springframework.security.core.GrantedAuthority>) null);
         setAuthenticated(true);
     }
-    public Object getPrincipal() { return "alice"; }
+    private final FixturePrincipal principal = new FixturePrincipal("alice");
+
+    public Object getPrincipal() { return principal; }
     public Object getCredentials() { return null; }
 }
+
+record FixturePrincipal(String name) {}
 
 @RestController
 class ProbeController {
@@ -134,11 +144,35 @@ class ProbeController {
     String publicRoute() { return "public"; }
 
     @GetMapping("/private")
-    String privateRoute() { return "private"; }
+    String privateRoute(@AuthenticationPrincipal FixturePrincipal principal) {
+        return principal == SecurityContextHolder.getContext().getAuthentication().getPrincipal()
+                ? principal.name() : "different reference";
+    }
+
+    @GetMapping("/anonymous")
+    String anonymousRoute(@AuthenticationPrincipal String principal) { return principal; }
+
+    @GetMapping("/type-mismatch")
+    String mismatch(@AuthenticationPrincipal String principal) {
+        return principal == null ? "null" : principal;
+    }
+
+    @GetMapping("/strict-type")
+    String strictType(@AuthenticationPrincipal(errorOnInvalidType = true) String principal) {
+        return "must never run";
+    }
 
     @GetMapping("/denied")
     String deniedRoute() { return "must never run"; }
 
     @PostMapping("/ignored")
     String ignoredRoute() { return "ignored"; }
+}
+
+@ControllerAdvice
+class PrincipalErrors {
+    @ExceptionHandler(ClassCastException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseBody
+    String incompatiblePrincipal() { return "incompatible principal"; }
 }

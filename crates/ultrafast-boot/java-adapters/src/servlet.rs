@@ -51,6 +51,7 @@ struct Route {
 #[derive(Clone, Copy)]
 enum RouteArgument {
     Named(Argument),
+    Principal(super::principal::Argument),
     Model,
     Form(usize),
     Errors(usize),
@@ -221,6 +222,7 @@ impl Routes {
         controllers: impl Iterator<Item = (&'a str, &'static ClassMetadata)>,
         locale: super::locale::Plan,
         formatters: super::formatters::Plan,
+        security: bool,
     ) -> Result<(Self, UsedSites), String> {
         let mut used = BTreeSet::new();
         let mut routes = Vec::<Route>::new();
@@ -367,6 +369,15 @@ impl Routes {
                         {
                             return Ok(RouteArgument::Model);
                         }
+                        if let Some(annotation) =
+                            site(parameter.annotations, super::principal::ANNOTATION)
+                        {
+                            let principal = super::principal::Argument::plan(
+                                metadata, parameter, annotation, security,
+                            )?;
+                            used.insert((annotation.target, annotation.name));
+                            return Ok(RouteArgument::Principal(principal));
+                        }
                         let (argument, annotation) = Argument::plan(parameter, mapping)?;
                         used.insert((annotation.target, annotation.name));
                         Ok(RouteArgument::Named(argument))
@@ -470,22 +481,36 @@ impl Routes {
                 let advice = Arc::clone(&advice);
                 secured.entry(name.clone()).or_insert_with(|| {
                     Box::new(move |heap, invocation| {
-                        let args = arguments
-                            .iter()
-                            .map(|argument| match argument {
-                                RouteArgument::Named(argument) => argument
-                                    .resolve(invocation)
-                                    .map(|value| value.in_heap(heap)),
-                                _ => Err(std::io::Error::other(
-                                    "translated secured route has a non-body argument",
-                                )
-                                .into()),
-                            })
-                            .collect::<Result<Vec<_>, _>>();
-                        let args = match args {
-                            Ok(args) => args,
-                            Err(error) => return Ok(Err(error)),
-                        };
+                        let mut args = Vec::with_capacity(arguments.len());
+                        for argument in &arguments {
+                            let value = match argument {
+                                RouteArgument::Named(argument) => {
+                                    match argument.resolve(invocation) {
+                                        Ok(value) => value.in_heap(heap),
+                                        Err(error) => return Ok(Err(error)),
+                                    }
+                                }
+                                RouteArgument::Principal(principal) => match principal.resolve(heap)
+                                {
+                                    Ok(value) => value,
+                                    Err(thrown)
+                                        if ultrafast_security_host::dsl::is_security_exception(
+                                            heap, thrown,
+                                        ) =>
+                                    {
+                                        return Err(thrown);
+                                    }
+                                    Err(thrown) => return Ok(advice.resolve_in_heap(heap, thrown)),
+                                },
+                                _ => {
+                                    return Ok(Err(std::io::Error::other(
+                                        "translated secured route has a non-body argument",
+                                    )
+                                    .into()));
+                                }
+                            };
+                            args.push(value);
+                        }
                         let result = match heap.app_invoke(member, Some(receiver), &args) {
                             Ok(value) => response.reply(heap, value, Some(&invocation.request)),
                             Err(thrown)
@@ -646,6 +671,10 @@ impl Routes {
                                     RouteArgument::Named(arg) => arg
                                         .resolve(&invocation)
                                         .map(|value| value.in_heap(host.heap())),
+                                    RouteArgument::Principal(_) => Err(std::io::Error::other(
+                                        "principal resolver requires mounted security",
+                                    )
+                                    .into()),
                                     RouteArgument::Model => Ok(model),
                                     RouteArgument::Form(index) => Ok(form_values[*index].0),
                                     RouteArgument::Errors(index) => Ok(form_values[*index].1),

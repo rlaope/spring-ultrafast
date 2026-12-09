@@ -515,6 +515,7 @@ fn authorize_terminal(
     let (access, errors, terminate, binding) =
         (state.access, state.errors, state.terminate, state.binding);
     let stateless = state.stateless;
+    authentication::install_anonymous(heap)?;
     let allowed = match access {
         Access::Permit => true,
         Access::Deny => false,
@@ -543,7 +544,7 @@ fn process_security_exception(
     let (callback, slot) = if heap.is_instance(thrown.0, AUTH_EXCEPTION) {
         (errors.entry_point, COMMENCE)
     } else if heap.is_instance(thrown.0, DENIED) {
-        if authentication::request_authentication(heap)? != Value::Null {
+        if !authentication::request_is_anonymous(heap)? {
             (errors.denied, HANDLE_DENIED)
         } else {
             thrown = heap.throw_with_message(

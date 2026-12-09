@@ -64,6 +64,51 @@ fn boot_calls(cg: &Codegen<'_>, program: &Program, errors: &mut Vec<Diagnostic>)
     calls
 }
 
+// The Boot host can use the original security configuration singleton when no
+// translated Java call would require Spring's @Bean method-enhancing subclass.
+fn security_factory_call_diagnostics(program: &Program, errors: &mut Vec<Diagnostic>) {
+    const CONFIG: &str = "org.springframework.context.annotation.Configuration";
+    const BEAN: &str = "org.springframework.context.annotation.Bean";
+    const CHAIN: &str = ")Lorg/springframework/security/web/SecurityFilterChain;";
+    let factories: std::collections::BTreeSet<_> = program.declarations.iter().filter(|class| {
+        matches!(class.declaration.origin, DeclarationOrigin::Source { .. })
+            && class.declaration.annotations.iter().any(|site| site.name == CONFIG
+                && !matches!(site.values.get("proxyBeanMethods"), Some(AnnotationArgument::Constant(value)) if value.value == "false"))
+            && class.methods.iter().any(|method| method.descriptor.ends_with(CHAIN)
+                && method.declaration.annotations.iter().any(|site| site.name == BEAN))
+    }).flat_map(|class| class.methods.iter().filter(|method| method.declaration.modifiers & 0x0008 == 0
+        && method.declaration.annotations.iter().any(|site| site.name == BEAN)).map(|method| {
+            (format!("{}#{}", class.name, method.name), method.descriptor.as_str())
+        })).collect();
+    if factories.is_empty() {
+        return;
+    }
+    for unit in &program.units {
+        for node in unit
+            .tree
+            .walk()
+            .filter(|node| matches!(node.kind.as_str(), "METHOD_INVOCATION" | "MEMBER_REFERENCE"))
+        {
+            let Some(symbol) = &node.symbol else { continue };
+            let (Some((name, _)), Some(descriptor)) =
+                (symbol.id.split_once('('), symbol.descriptor.as_deref())
+            else {
+                continue;
+            };
+            if factories.contains(&(name.to_owned(), descriptor)) {
+                errors.push(Diagnostic::external(
+                    node,
+                    &unit.path,
+                    Kind::Method,
+                    format!(
+                        "{name}{descriptor} (direct use of a proxied Spring Security @Bean factory)"
+                    ),
+                ));
+            }
+        }
+    }
+}
+
 pub(super) fn emit(cg: &Codegen<'_>, program: &Program, errors: &mut Vec<Diagnostic>) -> String {
     let mut classes = String::new();
     for class in &program.declarations {
@@ -137,6 +182,9 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program, errors: &mut Vec<Diagnos
         classes.push_str("]},\n");
     }
     let boot_calls = boot_calls(cg, program, errors);
+    if !boot_calls.is_empty() {
+        security_factory_call_diagnostics(program, errors);
+    }
     format!(
         "include!(\"app-inputs.rs\");\n/// Declarations and classpath facts captured at translation time.\npub static APP_METADATA: runtime::AppMetadata = runtime::AppMetadata {{ classes:&[{classes}],classpath:APP_CLASSPATH,resources:PACKED_RESOURCES,boot_calls:&[{boot_calls}] }};\n"
     )

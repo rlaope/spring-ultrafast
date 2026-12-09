@@ -8,6 +8,8 @@ const CONTEXT_IMPL: &str = "org.springframework.security.core.context.SecurityCo
 const CONTEXT_SLOT: &str =
     "org.springframework.security.core.context.SecurityContextHolder#current";
 const TOKEN: &str = "org.springframework.security.authentication.AbstractAuthenticationToken";
+#[cfg(feature = "dsl")]
+const ANONYMOUS: &str = "org.springframework.security.authentication.AnonymousAuthenticationToken";
 const AUTHENTICATION: &str = "org.springframework.security.core.Authentication";
 const AUTHORITY: &str = "org.springframework.security.core.GrantedAuthority";
 const CREDENTIALS_CONTAINER: &str = "org.springframework.security.core.CredentialsContainer";
@@ -171,9 +173,48 @@ pub(crate) fn request_authentication(heap: &mut Heap) -> JavaResult {
 }
 
 #[cfg(feature = "dsl")]
+pub(crate) fn install_anonymous(heap: &mut Heap) -> JavaResult<()> {
+    let context = get_context(heap, &[])?;
+    if get_authentication(heap, context, &[])? != Value::Null {
+        return Ok(());
+    }
+    token_type(heap);
+    crate::authority_type(heap);
+    heap.set_parents(ANONYMOUS, &[TOKEN]);
+    heap.register_virtual(ANONYMOUS, "getPrincipal()", |heap, _, _| {
+        Ok(heap.intern(&"anonymousUser".encode_utf16().collect::<Vec<_>>()))
+    });
+    heap.register_virtual(ANONYMOUS, "getCredentials()", |heap, _, _| {
+        Ok(heap.intern(&[]))
+    });
+    let role = heap.object(
+        "org.springframework.security.core.authority.SimpleGrantedAuthority",
+        &[],
+    );
+    let name = heap.intern(&"ROLE_ANONYMOUS".encode_utf16().collect::<Vec<_>>());
+    crate::initialize_authority(heap, role, &[name])?;
+    let token = heap.object(ANONYMOUS, &[]);
+    heap.set_native(
+        token,
+        AuthenticationToken {
+            _authorities: vec![role],
+            authenticated: true,
+        },
+    )?;
+    set_authentication(heap, context, &[token])?;
+    Ok(())
+}
+
+#[cfg(feature = "dsl")]
+pub(crate) fn request_is_anonymous(heap: &mut Heap) -> JavaResult<bool> {
+    let token = request_authentication(heap)?;
+    Ok(token == Value::Null || heap.is_instance(token, ANONYMOUS))
+}
+
+#[cfg(feature = "dsl")]
 pub(crate) fn request_authenticated(heap: &mut Heap) -> JavaResult<bool> {
     let authentication = request_authentication(heap)?;
-    if authentication == Value::Null {
+    if authentication == Value::Null || heap.is_instance(authentication, ANONYMOUS) {
         return Ok(false);
     }
     match heap.invoke_virtual(authentication, "isAuthenticated()", &[])? {
