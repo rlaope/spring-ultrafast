@@ -44,7 +44,9 @@ impl SqlError {
         match e {
             sqlx::Error::Database(db) => SqlError {
                 sql_state: db.code().map(|c| c.into_owned()),
-                error_code: 0,
+                error_code: db
+                    .try_downcast_ref::<sqlx::mysql::MySqlDatabaseError>()
+                    .map_or(0, |error| i32::from(error.number())),
                 message: db.message().to_string(),
                 ..Default::default()
             },

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use ultrafast_jdbc::{DataAccessError, FromSql, SqlError, SqlValue};
-use ultrafast_tx::BoxFuture;
+use ultrafast_tx::{BoxFuture, TransactionDefinition};
 
 use crate::binding::BindTarget;
 use crate::parameter::Parameter;
@@ -128,6 +128,30 @@ pub trait Connection: Send {
         binds: &'a StatementBinds,
         options: &'a StatementOptions,
     ) -> BoxFuture<'a, Result<StatementResult, SqlError>>;
+
+    /// Begins a transaction using the driver's isolation and read-only syntax.
+    fn begin<'a>(
+        &'a mut self,
+        def: &'a TransactionDefinition,
+    ) -> BoxFuture<'a, Result<(), SqlError>> {
+        Box::pin(async move {
+            let mut sql = String::from("BEGIN");
+            if let Some(level) = def.isolation.sql() {
+                sql.push_str(" ISOLATION LEVEL ");
+                sql.push_str(level);
+            }
+            if def.read_only {
+                sql.push_str(" READ ONLY");
+            }
+            self.execute(
+                &sql,
+                &StatementBinds::default(),
+                &StatementOptions::default(),
+            )
+            .await?;
+            Ok(())
+        })
+    }
 
     /// Marks the connection as not reusable (it may still be inside a transaction).
     fn discard(&mut self) {}

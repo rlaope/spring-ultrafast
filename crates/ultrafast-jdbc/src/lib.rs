@@ -29,6 +29,7 @@
 pub mod datasource;
 pub mod driver;
 pub use driver::{DatabaseDriver, DatabaseUrl};
+pub mod mysql;
 pub mod named;
 pub mod named_template;
 pub mod template;

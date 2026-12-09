@@ -126,6 +126,42 @@ impl DatabaseUrl {
         (self.driver == DatabaseDriver::H2 && !self.target.is_empty()).then_some(&self.target)
     }
 
+    /// MySQL and MariaDB share a wire driver; the logical driver is retained separately.
+    pub fn mysql_options(&self) -> Result<sqlx::mysql::MySqlConnectOptions, DataAccessError> {
+        if !matches!(self.driver, DatabaseDriver::MySql | DatabaseDriver::MariaDb) {
+            return Err(invalid(
+                "This DataSource API requires a MySQL or MariaDB URL",
+            ));
+        }
+        if let Some((_, query)) = self.target.split_once('?') {
+            for part in query.split('&') {
+                let key = part.split_once('=').map(|(k, _)| k);
+                if !matches!(
+                    key,
+                    Some(
+                        "ssl-mode"
+                            | "sslmode"
+                            | "ssl-ca"
+                            | "sslca"
+                            | "ssl-cert"
+                            | "sslcert"
+                            | "ssl-key"
+                            | "sslkey"
+                            | "charset"
+                            | "collation"
+                            | "socket"
+                            | "statement-cache-capacity"
+                    )
+                ) {
+                    return Err(invalid("Unsupported MySQL connection URL option"));
+                }
+            }
+        }
+        self.target
+            .parse()
+            .map_err(|_| invalid("Invalid MySQL connection URL"))
+    }
+
     /// Convert to typed sqlx options for the existing PostgreSQL-only API.
     pub fn postgres_options(&self) -> Result<sqlx::postgres::PgConnectOptions, DataAccessError> {
         if self.driver != DatabaseDriver::PostgreSql {

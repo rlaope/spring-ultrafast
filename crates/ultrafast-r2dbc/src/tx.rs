@@ -103,18 +103,6 @@ fn status_holder(status: &TransactionStatus) -> Result<Arc<ConnectionHolder>, Tr
         .ok_or_else(|| TransactionError::IllegalTransactionState("No ConnectionHolder".into()))
 }
 
-fn begin_sql(def: &TransactionDefinition) -> String {
-    let mut s = String::from("BEGIN");
-    if let Some(level) = def.isolation.sql() {
-        s.push_str(" ISOLATION LEVEL ");
-        s.push_str(level);
-    }
-    if def.read_only {
-        s.push_str(" READ ONLY");
-    }
-    s
-}
-
 /// Spring: `R2dbcTransactionManager`. Nested transactions use savepoints.
 pub struct R2dbcTransactionManager {
     cf: Arc<dyn ConnectionFactory>,
@@ -174,19 +162,20 @@ impl TransactionManagerSpi for R2dbcTransactionManager {
                     e,
                 )
             })?;
+            let mut conn = conn;
+            if let Err(e) = conn.begin(def).await {
+                conn.discard();
+                return Err(TransactionError::cannot_create(
+                    "Could not open R2DBC Connection for transaction",
+                    DriverError(e.message),
+                ));
+            }
             let holder = Arc::new(ConnectionHolder {
                 conn: tokio::sync::Mutex::new(Some(conn)),
                 rollback_only: AtomicBool::new(false),
-                transaction_active: AtomicBool::new(false),
+                transaction_active: AtomicBool::new(true),
                 savepoint_counter: AtomicUsize::new(0),
             });
-            holder.exec(&begin_sql(def)).await.map_err(|e| {
-                TransactionError::cannot_create(
-                    "Could not open R2DBC Connection for transaction",
-                    DriverError(e.message.clone()),
-                )
-            })?;
-            holder.transaction_active.store(true, Ordering::SeqCst);
             sync::bind_resource(resource_key(&self.cf), holder.clone())?;
             *t.holder.lock().unwrap_or_else(|p| p.into_inner()) = Some(holder);
             t.new_holder.store(true, Ordering::SeqCst);

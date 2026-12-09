@@ -9,6 +9,7 @@
 
 pub mod binding;
 pub mod client;
+pub mod mysql;
 pub mod named;
 pub mod parameter;
 pub mod postgres;

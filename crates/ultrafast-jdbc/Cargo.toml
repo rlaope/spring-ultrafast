@@ -9,6 +9,9 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 
+[features]
+db-integration = []
+
 [dependencies]
 ultrafast-tx = { path = "../ultrafast-tx" }
 ultrafast-tx-macros = { path = "../ultrafast-tx-macros" }
@@ -16,7 +19,7 @@ ultrafast-context = { path = "../ultrafast-context" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde_json = "1"
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "json"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "mysql", "tls-rustls-ring-webpki", "chrono", "json"] }
 thiserror = "2"
 tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
 
