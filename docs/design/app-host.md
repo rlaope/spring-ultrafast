@@ -18,11 +18,30 @@ pub static APP_METADATA: AppMetadata;
 ```
 
 The host owns one `Heap` and is `Send`, not `Sync`. `Value::Ref` stays valid for
-that heap's lifetime and must not cross executions. A server serializes access
-or gives execution to a dedicated owner; do not hold a host borrow across an
+that heap's lifetime and must not cross executions. The servlet host, when
+linked, takes ownership of the **same** execution after translated `main`
+returns. A successful Boot call records the pending servlet launch on that
+heap and returns its context reference to Java; it does not run a second main
+or move the heap while Java borrows it. An exception escaping `main` prevents
+launch. Bean, context and repository identities live for the application;
+request arguments, errors and models belong to the request being served.
+
+The HTTP acceptor passes an owned request to the execution owner and receives
+owned response bytes and headers. It never receives Java references. Allow at
+most one active request per execution. Do not hold a heap borrow across an
 unrelated async wait. Hooks run against the heap already borrowed by generated
 Java, not by locking or starting a second host. Existing `JavaDispatch` and
-`Heap::invoke_virtual` remain unchanged and handle SAMs and erased virtual slots.
+`Heap::invoke_virtual` handle SAMs and erased virtual slots.
+
+After a controller returns, release its borrow before invoking the view
+resolver. A scoped SpEL view borrows the existing execution and wraps an
+existing `Value`; getters borrow only for the duration of the Java call.
+Nested properties wrap returned references in the same scope. The view and
+all objects it yields must be dropped before handing the result back to Java
+or starting another request. Never turn the controller's model into a JSON
+snapshot to make rendering easier. A getter failure fails rendering rather
+than being replaced by null. The HTTP boundary serializes only the final
+response.
 
 ```rust
 pub trait AppHost: Send {
@@ -204,9 +223,12 @@ another call into Java.
 ## Boot boundary
 
 The CLI discovers classpath facts and resources and runs the generated
-`ultrafast-preflight` helper before building the final executable. A linked
-static `SpringApplication.run` mapping must specify `preflight` as a Rust
-function path in the same adapter package:
+`ultrafast-preflight` helper before building the final executable. Each mapping
+owner may attach a `preflight` Rust function path in its adapter package. Run
+only hooks for linked mappings; deduplicate by function path and order by
+path, independent of file order and reference order. Each receives the same
+immutable metadata. Stop and report the first rejection, without building
+the app. The static `SpringApplication.run` mapping requires a preflight hook:
 
 ```rust
 pub fn preflight(metadata: &AppMetadata) -> Result<(), String>;
@@ -215,13 +237,27 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String>;
 The `host` adapter builds the native Boot plan from `metadata`, then calls the
 existing `ultrafast_boot::Plan::evaluate_build(&StandardEnvironment,
 &DefaultListableBeanFactory) -> Result<Vec<String>, BootError>` on a fresh
-factory seeded with translated user definitions. The helper passes only static
-facts: it does not create a host, run Java main, execute bean bodies, or start
-a server. Return an origin-aware `UF0100` and issue URL for unsupported
-configuration; the CLI refuses to build the application executable. An
-unlinked startup or preflight is `UF0001`. `--check-only` does not run Cargo or
-preflight. At startup the runtime rebuilds the plan against the same embedded
-facts and reevaluates conditions that depend on the runtime environment/profiles.
+factory seeded with translated user definitions. The helper passes static
+facts, including the selected Spring Boot startup
+member and its attributed argument shapes and source position. In particular,
+a supported primary must be an attributed class literal. Reject dynamic or
+unsupported primary arguments before the application executable is built;
+use source-located `UF0001`/`UF0002` with the issue URL. Use source-located
+`UF0100` for unsupported configuration. `--check-only` does not run Cargo or
+preflight. The static helper does not create a host, run Java main, execute
+bean bodies, or start a server. Executing a `RuntimeHintsRegistrar` belongs
+to a separate AOT phase, not to static preflight.
+
+At startup the runtime rebuilds the plan against the same embedded facts and
+reevaluates conditions that depend on the runtime environment and profiles.
+The host links translated bean definitions before constructing beans, and
+installs repository handlers and transaction/cache advice before any
+translated method can call them. Controller, formatter, validator and
+repository adapters use the heap that owns those beans. Repositories pass
+bound parameters to the store planners and hydrate entities into that heap;
+the transaction owns the persistence context, and rollback must not publish
+cache entries. Unsupported annotations do not become marker-only mappings
+so that boot can proceed.
 
 `PackedResource::path` is slash-relative to the resource root; classpath
 WebJars are under `META-INF/resources/webjars/`. Bytes are embedded unchanged;
