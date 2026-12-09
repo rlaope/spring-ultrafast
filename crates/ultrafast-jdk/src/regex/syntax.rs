@@ -19,6 +19,9 @@ const MAX_NESTING: usize = 256;
 pub struct Dialect {
     legacy_trailing_backslash: bool,
     legacy_word_boundary: bool,
+    legacy_trailing_class_range: bool,
+    #[cfg(feature = "jdk-regex-data")]
+    legacy_canonical_classes: bool,
 }
 
 impl Dialect {
@@ -28,12 +31,26 @@ impl Dialect {
             // Java 19 (JDK-8276694 and JDK-8282129 respectively).
             legacy_trailing_backslash: feature < 19,
             legacy_word_boundary: feature < 19,
+            legacy_trailing_class_range: feature < 26,
+            #[cfg(feature = "jdk-regex-data")]
+            legacy_canonical_classes: feature < 19,
         }
     }
 
     #[cfg(feature = "jdk-regex-data")]
+    pub(super) fn with_build_data(
+        mut self,
+        trailing_class_range: bool,
+        canonical_classes: bool,
+    ) -> Self {
+        self.legacy_trailing_class_range = trailing_class_range;
+        self.legacy_canonical_classes = canonical_classes;
+        self
+    }
+
+    #[cfg(feature = "jdk-regex-data")]
     pub(super) fn legacy_canonical_classes(self) -> bool {
-        self.legacy_word_boundary
+        self.legacy_canonical_classes
     }
 
     pub(super) fn legacy_word_boundary(self) -> bool {
@@ -586,7 +603,12 @@ impl Parser<'_> {
             let start = self.class_atom()?;
             let start = if let Set::One(lo) = start {
                 let old = self.at;
-                if self.take(b'-') && !matches!(self.peek(), None | Some(91 | 93)) {
+                let dash = self.take(b'-');
+                let after_dash = if dash { self.peek() } else { None };
+                if dash && after_dash.is_none() && !self.dialect.legacy_trailing_class_range {
+                    return Err(self.error("Illegal character range"));
+                }
+                if dash && !matches!(after_dash, None | Some(91 | 93)) {
                     let stop = self.class_atom()?;
                     match stop {
                         Set::One(hi) if hi >= lo => Set::Range(lo, hi),

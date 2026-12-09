@@ -1,7 +1,6 @@
-//! Clean-room implementation primitives for Java's documented regex dialect.
-//!
-//! Parsing is separate from matching. No Java regex symbols are registered by
-//! this module: a successful parse alone does not prove executable parity.
+//! Clean-room Java regex parsing, UTF-16 matching, and translated-heap adapters.
+#[cfg(feature = "jdk-regex-data")]
+pub mod adapter;
 pub mod matcher;
 pub mod syntax;
 

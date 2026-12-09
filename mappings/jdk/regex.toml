@@ -1,0 +1,353 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.regex.Pattern"
+rust = "ultrafast_jdk::regex::adapter::pattern_type"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.regex.Matcher"
+rust = "ultrafast_jdk::regex::adapter::matcher_type"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.regex.PatternSyntaxException"
+rust = "ultrafast_jdk::regex::adapter::syntax_type"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#CANON_EQ"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::canon_eq"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#CASE_INSENSITIVE"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::case_insensitive"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#COMMENTS"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::comments"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#DOTALL"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::dotall"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#LITERAL"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::literal"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#MULTILINE"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::multiline"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#UNICODE_CASE"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::unicode_case"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#UNICODE_CHARACTER_CLASS"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::unicode_character_class"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.regex.Pattern#UNIX_LINES"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::regex::adapter::unix_lines"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#compile(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/util/regex/Pattern;"
+static = true
+rust = "ultrafast_jdk::regex::adapter::compile"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#compile(java.lang.String,int)"
+descriptor = "(Ljava/lang/String;I)Ljava/util/regex/Pattern;"
+static = true
+rust = "ultrafast_jdk::regex::adapter::compile"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#matcher(java.lang.CharSequence)"
+descriptor = "(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;"
+rust = "ultrafast_jdk::regex::adapter::matcher"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#flags()"
+descriptor = "()I"
+rust = "ultrafast_jdk::regex::adapter::flags"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#pattern()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::pattern_source"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#split(java.lang.CharSequence)"
+descriptor = "(Ljava/lang/CharSequence;)[Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::pattern_split"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Pattern#split(java.lang.CharSequence,int)"
+descriptor = "(Ljava/lang/CharSequence;I)[Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::pattern_split"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#matches()"
+descriptor = "()Z"
+rust = "ultrafast_jdk::regex::adapter::matches"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#find()"
+descriptor = "()Z"
+rust = "ultrafast_jdk::regex::adapter::find"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#find(int)"
+descriptor = "(I)Z"
+rust = "ultrafast_jdk::regex::adapter::find"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#reset()"
+descriptor = "()Ljava/util/regex/Matcher;"
+rust = "ultrafast_jdk::regex::adapter::reset"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#reset(java.lang.CharSequence)"
+descriptor = "(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;"
+rust = "ultrafast_jdk::regex::adapter::reset"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#groupCount()"
+descriptor = "()I"
+rust = "ultrafast_jdk::regex::adapter::group_count"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#group()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::group"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#group(int)"
+descriptor = "(I)Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::group"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#group(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::group"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#start()"
+descriptor = "()I"
+rust = "ultrafast_jdk::regex::adapter::start"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#start(int)"
+descriptor = "(I)I"
+rust = "ultrafast_jdk::regex::adapter::start"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#start(java.lang.String)"
+descriptor = "(Ljava/lang/String;)I"
+rust = "ultrafast_jdk::regex::adapter::start"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#end()"
+descriptor = "()I"
+rust = "ultrafast_jdk::regex::adapter::end"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#end(int)"
+descriptor = "(I)I"
+rust = "ultrafast_jdk::regex::adapter::end"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#end(java.lang.String)"
+descriptor = "(Ljava/lang/String;)I"
+rust = "ultrafast_jdk::regex::adapter::end"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.Matcher#replaceAll(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::matcher_replace_all"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.PatternSyntaxException#getIndex()"
+descriptor = "()I"
+rust = "ultrafast_jdk::regex::adapter::syntax_index"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.PatternSyntaxException#getPattern()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::syntax_source"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.PatternSyntaxException#getMessage()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::syntax_message"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.regex.PatternSyntaxException#getDescription()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::syntax_description"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#matches(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Z"
+rust = "ultrafast_jdk::regex::adapter::string_matches"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#replaceAll(java.lang.String,java.lang.String)"
+descriptor = "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::string_replace_all"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#split(java.lang.String)"
+descriptor = "(Ljava/lang/String;)[Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::string_split"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#split(java.lang.String,int)"
+descriptor = "(Ljava/lang/String;I)[Ljava/lang/String;"
+rust = "ultrafast_jdk::regex::adapter::string_split"
+crate = "ultrafast-jdk"
+feature = "jdk-regex-data"

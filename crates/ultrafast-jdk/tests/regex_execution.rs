@@ -1,7 +1,9 @@
 use std::{env, fmt::Write as _, fs, path::PathBuf, process::Command};
+#[cfg(not(feature = "jdk-regex-data"))]
+use ultrafast_jdk::regex::syntax::Dialect;
 use ultrafast_jdk::regex::{
     matcher::{Capture, Engine, MatchResult},
-    syntax::{Dialect, parse},
+    syntax::parse,
 };
 
 fn units(input: &[u16]) -> String {
@@ -109,6 +111,17 @@ fn utf16_matcher_matches_openjdk() {
         #[cfg(feature = "jdk-regex-data")]
         (66, "[İſKµẞ]"),
         #[cfg(feature = "jdk-regex-data")]
+        (66, "ß"),
+        #[cfg(feature = "jdk-regex-data")]
+        (66, "[İ-İ]"),
+        #[cfg(feature = "jdk-regex-data")]
+        (66, "[I-I]"),
+        #[cfg(feature = "jdk-regex-data")]
+        (
+            0,
+            "\\p{IsAlpha}|\\p{IsWhiteSpace}|\\p{IsHexDigit}|\\p{IsNoncharacterCodePoint}",
+        ),
+        #[cfg(feature = "jdk-regex-data")]
         (
             0,
             "[\\p{IsGreek}&&\\p{L}]|\\p{sc=Deseret}|\\p{InCombiningDiacriticalMarks}",
@@ -181,6 +194,13 @@ fn utf16_matcher_matches_openjdk() {
         "λΣςσ",
         "İıiIſKsK",
         "µΜμẞß",
+        "ẞ",
+        "ß",
+        "i",
+        "İ",
+        "ı",
+        "I",
+        "\u{ff1a}\u{fdd0}",
         "\u{200c}١\u{2003}",
         "e\u{301}\u{301}",
         "éé",
@@ -249,18 +269,17 @@ fn utf16_matcher_matches_openjdk() {
     );
     let output = String::from_utf8(output.stdout).unwrap();
     let mut lines = output.lines();
-    let feature = lines.next().unwrap().parse().unwrap();
+    let feature: u32 = lines.next().unwrap().parse().unwrap();
+    #[cfg(feature = "jdk-regex-data")]
+    let dialect = ultrafast_jdk::regex::build_dialect();
+    #[cfg(not(feature = "jdk-regex-data"))]
+    let dialect = Dialect::from_jdk_feature(feature);
     let expected: Vec<_> = lines.collect();
     assert_eq!(expected.len(), cases.len());
     let mut errors = Vec::new();
     for ((flags, p, input), exp) in cases.iter().zip(expected) {
-        let pattern = parse(
-            &p.encode_utf16().collect::<Vec<_>>(),
-            *flags,
-            Dialect::from_jdk_feature(feature),
-        )
-        .unwrap();
-        let engine = Engine::new(&pattern, Dialect::from_jdk_feature(feature)).unwrap();
+        let pattern = parse(&p.encode_utf16().collect::<Vec<_>>(), *flags, dialect).unwrap();
+        let engine = Engine::new(&pattern, dialect).unwrap();
         let mut act = format!("OK\t{}\t{}\t", pattern.flags, pattern.groups);
         if let Some(m) = engine.matches(input).unwrap() {
             rust_capture(&mut act, m, input);

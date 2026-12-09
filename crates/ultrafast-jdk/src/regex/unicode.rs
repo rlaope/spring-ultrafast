@@ -34,6 +34,7 @@ pub(super) fn composition(left: u32, right: u32) -> Option<u32> {
 
 pub(super) fn dialect() -> super::syntax::Dialect {
     super::syntax::Dialect::from_jdk_feature(JDK_FEATURE)
+        .with_build_data(LEGACY_CLASS_RANGE, LEGACY_CANONICAL_CLASS)
 }
 
 fn in_table(id: i32, cp: u32) -> bool {
@@ -128,7 +129,22 @@ pub(super) fn character_name(name: &str) -> Option<u32> {
         .copied()
 }
 
-pub(super) fn case(cp: u32) -> (u32, u32) {
-    CASE.binary_search_by_key(&cp, |row| row.0)
-        .map_or((cp, cp), |index| (CASE[index].1, CASE[index].2))
+pub(super) fn fold(cp: u32) -> u32 {
+    CASE_FOLD
+        .binary_search_by_key(&cp, |row| row.0)
+        .map_or(cp, |index| CASE_FOLD[index].1)
+}
+
+fn peers(table: &[(u32, &'static [u32])], cp: u32) -> &'static [u32] {
+    table
+        .binary_search_by_key(&cp, |row| row.0)
+        .map_or(&[], |index| table[index].1)
+}
+
+pub(super) fn literal_peer(expected: u32, input: u32) -> bool {
+    peers(SINGLE_PEERS, expected).binary_search(&input).is_ok()
+}
+
+pub(super) fn range_peers(input: u32) -> &'static [u32] {
+    peers(RANGE_PEERS, input)
 }

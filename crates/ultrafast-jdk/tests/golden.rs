@@ -94,6 +94,11 @@ fn golden(class: &str) {
 }
 
 #[test]
+fn java_regex_uses_live_utf16_matcher_state() {
+    golden("RegexProbe");
+}
+
+#[test]
 fn base64_matches_openjdk() {
     golden("Base64Probe");
 }

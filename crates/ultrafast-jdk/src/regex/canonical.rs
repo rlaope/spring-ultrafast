@@ -33,13 +33,12 @@ pub(super) fn compose(points: impl IntoIterator<Item = u32>) -> Vec<u32> {
     let mut last_class = 0;
     for cp in decompose(points) {
         let class = unicode::combining(cp);
-        if last_class == 0 || last_class < class {
-            if let Some(at) = starter
-                && let Some(joined) = unicode::composition(out[at], cp)
-            {
-                out[at] = joined;
-                continue;
-            }
+        if (last_class == 0 || last_class < class)
+            && let Some(at) = starter
+            && let Some(joined) = unicode::composition(out[at], cp)
+        {
+            out[at] = joined;
+            continue;
         }
         if class == 0 {
             starter = Some(out.len());

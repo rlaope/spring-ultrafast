@@ -55,13 +55,18 @@ encounter order; it never hashes or compares a key to retrieve the value.
 `MapEntriesProbe` compares live updates, iterator invalidation and ordering
 with the JVM, including keys that print when their protocol methods run.
 
-The unregistered `regex` module contains a clean-room Java Pattern syntax
-reader and a UTF-16 backtracking interpreter. Separate JVM differentials
-compare compiled flags/groups and diagnostics, then ranges, captures and
-split behavior on supported pattern/input pairs. Canonical equivalence,
-Unicode property/name resolution, Unicode folding/classes, legacy Unicode
-word boundaries, and grapheme constructs still need the build JDK's data.
-No Pattern, Matcher, or regex-related String mapping is linked.
+`regex.toml` links the Pattern factories and matcher/split operations,
+stateful Matcher searches and captures, and the String `matches`, `split`, and
+`replaceAll` virtuals. The `jdk-regex-data` feature exports Unicode properties,
+case folds, names, normalization data, and grapheme classifications from the
+build JDK. The clean-room engine executes in Rust over UTF-16; it does not
+launch Java or use the Rust regex crate. A Matcher retains its CharSequence
+and invokes its live `charAt` and `subSequence` methods on the translated heap.
+`RegexProbe` compares those callbacks, errors, capture state, and replacements
+through the registry and generated binary. Separate oracle tests compare both
+syntax diagnostics and pattern/input matches, including lone surrogates and
+canonical equivalence, against the producing JDK. Run the full engine corpus
+with `cargo test --locked -p ultrafast-jdk --features jdk-regex-data`.
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with

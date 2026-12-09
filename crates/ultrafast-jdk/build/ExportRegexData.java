@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.IntPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,7 +24,7 @@ public class ExportRegexData {
     private static final String[] CATEGORY = ("Cn Lu Ll Lt Lm Lo Mn Me Mc Nd Nl No Zs Zl Zp Cc Cf Co Cs Pd Ps Pe Pc Po Sm Sc Sk So Pi Pf "
             + "L M N Z C P S LC LD L1 all").split(" ");
     private static final String[] BINARY = ("Alphabetic Ideographic Letter Lowercase Uppercase Titlecase Punctuation "
-            + "Control White_Space Digit Hex_Digit Join_Control Noncharacter_Code_Point Assigned Word "
+            + "Control White_Space WhiteSpace Digit Hex_Digit HexDigit Join_Control JoinControl Noncharacter_Code_Point NoncharacterCodePoint Assigned Word "
             + "Emoji Emoji_Presentation Emoji_Modifier Emoji_Modifier_Base Emoji_Component Extended_Pictographic").split(" ");
     private static final String[] POSIX = "Lower Upper ASCII Alpha Digit Alnum Punct Graph Print Blank Cntrl XDigit Space".split(" ");
     private static final String[] JAVA = ("LowerCase UpperCase TitleCase Digit Defined Letter LetterOrDigit JavaIdentifierStart "
@@ -236,10 +237,43 @@ public class ExportRegexData {
         writer.write("];\n");
     }
 
+    private static void casePeers(BufferedWriter writer, Map<Integer, TreeSet<Integer>> groups) throws IOException {
+        Map<Integer, TreeSet<Integer>> single = new TreeMap<>();
+        Map<Integer, TreeSet<Integer>> range = new TreeMap<>();
+        for (var group : groups.values()) {
+            for (int target : group) {
+                String escape = "\\x{" + Integer.toHexString(target) + "}";
+                int flags = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+                Matcher literal = Pattern.compile(escape, flags).matcher(ALPHABET);
+                Matcher singletonRange = Pattern.compile("[" + escape + "-" + escape + "]", flags).matcher(ALPHABET);
+                for (int cp : group) {
+                    if (cp == target) continue;
+                    if (test(literal, cp)) single.computeIfAbsent(target, k -> new TreeSet<>()).add(cp);
+                    if (test(singletonRange, cp)) range.computeIfAbsent(cp, k -> new TreeSet<>()).add(target);
+                }
+            }
+        }
+        peerTable(writer, "SINGLE_PEERS", single);
+        peerTable(writer, "RANGE_PEERS", range);
+    }
+
+    private static void peerTable(BufferedWriter writer, String name, Map<Integer, TreeSet<Integer>> peers) throws IOException {
+        writer.write("pub(super) static " + name + ": &[(u32,&[u32])] = &[\n");
+        for (var entry : peers.entrySet()) {
+            writer.write("(" + entry.getKey() + ",&[");
+            for (int cp : entry.getValue()) writer.write(cp + ",");
+            writer.write("]),\n");
+        }
+        writer.write("];\n");
+    }
+
     private void write(Path output) throws Throwable {
         for (String name : CATEGORY) property(name);
         for (String name : BINARY) property("Is" + name.toUpperCase(Locale.ROOT), "\\p{Is" + name + "}");
-        for (String name : POSIX) property(name);
+        for (String name : POSIX) {
+            property(name);
+            property("Is" + name.toUpperCase(Locale.ROOT), "\\p{Is" + name + "}");
+        }
         for (String name : JAVA) property("java" + name);
         property("@d", "\\d");
         property("@s", "\\s");
@@ -248,6 +282,15 @@ public class ExportRegexData {
         families();
         try (var writer = Files.newBufferedWriter(output)) {
             writer.write("pub(super) const JDK_FEATURE: u32 = " + Runtime.version().feature() + ";\n");
+            writer.write("pub(super) const LEGACY_CANONICAL_CLASS: bool = "
+                    + !Pattern.compile("[a]", Pattern.CANON_EQ).matcher("a\u0301").find() + ";\n");
+            try {
+                Pattern.compile("[a-");
+                throw new AssertionError("Unexpected accepted range");
+            } catch (PatternSyntaxException ex) {
+                writer.write("pub(super) const LEGACY_CLASS_RANGE: bool = "
+                        + ex.getDescription().equals("Unclosed character class") + ";\n");
+            }
             writer.write("pub(super) static RANGES: &[&[(u32,u32)]] = &[\n");
             for (String table : tables.keySet()) writer.write(table + ",\n");
             writer.write("];\npub(super) static PROPERTIES: &[(&str, [i32;5])] = &[\n");
@@ -259,12 +302,20 @@ public class ExportRegexData {
             writer.write("];\n");
             aliases(writer, "SCRIPTS", scripts);
             aliases(writer, "BLOCKS", blocks);
-            writer.write("pub(super) static CASE: &[(u32,u32,u32)] = &[\n");
+            writer.write("pub(super) static CASE_FOLD: &[(u32,u32)] = &[\n");
+            Map<Integer, TreeSet<Integer>> groups = new TreeMap<>();
             for (int cp = 0; cp < LIMIT; cp++) {
                 int upper = Character.toUpperCase(cp), fold = Character.toLowerCase(upper);
-                if (cp != upper || cp != fold) writer.write("(" + cp + "," + upper + "," + fold + "),\n");
+                if (cp != fold) writer.write("(" + cp + "," + fold + "),\n");
+                if (cp != fold || cp != upper) {
+                    var group = groups.computeIfAbsent(fold, k -> new TreeSet<>());
+                    group.add(cp);
+                    group.add(upper);
+                    group.add(fold);
+                }
             }
             writer.write("];\n");
+            casePeers(writer, groups);
             graphemes(writer);
             normalization(writer);
         }

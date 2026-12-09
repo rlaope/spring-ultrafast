@@ -99,6 +99,8 @@ fn regex_parser_matches_openjdk() {
         ")",
         "[]",
         "[z-a]",
+        #[cfg(feature = "jdk-regex-data")]
+        "[a-",
         "[",
         "\\",
         "\\j",
@@ -199,9 +201,12 @@ fn regex_parser_matches_openjdk() {
     );
     let output = String::from_utf8(output.stdout).unwrap();
     let mut lines = output.lines();
-    let feature = lines.next().unwrap().parse().unwrap();
+    let feature: u32 = lines.next().unwrap().parse().unwrap();
     let expected: Vec<_> = lines.collect();
     assert_eq!(expected.len(), cases.len());
+    #[cfg(feature = "jdk-regex-data")]
+    let dialect = ultrafast_jdk::regex::build_dialect();
+    #[cfg(not(feature = "jdk-regex-data"))]
     let dialect = Dialect::from_jdk_feature(feature);
     let mut failures = Vec::new();
     for ((flags, pattern), expected) in cases.iter().zip(expected) {

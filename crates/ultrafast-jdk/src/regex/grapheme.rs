@@ -1,5 +1,8 @@
 //! Extended grapheme clusters (UAX #29), classified by the build JDK.
-use super::{matcher::point_at, unicode};
+use super::{
+    matcher::{Input, Run},
+    unicode,
+};
 
 const CR: u8 = 1;
 const LF: u8 = 2;
@@ -19,13 +22,16 @@ const INCB_CONSONANT: u8 = 16;
 const INCB_EXTEND: u8 = 32;
 const INCB_LINKER: u8 = 64;
 
-pub(super) fn next_units(input: &[u16], start: usize) -> usize {
+pub(super) fn next_units(input: &mut Input<'_>, start: usize) -> Run<usize> {
     let mut at = start;
     cluster_end(
-        std::iter::from_fn(|| {
-            let (cp, width) = point_at(input, at)?;
-            at += width;
-            Some((cp, at))
+        std::iter::from_fn(|| match input.point(at) {
+            Ok(Some((cp, width))) => {
+                at += width;
+                Some(Ok((cp, at)))
+            }
+            Ok(None) => None,
+            Err(error) => Some(Err(error)),
         }),
         start,
     )
@@ -36,14 +42,15 @@ pub(super) fn next_points(input: &[u32], start: usize) -> usize {
         input[start..]
             .iter()
             .enumerate()
-            .map(|(i, &cp)| (cp, start + i + 1)),
+            .map(|(i, &cp)| Ok((cp, start + i + 1))),
         start,
     )
+    .expect("code-point slice is infallible")
 }
 
-fn cluster_end(mut points: impl Iterator<Item = (u32, usize)>, start: usize) -> usize {
-    let Some((first, mut end)) = points.next() else {
-        return start;
+fn cluster_end(mut points: impl Iterator<Item = Run<(u32, usize)>>, start: usize) -> Run<usize> {
+    let Some((first, mut end)) = points.next().transpose()? else {
+        return Ok(start);
     };
     let initial = unicode::grapheme(first);
     let mut prev = initial & 15;
@@ -52,7 +59,8 @@ fn cluster_end(mut points: impl Iterator<Item = (u32, usize)>, start: usize) -> 
     let mut pictograph_zwj = false;
     let mut indic = initial & INCB_CONSONANT != 0;
     let mut indic_linker = false;
-    for (cp, next) in points {
+    for point in points {
+        let (cp, next) = point?;
         let props = unicode::grapheme(cp);
         let cur = props & 15;
         let join = if prev == CR && cur == LF {
@@ -87,5 +95,5 @@ fn cluster_end(mut points: impl Iterator<Item = (u32, usize)>, start: usize) -> 
         }
         prev = cur;
     }
-    end
+    Ok(end)
 }

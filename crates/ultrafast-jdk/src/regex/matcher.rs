@@ -24,14 +24,98 @@ pub struct MatchResult {
     pub captures: Vec<Option<Capture>>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RunError {
     Unsupported(&'static str),
     BacktrackingLimit,
     InvalidTree,
+    Callback(ultrafast_translate::runtime::Thrown),
 }
 
-type Run<T> = Result<T, RunError>;
+pub(super) type Run<T> = Result<T, RunError>;
+
+pub(super) enum Input<'a> {
+    Slice(&'a [u16]),
+    #[cfg(feature = "jdk-regex-data")]
+    Live {
+        len: usize,
+        read: &'a mut dyn FnMut(usize) -> Run<u16>,
+    },
+}
+
+impl Input<'_> {
+    pub(super) fn len(&self) -> usize {
+        match self {
+            Self::Slice(input) => input.len(),
+            #[cfg(feature = "jdk-regex-data")]
+            Self::Live { len, .. } => *len,
+        }
+    }
+
+    fn unit(&mut self, at: usize) -> Run<Option<u16>> {
+        match self {
+            Self::Slice(input) => Ok(input.get(at).copied()),
+            #[cfg(feature = "jdk-regex-data")]
+            Self::Live { len, read } => (at < *len).then(|| read(at)).transpose(),
+        }
+    }
+
+    pub(super) fn point(&mut self, at: usize) -> Run<Option<(u32, usize)>> {
+        self.point_in(at, self.len())
+    }
+
+    fn point_in(&mut self, at: usize, limit: usize) -> Run<Option<(u32, usize)>> {
+        if at >= limit {
+            return Ok(None);
+        }
+        let Some(first) = self.unit(at)? else {
+            return Ok(None);
+        };
+        if (0xd800..=0xdbff).contains(&first)
+            && at + 1 < limit
+            && let Some(last) = self
+                .unit(at + 1)?
+                .filter(|unit| (0xdc00..=0xdfff).contains(unit))
+        {
+            return Ok(Some((
+                0x10000 + ((u32::from(first) - 0xd800) << 10) + u32::from(last) - 0xdc00,
+                2,
+            )));
+        }
+        Ok(Some((u32::from(first), 1)))
+    }
+
+    fn before(&mut self, at: usize) -> Run<Option<(u32, usize)>> {
+        let Some(index) = at.checked_sub(1) else {
+            return Ok(None);
+        };
+        let Some(last) = self.unit(index)? else {
+            return Ok(None);
+        };
+        if (0xdc00..=0xdfff).contains(&last)
+            && let Some(previous) = index.checked_sub(1)
+            && let Some(first) = self
+                .unit(previous)?
+                .filter(|unit| (0xd800..=0xdbff).contains(unit))
+        {
+            return Ok(Some((
+                0x10000 + ((u32::from(first) - 0xd800) << 10) + u32::from(last) - 0xdc00,
+                2,
+            )));
+        }
+        Ok(Some((u32::from(last), 1)))
+    }
+
+    #[cfg(feature = "jdk-regex-data")]
+    fn collect(&mut self, start: usize, end: usize) -> Run<Vec<u16>> {
+        if let Self::Slice(input) = self {
+            return Ok(input[start..end].to_vec());
+        }
+        (start..end)
+            .map(|at| self.unit(at)?.ok_or(RunError::InvalidTree))
+            .collect()
+    }
+}
 
 pub struct Engine<'p> {
     pattern: &'p Pattern,
@@ -49,29 +133,50 @@ impl<'p> Engine<'p> {
     }
 
     pub fn matches(&self, input: &[u16]) -> Run<Option<MatchResult>> {
-        let mut vm = Vm::new(input, self.dialect);
-        self.at(&mut vm, 0, Some(input.len()))
+        self.attempt(Input::Slice(input), 0, 0, true)
+    }
+
+    pub(super) fn attempt(
+        &self,
+        input: Input<'_>,
+        start: usize,
+        previous_end: usize,
+        whole: bool,
+    ) -> Run<Option<MatchResult>> {
+        let len = input.len();
+        let mut vm = Vm::new(input, self.dialect, previous_end);
+        if whole {
+            self.at(&mut vm, start, Some(len))
+        } else {
+            self.scan(&mut vm, start)
+        }
+    }
+
+    fn scan(&self, vm: &mut Vm<'_>, mut position: usize) -> Run<Option<MatchResult>> {
+        while position <= vm.input.len() {
+            if let Some(result) = self.at(vm, position, None)? {
+                return Ok(Some(result));
+            }
+            position += if self.pattern.codepoint_starts {
+                vm.input.point(position)?.map_or(1, |(_, width)| width)
+            } else {
+                1
+            };
+        }
+        Ok(None)
     }
 
     pub fn find(&self, input: &[u16]) -> Run<Vec<MatchResult>> {
-        let mut vm = Vm::new(input, self.dialect);
+        let mut vm = Vm::new(Input::Slice(input), self.dialect, 0);
         let mut results = Vec::new();
         let mut position = 0;
-        while position <= input.len() {
-            if let Some(result) = self.at(&mut vm, position, None)? {
-                let whole = result.captures[0].ok_or(RunError::InvalidTree)?;
-                vm.previous_end = whole.end;
-                results.push(result);
-                // A zero-length result advances one UTF-16 unit, not one code
-                // point. A following match can start on the low surrogate.
-                position = whole.end + usize::from(whole.start == whole.end);
-            } else {
-                position += if self.pattern.codepoint_starts {
-                    point_at(input, position).map_or(1, |(_, width)| width)
-                } else {
-                    1
-                };
-            }
+        while let Some(result) = self.scan(&mut vm, position)? {
+            let whole = result.captures[0].ok_or(RunError::InvalidTree)?;
+            vm.previous_end = whole.end;
+            results.push(result);
+            // A zero-length result advances one UTF-16 unit, not one code
+            // point. A following match can start on the low surrogate.
+            position = whole.end + usize::from(whole.start == whole.end);
         }
         Ok(results)
     }
@@ -82,8 +187,12 @@ impl<'p> Engine<'p> {
         }
         let mut parts = Vec::new();
         let mut cursor = 0;
-        for result in self.find(input)? {
+        let mut vm = Vm::new(Input::Slice(input), self.dialect, 0);
+        let mut position = 0;
+        while let Some(result) = self.scan(&mut vm, position)? {
             let whole = result.captures[0].ok_or(RunError::InvalidTree)?;
+            vm.previous_end = whole.end;
+            position = whole.end + usize::from(whole.start == whole.end);
             if whole.start == 0 && whole.end == 0 {
                 continue;
             }
@@ -214,17 +323,17 @@ impl<'p> State<'p> {
 }
 
 struct Vm<'i> {
-    input: &'i [u16],
+    input: Input<'i>,
     previous_end: usize,
     steps: usize,
     dialect: Dialect,
 }
 
 impl<'i> Vm<'i> {
-    fn new(input: &'i [u16], dialect: Dialect) -> Self {
+    fn new(input: Input<'i>, dialect: Dialect, previous_end: usize) -> Self {
         Self {
             input,
-            previous_end: 0,
+            previous_end,
             steps: 0,
             dialect,
         }
@@ -301,7 +410,7 @@ impl<'i> Vm<'i> {
                             state.work.push(Task::Node(first));
                         }
                         Expr::Char(set, flags) => {
-                            let Some((cp, width)) = point_at(self.input, state.position) else {
+                            let Some((cp, width)) = self.input.point(state.position)? else {
                                 break;
                             };
                             if !member(set, cp, *flags) {
@@ -323,7 +432,7 @@ impl<'i> Vm<'i> {
                             state.position = longest;
                         }
                         Expr::Dot(flags) => {
-                            let Some((cp, width)) = point_at(self.input, state.position) else {
+                            let Some((cp, width)) = self.input.point(state.position)? else {
                                 break;
                             };
                             if flags & DOTALL == 0 && terminator(cp, *flags) {
@@ -332,14 +441,14 @@ impl<'i> Vm<'i> {
                             state.position += width;
                         }
                         Expr::LineBreak => {
-                            let Some((cp, width)) = point_at(self.input, state.position) else {
+                            let Some((cp, width)) = self.input.point(state.position)? else {
                                 break;
                             };
                             if !vertical(cp) {
                                 break;
                             }
                             state.position += width;
-                            if cp == 13 && self.input.get(state.position) == Some(&10) {
+                            if cp == 13 && self.input.unit(state.position)? == Some(10) {
                                 // The public syntax is CRLF | [vertical whitespace].
                                 revisits.push(state.clone());
                                 state.position += 1;
@@ -355,7 +464,7 @@ impl<'i> Vm<'i> {
                             return Err(RunError::Unsupported("grapheme boundaries"));
                             #[cfg(feature = "jdk-regex-data")]
                             {
-                                let next = grapheme::next_units(self.input, state.position);
+                                let next = grapheme::next_units(&mut self.input, state.position)?;
                                 if next == state.position {
                                     break;
                                 }
@@ -368,17 +477,7 @@ impl<'i> Vm<'i> {
                                 break;
                             };
                             let len = reference.end - reference.start;
-                            let Some(actual) = self
-                                .input
-                                .get(state.position..state.position.saturating_add(len))
-                            else {
-                                break;
-                            };
-                            if !same_units(
-                                &self.input[reference.start..reference.end],
-                                actual,
-                                *flags,
-                            ) {
+                            if !self.input.same_units(reference, state.position, *flags)? {
                                 break;
                             }
                             state.position += len;
@@ -475,10 +574,10 @@ impl<'i> Vm<'i> {
 
     #[cfg(feature = "jdk-regex-data")]
     fn canonical_ends(&mut self, start: usize, set: &Set, flags: i32) -> Run<Vec<usize>> {
-        let Some((raw, width)) = point_at(self.input, start) else {
+        let Some((raw, width)) = self.input.point(start)? else {
             return Ok(Vec::new());
         };
-        let end = grapheme::next_units(self.input, start);
+        let end = grapheme::next_units(&mut self.input, start)?;
         let raw_end = start + width;
         if raw_end == end {
             return Ok(if member(set, raw, flags) {
@@ -496,13 +595,13 @@ impl<'i> Vm<'i> {
         // the longest first and, on modern JDKs, can revisit shorter matches.
         let mut cursor = raw_end;
         while cursor < end {
-            let (_, n) = point_at(self.input, cursor).ok_or(RunError::InvalidTree)?;
+            let (_, n) = self.input.point(cursor)?.ok_or(RunError::InvalidTree)?;
             cursor += n;
             self.steps = self.steps.saturating_add(cursor - start);
             if self.steps > MAX_STEPS {
                 return Err(RunError::BacktrackingLimit);
             }
-            if let Some(cp) = canonical::single_composed(&self.input[start..cursor])
+            if let Some(cp) = canonical::single_composed(&self.input.collect(start, cursor)?)
                 && member(set, cp, flags)
             {
                 matches.push(cursor);
@@ -511,95 +610,98 @@ impl<'i> Vm<'i> {
         Ok(matches)
     }
 
-    fn word_boundary(&self, at: usize, _flags: i32) -> bool {
-        let left = point_before(self.input, at);
-        let right = point_at(self.input, at);
+    fn word_boundary(&mut self, at: usize, _flags: i32) -> Run<bool> {
+        let left = self.input.before(at)?;
+        let right = self.input.point(at)?;
         #[cfg(feature = "jdk-regex-data")]
         {
-            let word = |cp, start| {
-                if _flags & UNICODE_CLASSES != 0 {
-                    super::unicode::builtin('w', _flags, cp)
-                } else {
-                    (if self.dialect.legacy_word_boundary() {
-                        super::unicode::legacy_base(cp)
-                    } else {
-                        ascii_word(cp)
-                    }) || (super::unicode::nonspacing_mark(cp) && self.has_word_base(start))
-                }
+            let left_word = match left {
+                Some((cp, width)) => self.is_word(cp, at - width, _flags)?,
+                None => false,
             };
-            left.is_some_and(|(cp, width)| word(cp, at - width))
-                != right.is_some_and(|(cp, _)| word(cp, at))
+            let right_word = match right {
+                Some((cp, _)) => self.is_word(cp, at, _flags)?,
+                None => false,
+            };
+            Ok(left_word != right_word)
         }
         #[cfg(not(feature = "jdk-regex-data"))]
         {
-            left.is_some_and(|(cp, _)| ascii_word(cp))
-                != right.is_some_and(|(cp, _)| ascii_word(cp))
+            if self.dialect.legacy_word_boundary()
+                && left.into_iter().chain(right).any(|(cp, _)| cp >= 128)
+            {
+                return Err(RunError::Unsupported(
+                    "OpenJDK 17 non-ASCII word boundaries",
+                ));
+            }
+            Ok(left.is_some_and(|(cp, _)| ascii_word(cp))
+                != right.is_some_and(|(cp, _)| ascii_word(cp)))
         }
     }
 
     #[cfg(feature = "jdk-regex-data")]
-    fn has_word_base(&self, mut at: usize) -> bool {
-        while let Some(cp) = at
-            .checked_sub(1)
-            .and_then(|i| self.input.get(i))
-            .copied()
-            .map(u32::from)
-        {
-            if !super::unicode::nonspacing_mark(cp) {
-                return super::unicode::legacy_base(cp) && cp != 95;
-            }
-            at -= 1;
+    fn is_word(&mut self, cp: u32, mut at: usize, flags: i32) -> Run<bool> {
+        if flags & UNICODE_CLASSES != 0 {
+            return Ok(super::unicode::builtin('w', flags, cp));
         }
-        false
+        let base = if self.dialect.legacy_word_boundary() {
+            super::unicode::legacy_base(cp)
+        } else {
+            ascii_word(cp)
+        };
+        if base || !super::unicode::nonspacing_mark(cp) {
+            return Ok(base);
+        }
+        while let Some(index) = at.checked_sub(1) {
+            let Some(previous) = self.input.unit(index)?.map(u32::from) else {
+                break;
+            };
+            if !super::unicode::nonspacing_mark(previous) {
+                return Ok(super::unicode::legacy_base(previous) && previous != 95);
+            }
+            at = index;
+        }
+        Ok(false)
     }
 
-    fn asserts(&self, kind: Assertion, flags: i32, at: usize) -> Run<bool> {
+    fn asserts(&mut self, kind: Assertion, flags: i32, at: usize) -> Run<bool> {
         let len = self.input.len();
-        let after = self.input.get(at).copied().map(u32::from);
-        let before = at
-            .checked_sub(1)
-            .and_then(|i| self.input.get(i))
-            .copied()
-            .map(u32::from);
-        let in_crlf = flags & UNIX_LINES == 0 && before == Some(13) && after == Some(10);
-        let line_after = after.is_some_and(|c| terminator(c, flags));
-        let final_terminator = line_after
-            && !in_crlf
-            && (at + 1 == len
-                || (after == Some(13) && at + 2 == len && self.input.get(at + 1) == Some(&10)));
         Ok(match kind {
             Assertion::BeginInput => at == 0,
             Assertion::EndInput => at == len,
             Assertion::PreviousEnd => at == self.previous_end,
-            Assertion::EndOrTerminator => at == len || final_terminator,
+            Assertion::BeginLine if flags & MULTILINE == 0 => at == 0,
             Assertion::BeginLine => {
-                if flags & MULTILINE == 0 {
-                    at == 0
+                if at == len {
+                    false
+                } else if at == 0 {
+                    true
                 } else {
-                    at != len
-                        && !in_crlf
-                        && (at == 0 || before.is_some_and(|c| terminator(c, flags)))
+                    let before = self.input.unit(at - 1)?.map(u32::from);
+                    before.is_some_and(|cp| terminator(cp, flags))
+                        && !(before == Some(13) && self.input.unit(at)? == Some(10))
                 }
             }
-            Assertion::EndLine => {
-                at == len
-                    || if flags & MULTILINE != 0 {
-                        line_after && !in_crlf
-                    } else {
-                        final_terminator
-                    }
+            Assertion::EndLine | Assertion::EndOrTerminator => {
+                if at == len {
+                    true
+                } else {
+                    let after = self.input.unit(at)?.map(u32::from);
+                    let in_crlf = flags & UNIX_LINES == 0
+                        && at > 0
+                        && after == Some(10)
+                        && self.input.unit(at - 1)? == Some(13);
+                    !in_crlf
+                        && after.is_some_and(|cp| terminator(cp, flags))
+                        && ((kind == Assertion::EndLine && flags & MULTILINE != 0)
+                            || at + 1 == len
+                            || (after == Some(13)
+                                && at + 2 == len
+                                && self.input.unit(at + 1)? == Some(10)))
+                }
             }
             Assertion::WordBoundary | Assertion::NotWordBoundary => {
-                #[cfg(not(feature = "jdk-regex-data"))]
-                if self.dialect.legacy_word_boundary()
-                    && before.into_iter().chain(after).any(|cp| cp >= 128)
-                {
-                    return Err(RunError::Unsupported(
-                        "OpenJDK 17 non-ASCII word boundaries",
-                    ));
-                }
-                let boundary = self.word_boundary(at, flags);
-                boundary == (kind == Assertion::WordBoundary)
+                self.word_boundary(at, flags)? == (kind == Assertion::WordBoundary)
             }
             Assertion::GraphemeBoundary => {
                 #[cfg(not(feature = "jdk-regex-data"))]
@@ -608,38 +710,10 @@ impl<'i> Vm<'i> {
                 {
                     at == 0
                         || at == len
-                        || at >= grapheme::next_units(self.input, self.previous_end)
+                        || at >= grapheme::next_units(&mut self.input, self.previous_end)?
                 }
             }
         })
-    }
-}
-
-pub(super) fn point_at(input: &[u16], at: usize) -> Option<(u32, usize)> {
-    let first = *input.get(at)?;
-    if (0xd800..=0xdbff).contains(&first)
-        && let Some(&last) = input
-            .get(at + 1)
-            .filter(|&unit| (0xdc00..=0xdfff).contains(unit))
-    {
-        Some((
-            0x10000 + ((u32::from(first) - 0xd800) << 10) + u32::from(last) - 0xdc00,
-            2,
-        ))
-    } else {
-        Some((u32::from(first), 1))
-    }
-}
-
-fn point_before(input: &[u16], at: usize) -> Option<(u32, usize)> {
-    let &last = input.get(at.checked_sub(1)?)?;
-    if (0xdc00..=0xdfff).contains(&last)
-        && let Some(&first) = at.checked_sub(2).and_then(|i| input.get(i))
-        && (0xd800..=0xdbff).contains(&first)
-    {
-        point_at(input, at - 2)
-    } else {
-        Some((u32::from(last), 1))
     }
 }
 
@@ -675,15 +749,22 @@ fn member(set: &Set, cp: u32, flags: i32) -> bool {
         }
         #[cfg(feature = "jdk-regex-data")]
         if flags & UNICODE_CASE != 0 {
-            let (upper, fold) = super::unicode::case(cp);
-            return range.contains(&upper) || range.contains(&fold);
+            return super::unicode::range_peers(cp)
+                .iter()
+                .any(|point| range.contains(point));
         }
         cp < 128
             && (range.contains(&u32::from((cp as u8).to_ascii_lowercase()))
                 || range.contains(&u32::from((cp as u8).to_ascii_uppercase())))
     };
     match set {
-        Set::One(n) => equal_point(*n, cp, flags),
+        Set::One(n) => {
+            #[cfg(feature = "jdk-regex-data")]
+            if flags & (CASE_INSENSITIVE | UNICODE_CASE) == CASE_INSENSITIVE | UNICODE_CASE {
+                return *n == cp || super::unicode::literal_peer(*n, cp);
+            }
+            equal_point(*n, cp, flags)
+        }
         #[cfg(feature = "jdk-regex-data")]
         Set::Table(id) => super::unicode::contains(*id, cp),
         Set::Range(lo, hi) => in_range(*lo, *hi),
@@ -710,25 +791,39 @@ fn member(set: &Set, cp: u32, flags: i32) -> bool {
     }
 }
 
-fn same_units(left: &[u16], right: &[u16], flags: i32) -> bool {
-    if left == right {
-        return true;
-    }
-    if flags & CASE_INSENSITIVE == 0 {
-        return false;
-    }
-    let mut at = 0;
-    while at < left.len() {
-        let (l, width) = point_at(left, at).expect("left backreference position");
-        let Some((r, other_width)) = point_at(right, at) else {
-            return false;
-        };
-        if width != other_width || !equal_point(l, r, flags) {
-            return false;
+impl Input<'_> {
+    fn same_units(&mut self, capture: Capture, start: usize, flags: i32) -> Run<bool> {
+        let len = capture.end - capture.start;
+        let end = start.saturating_add(len);
+        if end > self.len() {
+            return Ok(false);
         }
-        at += width;
+        let mut at = 0;
+        while at < len {
+            if flags & (CASE_INSENSITIVE | UNICODE_CASE) == CASE_INSENSITIVE | UNICODE_CASE {
+                let (left, width) = self
+                    .point_in(capture.start + at, capture.end)?
+                    .ok_or(RunError::InvalidTree)?;
+                let (right, right_width) = self
+                    .point_in(start + at, end)?
+                    .ok_or(RunError::InvalidTree)?;
+                if width != right_width || !equal_point(left, right, flags) {
+                    return Ok(false);
+                }
+                at += width;
+            } else {
+                let left = self
+                    .unit(capture.start + at)?
+                    .ok_or(RunError::InvalidTree)?;
+                let right = self.unit(start + at)?.ok_or(RunError::InvalidTree)?;
+                if !equal_point(u32::from(left), u32::from(right), flags) {
+                    return Ok(false);
+                }
+                at += 1;
+            }
+        }
+        Ok(true)
     }
-    true
 }
 
 fn equal_point(l: u32, r: u32, flags: i32) -> bool {
@@ -740,7 +835,7 @@ fn equal_point(l: u32, r: u32, flags: i32) -> bool {
     }
     #[cfg(feature = "jdk-regex-data")]
     if flags & UNICODE_CASE != 0 {
-        return super::unicode::case(l).1 == super::unicode::case(r).1;
+        return super::unicode::fold(l) == super::unicode::fold(r);
     }
     l < 128 && r < 128 && (l as u8).eq_ignore_ascii_case(&(r as u8))
 }
