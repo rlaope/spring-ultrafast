@@ -68,11 +68,13 @@ impl FromStr for DatabaseUrl {
             {
                 return Err(invalid("Unsupported H2 in-memory database name"));
             }
-            let mut flags = [false; 2];
+            let mut flags = [false; 4];
             for part in parts {
                 let index = match part.to_ascii_uppercase().as_str() {
                     "DB_CLOSE_DELAY=-1" => 0,
                     "DB_CLOSE_ON_EXIT=FALSE" => 1,
+                    "MODE=POSTGRESQL" => 2,
+                    "DATABASE_TO_LOWER=TRUE" => 3,
                     _ => return Err(invalid("Unsupported H2 in-memory URL option")),
                 };
                 if std::mem::replace(&mut flags[index], true) {
