@@ -22,7 +22,11 @@ struct Pipeline {
 }
 
 #[derive(Clone, Copy)]
-struct ToListCollector;
+enum CollectorKind {
+    List,
+    #[cfg(feature = "jdk-hash-data")]
+    Set,
+}
 
 pub fn collector_type(heap: &mut Heap) {
     heap.set_parents(COLLECTOR, &["java.lang.Object"]);
@@ -163,21 +167,34 @@ fn to_list(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
 }
 
 pub fn collector_to_list(heap: &mut Heap, _: &[Value]) -> JavaResult {
+    new_collector(heap, CollectorKind::List)
+}
+
+#[cfg(feature = "jdk-hash-data")]
+pub fn collector_to_set(heap: &mut Heap, _: &[Value]) -> JavaResult {
+    new_collector(heap, CollectorKind::Set)
+}
+
+fn new_collector(heap: &mut Heap, kind: CollectorKind) -> JavaResult {
     collector_type(heap);
     let collector = heap.object(COLLECTOR_IMPL, &[]);
-    heap.set_native(collector, ToListCollector)?;
+    heap.set_native(collector, kind)?;
     Ok(collector)
 }
 
 fn collect(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     let collector = callback(heap, args)?;
-    // The supported collector factory has IDENTITY_FINISH and an ArrayList
-    // accumulator. Other collector factories/interfaces remain unlinked.
-    heap.native_mut::<ToListCollector>(collector)?;
+    // Both linked factories have IDENTITY_FINISH. Other collector factories
+    // and their callback interfaces remain unlinked.
+    let kind = *heap.native_mut::<CollectorKind>(collector)?;
     let pipeline = take(heap, receiver)?;
-    let result = list::new_array_list(heap)?;
+    let result = match kind {
+        CollectorKind::List => list::new_array_list(heap)?,
+        #[cfg(feature = "jdk-hash-data")]
+        CollectorKind::Set => super::hash::new_hash_set(heap)?,
+    };
     traverse(heap, pipeline, false, |heap, item| {
-        list::add(heap, result, &[item])?;
+        heap.invoke_virtual(result, "add(java.lang.Object)", &[item])?;
         Ok(false)
     })?;
     Ok(result)

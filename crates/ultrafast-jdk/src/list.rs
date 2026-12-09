@@ -234,7 +234,7 @@ fn grow(heap: &mut Heap, state: &mut State, minimum: i32) -> JavaResult<()> {
     Ok(())
 }
 
-pub(super) fn add(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+fn add(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     let item = single(heap, args)?;
     let mut current = state(heap, receiver)?;
     let wanted = current

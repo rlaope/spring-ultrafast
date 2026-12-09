@@ -21,7 +21,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `objects.toml` | `ObjectsProbe` | Reentrant equality, hash and string conversion, varargs hashing, receiver and exception identity, and null handling |
 | `lists.toml` | `ListProbe` | ArrayList and the two-element List.of overload: interfaces, bulk add, Object methods, fail-fast iteration, immutable mutation errors and typed arrays |
 | `comparator.toml` | `ComparatorProbe` | Both reference-key comparing factories, comparison dispatch, left-to-right callbacks, and original errors |
-| `stream.toml` | `StreamProbe` | Sequential collection streams, lazy map/filter, short-circuit findFirst, both list terminals, callback mutation/exception order and reuse errors |
+| `stream.toml` | `StreamProbe`, `SetStreamProbe` | Sequential collection streams, lazy map/filter, short-circuit findFirst, list/set terminals, callback mutation/exception order and reuse errors |
 | `hash.toml` | `HashOrderProbe` | HashMap and HashSet encounter order, linked-set insertion order, Java callbacks, resizing/tree-bin split and deletion, null keys and live map views |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only

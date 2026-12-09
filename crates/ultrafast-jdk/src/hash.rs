@@ -125,6 +125,13 @@ pub fn initialize_map(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResu
     Ok(Value::Void)
 }
 
+pub(super) fn new_hash_set(heap: &mut Heap) -> JavaResult {
+    hash_set_type(heap);
+    let result = heap.object(HASH_SET, &[]);
+    initialize_set(heap, result, &[])?;
+    Ok(result)
+}
+
 pub fn initialize_set(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let linked = heap.is_instance(receiver, LINKED_SET);
     heap.set_native(receiver, Table::new(linked.then_some(16), linked))?;
