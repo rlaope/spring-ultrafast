@@ -269,7 +269,8 @@ impl Render {
 }
 
 pub(super) fn register(plan: Plan, metadata: &AppMetadata) -> Result<Plan, String> {
-    let mut resources = Resources::default();
+    let mut resources =
+        Resources::default().resource_urls(super::assets::Assets::new(metadata).urls);
     let mut messages = MessageResources::new();
     let mut origins = spring::PropertyOrigins::new();
     for resource in metadata.resources {

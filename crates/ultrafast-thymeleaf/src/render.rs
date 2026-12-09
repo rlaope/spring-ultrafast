@@ -171,7 +171,14 @@ impl Renderer<'_> {
                         ))
                     })
                     .collect::<Syntax<Vec<_>>>()?;
-                Value::str(build_link(base, args, &scope.model.context_path)?)
+                let context_relative = base.starts_with('/') && !base.starts_with("//");
+                let link = build_link(base, args, "")?;
+                Value::str(if context_relative {
+                    let link = self.engine.resources.rewrite_url(link);
+                    format!("{}{link}", scope.model.context_path.trim_end_matches('/'))
+                } else {
+                    link
+                })
             }
             Expr::Fragment(f) => return self.fragment(t, scope, f).map(Output::Fragment),
             Expr::Composite(e, args) => {

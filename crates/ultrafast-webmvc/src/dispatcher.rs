@@ -126,6 +126,19 @@ impl DispatcherBuilder {
         Ok(self)
     }
 
+    /// Serves embedded classpath files after controller mappings.
+    pub fn packed_resources(
+        mut self,
+        pattern: &str,
+        files: std::collections::BTreeMap<String, &'static [u8]>,
+        cache_control: Option<Arc<str>>,
+    ) -> Result<Self, String> {
+        let pattern = self.parser.parse(pattern).map_err(|e| e.to_string())?;
+        self.resources
+            .push(ResourceHandler::packed(pattern, files, cache_control));
+        Ok(self)
+    }
+
     /// Adds a view resolver.
     pub fn view_resolver(mut self, v: Arc<dyn ViewResolver>) -> Self {
         self.view_resolvers.push(v);
@@ -272,16 +285,7 @@ impl Dispatcher {
                 finish(res, is_head)
             }
             Target::Welcome(rh) => {
-                let file = rh.resolve("index.html");
-                let result = match file {
-                    Some(f) => crate::resource::serve_file(&req, &f),
-                    None => Err(MvcError::NoResourceFound {
-                        method: req.method().clone(),
-                        uri: req.path().to_string(),
-                        path: String::new(),
-                    }
-                    .into()),
-                };
+                let result = rh.handle_path(&req, "index.html");
                 match result {
                     Ok(reply) => {
                         // Spring renders the welcome page as a view, and
@@ -499,7 +503,7 @@ impl Dispatcher {
         // static locations.
         if lookup.value() == "/" && matches!(req.method(), HttpMethod::GET | HttpMethod::HEAD) {
             for rh in &self.inner.resources {
-                if rh.resolve("index.html").is_some() {
+                if rh.has_index() {
                     return Ok(Target::Welcome(rh.clone()));
                 }
             }

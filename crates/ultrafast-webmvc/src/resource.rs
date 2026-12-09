@@ -1,6 +1,7 @@
 //! Static resources. Spring: `ResourceHttpRequestHandler` (+ Spring Boot's default `/**`
 //! mapping to the static locations and the `index.html` welcome page).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
@@ -87,6 +88,8 @@ pub fn media_type_for(path: &Path) -> MediaType {
 pub struct ResourceHandler {
     pattern: PathPattern,
     locations: Arc<Vec<PathBuf>>,
+    packed: Arc<BTreeMap<String, &'static [u8]>>,
+    cache_control: Option<Arc<str>>,
 }
 
 impl ResourceHandler {
@@ -95,7 +98,29 @@ impl ResourceHandler {
         ResourceHandler {
             pattern,
             locations: Arc::new(locations),
+            packed: Arc::default(),
+            cache_control: None,
         }
+    }
+
+    /// Resources embedded in a translated application's classpath.
+    pub fn packed(
+        pattern: PathPattern,
+        files: BTreeMap<String, &'static [u8]>,
+        cache_control: Option<Arc<str>>,
+    ) -> Self {
+        Self {
+            pattern,
+            packed: Arc::new(files),
+            locations: Arc::default(),
+            cache_control,
+        }
+    }
+
+    /// Whether this handler serves a static welcome resource.
+    pub fn has_index(&self) -> bool {
+        self.pattern.get_pattern_string() == "/**"
+            && (self.packed.contains_key("index.html") || self.resolve("index.html").is_some())
     }
 
     /// The URL pattern.
@@ -130,11 +155,33 @@ impl ResourceHandler {
             .extract_path_within_pattern(path)
             .value()
             .to_string();
-        let Some(file) = self.resolve(&within) else {
+        self.handle_path(req, &within)
+    }
+
+    pub(crate) fn handle_path(&self, req: &Request, within: &str) -> Result<Reply, HandlerError> {
+        let path = normalize_input_path(within);
+        if !is_invalid_path(&path)
+            && let Ok(decoded) = ultrafast_web::util::uri_decode(&path)
+            && let Some(&data) = self.packed.get(&decoded)
+        {
+            if let Some(reply) = check_method(req)? {
+                return Ok(reply);
+            }
+            let mut reply = Reply::bytes(
+                bytes::Bytes::from_static(data),
+                Some(media_type_for(Path::new(&decoded))),
+            )
+            .with_header("Accept-Ranges", "bytes");
+            if let Some(value) = &self.cache_control {
+                reply = reply.with_header(HttpHeaders::CACHE_CONTROL, value.to_string());
+            }
+            return Ok(reply);
+        }
+        let Some(file) = self.resolve(within) else {
             return Err(MvcError::NoResourceFound {
                 method: req.method().clone(),
                 uri: req.path().to_string(),
-                path: within,
+                path: within.to_owned(),
             }
             .into());
         };
@@ -142,21 +189,25 @@ impl ResourceHandler {
     }
 }
 
+fn check_method(req: &Request) -> Result<Option<Reply>, HandlerError> {
+    match req.method() {
+        HttpMethod::OPTIONS => Ok(Some(
+            Reply::empty().with_header(HttpHeaders::ALLOW, "GET,HEAD,OPTIONS"),
+        )),
+        HttpMethod::GET | HttpMethod::HEAD => Ok(None),
+        method => Err(MvcError::MethodNotSupported {
+            method: method.clone(),
+            supported: vec![HttpMethod::GET, HttpMethod::HEAD],
+        }
+        .into()),
+    }
+}
+
 /// Writes a file like `ResourceHttpRequestHandler`: `OPTIONS` gets `Allow`, methods other
 /// than `GET`/`HEAD` get 405, `If-Modified-Since` may give 304.
 pub fn serve_file(req: &Request, file: &Path) -> Result<Reply, HandlerError> {
-    match req.method() {
-        HttpMethod::OPTIONS => {
-            return Ok(Reply::empty().with_header(HttpHeaders::ALLOW, "GET,HEAD,OPTIONS"));
-        }
-        HttpMethod::GET | HttpMethod::HEAD => {}
-        m => {
-            return Err(MvcError::MethodNotSupported {
-                method: m.clone(),
-                supported: vec![HttpMethod::GET, HttpMethod::HEAD],
-            }
-            .into());
-        }
+    if let Some(reply) = check_method(req)? {
+        return Ok(reply);
     }
     let meta = std::fs::metadata(file)?;
     let modified = meta

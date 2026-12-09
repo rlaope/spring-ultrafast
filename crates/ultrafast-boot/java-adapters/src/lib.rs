@@ -7,6 +7,7 @@
 mod actuator;
 mod advice;
 mod arguments;
+mod assets;
 mod banner;
 mod beans;
 pub mod flash;
@@ -435,6 +436,7 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         .map_err(|error| source_error(&error))?;
     if inputs.servlet.is_some() {
         BoundServlet::validate(&env).map_err(|error| source_error(&error))?;
+        assets::Assets::cache_control(metadata, &env)?;
     }
     inputs.banner.text(&env)?;
     Ok(())
@@ -710,7 +712,9 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
         .into_iter()
         .next()
         .map(|(_, bean)| bean);
-    let dispatcher = ultrafast_boot::web::mvc::Dispatcher::builder();
+    let cache = assets::Assets::cache_control(host.metadata(), &context.get_environment())?;
+    let dispatcher = assets::Assets::new(host.metadata())
+        .mount(ultrafast_boot::web::mvc::Dispatcher::builder(), cache)?;
     let dispatcher = if let Some(actuator) = &actuator {
         actuator.mount_translated(dispatcher)
     } else {

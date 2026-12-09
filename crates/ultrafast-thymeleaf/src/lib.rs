@@ -165,11 +165,28 @@ impl Model {
 
 /// Resource names are classpath-relative (for example `templates/welcome.html`).
 #[derive(Debug, Clone, Default)]
-pub struct Resources(BTreeMap<String, Arc<str>>);
+pub struct Resources {
+    templates: BTreeMap<String, Arc<str>>,
+    resource_urls: BTreeMap<String, String>,
+}
 impl Resources {
     pub fn packaged(mut self, name: impl Into<String>, html: impl Into<Arc<str>>) -> Self {
-        self.0.insert(name.into(), html.into());
+        self.templates.insert(name.into(), html.into());
         self
+    }
+
+    /// Canonical public URLs supplied by the context's resource handler chain.
+    pub fn resource_urls(mut self, urls: BTreeMap<String, String>) -> Self {
+        self.resource_urls = urls;
+        self
+    }
+
+    fn rewrite_url(&self, href: String) -> String {
+        let (path, suffix) = href.split_at(href.find(['?', '#']).unwrap_or(href.len()));
+        match self.resource_urls.get(path) {
+            Some(url) => format!("{url}{suffix}"),
+            None => href,
+        }
     }
 }
 
@@ -220,13 +237,13 @@ impl Engine {
         }
     }
     pub fn contains(&self, name: &str) -> bool {
-        self.resources.0.contains_key(&self.path(name))
+        self.resources.templates.contains_key(&self.path(name))
     }
     pub fn check_html(&self, source: &str, html: &str) -> Result<()> {
         html::Template::parse(source, html).map(|_| ())
     }
     pub fn preflight(&self) -> Result<()> {
-        for (path, source) in &self.resources.0 {
+        for (path, source) in &self.resources.templates {
             if path.starts_with(&self.prefix) && path.ends_with(&self.suffix) {
                 self.check_html(path, source)?;
             }
@@ -242,7 +259,7 @@ impl Engine {
         }
         let source = self
             .resources
-            .0
+            .templates
             .get(&path)
             .ok_or_else(|| Error::MissingTemplate(name.into()))?;
         let parsed = Arc::new(html::Template::parse(&path, source)?);
