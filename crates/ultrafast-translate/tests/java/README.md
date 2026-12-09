@@ -12,7 +12,8 @@ boolean boundary defined in `generate_boundaries.py`. The inputs are passed to
 nonconstant helper methods so the compiler exercises runtime lowering. The
 handwritten programs cover heap aliases and field hiding, inherited dispatch,
 initialization order, resource suppression, boxing/cache behavior, UTF-16,
-arrays, exception timing, and structured flow. Regenerate the checked-in
+arrays, exception timing, structured flow, source-defined functional interfaces,
+and single-thread Java monitor reentrancy. Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 
 Coverage of all constructs in the object model design is a separate gate from

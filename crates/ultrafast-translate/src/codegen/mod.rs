@@ -8,6 +8,7 @@ use std::{
 use ultrafast_javac::hir::{Node, Program, Symbol};
 
 mod expr;
+mod functional;
 mod stmt;
 
 type Lower<T = String> = Result<T, Diagnostic>;
@@ -170,6 +171,13 @@ impl<'a> Codegen<'a> {
                 format!("{} class declaration", node.kind),
             ));
         }
+        if node.child("TypeParameters").is_some() {
+            return Err(Diagnostic::at(
+                node,
+                file,
+                "generic type erasure and bridge methods",
+            ));
+        }
         if flags(node, "sealed") || flags(node, "non-sealed") {
             return Err(Diagnostic::at(node, file, "sealed type lowering"));
         }
@@ -231,7 +239,13 @@ impl<'a> Codegen<'a> {
                 class: name,
                 ret: "void",
                 serial: 0,
+                class_number: self
+                    .classes
+                    .keys()
+                    .position(|c| *c == name)
+                    .unwrap_or_default(),
                 locals: BTreeMap::new(),
+                closures: Vec::new(),
             };
             if let Some(parent) = class.parent
                 && !self.classes.contains_key(parent)
@@ -286,11 +300,7 @@ impl<'a> Codegen<'a> {
                 &mut layouts,
                 format_args!("{name:?} => h.object({name:?}, &[{}]),\n", fields.join(",")),
             );
-            let inum = self
-                .classes
-                .keys()
-                .position(|c| *c == name)
-                .unwrap_or_default();
+            let inum = emitter.class_number;
             add(
                 &mut initializers,
                 format_args!("{name:?} => init_{inum}(h),\n"),
@@ -304,7 +314,8 @@ impl<'a> Codegen<'a> {
                         return Err(emitter.unsupported(member, "volatile field"));
                     }
                     let key = id(member).unwrap_or_default();
-                    if flags(member, "static") {
+                    let static_field = flags(member, "static") || class.node.kind == "INTERFACE";
+                    if static_field {
                         let default = if let Some(c) = &member.constant {
                             emitter.constant(member, c)?
                         } else {
@@ -315,11 +326,11 @@ impl<'a> Codegen<'a> {
                             format_args!("let v = {default}; h.set_static({key:?}, v);\n"),
                         );
                     }
-                    if (member.constant.is_none() || !flags(member, "static"))
+                    if (member.constant.is_none() || !static_field)
                         && let Some(init) = member.child("Initializer")
                     {
                         let expr = emitter.value_as(init, ty(member))?;
-                        if flags(member, "static") {
+                        if static_field {
                             add(
                                 &mut statics,
                                 format_args!("let v = {expr}; h.set_static({key:?},v);\n"),
@@ -385,8 +396,13 @@ impl<'a> Codegen<'a> {
             for method in &class.methods {
                 let key = id(method).unwrap_or_default();
                 let (_, number) = self.members[key];
-                if flags(method, "native") || flags(method, "synchronized") {
-                    return Err(emitter.unsupported(method, "native or synchronized method"));
+                if flags(method, "native") {
+                    return Err(emitter.unsupported(method, "native method"));
+                }
+                if method.child("TypeParameters").is_some() {
+                    return Err(
+                        emitter.unsupported(method, "generic method erasure and inferred casts")
+                    );
                 }
                 if let Some(body) = method.child("Body") {
                     emitter.locals.clear();
@@ -403,6 +419,16 @@ impl<'a> Codegen<'a> {
                         emitter.ctor_body(body, class.parent.unwrap_or("java.lang.Object"), inum)?
                     } else {
                         emitter.stmt(body, None)?
+                    };
+                    let body = if flags(method, "synchronized") {
+                        let monitor = if flags(method, "static") {
+                            format!("h.class_object({name:?})")
+                        } else {
+                            "this".to_owned()
+                        };
+                        format!("{{ let monitor = {monitor}; h.monitor(monitor,|h| {body}) }}")
+                    } else {
+                        body
                     };
                     add(
                         &mut out,
@@ -430,6 +456,31 @@ impl<'a> Codegen<'a> {
                     }
                 } else if !flags(method, "abstract") && class.node.kind != "INTERFACE" {
                     return Err(emitter.unsupported(method, "method without a Java body"));
+                }
+            }
+            for functional::Closure {
+                class,
+                method,
+                function,
+                source,
+                defaults,
+            } in emitter.closures
+            {
+                let key = format!("{class}#{method}");
+                out.push_str(&source);
+                add(
+                    &mut virtuals,
+                    format_args!("({class:?}, {method:?}) => {key:?},\n"),
+                );
+                add(
+                    &mut methods,
+                    format_args!("{key:?} => {function}(h,this,args),\n"),
+                );
+                for (signature, implementation) in defaults {
+                    add(
+                        &mut virtuals,
+                        format_args!("({class:?}, {signature:?}) => {implementation:?},\n"),
+                    );
                 }
             }
             if class.node.kind == "CLASS" {
@@ -580,7 +631,9 @@ struct Emitter<'a, 'b> {
     class: &'a str,
     ret: &'a str,
     serial: usize,
+    class_number: usize,
     locals: BTreeMap<String, String>,
+    closures: Vec<functional::Closure<'a>>,
 }
 
 impl Emitter<'_, '_> {

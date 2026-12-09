@@ -128,6 +128,13 @@ impl Emitter<'_, '_> {
                 self.loop_stmt(n, label)?
             }
             "TRY" => self.try_stmt(n)?,
+            "SYNCHRONIZED" => {
+                let monitor = self.expr(self.required(n, "Expression")?)?;
+                let block = self.stmt(self.required(n, "Block")?, None)?;
+                scope(&format!(
+                    "let monitor = {monitor}; h.monitor(monitor,|h| {block})"
+                ))
+            }
             _ => return Err(self.unsupported(n, format!("statement {}", n.kind))),
         })
     }

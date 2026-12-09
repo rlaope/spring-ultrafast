@@ -9,7 +9,7 @@ struct Place {
     ty: String,
 }
 
-fn qualifier_is_type(n: &Node) -> bool {
+pub(super) fn qualifier_is_type(n: &Node) -> bool {
     sym(n).is_some_and(|s| {
         matches!(
             s.kind.as_str(),
@@ -123,6 +123,10 @@ impl Emitter<'_, '_> {
         Ok(match n.kind.as_str() {
             "PARENTHESIZED" => self.expr(self.required(n, "Expression")?)?,
             "IDENTIFIER" if is_receiver(n) => "this".into(),
+            "MEMBER_SELECT" if n.name.as_deref() == Some("class") => {
+                let target = self.required(n, "Expression")?;
+                format!("h.class_object({:?})", ty(target))
+            }
             "IDENTIFIER" | "MEMBER_SELECT" if id(n) == Some("java.lang.System#out") => {
                 let side = self.qualifier_side_effect(n)?;
                 format!("{{ {side} h.stdout() }}")
@@ -308,6 +312,7 @@ impl Emitter<'_, '_> {
                     ty(t)
                 )
             }
+            "LAMBDA_EXPRESSION" | "MEMBER_REFERENCE" => self.functional(n)?,
             "NEW_ARRAY" => self.new_array(n)?,
             "METHOD_INVOCATION" => self.invocation(n)?,
             "NEW_CLASS" => {

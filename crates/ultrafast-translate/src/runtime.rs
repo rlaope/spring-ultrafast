@@ -81,11 +81,48 @@ pub struct Heap {
     // reentrant on this single execution thread. Failures are sticky.
     initialized: BTreeMap<String, bool>,
     stdout: Option<Value>,
+    classes: BTreeMap<String, Value>,
+    monitors: BTreeMap<usize, u32>,
     boxed: BTreeMap<(String, i64), Value>,
     suppressed: BTreeMap<usize, Vec<Value>>,
 }
 
 impl Heap {
+    pub fn class_object(&mut self, class: &str) -> Value {
+        if let Some(&result) = self.classes.get(class) {
+            return result;
+        }
+        let result = self.object("java.lang.Class", &[]);
+        self.classes.insert(class.into(), result);
+        result
+    }
+
+    /// All accepted generated programs run on one Java thread. Java thread APIs
+    /// are unlinked; this tracks reentrancy and releases on Java abrupt exits.
+    pub fn monitor<T>(
+        &mut self,
+        receiver: Value,
+        body: impl FnOnce(&mut Self) -> JavaResult<T>,
+    ) -> JavaResult<T> {
+        let index = self.checked_index(receiver)?;
+        let depth = self
+            .monitors
+            .get(&index)
+            .copied()
+            .unwrap_or(0)
+            .checked_add(1)
+            .ok_or_else(|| self.throw("java.lang.StackOverflowError"))?;
+        self.monitors.insert(index, depth);
+        let result = body(self);
+        if let Some(depth) = self.monitors.get_mut(&index) {
+            *depth -= 1;
+            if *depth == 0 {
+                self.monitors.remove(&index);
+            }
+        }
+        result
+    }
+
     pub fn box_primitive(&mut self, value: Value) -> JavaResult {
         let (class, number, cached) = match value {
             Value::Boolean(b) => ("java.lang.Boolean", i64::from(b), true),

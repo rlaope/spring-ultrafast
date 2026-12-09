@@ -36,6 +36,9 @@ impl Key {
             (_, "FIELD" | "ENUM_CONSTANT" | "RECORD_COMPONENT") => Kind::Field,
             _ => return None,
         };
+        if kind == Kind::Field && symbol.name == "class" && node.kind == "MEMBER_SELECT" {
+            return None;
+        }
         if kind == Kind::Field
             && symbol.name == "length"
             && node
