@@ -52,6 +52,8 @@ pub struct FieldError {
     pub field: Option<String>,
     pub message: String,
     pub rejected_value: Option<Value>,
+    codes: Vec<String>,
+    require_message: bool,
 }
 impl FieldError {
     pub fn field(field: impl Into<String>, message: impl Into<String>) -> Self {
@@ -59,6 +61,8 @@ impl FieldError {
             field: Some(field.into()),
             message: message.into(),
             rejected_value: None,
+            codes: Vec::new(),
+            require_message: false,
         }
     }
     pub fn global(message: impl Into<String>) -> Self {
@@ -66,6 +70,32 @@ impl FieldError {
             field: None,
             message: message.into(),
             rejected_value: None,
+            codes: Vec::new(),
+            require_message: false,
+        }
+    }
+    /// Keep Spring's ordered field codes unresolved until the view's locale is known.
+    pub fn with_codes(mut self, codes: Vec<String>, default: Option<String>) -> Self {
+        self.codes = codes;
+        self.require_message = default.is_none();
+        self.message = default.unwrap_or_default();
+        self
+    }
+
+    pub(crate) fn resolve_message(
+        &self,
+        lookup: &MessageLookup,
+        locale: &str,
+    ) -> std::result::Result<String, String> {
+        if let Some(message) = self.codes.iter().find_map(|key| lookup(key, locale, &[])) {
+            Ok(message)
+        } else if self.require_message {
+            Err(format!(
+                "No message found for codes {:?} for locale '{locale}'",
+                self.codes
+            ))
+        } else {
+            Ok(self.message.clone())
         }
     }
     pub fn rejected(mut self, value: Value) -> Self {

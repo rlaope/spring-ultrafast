@@ -10,7 +10,7 @@ pub(crate) enum Utility {
     Strings,
     Numbers,
     Lists,
-    Fields(Binding),
+    Fields(Binding, Arc<MessageLookup>, String),
     Messages(Arc<MessageLookup>, String),
 }
 pub(crate) fn supported_method(name: &str) -> bool {
@@ -177,31 +177,48 @@ impl Utility {
                 }
                 return Ok(Value::list(list));
             }
-            (Self::Fields(b), "hasErrors", [field]) => {
+            (Self::Fields(b, ..), "hasErrors", [field]) => {
                 return Ok(Value::Bool(b.matching(&text(field)).next().is_some()));
             }
-            (Self::Fields(b), "hasAnyErrors", []) => return Ok(Value::Bool(!b.errors.is_empty())),
-            (Self::Fields(b), "hasGlobalErrors", []) => {
+            (Self::Fields(b, ..), "hasAnyErrors", []) => {
+                return Ok(Value::Bool(!b.errors.is_empty()));
+            }
+            (Self::Fields(b, ..), "hasGlobalErrors", []) => {
                 return Ok(Value::Bool(b.matching("global").next().is_some()));
             }
-            (Self::Fields(b), "errors", [field]) => {
-                return Ok(Value::list(
-                    b.matching(&text(field))
-                        .map(|e| Value::str(&e.message))
-                        .collect(),
-                ));
+            (Self::Fields(b, lookup, locale), "errors", [field]) => {
+                let messages = b
+                    .matching(&text(field))
+                    .map(|e| {
+                        e.resolve_message(&**lookup, locale)
+                            .map(Value::str)
+                            .map_err(error)
+                    })
+                    .collect::<SpelResult<Vec<_>>>()?;
+                return Ok(Value::list(messages));
             }
-            (Self::Fields(b), "allErrors", []) => {
-                return Ok(Value::list(
-                    b.errors.iter().map(|e| Value::str(&e.message)).collect(),
-                ));
+            (Self::Fields(b, lookup, locale), "allErrors", []) => {
+                let messages = b
+                    .errors
+                    .iter()
+                    .map(|e| {
+                        e.resolve_message(&**lookup, locale)
+                            .map(Value::str)
+                            .map_err(error)
+                    })
+                    .collect::<SpelResult<Vec<_>>>()?;
+                return Ok(Value::list(messages));
             }
-            (Self::Fields(b), "globalErrors", []) => {
-                return Ok(Value::list(
-                    b.matching("global")
-                        .map(|e| Value::str(&e.message))
-                        .collect(),
-                ));
+            (Self::Fields(b, lookup, locale), "globalErrors", []) => {
+                let messages = b
+                    .matching("global")
+                    .map(|e| {
+                        e.resolve_message(&**lookup, locale)
+                            .map(Value::str)
+                            .map_err(error)
+                    })
+                    .collect::<SpelResult<Vec<_>>>()?;
+                return Ok(Value::list(messages));
             }
             (Self::Messages(lookup, locale), "msg" | "msgOrNull", [code, args @ ..]) => {
                 return Ok(message(

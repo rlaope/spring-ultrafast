@@ -49,7 +49,14 @@ impl Scope<'_> {
             ("strings", Utility::Strings),
             ("numbers", Utility::Numbers),
             ("lists", Utility::Lists),
-            ("fields", Utility::Fields(self.binding())),
+            (
+                "fields",
+                Utility::Fields(
+                    self.binding(),
+                    Arc::clone(&self.model.messages),
+                    self.model.locale.clone(),
+                ),
+            ),
             (
                 "messages",
                 Utility::Messages(Arc::clone(&self.model.messages), self.model.locale.clone()),
@@ -606,8 +613,12 @@ impl Renderer<'_> {
             let errors: Vec<_> = scope
                 .binding()
                 .matching(field)
-                .map(|e| escape(&e.message))
-                .collect();
+                .map(|e| {
+                    e.resolve_message(&*scope.model.messages, &scope.model.locale)
+                        .map(|message| escape(&message))
+                })
+                .collect::<std::result::Result<_, _>>()
+                .map_err(loc)?;
             if errors.is_empty() {
                 return Ok(());
             }

@@ -69,3 +69,36 @@ symbol = "org.springframework.validation.Errors#hasErrors()"
 descriptor = "()Z"
 crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::forms::has_errors"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.validation.Errors"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::binding_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.validation.Validator"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::validator_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.DataBinder#setValidator(org.springframework.validation.Validator)"
+descriptor = "(Lorg/springframework/validation/Validator;)V"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::set_validator"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.Errors#rejectValue(java.lang.String,java.lang.String)"
+descriptor = "(Ljava/lang/String;Ljava/lang/String;)V"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::reject_value"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.Errors#rejectValue(java.lang.String,java.lang.String,java.lang.String)"
+descriptor = "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::reject_value_message"

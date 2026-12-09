@@ -1,7 +1,9 @@
 //! Model values remain Java references until the dispatcher renders a view.
 use std::{collections::BTreeMap, io};
 use ultrafast_boot::{
-    Plan, unsupported,
+    Plan,
+    messages::{self, MessageResources},
+    unsupported,
     web::mvc::{HandlerError, Reply, Request, dispatcher::request_locale},
 };
 use ultrafast_thymeleaf::{
@@ -221,6 +223,7 @@ impl Render {
 
 pub(super) fn register(plan: Plan, metadata: &AppMetadata) -> Result<Plan, String> {
     let mut resources = Resources::default();
+    let mut messages = MessageResources::new();
     let mut origins = spring::PropertyOrigins::new();
     for resource in metadata.resources {
         let source = || {
@@ -229,6 +232,9 @@ pub(super) fn register(plan: Plan, metadata: &AppMetadata) -> Result<Plan, Strin
         };
         if resource.path.ends_with(".html") {
             resources = resources.packaged(resource.path, source()?);
+        }
+        if resource.path.ends_with(".properties") {
+            messages = messages.packaged(resource.path, source()?);
         }
         if resource.path == "application.properties" {
             for (line, entry) in source()?.lines().enumerate() {
@@ -240,5 +246,6 @@ pub(super) fn register(plan: Plan, metadata: &AppMetadata) -> Result<Plan, Strin
             }
         }
     }
+    let plan = messages::register(plan, messages, "en");
     Ok(spring::register_with_origins(plan, resources, origins))
 }

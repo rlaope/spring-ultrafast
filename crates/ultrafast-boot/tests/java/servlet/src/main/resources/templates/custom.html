@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<h1 th:text="${label}">status</h1>
+<form method="post" th:action="@{/model/custom}" th:object="${customInput}">
+<input th:field="*{title}">
+<p th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Title error</p>
+</form>

@@ -12,3 +12,10 @@ symbol = "org.springframework.web.servlet.mvc.support.RedirectAttributes#addFlas
 descriptor = "(Ljava/lang/String;Ljava/lang/Object;)Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;"
 crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::flash::add_flash"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.mvc.support.RedirectAttributes#addAttribute(java.lang.String,java.lang.Object)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Object;)Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::flash::add_attribute"

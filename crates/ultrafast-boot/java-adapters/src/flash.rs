@@ -1,13 +1,18 @@
 //! One-use, target-matched flash attributes on the same application execution.
 use std::{
     collections::HashMap,
+    fmt::Write as _,
     io,
     time::{Duration, Instant},
 };
 use ultrafast_boot::web::mvc::{
     HandlerError, Reply, Request,
     dispatcher::request_locale,
-    web::{MultiValueMap, util::parse_query_string},
+    web::{
+        MultiValueMap,
+        uri::{UriComponentType, encode_uri_component},
+        util::parse_query_string,
+    },
 };
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
@@ -30,6 +35,11 @@ pub fn redirect_type(heap: &mut Heap) {
         "addFlashAttribute(java.lang.String,java.lang.Object)",
         add_flash,
     );
+    heap.register_virtual(
+        CONCRETE,
+        "addAttribute(java.lang.String,java.lang.Object)",
+        add_attribute,
+    );
 }
 
 pub fn add_flash(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
@@ -37,22 +47,110 @@ pub fn add_flash(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult
         return Err(heap.throw("java.lang.VerifyError"));
     };
     let key = views::string(heap, name)?;
-    heap.native_mut::<Attributes>(receiver)?.insert(key, value);
+    heap.native_mut::<Redirect>(receiver)?
+        .flash
+        .insert(key, value);
+    Ok(receiver)
+}
+
+#[derive(Default)]
+pub(super) struct Redirect {
+    flash: Attributes,
+    query: Vec<(String, Option<String>)>,
+}
+
+pub fn add_attribute(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [name, value] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let key = views::string(heap, name)?;
+    let value = match heap.boxed_value(value).unwrap_or(value) {
+        Value::Null => None,
+        Value::Boolean(v) => Some(v.to_string()),
+        Value::Byte(v) => Some(v.to_string()),
+        Value::Short(v) => Some(v.to_string()),
+        Value::Int(v) => Some(v.to_string()),
+        Value::Long(v) => Some(v.to_string()),
+        Value::Float(v) => Some(ultrafast_thymeleaf::Value::Float(v).to_java_string()),
+        Value::Double(v) => Some(ultrafast_thymeleaf::Value::Double(v).to_java_string()),
+        Value::Char(v) => Some(String::from_utf16_lossy(&[v])),
+        Value::Ref(_) => {
+            let text = if heap.string_units(value).is_some() {
+                value
+            } else {
+                heap.invoke_virtual(value, "toString()", &[])?
+            };
+            (text != Value::Null)
+                .then(|| views::string(heap, text))
+                .transpose()?
+        }
+        _ => return Err(heap.throw("java.lang.VerifyError")),
+    };
+    let query = &mut heap.native_mut::<Redirect>(receiver)?.query;
+    if let Some((_, prior)) = query.iter_mut().find(|(name, _)| *name == key) {
+        *prior = value;
+    } else {
+        query.push((key, value));
+    }
     Ok(receiver)
 }
 
 pub(super) fn new_redirect(heap: &mut Heap) -> JavaResult {
     redirect_type(heap);
     let result = heap.object(CONCRETE, &[]);
-    heap.set_native(result, Attributes::new())?;
+    heap.set_native(result, Redirect::default())?;
     Ok(result)
 }
 
-pub(super) fn take(heap: &mut Heap, receiver: Value) -> JavaResult<Attributes> {
+pub(super) fn take(heap: &mut Heap, receiver: Value) -> JavaResult<Redirect> {
     if receiver == Value::Null {
-        return Ok(Attributes::new());
+        return Ok(Redirect::default());
     }
-    Ok(std::mem::take(heap.native_mut::<Attributes>(receiver)?))
+    Ok(std::mem::take(heap.native_mut::<Redirect>(receiver)?))
+}
+
+fn url_encode(value: &str, out: &mut String) {
+    for byte in value.bytes() {
+        match byte {
+            b' ' => out.push('+'),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'.' | b'-' | b'_' | b'*' => {
+                out.push(char::from(byte))
+            }
+            _ => {
+                let _ = write!(out, "%{byte:02X}");
+            }
+        }
+    }
+}
+
+fn expand(
+    target: &str,
+    attributes: &mut Vec<(String, Option<String>)>,
+    request: &Request,
+) -> Result<String, HandlerError> {
+    let mut output = String::new();
+    let mut tail = target;
+    while let Some((prefix, variable)) = tail.split_once('{') {
+        let (name, rest) = variable
+            .split_once('}')
+            .ok_or_else(|| io::Error::other("unclosed redirect URI template variable"))?;
+        if name.is_empty() || name.contains('{') || prefix.contains('}') {
+            return Err(io::Error::other("invalid redirect URI template variable").into());
+        }
+        let value = attributes
+            .iter()
+            .position(|(key, _)| key == name)
+            .map_or_else(
+                || request.path_variable(name).map(str::to_owned),
+                |index| attributes.remove(index).1,
+            )
+            .ok_or_else(|| io::Error::other(format!("Model has no value for key '{name}'")))?;
+        output.push_str(prefix);
+        output.push_str(&encode_uri_component(&value, UriComponentType::PathSegment));
+        tail = rest;
+    }
+    output.push_str(tail);
+    Ok(output)
 }
 
 struct Target {
@@ -113,25 +211,40 @@ impl Sessions {
     pub fn redirect(
         &mut self,
         target: &str,
-        flash: Attributes,
+        redirect: Redirect,
         request: &Request,
     ) -> Result<Reply, HandlerError> {
+        let Redirect { flash, mut query } = redirect;
+        let target = expand(target, &mut query, request)?;
         if !target.starts_with('/')
             || target.starts_with("//")
             || target.contains(['\\', '{', '}'])
             || target.bytes().any(|ch| ch.is_ascii_control() || ch == b' ')
         {
-            return Err(io::Error::other(
-                "translated redirect requires a local absolute URL without templates",
-            )
-            .into());
+            return Err(
+                io::Error::other("translated redirect requires a local absolute URL").into(),
+            );
         }
         let (base, fragment) = target
             .split_once('#')
-            .map_or((target, None), |(base, fragment)| (base, Some(fragment)));
-        let (path, query) = base
+            .map_or((target.as_str(), None), |(base, fragment)| {
+                (base, Some(fragment))
+            });
+        let (path, existing_query) = base
             .split_once('?')
             .map_or((base, None), |(path, query)| (path, Some(query)));
+        let mut query_text = existing_query.unwrap_or("").to_owned();
+        for (key, value) in query {
+            let Some(value) = value else { continue };
+            if !query_text.is_empty() {
+                query_text.push('&');
+            }
+            url_encode(&key, &mut query_text);
+            query_text.push('=');
+            url_encode(&value, &mut query_text);
+        }
+        let query =
+            (!query_text.is_empty() || existing_query.is_some()).then_some(query_text.as_str());
         // The Boot servlet transport adds the context prefix to Location.
         let mut location = path.to_owned();
         let mut reply = Reply::empty().with_status(302u16).with_header(

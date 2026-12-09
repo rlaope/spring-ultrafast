@@ -50,9 +50,9 @@ def main():
         command = [args.cli.resolve(), "build", "--java", app, "--classpath", cp]
         if args.baseline:
             red = subprocess.run([*command, "--check-only"], env=env, capture_output=True)
-            if red.returncode != 1 or b"UF0001 unsupported jakarta.validation.constraints.NotBlank" not in red.stderr:
+            if red.returncode != 1 or b"UF0001 unsupported oracle.ValidationOracle" not in red.stderr:
                 raise SystemExit(f"missing regression witness: {red.returncode}: {red.stderr!r}")
-            print("RED: Hibernate executes the constraints; native NotBlank is UF0001")
+            print("RED: Hibernate executes the constraints; the native test oracle is unlinked")
             return
         command += ["--mappings", fixture / "mappings", "--adapter-crate",
                     f"ultrafast-boot-host={repo / 'crates/ultrafast-boot/java-adapters'}", "--adapter-crate",

@@ -17,35 +17,7 @@ preflight = "validation_host_fixture::preflight"
 
 [[mapping]]
 kind = "annotation"
-symbol = "jakarta.validation.Valid"
-crate = "ultrafast-boot-host"
-rust = "ultrafast_boot_host::validation::annotation"
-retention = "RUNTIME"
-
-[[mapping]]
-kind = "annotation"
-symbol = "jakarta.validation.constraints.NotBlank"
-crate = "ultrafast-boot-host"
-rust = "ultrafast_boot_host::validation::annotation"
-retention = "RUNTIME"
-
-[[mapping]]
-kind = "annotation"
 symbol = "jakarta.validation.constraints.NotNull"
-crate = "ultrafast-boot-host"
-rust = "ultrafast_boot_host::validation::annotation"
-retention = "RUNTIME"
-
-[[mapping]]
-kind = "annotation"
-symbol = "jakarta.validation.constraints.Size"
-crate = "ultrafast-boot-host"
-rust = "ultrafast_boot_host::validation::annotation"
-retention = "RUNTIME"
-
-[[mapping]]
-kind = "annotation"
-symbol = "jakarta.validation.constraints.Pattern"
 crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::validation::annotation"
 retention = "RUNTIME"

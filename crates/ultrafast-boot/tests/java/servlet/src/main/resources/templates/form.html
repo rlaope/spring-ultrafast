@@ -5,5 +5,7 @@
 <p th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Title error</p>
 <input th:field="*{date}">
 <p th:if="${#fields.hasErrors('date')}" th:errors="*{date}">Date error</p>
+<input th:field="*{phone}">
+<p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Phone error</p>
 <span th:text="*{secret}">secret</span>
 </form>

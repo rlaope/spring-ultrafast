@@ -19,6 +19,7 @@ const ISO: &str = "org.springframework.format.annotation.DateTimeFormat.ISO";
 const BINDER: &str = "org.springframework.web.bind.WebDataBinder";
 const DATA_BINDER: &str = "org.springframework.validation.DataBinder";
 const BINDING: &str = "org.springframework.validation.BindingResult";
+const VALIDATOR: &str = "org.springframework.validation.Validator";
 const ERRORS: &str = "org.springframework.validation.Errors";
 const BEAN_RESULT: &str = "org.springframework.validation.BeanPropertyBindingResult";
 const LOCAL_DATE: &str = "Ljava/time/LocalDate;";
@@ -34,6 +35,15 @@ pub fn binder_type(heap: &mut Heap) {
         "setAllowedFields(java.lang.String[])",
         set_allowed_fields,
     );
+    heap.register_virtual(
+        BINDER,
+        "setValidator(org.springframework.validation.Validator)",
+        set_validator,
+    );
+}
+
+pub fn validator_type(heap: &mut Heap) {
+    heap.set_parents(VALIDATOR, &["java.lang.Object"]);
 }
 
 pub fn binding_type(heap: &mut Heap) {
@@ -41,6 +51,16 @@ pub fn binding_type(heap: &mut Heap) {
     heap.set_parents(BINDING, &[ERRORS]);
     heap.set_parents(BEAN_RESULT, &[BINDING]);
     heap.register_virtual(BEAN_RESULT, "hasErrors()", has_errors);
+    heap.register_virtual(
+        BEAN_RESULT,
+        "rejectValue(java.lang.String,java.lang.String)",
+        reject_value,
+    );
+    heap.register_virtual(
+        BEAN_RESULT,
+        "rejectValue(java.lang.String,java.lang.String,java.lang.String)",
+        reject_value_message,
+    );
 }
 
 pub fn date_annotation_type(heap: &mut Heap) {
@@ -72,9 +92,39 @@ pub fn date_iso_date(heap: &mut Heap) -> JavaResult {
     heap.get_static("org.springframework.format.annotation.DateTimeFormat.ISO#DATE")
 }
 
-#[derive(Default)]
 struct Binder {
     allowed: Vec<String>,
+    target: Value,
+    validator: Option<Value>,
+}
+
+pub fn set_validator(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [validator] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let target = heap.native_mut::<Binder>(receiver)?.target;
+    if validator != Value::Null {
+        let Some(class) = heap.class(target).map(str::to_owned) else {
+            return Err(heap.throw("java.lang.VerifyError"));
+        };
+        let class_object = heap.class_object(&class);
+        if heap.invoke_virtual(validator, "supports(java.lang.Class)", &[class_object])?
+            != Value::Boolean(true)
+        {
+            let describe = |heap: &mut Heap, object| {
+                let text = heap.invoke_virtual(object, "toString()", &[])?;
+                views::string(heap, text)
+            };
+            let validator = describe(heap, validator)?;
+            let target = describe(heap, target)?;
+            return Err(heap.throw_with_message(
+                "java.lang.IllegalStateException",
+                &format!("Invalid target for Validator [{validator}]: {target}"),
+            ));
+        }
+    }
+    heap.native_mut::<Binder>(receiver)?.validator = Some(validator);
+    Ok(Value::Void)
 }
 
 pub fn set_allowed_fields(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
@@ -95,16 +145,115 @@ pub fn set_allowed_fields(heap: &mut Heap, receiver: Value, args: &[Value]) -> J
     Ok(Value::Void)
 }
 
-pub fn has_errors(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    Ok(Value::Boolean(!binding(heap, receiver)?.errors.is_empty()))
+struct BindingState {
+    target: Value,
+    name: String,
+    result: Binding,
 }
 
-pub(super) fn binding(heap: &mut Heap, receiver: Value) -> JavaResult<&mut Binding> {
-    heap.native_mut::<Binding>(receiver)
+pub fn has_errors(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    Ok(Value::Boolean(
+        !heap
+            .native_mut::<BindingState>(receiver)?
+            .result
+            .errors
+            .is_empty(),
+    ))
+}
+
+pub fn reject_value(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [field, code] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    reject_value_message(heap, receiver, &[field, code, Value::Null])
+}
+
+pub fn reject_value_message(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [field, code, fallback] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let code = views::string(heap, code)?;
+    let fallback = (fallback != Value::Null)
+        .then(|| views::string(heap, fallback))
+        .transpose()?;
+    let (target, name) = {
+        let state = heap.native_mut::<BindingState>(receiver)?;
+        (state.target, state.name.clone())
+    };
+    let field = (field != Value::Null)
+        .then(|| views::string(heap, field))
+        .transpose()?;
+    let (error, mut codes) = if let Some(field) = field.filter(|field| !field.is_empty()) {
+        let descriptor = bean_field_type(heap, target, &field)?;
+        let mut codes = vec![format!("{code}.{name}.{field}"), format!("{code}.{field}")];
+        if let Some(class) = descriptor
+            .strip_prefix('L')
+            .and_then(|s| s.strip_suffix(';'))
+        {
+            codes.push(format!("{code}.{}", class.replace('/', ".")));
+        } else if let Some(primitive) = match descriptor {
+            "Z" => Some("boolean"),
+            "B" => Some("byte"),
+            "C" => Some("char"),
+            "S" => Some("short"),
+            "I" => Some("int"),
+            "J" => Some("long"),
+            "F" => Some("float"),
+            "D" => Some("double"),
+            _ => None,
+        } {
+            codes.push(format!("{code}.{primitive}"));
+        }
+        (FieldError::field(field, ""), codes)
+    } else {
+        (FieldError::global(""), vec![format!("{code}.{name}")])
+    };
+    codes.push(code);
+    heap.native_mut::<BindingState>(receiver)?
+        .result
+        .errors
+        .push(error.with_codes(codes, fallback));
+    Ok(Value::Void)
+}
+
+fn bean_field_type(heap: &mut Heap, target: Value, field: &str) -> JavaResult<&'static str> {
+    let getter = heap.app_metadata().and_then(|metadata| {
+        let mut class = heap.class(target);
+        let first = field.chars().next()?;
+        let suffix = format!("{}{}", first.to_uppercase(), &field[first.len_utf8()..]);
+        let getter = format!("get{suffix}");
+        let is = format!("is{suffix}");
+        while let Some(name) = class {
+            let declared = metadata.classes.iter().find(|class| class.name == name)?;
+            if let Some(getter) = declared
+                .methods
+                .iter()
+                .filter(|m| m.modifiers & (0x0001 | 0x0008) == 1)
+                .find_map(|m| {
+                    let ret = m.id.descriptor.strip_prefix("()")?;
+                    ((m.id.name == getter && ret != "V") || (m.id.name == is && ret == "Z"))
+                        .then_some((m.id, ret))
+                })
+            {
+                return Some(getter);
+            }
+            class = declared.superclass;
+        }
+        None
+    });
+    let (getter, descriptor) = getter.ok_or_else(|| {
+        heap.throw_with_message(
+            "org.springframework.beans.NotReadablePropertyException",
+            &format!("Bean property '{field}' is not readable"),
+        )
+    })?;
+    // BeanPropertyBindingResult reads the rejected property even when the view never renders.
+    heap.app_invoke(getter, Some(target), &[])?;
+    Ok(descriptor)
 }
 
 pub(super) fn binding_copy(heap: &mut Heap, receiver: Value) -> JavaResult<Binding> {
-    binding(heap, receiver).cloned()
+    Ok(heap.native_mut::<BindingState>(receiver)?.result.clone())
 }
 
 #[derive(Clone, Copy)]
@@ -350,16 +499,27 @@ impl Form {
     ) -> JavaResult<(Value, Value)> {
         let target = heap.app_construct(self.class, "()V", &[])?;
         let mut result = Binding::default();
-        if self.bind {
+        let mut validator = None;
+        if self.bind || self.valid {
             binder_type(heap);
             let binder = heap.object(BINDER, &[]);
-            heap.set_native(binder, Binder::default())?;
+            heap.set_native(
+                binder,
+                Binder {
+                    allowed: Vec::new(),
+                    target,
+                    validator: None,
+                },
+            )?;
             if let Some(init) = self.initializer {
                 heap.app_invoke(init, Some(receiver), &[binder])?;
             }
-            let allowed = std::mem::take(&mut heap.native_mut::<Binder>(binder)?.allowed);
+            let binder = heap.native_mut::<Binder>(binder)?;
+            validator = binder.validator;
+            let allowed = std::mem::take(&mut binder.allowed);
             for property in self.properties.iter().filter(|p| {
-                allowed.is_empty() || allowed.iter().any(|rule| simple_match(rule, p.name))
+                self.bind
+                    && (allowed.is_empty() || allowed.iter().any(|rule| simple_match(rule, p.name)))
             }) {
                 let values = request.param_values(property.name);
                 let uri = request.path_variable(property.name);
@@ -392,7 +552,7 @@ impl Form {
                 heap.app_invoke(property.setter, Some(target), &[value])?;
             }
         }
-        if self.valid {
+        if self.valid && validator.is_none() {
             for violation in validation::validate(heap, target, &[], &|_| None)? {
                 if !result.errors.iter().any(|error| {
                     error.field.as_deref() == Some(violation.path.as_str())
@@ -406,7 +566,23 @@ impl Form {
         }
         binding_type(heap);
         let errors = heap.object(BEAN_RESULT, &[]);
-        heap.set_native(errors, result)?;
+        heap.set_native(
+            errors,
+            BindingState {
+                target,
+                name: self.name.clone(),
+                result,
+            },
+        )?;
+        if self.valid
+            && let Some(validator) = validator.filter(|v| *v != Value::Null)
+        {
+            heap.invoke_virtual(
+                validator,
+                "validate(java.lang.Object,org.springframework.validation.Errors)",
+                &[target, errors],
+            )?;
+        }
         Ok((target, errors))
     }
 }

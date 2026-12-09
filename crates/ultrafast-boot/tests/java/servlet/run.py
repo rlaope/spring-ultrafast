@@ -101,6 +101,15 @@ def main():
             Case("second generated identity", "/probe/codes", witness="true:2:Beta code", form={"name": "Beta code"}),
             Case("read inherited identity and column", "/probe/codes/1", witness="Alpha code"),
             Case("base Repository searches mapped column", "/probe/codes/search?name=Bet", witness="matches=1"),
+            Case("pattern rejects Unicode digit", "/probe/model/form", witness=r"\d{10}",
+                 form={"title": "safe", "phone": "123456789\u0660"}),
+            Case("pattern accepts ASCII digits", "/probe/model/form", 302,
+                 form={"title": "safe", "phone": "1234567890"}),
+            Case("custom validator resolves specific message code", "/probe/model/custom", witness="Already used by a different entry", form={"title": "taken"}),
+            Case("custom validator uses default message", "/probe/model/custom", witness="Not allowed", form={"title": "blocked"}),
+            Case("custom validator replaces default", "/probe/model/custom", witness="accepted", form={"title": ""}),
+            Case("redirect substitutes path and formats ordered query attributes", "/probe/model/route/7?title=A+B%26C", 302),
+            Case("redirect consumes explicit path attribute", "/probe/model/override/7?target=other+id", 302),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar"), *jvm_db_args], work, work / "jvm.log") as port:
             cookies = {}
@@ -127,6 +136,8 @@ def main():
         assert jvm[form_start + 4][1][1] == "/probe/model/notice;jsessionid=<session>?once=yes"
         assert jvm[form_start + 4][2]
         assert b"2024-02-29" not in jvm[form_start + 5][3] and b"2024-02-29" not in jvm[form_start + 7][3]
+        if jvm[-2][1][1] != "/probe/model/7/target?kind=route&page=1&title=A+B%26C#result" or jvm[-1][1][1] != "/probe/model/other%20id/target":
+            raise SystemExit(f"unexpected JVM locations: {jvm[-2:]!r}")
         if native != jvm:
             mismatch = "\n".join(f"{case.name}:\nJVM: {expected!r}\nNative: {actual!r}"
                                  for case, expected, actual in zip(cases, jvm, native)
