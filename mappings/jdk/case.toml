@@ -1,0 +1,9 @@
+version = 1
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#equalsIgnoreCase(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Z"
+rust = "ultrafast_jdk::case::equals_ignore_case"
+crate = "ultrafast-jdk"
+feature = "jdk-case-data"

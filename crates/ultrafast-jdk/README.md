@@ -12,6 +12,12 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `charset.toml` | `CharsetProbe` | Standard UTF-8 singleton, supplementary characters, unpaired surrogate replacement, independent byte arrays |
 | `time.toml` | `TimeProbe` | ISO `LocalDate`, clock and normalized epoch `Instant`, calendar bounds, formatting, equality and hashes |
 | `locale.toml` | `LocaleProbe` | `Locale.ENGLISH` and the Java object protocol through both declared and erased receiver types |
+| `case.toml` | `CaseProbe` | Simple Unicode case equality, supplementary and unpaired UTF-16, null, version-specific mappings |
+
+`String.equalsIgnoreCase` is locale-independent. Enabling its registry entry
+selects `jdk-case-data`, which exports simple case data from the build JDK
+(`JAVA_HOME`, or `java` on `PATH`). It embeds that table in the binary;
+no Java installation or locale query is needed at runtime for this method.
 
 Run `cargo test --locked -p ultrafast-jdk -- --nocapture` with Java 17 or
 newer (`JAVA_HOME` or `PATH`). The golden runner uses javac attribution and

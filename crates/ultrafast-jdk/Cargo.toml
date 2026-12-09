@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+jdk-case-data = []
+
 [dependencies]
 # The same base64 version is already used by the Spring runtime crates.
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }

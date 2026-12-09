@@ -117,3 +117,8 @@ fn java_time_matches_openjdk() {
 fn locale_matches_openjdk() {
     golden("LocaleProbe");
 }
+
+#[test]
+fn case_matches_openjdk() {
+    golden("CaseProbe");
+}
