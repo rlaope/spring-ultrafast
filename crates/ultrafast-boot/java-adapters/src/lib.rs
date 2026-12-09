@@ -720,7 +720,13 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
     } else {
         dispatcher
     };
-    let dispatcher = routes.build(host, &beans, resolver, context_path, dispatcher)?;
+    let messages = context
+        .get_beans_of_type::<dyn ultrafast_boot::messages::MessageSource>()
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .next()
+        .map(|(_, bean)| bean);
+    let dispatcher = routes.build(host, &beans, resolver, context_path, messages, dispatcher)?;
     if let Some(actuator) = actuator {
         actuator
             .translated_ready(&context, &dispatcher, runtime.threads())

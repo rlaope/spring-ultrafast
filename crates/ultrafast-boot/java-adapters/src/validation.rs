@@ -374,6 +374,21 @@ fn passes(heap: &mut Heap, value: Value, check: Check) -> JavaResult<bool> {
     })
 }
 
+/// Native defaults for the translated German constraint messages, after application lookup.
+pub(super) fn locale_message(key: &str, locale: &str) -> Option<&'static str> {
+    let language = locale.split(['-', '_']).next()?;
+    if !language.eq_ignore_ascii_case("de") {
+        return None;
+    }
+    match key.strip_prefix(CONSTRAINTS)? {
+        "NotBlank.message" => Some("darf nicht leer sein"),
+        "NotNull.message" => Some("darf nicht null sein"),
+        "Size.message" => Some("Größe muss zwischen {min} und {max} sein"),
+        "Pattern.message" => Some("muss mit \"{regexp}\" übereinstimmen"),
+        _ => None,
+    }
+}
+
 fn message(rule: &Rule, lookup: &dyn Fn(&str) -> Option<String>) -> String {
     let key = rule
         .template

@@ -1,5 +1,8 @@
 //! Bind servlet form parameters into a translated bean, then validate that bean.
-use ultrafast_boot::web::mvc::Request;
+use ultrafast_boot::{
+    messages::MessageSource,
+    web::mvc::{Request, dispatcher::request_locale},
+};
 use ultrafast_thymeleaf::{Binding, FieldError, Value as SpelValue};
 use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, Field, Heap, JavaResult, MemberId,
@@ -269,6 +272,7 @@ struct Property {
     name: &'static str,
     setter: MemberId<'static>,
     kind: Kind,
+    annotations: &'static [AnnotationSite],
 }
 
 #[derive(Clone)]
@@ -431,6 +435,7 @@ fn properties(
                 name,
                 setter: method.id,
                 kind,
+                annotations: field.annotations,
             });
         }
         if valid {
@@ -579,6 +584,7 @@ impl Form {
         receiver: Value,
         request: &Request,
         existing: Option<Value>,
+        messages: Option<&dyn MessageSource>,
     ) -> JavaResult<(Value, Value)> {
         let target = match existing {
             Some(value) if value != Value::Null => value,
@@ -639,11 +645,15 @@ impl Form {
                         }
                         Kind::String => unreachable!(),
                     };
-                    let description = if property.kind == Kind::Date {
-                        format!("@{DATE_FORMAT} {ty}")
-                    } else {
-                        ty.clone()
-                    };
+                    let description = property
+                        .annotations
+                        .iter()
+                        .filter(|annotation| {
+                            annotation.retention == ultrafast_translate::runtime::Retention::Runtime
+                        })
+                        .map(|annotation| format!("@{} ", annotation.name))
+                        .chain(std::iter::once(ty.clone()))
+                        .collect::<String>();
                     let message = format!(
                         "Failed to convert property value of type 'java.lang.String' to required type '{ty}' for property '{name}'; Failed to convert from type [java.lang.String] to type [{description}] for value [{raw}]"
                     );
@@ -666,7 +676,13 @@ impl Form {
             }
         }
         if self.valid && validator.is_none() {
-            for violation in validation::validate(heap, target, &[], &|_| None)? {
+            let locale = request_locale(request).unwrap_or_else(|| "en".into());
+            let lookup = |key: &str| {
+                messages
+                    .and_then(|source| source.message(key, &locale, &[], None).ok())
+                    .or_else(|| validation::locale_message(key, &locale).map(str::to_owned))
+            };
+            for violation in validation::validate(heap, target, &[], &lookup)? {
                 if !result.errors.iter().any(|error| {
                     error.field.as_deref() == Some(violation.path.as_str())
                         && error.rejected_value.is_some()

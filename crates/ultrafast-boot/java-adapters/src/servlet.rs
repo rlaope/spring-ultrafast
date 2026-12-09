@@ -4,6 +4,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use ultrafast_boot::{
+    messages::MessageSource,
     unsupported,
     web::mvc::{Dispatcher, DispatcherBuilder, HandlerMethod, RequestMappingInfo, web::HttpMethod},
 };
@@ -402,6 +403,7 @@ impl Routes {
         beans: &BTreeMap<String, Value>,
         resolver: Option<Arc<ultrafast_thymeleaf::spring::ThymeleafViewResolver>>,
         context_path: String,
+        messages: Option<Arc<dyn MessageSource>>,
         mut dispatcher: DispatcherBuilder,
     ) -> Result<Dispatcher, String> {
         // A view temporarily takes the same owner while this request lock is held.
@@ -441,6 +443,7 @@ impl Routes {
             let advice = Arc::clone(&advice);
             let arguments = Arc::from(arguments);
             let resolver = resolver.clone();
+            let messages = messages.clone();
             let handler = HandlerMethod {
                 name: format!("{}#{}{}", member.class, member.name, member.descriptor),
                 mapping: info.clone(),
@@ -453,6 +456,7 @@ impl Routes {
                     let forms = Arc::clone(&forms);
                     let factories = Arc::clone(&factories);
                     let response = response.clone();
+                    let messages = messages.clone();
                     Box::pin(async move {
                         tokio::task::block_in_place(move || {
                             let mut execution = execution.lock().map_err(|_| {
@@ -537,6 +541,7 @@ impl Routes {
                                     receiver,
                                     &invocation.request,
                                     Some(existing),
+                                    messages.as_deref(),
                                 ) {
                                     Ok(values) => values,
                                     Err(thrown) => return advice.resolve(host.as_mut(), thrown),
