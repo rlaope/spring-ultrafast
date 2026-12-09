@@ -151,7 +151,12 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         || Ok(root.join("target/ultrafast/gen")),
         std::path::absolute,
     )?;
-    let runtime_cp = match (&args.runtime_classpath, args.classpath.is_some(), maven, gradle) {
+    let runtime_cp = match (
+        &args.runtime_classpath,
+        args.classpath.is_some(),
+        maven,
+        gradle,
+    ) {
         (Some(file), _, _, _) => Classpath::read_file(file)?,
         (None, false, true, _) => Classpath::maven_runtime(&root)?,
         (None, false, false, true) => Classpath::gradle_runtime(&root, ":")?,
