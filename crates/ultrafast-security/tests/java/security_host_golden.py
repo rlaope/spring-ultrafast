@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Spring Security 7.2.0 authority and Customizer on JVM and native."""
+"""Compare Spring Security 7.2.0 heap adapters on JVM and native."""
 import argparse
 import os
 from pathlib import Path
@@ -14,11 +14,16 @@ def main():
     parser.add_argument("--cli", type=Path, default=repo / "target/debug/ultrafast")
     parser.add_argument("--maven-repository", type=Path, default=Path.home() / ".m2/repository")
     parser.add_argument("--baseline", action="store_true")
+    parser.add_argument("--probe", choices=("SecurityHostProbe", "PasswordHostProbe"),
+                        default="SecurityHostProbe")
     args = parser.parse_args()
     dep = args.maven_repository / "org/springframework"
+    modules = ("crypto",) if args.probe == "PasswordHostProbe" else ("core", "config")
     jars = [dep / "security" / f"spring-security-{name}/7.2.0/spring-security-{name}-7.2.0.jar"
-            for name in ("core", "config")]
+            for name in modules]
     jars.append(dep / "spring-core/7.0.11/spring-core-7.0.11.jar")
+    if args.probe == "PasswordHostProbe":
+        jars.append(args.maven_repository / "commons-logging/commons-logging/1.3.6/commons-logging-1.3.6.jar")
     cp_text = os.pathsep.join(str(jar.resolve(strict=True)) for jar in jars)
     java_home = os.environ.get("JAVA_HOME")
 
@@ -32,7 +37,7 @@ def main():
         app = work / "app"
         sources = app / "src/main/java"
         sources.mkdir(parents=True)
-        source = sources / "SecurityHostProbe.java"
+        source = sources / f"{args.probe}.java"
         shutil.copyfile(Path(__file__).with_name(source.name), source)
         cp = work / "classpath.txt"
         cp.write_text(cp_text, encoding="utf-8")
@@ -43,9 +48,12 @@ def main():
         command = [args.cli.resolve(), "build", "--java", app, "--classpath", cp]
         if args.baseline:
             red = subprocess.run([*command, "--check-only"], env=env, capture_output=True)
-            if red.returncode != 1 or b"UF0001 unsupported org.springframework.security.core.authority.SimpleGrantedAuthority" not in red.stderr:
+            missing = ("org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder"
+                       if args.probe == "PasswordHostProbe"
+                       else "org.springframework.security.core.authority.SimpleGrantedAuthority")
+            if red.returncode != 1 or f"UF0001 unsupported {missing}".encode() not in red.stderr:
                 raise SystemExit(f"missing regression witness: {red.returncode}: {red.stderr!r}")
-            print("RED: JVM runs authority and customizers; native authority is UF0001")
+            print(f"RED: JVM runs {args.probe}; native {missing} is UF0001")
             return
         native = subprocess.run([*command, "--out", work / "generated"], env=env, capture_output=True, text=True)
         if native.returncode:

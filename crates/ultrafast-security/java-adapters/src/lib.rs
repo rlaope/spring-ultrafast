@@ -1,5 +1,7 @@
-//! Heap-backed Spring Security authority and generic customizer contracts.
+//! Heap-backed Spring Security adapters.
 #![forbid(unsafe_code)]
+
+pub mod password;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
