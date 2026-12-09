@@ -3793,6 +3793,9 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "hmac",
+ "md-5",
+ "sha2",
  "tempfile",
  "ultrafast-javac",
  "ultrafast-translate",

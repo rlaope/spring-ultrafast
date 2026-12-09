@@ -1,0 +1,99 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "javax.crypto.Mac"
+rust = "ultrafast_jdk::crypto::mac_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.crypto.spec.SecretKeySpec"
+rust = "ultrafast_jdk::crypto::secret_key_spec_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.security.MessageDigest"
+rust = "ultrafast_jdk::crypto::digest_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.security.InvalidKeyException"
+rust = "ultrafast_jdk::crypto::invalid_key_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.crypto.Mac#getInstance(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljavax/crypto/Mac;"
+static = true
+constant_arguments = [{ index = 0, one_of = ["HmacSHA256"] }]
+rust = "ultrafast_jdk::crypto::mac_instance"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "javax.crypto.spec.SecretKeySpec#<init>(byte[],java.lang.String)"
+descriptor = "([BLjava/lang/String;)V"
+rust = "ultrafast_jdk::crypto::new_secret_key"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.crypto.Mac#init(java.security.Key)"
+descriptor = "(Ljava/security/Key;)V"
+rust = "ultrafast_jdk::crypto::mac_init"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.crypto.Mac#doFinal(byte[])"
+descriptor = "([B)[B"
+rust = "ultrafast_jdk::crypto::mac_do_final"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.security.MessageDigest#getInstance(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/security/MessageDigest;"
+static = true
+constant_arguments = [{ index = 0, one_of = ["SHA-256", "MD5"] }]
+rust = "ultrafast_jdk::crypto::digest_instance"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.security.MessageDigest#update(byte)"
+descriptor = "(B)V"
+rust = "ultrafast_jdk::crypto::digest_update_byte"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.security.MessageDigest#update(byte[])"
+descriptor = "([B)V"
+rust = "ultrafast_jdk::crypto::digest_update_bytes"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.security.MessageDigest#digest()"
+descriptor = "()[B"
+rust = "ultrafast_jdk::crypto::digest_finalize"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.security.MessageDigest#digest(byte[])"
+descriptor = "([B)[B"
+rust = "ultrafast_jdk::crypto::digest_bytes"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.security.MessageDigest#reset()"
+descriptor = "()V"
+rust = "ultrafast_jdk::crypto::digest_reset"
+crate = "ultrafast-jdk"

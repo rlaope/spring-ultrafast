@@ -18,6 +18,9 @@ jdk-zone-data = []
 # The same base64 version is already used by the Spring runtime crates.
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+hmac = { version = "0.12", default-features = false }
+md-5 = { version = "0.10", default-features = false }
+sha2 = { version = "0.10", default-features = false }
 ultrafast-translate = { path = "../ultrafast-translate" }
 
 [dev-dependencies]

@@ -30,6 +30,14 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `collections.toml` | `SingletonProbe` | Set singleton factories, null members, immutability, iteration and reentrant Object methods |
 | `function.toml` | `BiFunctionProbe` | Erased BiFunction dispatch for lambdas and method references, including boxing, null and Java exception identity |
 
+`crypto.toml` is covered by `CryptoProbe`: RFC 4231 HmacSHA256 tags,
+key-byte ownership, repeated `doFinal`, null and invalid-key cases, and SHA-256
+and MD5 digest updates, finalization and reset. Native providers use RustCrypto.
+Only the constant names `HmacSHA256`, `SHA-256`, and `MD5` are admitted at their
+respective factories; provider selection and other algorithms are not linked.
+The Mac key adapter accepts keys constructed by the linked `SecretKeySpec`.
+MD5 is present for Java interoperability, not for new security designs.
+
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
 `UF0001`; no general pattern parser or locale-specific styles are linked.

@@ -219,7 +219,34 @@ fn linked_maps_match_openjdk() {
 }
 
 #[test]
+fn crypto_matches_openjdk() {
+    golden("CryptoProbe");
+}
+
+#[test]
+fn unsupported_crypto_algorithms_fail_closed() {
+    assert_guard_rejects(
+        "javax.crypto.Mac.getInstance",
+        "javax.crypto.Mac#getInstance(java.lang.String)",
+        &["args[0]", "\"HmacSHA512\"", "null"],
+    );
+    assert_guard_rejects(
+        "java.security.MessageDigest.getInstance",
+        "java.security.MessageDigest#getInstance(java.lang.String)",
+        &["args[0]", "\"SHA-512\"", "null"],
+    );
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
+    assert_guard_rejects(
+        "java.time.format.DateTimeFormatter.ofPattern",
+        "java.time.format.DateTimeFormatter#ofPattern(java.lang.String)",
+        &["args[0]", "\"dd/MM/uuuu\""],
+    );
+}
+
+fn assert_guard_rejects(call: &str, symbol: &str, expressions: &[&str]) {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here
         .parent()
@@ -231,11 +258,11 @@ fn unsupported_date_patterns_fail_closed() {
     registry.extend_directory(&mappings).unwrap();
     registry.bind_package("ultrafast-jdk", here).unwrap();
     let scratch = tempfile::tempdir().unwrap();
-    for expression in ["args[0]", "\"dd/MM/uuuu\""] {
-        let file = scratch.path().join("RejectedPattern.java");
+    for expression in expressions {
+        let file = scratch.path().join("RejectedCall.java");
         fs::write(
             &file,
-            format!("import java.time.format.DateTimeFormatter;\nclass RejectedPattern {{\n    public static void main(String[] args) {{\n        DateTimeFormatter.ofPattern({expression});\n    }}\n}}\n"),
+            format!("class RejectedCall {{\n    public static void main(String[] args) throws Exception {{\n\n        {call}({expression});\n    }}\n}}\n"),
         ).unwrap();
         let program = Frontend::new(17)
             .analyze(scratch.path(), &[file], &[])
@@ -244,13 +271,9 @@ fn unsupported_date_patterns_fail_closed() {
         assert_eq!(diagnostics.len(), 1);
         let error = &diagnostics[0];
         assert_eq!(error.code(), "UF0001");
-        assert_eq!(error.file, "RejectedPattern.java");
+        assert_eq!(error.file, "RejectedCall.java");
         assert_eq!(error.line, 4);
-        assert!(
-            error
-                .what
-                .contains("java.time.format.DateTimeFormatter#ofPattern(java.lang.String)")
-        );
+        assert!(error.what.contains(symbol));
         assert!(
             error
                 .issue_url()
