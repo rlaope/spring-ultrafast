@@ -23,6 +23,8 @@ pub mod locale;
 pub mod math;
 pub mod objects;
 pub mod optional;
+#[doc(hidden)]
+pub mod regex;
 pub mod stream;
 pub mod throwable;
 pub mod time;
