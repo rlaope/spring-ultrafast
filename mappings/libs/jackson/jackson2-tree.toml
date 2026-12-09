@@ -1,0 +1,131 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "com.fasterxml.jackson.databind.ObjectMapper"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::mapper_type"
+
+[[mapping]]
+kind = "type"
+symbol = "com.fasterxml.jackson.databind.JsonNode"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::node_type"
+
+[[mapping]]
+kind = "type"
+symbol = "com.fasterxml.jackson.core.JsonParseException"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::parse_error_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "com.fasterxml.jackson.databind.ObjectMapper#<init>()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::init_mapper"
+descriptor = "()V"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.ObjectMapper#readTree(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::read_tree"
+descriptor = "(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#isObject()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::is_object"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#isArray()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::is_array"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#isTextual()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::is_textual"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#isNull()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::is_null"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#isMissingNode()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::is_missing"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#size()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::size"
+descriptor = "()I"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#intValue()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::int_value"
+descriptor = "()I"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#longValue()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::long_value"
+descriptor = "()J"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#booleanValue()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::boolean_value"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#textValue()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::text_value"
+descriptor = "()Ljava/lang/String;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#get(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::get_key"
+descriptor = "(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#get(int)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::get_index"
+descriptor = "(I)Lcom/fasterxml/jackson/databind/JsonNode;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#path(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::path_key"
+descriptor = "(Ljava/lang/String;)Lcom/fasterxml/jackson/databind/JsonNode;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.fasterxml.jackson.databind.JsonNode#path(int)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::jackson2::path_index"
+descriptor = "(I)Lcom/fasterxml/jackson/databind/JsonNode;"
