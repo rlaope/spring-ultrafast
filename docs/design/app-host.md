@@ -330,3 +330,11 @@ commit, rollback, cache misses/hits, and self-invocation bypass.
 
 `SpelObject`/live getters use the existing generated property bridge; a
 conversion to JSON is not a substitute for the live Java object.
+
+## Servlet plan and Boot-owned datasource
+
+The servlet plan composes path-only class `@RequestMapping` with bounded method mappings before checking path-variable names. Named `ModelAndView` supports inferred attributes while retaining the original Java reference. The Boot-owned JDBC source may be embedded H2 or PostgreSQL, based on classpath and active config. Repository plans compile separately for the relevant dialects, select the actual pool at startup, and keep a backend-specific REQUIRED transaction and identity map on the same heap.
+
+## Build-time AOT hooks
+
+A runtime-retained registry annotation may declare an `aot` hook in addition to `preflight`. After static preflight, generated builds run these hooks in path order on a new build-time `AppHost` without invoking application main. The bounded `@ImportRuntimeHints` Boot-primary adapter validates registrar shape statically, invokes each unique translated registrar on that heap, and emits `aot/runtime-hints.json`. A throwing registrar fails the build with its import annotation location; registrar state is not transferred to the runtime heap.
