@@ -381,7 +381,36 @@ impl Heap {
             .get(id.class)
             .copied()
             .ok_or_else(|| self.throw("java.lang.AbstractMethodError"))?;
-        handler(self, id, receiver, args)
+        let annotations = self
+            .app_metadata
+            .and_then(|metadata| {
+                metadata
+                    .classes
+                    .iter()
+                    .find(|class| class.name == id.class)?
+                    .methods
+                    .iter()
+                    .find(|method| method.id == id)
+                    .map(|method| method.interceptors)
+            })
+            .unwrap_or_default();
+        if annotations.is_empty() {
+            return handler(self, id, receiver, args);
+        }
+        let arity = args.len();
+        self.run_interceptors(
+            id,
+            receiver,
+            args,
+            annotations,
+            &mut |heap, receiver, args| {
+                heap.checked_index(receiver)?;
+                if args.len() != arity || !heap.is_instance(receiver, id.class) {
+                    return Err(heap.throw("java.lang.VerifyError"));
+                }
+                handler(heap, id, receiver, args)
+            },
+        )
     }
 
     /// Resolve an owner-less erased slot when ordinary virtual dispatch found

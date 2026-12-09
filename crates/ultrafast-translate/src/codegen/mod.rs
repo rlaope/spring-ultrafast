@@ -715,11 +715,12 @@ impl<'a> Codegen<'a> {
                             app_metadata::interceptors(self.registry, &decl.declaration.annotations)
                         });
                         if !hooks.is_empty()
-                            && (constructor(method) || method.child("Body").is_none())
+                            && (constructor(method)
+                                || method.child("Body").is_none() && class.node.kind != "INTERFACE")
                         {
                             return Err(emitter.unsupported(
                                 method,
-                                "interception on a constructor or abstract declaration",
+                                "interception on a constructor or abstract class declaration",
                             ));
                         }
                         if let Some(body) = method.child("Body") {

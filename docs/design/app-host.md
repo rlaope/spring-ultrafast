@@ -192,9 +192,11 @@ interface/member/descriptor to `Heap::invoke_abstract`. Having a classpath
 interface declaration alone does not link it or grant support.
 `intercept = true` on an annotation mapping marks a runtime-retention
 interception point. The wrapper surrounds the Java body (not just the external
-host call), so direct, virtual, and reentrant execution see it exactly once per
-invocation. The chain follows generated annotation order; an interceptor may
-short-circuit, call `proceed`, or observe/replace its result. Static methods pass
+host call) or the registered handler of a bodyless interface stub, so direct,
+virtual, and reentrant execution see it once per invocation. A concrete override
+without the annotation does not enter the interface stub. The chain follows
+generated annotation order; an interceptor may short-circuit, call `proceed`, or
+observe/replace its result. Static methods pass
 `Value::Null` to the chain. An unregistered required interceptor fails closed;
 it does not silently call the body. Do not hold `native_mut` across `proceed` or
 another call into Java.

@@ -15,6 +15,9 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 @Retention(RUNTIME)
 @interface Tx { }
 
+@Retention(RUNTIME)
+@interface RepoTx { }
+
 @Retention(java.lang.annotation.RetentionPolicy.CLASS)
 @interface ClassOnly { }
 
@@ -63,7 +66,7 @@ class OverridingBean extends Bean {
 }
 
 interface Store {
-    int find(int key);
+    @RepoTx int find(int key);
     default int findPlusTwo(int key) { return find(key) + 2; }
 }
 class ConcreteStore implements Store {

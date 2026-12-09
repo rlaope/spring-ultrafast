@@ -128,8 +128,9 @@ An annotation entry with `retention = "RUNTIME"` may set `intercept = true`.
 The translator uses the annotation's actual attributed retention and wraps the
 annotated translated Java body. The annotation's existing setup callback may
 install the interceptor via `Heap::register_interceptor`. Missing interceptors
-fail closed before the Java body; constructors and bodyless declarations used
-as interception points are rejected at their source. See [the host contract](app-host.md).
+fail closed before the Java body or abstract interface handler. Constructors
+and bodyless class declarations used as interception points are rejected at
+their source. See [the host contract](app-host.md).
 
 `cargo test -p ultrafast-translate --test adapter` runs a real JDK/runtime fixture, including a mapped type, static and virtual methods, constructor, field, marker annotation and feature selection, and compares JVM/native stdout byte for byte.
 

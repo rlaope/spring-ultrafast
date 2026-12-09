@@ -25,6 +25,18 @@ fn repository(
     Ok(Value::Int(key * 3))
 }
 
+fn repository_advice(
+    heap: &mut Heap,
+    method: MemberId<'static>,
+    receiver: Value,
+    args: &[Value],
+    proceed: &mut Proceed<'_>,
+) -> JavaResult {
+    assert_eq!(method, id("Store", "find", "(I)I"));
+    *heap.native_mut::<usize>(receiver)? += 1;
+    proceed(heap, receiver, args)
+}
+
 fn transaction(
     heap: &mut Heap,
     method: MemberId<'static>,
@@ -250,6 +262,13 @@ fn main() {
     let missing = heap.app_invoke(call, None, &[store]).unwrap_err();
     assert_eq!(heap.class(missing.0), Some("java.lang.AbstractMethodError"));
     heap.register_abstract_handler("Store", repository);
+    heap.set_native(store, 0_usize).unwrap();
+    let missing_advice = heap.app_invoke(call, None, &[store]).unwrap_err();
+    assert_eq!(
+        heap.class(missing_advice.0),
+        Some("java.lang.IllegalStateException")
+    );
+    heap.register_interceptor("RepoTx", repository_advice);
     let Value::Int(result) = heap.app_invoke(call, None, &[store]).unwrap() else {
         panic!("not int")
     };
@@ -261,6 +280,7 @@ fn main() {
         panic!("not int")
     };
     println!("{result}");
+    assert_eq!(*heap.native_mut::<usize>(store).unwrap(), 2);
     let original = heap.app_construct("ConcreteStore", "()V", &[]).unwrap();
     assert_eq!(heap.app_invoke(call, None, &[original]), Ok(Value::Int(35)));
     let bean = heap

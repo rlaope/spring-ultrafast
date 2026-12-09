@@ -70,6 +70,13 @@ symbol = "Tx"
 rust = "fixture::tx"
 retention = "RUNTIME"
 intercept = true
+
+[[mapping]]
+kind = "annotation"
+symbol = "RepoTx"
+rust = "fixture::repo_tx"
+retention = "RUNTIME"
+intercept = true
 "#,
         )
         .unwrap();
