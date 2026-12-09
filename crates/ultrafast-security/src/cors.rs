@@ -92,7 +92,7 @@ pub fn process_optional(
                 .join(","),
         ));
         if let Some(allowed) = allowed_headers.filter(|allowed| !allowed.is_empty()) {
-            headers.push(("Access-Control-Allow-Headers", allowed.join(",")));
+            headers.push(("Access-Control-Allow-Headers", allowed.join(", ")));
         }
         if let Some(age) = config.get_max_age() {
             headers.push(("Access-Control-Max-Age", age.to_string()));
