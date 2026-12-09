@@ -1,9 +1,9 @@
 //! Spring Data JPA's default Instant date auditing on the repository heap.
 use super::{
-    AnnotationValue, AppMetadata, ClassMetadata, FieldMetadata, Heap, JavaResult, MemberId, Origin,
-    SqlValue, Value, at, database_error, site, source,
+    AnnotationValue, AppMetadata, Backend, ClassMetadata, FieldMetadata, Heap, JavaResult,
+    MemberId, Origin, SqlValue, Value, at, database_error, site, source, store,
 };
-use chrono::{DateTime, NaiveDateTime, Utc};
+use chrono::{DateTime, NaiveDateTime, SubsecRound, TimeDelta, Utc};
 use std::{collections::BTreeSet, time::SystemTime};
 use ultrafast_jdk::time::{instant_of_epoch_second, instant_text, instant_type};
 
@@ -138,9 +138,13 @@ impl Dates {
             return Ok(());
         }
         let now = DateTime::<Utc>::from(SystemTime::now());
-        // H2 and PostgreSQL use microsecond timestamp precision by default.
-        let now = DateTime::from_timestamp_micros(now.timestamp_micros())
-            .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+        // Hibernate leaves the H2-bound managed Instant untouched; a reload
+        // sees the column's storage precision. Preserve the PostgreSQL path.
+        let now = if matches!(store(heap)?.pool, Backend::H2(_)) {
+            now
+        } else {
+            now.trunc_subsecs(6)
+        };
         let instant = read(heap, now)?;
         if new && let Some(created) = self.created {
             heap.app_write_field(created, Some(entity), instant)?;
@@ -201,7 +205,23 @@ pub(super) fn bind(heap: &mut Heap, value: Value) -> JavaResult<SqlValue> {
         .ok_or_else(|| "Instant.toString did not return String".to_owned())
         .and_then(|units| String::from_utf16(units).map_err(|error| error.to_string()))
         .map_err(|error| database_error(heap, error))?;
-    timestamp(SqlValue::Text(text)).map_err(|error| database_error(heap, error))
+    let value = timestamp(SqlValue::Text(text)).map_err(|error| database_error(heap, error))?;
+    if let SqlValue::TimestampTz(instant) = value
+        && matches!(store(heap)?.pool, Backend::H2(_))
+    {
+        // The H2 SQL-init subset accepts unqualified TIMESTAMP (scale 6).
+        // Round half-up before binding to SQLite and use the same value for
+        // dirty comparison, without modifying the managed Instant.
+        let nanos = instant.timestamp_subsec_nanos();
+        let rounded = ((nanos + 500) / 1_000) * 1_000;
+        return instant
+            .checked_add_signed(TimeDelta::nanoseconds(
+                i64::from(rounded) - i64::from(nanos),
+            ))
+            .map(SqlValue::TimestampTz)
+            .ok_or_else(|| database_error(heap, "H2 timestamp out of range after rounding"));
+    }
+    Ok(value)
 }
 
 // Compare bound entity fields with their database representation, ignoring only

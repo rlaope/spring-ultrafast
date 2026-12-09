@@ -24,6 +24,8 @@ CASES = (
      b"2/2/jpa-second:2/2/jpa-second:2/2/jpa-second:2/2/jpa-second"),
     ("detached", 200, b"org.hibernate.LazyInitializationException"),
     ("insert-comment", 200, b"true:true"),
+    ("audit-storage-precision", 200,
+     b"1970-01-01T00:00:00.123456Z/1970-01-01T00:00:00.123457Z/1970-01-01T00:00:00Z"),
     ("reload", 200, b"1:2:true"),
     ("unfollow", 200, b"false"),
     ("unfavorite", 200, b"0"),
@@ -58,6 +60,7 @@ def main():
     subprocess.run(["tar", "-x", "-C", app], input=archive, check=True)
     domain = app / "src/main/java/io/github/raeperd/realworld/domain/article"
     shutil.copy2(HERE / "Probe.java", domain)
+    shutil.copy2(HERE / "AuditPrecision.java", domain)
     shutil.copy2(HERE / "UserRemoval.java", domain.parent / "user")
     shutil.copy2(HERE / "data.sql", app / "src/main/resources")
     gradle = ["./gradlew", "--no-daemon"]

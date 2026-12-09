@@ -20,11 +20,13 @@ public class Probe {
     private final JpaWitnesses jpa;
     private final CommentService comments;
     private final UserRemoval removal;
+    private final AuditPrecision audit;
 
-    Probe(JpaWitnesses jpa, CommentService comments, UserRemoval removal) {
+    Probe(JpaWitnesses jpa, CommentService comments, UserRemoval removal, AuditPrecision audit) {
         this.jpa = jpa;
         this.comments = comments;
         this.removal = removal;
+        this.audit = audit;
     }
 
     @GetMapping("/articles/__jpa/{operation}")
@@ -40,6 +42,14 @@ public class Probe {
             if (operation.equals("cascade-remove-followees")) {
                 removal.deleteFollowingGraph();
                 return removal.followingGraphIsGone();
+            }
+            if (operation.equals("audit-storage-precision")) {
+                audit.write(0L, 123456499L);
+                String below = audit.read();
+                audit.write(0L, 123456500L);
+                String half = audit.read();
+                audit.write(-1L, 999999500L);
+                return below + "/" + half + "/" + audit.read();
             }
             return jpa.observe(operation, pageable);
         } catch (Throwable error) {
