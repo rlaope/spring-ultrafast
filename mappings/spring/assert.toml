@@ -1,0 +1,23 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.util.Assert"
+rust = "ultrafast_spring_adapters::core::assert_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.util.Assert#state(boolean,java.lang.String)"
+descriptor = "(ZLjava/lang/String;)V"
+static = true
+rust = "ultrafast_spring_adapters::core::assert_state"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.util.Assert#notNull(java.lang.Object,java.lang.String)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/String;)V"
+static = true
+rust = "ultrafast_spring_adapters::core::assert_not_null"
+crate = "ultrafast-spring-adapters"

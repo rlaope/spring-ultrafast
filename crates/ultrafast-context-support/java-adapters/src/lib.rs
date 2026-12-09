@@ -2,6 +2,8 @@
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
+pub mod core;
+
 /// Registers the Spring Core utility class's direct superclass.
 pub fn string_utils(heap: &mut Heap) {
     heap.set_parents(
