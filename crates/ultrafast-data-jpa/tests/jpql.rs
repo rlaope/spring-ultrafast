@@ -1,0 +1,203 @@
+use sqlx::postgres::PgPoolOptions;
+use ultrafast_data_jpa::jpql::{self, Association, Entity, Parameter};
+use ultrafast_orm::Pageable;
+use ultrafast_orm::jdbc::{DEFAULT_URL, DataSource, JdbcTemplate, SqlValue};
+
+const ENTITIES: &[Entity<'_>] = &[
+    Entity {
+        name: "Employee",
+        table: "employees",
+        id: "id",
+        columns: &[
+            ("id", "employee_id"),
+            ("name", "full_name"),
+            ("modified_date", "modified_at"),
+        ],
+        joins: &[],
+    },
+    Entity {
+        name: "Media",
+        table: "media",
+        id: "id",
+        columns: &[("id", "id"), ("genre", "genre"), ("user", "user_id")],
+        joins: &[],
+    },
+    Entity {
+        name: "Owner",
+        table: "owners",
+        id: "id",
+        columns: &[("id", "id"), ("lastName", "last_name")],
+        joins: &[Association {
+            property: "pets",
+            target: "Pet",
+            source_column: "id",
+            target_column: "owner_id",
+            collection: true,
+        }],
+    },
+    Entity {
+        name: "Pet",
+        table: "pets",
+        id: "id",
+        columns: &[("id", "id"), ("name", "name"), ("ownerId", "owner_id")],
+        joins: &[],
+    },
+];
+
+#[test]
+fn removes_order_by_from_count_query() {
+    let query = jpql::compile(
+        "SELECT e FROM Employee e where e.name = :name ORDER BY e.modified_date",
+        ENTITIES,
+    )
+    .unwrap();
+    assert!(
+        query
+            .select
+            .sql
+            .ends_with("ORDER BY t0.\"modified_at\" ASC")
+    );
+    let count = query.count.unwrap();
+    assert_eq!(
+        count.sql,
+        "SELECT COUNT(t0.\"employee_id\") FROM \"employees\" t0 WHERE (t0.\"full_name\" = $1)"
+    );
+    assert_eq!(count.parameters, [Parameter::Named("name".into())]);
+    let query = jpql::compile(
+        "select distinct m.genre from Media m where m.user = ?1 OrDer  By   m.genre ASC",
+        ENTITIES,
+    )
+    .unwrap();
+    let count = query.count.unwrap();
+    assert_eq!(
+        count.sql,
+        "SELECT COUNT(DISTINCT t0.\"genre\") FROM \"media\" t0 WHERE (t0.\"user_id\" = $1)"
+    );
+    assert_eq!(count.parameters, [Parameter::Positional(1)]);
+}
+
+#[test]
+fn groups_on_mapped_columns_and_reuses_named_bind() {
+    let query = jpql::compile("select o.lastName as surname, count(p.id) as n from Owner o left join o.pets p on p.name <> :skip where o.lastName <> :skip group by o.lastName having count(p.id) >= :min order by n desc", ENTITIES).unwrap();
+    assert_eq!(
+        query.select.sql,
+        "SELECT t0.\"last_name\" AS \"surname\", COUNT(t1.\"id\") AS \"n\" FROM \"owners\" t0 LEFT JOIN \"pets\" t1 ON t0.\"id\" = t1.\"owner_id\" AND (t1.\"name\" <> $1) WHERE (t0.\"last_name\" <> $1) GROUP BY t0.\"last_name\" HAVING (COUNT(t1.\"id\") >= $2) ORDER BY \"n\" DESC"
+    );
+    assert_eq!(
+        query.select.parameters,
+        [
+            Parameter::Named("skip".into()),
+            Parameter::Named("min".into())
+        ]
+    );
+    assert!(
+        query.count.is_none(),
+        "grouped pages require an explicit count query"
+    );
+}
+
+#[test]
+fn rejects_unknown_properties_and_unlowered_grammar_at_source() {
+    for invalid in [
+        "from Owner o where o.unknown = :value",
+        "select o from Owner o union select o from Owner o",
+        "select o from Owner o left join fetch o.pets",
+        "from Owner o where o.id = ?0",
+        "from Owner o where o.id = ?1 and o.lastName = :name",
+        "from Owner o where o.id = 1; delete from owners",
+    ] {
+        let diagnostic = jpql::compile(invalid, ENTITIES)
+            .unwrap_err()
+            .at("OwnerRepository.java", 23);
+        assert!(
+            diagnostic.starts_with("UF0200 unsupported "),
+            "{diagnostic}"
+        );
+        assert!(
+            diagnostic.contains(" at OwnerRepository.java:23"),
+            "{diagnostic}"
+        );
+        assert!(
+            diagnostic.contains("/issues/new?template=unsupported-api.yml&title="),
+            "{diagnostic}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn matches_hibernate_postgres() -> Result<(), Box<dyn std::error::Error>> {
+    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&url)
+        .await?;
+    // The connection owns the temp tables. Parallel tests and the JVM use separate sessions.
+    sqlx::raw_sql(include_str!("hibernate/fixture.sql"))
+        .execute(&pool)
+        .await?;
+    let jdbc = JdbcTemplate::new(DataSource::from_pool(pool));
+    let mut results = Vec::new();
+    let mut genres_count = None;
+    for line in include_str!("hibernate/queries.txt").lines() {
+        let (case, text) = line.split_once('|').expect("case|JPQL");
+        let query = jpql::compile(text, ENTITIES)?;
+        let actual = match case {
+            "owners" => {
+                let args = query
+                    .select
+                    .bind(&[(Parameter::Named("pattern".into()), SqlValue::from("O'%"))].into())?;
+                jdbc.query(
+                    &query.select.sql,
+                    &|row: &ultrafast_orm::jdbc::Row<'_>, _| {
+                        Ok(format!("{},{}", row.get::<i32>(0)?, row.get::<String>(1)?))
+                    },
+                    &args,
+                )
+                .await?
+                .join(";")
+            }
+            "groups" => {
+                let args = query.select.bind(
+                    &[
+                        (Parameter::Named("min".into()), 0_i64.into()),
+                        (Parameter::Named("skip".into()), "Milo".into()),
+                    ]
+                    .into(),
+                )?;
+                jdbc.query(
+                    &query.select.sql,
+                    &|row: &ultrafast_orm::jdbc::Row<'_>, _| {
+                        Ok(format!("{},{}", row.get::<String>(0)?, row.get::<i64>(1)?))
+                    },
+                    &args,
+                )
+                .await?
+                .join(";")
+            }
+            "genres-page" => {
+                genres_count = query.count;
+                let page = query.select.with_page(Pageable::new(1, 1)?);
+                let args = page.bind(&[(Parameter::Positional(1), 1_i32.into())].into())?;
+                jdbc.query_for_list::<String>(&page.sql, &args)
+                    .await?
+                    .join(";")
+            }
+            "genres-count" => {
+                let count = genres_count
+                    .take()
+                    .expect("derived count from the preceding paged query");
+                let args = count.bind(&[(Parameter::Positional(1), 1_i32.into())].into())?;
+                let derived = jdbc.query_for_i64(&count.sql, &args).await?;
+                let explicit = jdbc.query_for_i64(&query.select.sql, &args).await?;
+                assert_eq!(derived, explicit);
+                derived.to_string()
+            }
+            _ => panic!("unknown Hibernate case {case}"),
+        };
+        results.push(format!("{case}={actual}"));
+    }
+    let actual = results.join("\n") + "\n";
+    print!("{actual}");
+    assert_eq!(actual, include_str!("hibernate/results.txt"));
+    Ok(())
+}

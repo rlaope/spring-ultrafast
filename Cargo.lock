@@ -3700,6 +3700,15 @@ name = "ultrafast-core-test"
 version = "0.0.1"
 
 [[package]]
+name = "ultrafast-data-jpa"
+version = "0.0.1"
+dependencies = [
+ "sqlx",
+ "tokio",
+ "ultrafast-orm",
+]
+
+[[package]]
 name = "ultrafast-expression"
 version = "0.0.1"
 dependencies = [

@@ -1,0 +1,17 @@
+[package]
+name = "ultrafast-data-jpa"
+description = "Spring Data JPA query planning and repository support for spring-ultrafast"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+ultrafast-orm = { path = "../ultrafast-orm" }
+
+[dev-dependencies]
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
+tokio = { version = "1", features = ["rt", "macros"] }
