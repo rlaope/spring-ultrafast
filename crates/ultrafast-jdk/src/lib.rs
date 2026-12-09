@@ -18,6 +18,7 @@ pub mod math;
 pub mod objects;
 pub mod optional;
 pub mod stream;
+pub mod throwable;
 pub mod time;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};

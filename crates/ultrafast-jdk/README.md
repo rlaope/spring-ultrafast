@@ -23,6 +23,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `comparator.toml` | `ComparatorProbe` | Both reference-key comparing factories, comparison dispatch, left-to-right callbacks, and original errors |
 | `stream.toml` | `StreamProbe`, `SetStreamProbe` | Sequential collection streams, lazy map/filter, short-circuit findFirst, list/set terminals, callback mutation/exception order and reuse errors |
 | `hash.toml` | `HashOrderProbe` | HashMap and HashSet encounter order, linked-set insertion order, Java callbacks, resizing/tree-bin split and deletion, null keys and live map views |
+| `throwable.toml` | `ThrowableProbe` | Exception constructors, message and cause identity, localized-message dispatch, parse offsets and intrinsic fault messages |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with

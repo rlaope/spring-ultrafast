@@ -179,6 +179,11 @@ fn stream_set_collector_matches_openjdk() {
 }
 
 #[test]
+fn throwables_match_openjdk() {
+    golden("ThrowableProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here
