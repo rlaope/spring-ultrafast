@@ -142,6 +142,7 @@ struct Column {
     path: embedded::Path,
     name: String,
     reference: Option<Box<Entity>>,
+    nullable: bool,
 }
 
 fn column_name(field: &FieldMetadata) -> Result<String, String> {
@@ -419,6 +420,7 @@ impl Entity {
                     path: Default::default(),
                     name,
                     reference: None,
+                    nullable: true,
                 });
             }
         }
@@ -1320,6 +1322,12 @@ fn column_sql(heap: &mut Heap, column: &Column, bean: Value) -> JavaResult<SqlVa
     let field = column.field;
     let value = column.path.read(heap, bean, field)?;
     if value == Value::Null {
+        if !column.nullable {
+            return Err(database_error(
+                heap,
+                format!("null value for non-null join column {}", column.name),
+            ));
+        }
         return Ok(SqlValue::Null);
     }
     if let Some(target) = &column.reference {

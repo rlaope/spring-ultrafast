@@ -19,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", action="store_true")
     parser.add_argument("--postgres", action="store_true")
+    parser.add_argument("--explicit-join", action="store_true")
     args = parser.parse_args()
     urls = [os.environ.get(f"ASSOCIATIONS_{side}_JDBC_URL", "") for side in ("JVM", "NATIVE")]
     if args.postgres and (not all(url.startswith("jdbc:postgresql:") for url in urls) or urls[0] == urls[1]):
@@ -36,6 +37,14 @@ def main():
         shutil.copy2(HERE / "Clinic.java", sources)
         shutil.copy2(HERE / "schema.sql", resources)
         shutil.copy2(HERE / "data.sql", resources)
+        if args.explicit_join:
+            source = sources / "Clinic.java"
+            source.write_text(source.read_text().replace('@JoinColumn(name = "type_id")',
+                              '@JoinColumn(name = "type_id", referencedColumnName = "id", nullable = false)'))
+            for filename, old, new in (("schema.sql", "type_id INTEGER)", "type_id INTEGER NOT NULL)"),
+                                       ("data.sql", "('Zed', 1, NULL)", "('Zed', 1, 1)")):
+                resource = resources / filename
+                resource.write_text(resource.read_text().replace(old, new))
         (resources / "application.properties").write_text(
             "spring.main.banner-mode=off\nspring.main.log-startup-info=false\n"
             "spring.datasource.url=jdbc:h2:mem:association-oracle;DB_CLOSE_DELAY=-1\n"
@@ -54,6 +63,9 @@ def main():
             ("/add-visit", b"saved"),
             ("/owner", b"Owner;Alpha(cat):a-first@2026-02-01:middle@2026-02-02:z-last@2026-02-03;Zed(-)"),
         ]
+
+        if args.explicit_join:
+            cases = [(path, body.replace(b"Zed(-)", b"Zed(cat)")) for path, body in cases]
 
         def replay(command, url, label):
             db = [f"--spring.datasource.url={url}"] if args.postgres else []
@@ -79,6 +91,17 @@ def main():
         if actual != jvm:
             raise SystemExit(f"HTTP differs:\nJVM: {jvm!r}\nNative: {actual!r}\n{(work / 'native.log').read_text()}")
         print(f"{'PostgreSQL' if args.postgres else 'H2'}: {len(cases)} identical association HTTP cases")
+        if args.explicit_join:
+            source = sources / "Clinic.java"
+            source.write_text(source.read_text().replace('referencedColumnName = "id"',
+                              'referencedColumnName = "name"'))
+            red = subprocess.run([*command, "--out", work / "negative"], env=env,
+                                 capture_output=True, text=True)
+            if red.returncode == 0 or not all(token in red.stderr for token in (
+                    "UF0202 unsupported jakarta.persistence.JoinColumn", "referencedColumnName",
+                    "Clinic.java:", "issues/new?template=unsupported-api.yml")):
+                raise SystemExit(f"expected non-id join preflight rejection: {red.stderr}")
+            print("Explicit non-id join rejected with location and issue URL")
 
 
 if __name__ == "__main__":

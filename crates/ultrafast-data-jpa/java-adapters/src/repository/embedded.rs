@@ -174,6 +174,7 @@ fn flatten(
                     path: path.clone(),
                     name: column_name(leaf)?,
                     reference: None,
+                    nullable: true,
                 });
             }
         }

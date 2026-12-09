@@ -46,11 +46,13 @@ fn default_foreign_key(value: &AnnotationValue) -> bool {
     })
 }
 
-fn join_name(
+fn join_column(
     tag: AnnotationSite,
     arguments: &[(&str, AnnotationValue)],
-) -> Result<&'static str, String> {
+    target_id: Option<&str>,
+) -> Result<(&'static str, bool), String> {
     let mut name = None;
+    let mut nullable = true;
     for (key, value) in arguments {
         match (*key, value) {
             ("name", AnnotationValue::Constant("STRING", s)) if sql_ident(s) => name = Some(*s),
@@ -58,12 +60,15 @@ fn join_name(
                 "columnDefinition" | "table" | "referencedColumnName" | "options" | "comment",
                 AnnotationValue::Constant("STRING", ""),
             )
-            | (
-                "nullable" | "insertable" | "updatable",
-                AnnotationValue::Constant("BOOLEAN", "true"),
-            )
+            | ("insertable" | "updatable", AnnotationValue::Constant("BOOLEAN", "true"))
             | ("unique", AnnotationValue::Constant("BOOLEAN", "false"))
             | ("check", AnnotationValue::Array([])) => {}
+            ("referencedColumnName", AnnotationValue::Constant("STRING", id))
+                if target_id == Some(*id) => {}
+            ("nullable", AnnotationValue::Constant("BOOLEAN", "true")) => {}
+            ("nullable", AnnotationValue::Constant("BOOLEAN", "false")) if target_id.is_some() => {
+                nullable = false
+            }
             ("foreignKey", value) if default_foreign_key(value) => {}
             _ => {
                 return Err(unsupported(
@@ -73,7 +78,8 @@ fn join_name(
             }
         }
     }
-    name.ok_or_else(|| unsupported(tag, "requires an explicit simple join-column name"))
+    name.map(|name| (name, nullable))
+        .ok_or_else(|| unsupported(tag, "requires an explicit simple join-column name"))
 }
 
 fn join_table(tag: AnnotationSite) -> Result<Relationship<'static>, String> {
@@ -86,7 +92,7 @@ fn join_table(tag: AnnotationSite) -> Result<Relationship<'static>, String> {
                 AnnotationValue::Array([AnnotationValue::Annotation(JOIN, args)])
                 | AnnotationValue::Annotation(JOIN, args),
             ) => {
-                let column = join_name(tag, args)?;
+                let (column, _) = join_column(tag, args, None)?;
                 if *key == "joinColumns" {
                     owner = Some(column)
                 } else {
@@ -240,12 +246,13 @@ pub(super) fn parse(
             ));
         }
         let join = join.ok_or_else(|| unsupported(tag, "requires an explicit JoinColumn"))?;
-        let name = join_name(join, join.arguments)?;
         let target = target(context, tag, field.id.descriptor)?;
+        let (name, nullable) = join_column(join, join.arguments, Some(target.id_column()))?;
         Association::Column(Column {
             field: field.id,
             path: Default::default(),
             name: name.into(),
+            nullable,
             reference: Some(target),
         })
     } else {
@@ -267,7 +274,7 @@ pub(super) fn parse(
         let target = target(context, tag, signature)?;
         let relationship = match (tag.name, join, table) {
             (ONE_MANY, Some(join), None) => {
-                Relationship::ForeignKey(join_name(join, join.arguments)?)
+                Relationship::ForeignKey(join_column(join, join.arguments, None)?.0)
             }
             (MANY_MANY, None, Some(table)) => join_table(table)?,
             _ => {
