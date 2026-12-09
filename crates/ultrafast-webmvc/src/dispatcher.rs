@@ -680,7 +680,8 @@ impl Dispatcher {
         req: &Request,
         res: &mut Response,
     ) -> Result<(), HandlerError> {
-        if let Some(s) = reply.status.or(default_status) {
+        let status = reply.status.or(default_status);
+        if let Some(s) = status {
             res.set_status(s);
         }
         res.headers_mut().add_all(&reply.headers);
@@ -700,7 +701,11 @@ impl Dispatcher {
                 if p.get_instance().is_none() && p.get_status() >= 500 {
                     p.set_instance(req.path());
                 }
-                res.set_status(p.get_status());
+                // For ResponseEntity<ProblemDetail>, Spring keeps the entity's
+                // HTTP status and serializes the problem's own status in the body.
+                if status.is_none() {
+                    res.set_status(p.get_status());
+                }
                 // Spring: Jackson's converter supports only `application/problem+json` for
                 // ProblemDetail, and the processor falls back to it when nothing is compatible.
                 let selected = MediaType::application_problem_json();

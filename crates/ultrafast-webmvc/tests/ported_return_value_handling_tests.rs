@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use bytes::Bytes;
-use ultrafast_web::{HttpHeaders, HttpMethod, HttpStatus, ResponseEntity};
+use ultrafast_web::{HttpHeaders, HttpMethod, HttpStatus, ProblemDetail, ResponseEntity};
 use ultrafast_webmvc::{
     Controller, Dispatcher, ExceptionHandlers, Request, Response, rest_controller,
 };
@@ -80,6 +80,25 @@ impl EntityController {
             .body("body".to_string())
     }
 
+    #[get_mapping("/wrapped")]
+    fn wrapped(&self) -> ResponseEntity<ProblemDetail> {
+        let mut problem = ProblemDetail::for_status_and_detail(400, "detail");
+        problem.set_instance("/provided");
+        ResponseEntity::status(HttpStatus::CONFLICT)
+            .header("X-Test", &["kept"])
+            .body(problem)
+    }
+
+    #[get_mapping("/some")]
+    fn some(&self) -> ResponseEntity<String> {
+        ResponseEntity::of(Some("Foo".to_owned()))
+    }
+
+    #[get_mapping("/none")]
+    fn none(&self) -> ResponseEntity<String> {
+        ResponseEntity::of(None)
+    }
+
     #[get_mapping("/vary")]
     fn vary(&self) -> ResponseEntity<String> {
         ResponseEntity::ok()
@@ -90,6 +109,29 @@ impl EntityController {
 
 fn entity_mvc() -> Dispatcher {
     mvc(EntityController)
+}
+
+#[test]
+fn response_entity_matches_spring_mvc_oracle() {
+    let mvc = entity_mvc();
+    let wrapped = call(&mvc, "GET", "/wrapped", &[], "");
+    let problem: serde_json::Value = serde_json::from_slice(wrapped.body()).unwrap();
+    let some = call(&mvc, "GET", "/some", &[], "");
+    let none = call(&mvc, "GET", "/none", &[], "");
+    let observed = format!(
+        "{}|{}|{}|{}|{}|{}\n{}|{}\n{}|{}\n",
+        wrapped.status().value(),
+        ct(&wrapped),
+        wrapped.headers().get_first("X-Test").unwrap(),
+        problem["status"],
+        problem["detail"].as_str().unwrap(),
+        problem["instance"].as_str().unwrap(),
+        some.status().value(),
+        some.body_text(),
+        none.status().value(),
+        none.body_text(),
+    );
+    assert_eq!(observed, include_str!("java/response_entity.stdout"));
 }
 
 #[test]
