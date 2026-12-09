@@ -1,0 +1,11 @@
+allprojects { project ->
+    project.pluginManager.withPlugin('java') {
+        project.tasks.register('ultrafastPrintCompileClasspath') {
+            doLast {
+                def output = project.providers.gradleProperty('ultrafastCompileClasspathFile').get()
+                def entries = project.sourceSets.main.compileClasspath.files
+                new File(output).setText(entries.collect { it.absolutePath }.join(File.pathSeparator), 'UTF-8')
+            }
+        }
+    }
+}

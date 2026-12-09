@@ -1,0 +1,186 @@
+org/springframework/samples/petclinic/owner/Pet.java
+Root COMPILATION_UNIT @1:1 ->org.springframework.samples.petclinic.owner
+  Package PACKAGE @16:1 ->org.springframework.samples.petclinic.owner
+    PackageName MEMBER_SELECT @16:9 owner ->org.springframework.samples.petclinic.owner
+      Expression MEMBER_SELECT @16:9 petclinic ->org.springframework.samples.petclinic
+        Expression MEMBER_SELECT @16:9 samples ->org.springframework.samples
+          Expression MEMBER_SELECT @16:9 springframework ->org.springframework
+            Expression IDENTIFIER @16:9 org ->org
+  Imports IMPORT @18:1
+    QualifiedIdentifier MEMBER_SELECT @18:8 LocalDate :java.time.LocalDate ->java.time.LocalDate
+      Expression MEMBER_SELECT @18:8 time ->java.time
+        Expression IDENTIFIER @18:8 java ->java
+  Imports IMPORT @19:1
+    QualifiedIdentifier MEMBER_SELECT @19:8 Collection :java.util.Collection ->java.util.Collection
+      Expression MEMBER_SELECT @19:8 util ->java.util
+        Expression IDENTIFIER @19:8 java ->java
+  Imports IMPORT @20:1
+    QualifiedIdentifier MEMBER_SELECT @20:8 LinkedHashSet :java.util.LinkedHashSet ->java.util.LinkedHashSet
+      Expression MEMBER_SELECT @20:8 util ->java.util
+        Expression IDENTIFIER @20:8 java ->java
+  Imports IMPORT @21:1
+    QualifiedIdentifier MEMBER_SELECT @21:8 Set :java.util.Set ->java.util.Set
+      Expression MEMBER_SELECT @21:8 util ->java.util
+        Expression IDENTIFIER @21:8 java ->java
+  Imports IMPORT @23:1
+    QualifiedIdentifier MEMBER_SELECT @23:8 DateTimeFormat :org.springframework.format.annotation.DateTimeFormat ->org.springframework.format.annotation.DateTimeFormat
+      Expression MEMBER_SELECT @23:8 annotation ->org.springframework.format.annotation
+        Expression MEMBER_SELECT @23:8 format ->org.springframework.format
+          Expression MEMBER_SELECT @23:8 springframework ->org.springframework
+            Expression IDENTIFIER @23:8 org ->org
+  Imports IMPORT @24:1
+    QualifiedIdentifier MEMBER_SELECT @24:8 NamedEntity :org.springframework.samples.petclinic.model.NamedEntity ->org.springframework.samples.petclinic.model.NamedEntity
+      Expression MEMBER_SELECT @24:8 model ->org.springframework.samples.petclinic.model
+        Expression MEMBER_SELECT @24:8 petclinic ->org.springframework.samples.petclinic
+          Expression MEMBER_SELECT @24:8 samples ->org.springframework.samples
+            Expression MEMBER_SELECT @24:8 springframework ->org.springframework
+              Expression IDENTIFIER @24:8 org ->org
+  Imports IMPORT @26:1
+    QualifiedIdentifier MEMBER_SELECT @26:8 CascadeType :jakarta.persistence.CascadeType ->jakarta.persistence.CascadeType
+      Expression MEMBER_SELECT @26:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @26:8 jakarta ->jakarta
+  Imports IMPORT @27:1
+    QualifiedIdentifier MEMBER_SELECT @27:8 Column :jakarta.persistence.Column ->jakarta.persistence.Column
+      Expression MEMBER_SELECT @27:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @27:8 jakarta ->jakarta
+  Imports IMPORT @28:1
+    QualifiedIdentifier MEMBER_SELECT @28:8 Entity :jakarta.persistence.Entity ->jakarta.persistence.Entity
+      Expression MEMBER_SELECT @28:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @28:8 jakarta ->jakarta
+  Imports IMPORT @29:1
+    QualifiedIdentifier MEMBER_SELECT @29:8 FetchType :jakarta.persistence.FetchType ->jakarta.persistence.FetchType
+      Expression MEMBER_SELECT @29:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @29:8 jakarta ->jakarta
+  Imports IMPORT @30:1
+    QualifiedIdentifier MEMBER_SELECT @30:8 JoinColumn :jakarta.persistence.JoinColumn ->jakarta.persistence.JoinColumn
+      Expression MEMBER_SELECT @30:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @30:8 jakarta ->jakarta
+  Imports IMPORT @31:1
+    QualifiedIdentifier MEMBER_SELECT @31:8 ManyToOne :jakarta.persistence.ManyToOne ->jakarta.persistence.ManyToOne
+      Expression MEMBER_SELECT @31:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @31:8 jakarta ->jakarta
+  Imports IMPORT @32:1
+    QualifiedIdentifier MEMBER_SELECT @32:8 OneToMany :jakarta.persistence.OneToMany ->jakarta.persistence.OneToMany
+      Expression MEMBER_SELECT @32:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @32:8 jakarta ->jakarta
+  Imports IMPORT @33:1
+    QualifiedIdentifier MEMBER_SELECT @33:8 OrderBy :jakarta.persistence.OrderBy ->jakarta.persistence.OrderBy
+      Expression MEMBER_SELECT @33:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @33:8 jakarta ->jakarta
+  Imports IMPORT @34:1
+    QualifiedIdentifier MEMBER_SELECT @34:8 Table :jakarta.persistence.Table ->jakarta.persistence.Table
+      Expression MEMBER_SELECT @34:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @34:8 jakarta ->jakarta
+  TypeDecls CLASS @44:1 Pet :org.springframework.samples.petclinic.owner.Pet ->org.springframework.samples.petclinic.owner.Pet
+    Modifiers MODIFIERS @44:1 Flags:public
+      Annotations ANNOTATION @44:1 :jakarta.persistence.Entity ->jakarta.persistence.Entity
+        AnnotationType IDENTIFIER @44:2 Entity :jakarta.persistence.Entity ->jakarta.persistence.Entity
+      Annotations ANNOTATION @45:1 :jakarta.persistence.Table ->jakarta.persistence.Table
+        AnnotationType IDENTIFIER @45:2 Table :jakarta.persistence.Table ->jakarta.persistence.Table
+        Arguments ASSIGNMENT @45:8 :java.lang.String
+          Variable IDENTIFIER @45:8 name :()java.lang.String ->jakarta.persistence.Table#name()
+          Expression STRING_LITERAL @45:15 :java.lang.String =STRING:"pets"
+    ExtendsClause IDENTIFIER @46:26 NamedEntity :org.springframework.samples.petclinic.model.NamedEntity ->org.springframework.samples.petclinic.model.NamedEntity
+    Members VARIABLE @48:9 birthDate :java.time.LocalDate ->org.springframework.samples.petclinic.owner.Pet#birthDate
+      Modifiers MODIFIERS @48:9 Flags:private
+        Annotations ANNOTATION @48:9 :jakarta.persistence.Column ->jakarta.persistence.Column
+          AnnotationType IDENTIFIER @48:10 Column :jakarta.persistence.Column ->jakarta.persistence.Column
+        Annotations ANNOTATION @49:9 :org.springframework.format.annotation.DateTimeFormat ->org.springframework.format.annotation.DateTimeFormat
+          AnnotationType IDENTIFIER @49:10 DateTimeFormat :org.springframework.format.annotation.DateTimeFormat ->org.springframework.format.annotation.DateTimeFormat
+          Arguments ASSIGNMENT @49:25 :java.lang.String
+            Variable IDENTIFIER @49:25 pattern :()java.lang.String ->org.springframework.format.annotation.DateTimeFormat#pattern()
+            Expression STRING_LITERAL @49:35 :java.lang.String =STRING:"yyyy-MM-dd"
+      Type IDENTIFIER @50:17 LocalDate :java.time.LocalDate ->java.time.LocalDate
+    Members VARIABLE @52:9 type :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.Pet#type
+      Modifiers MODIFIERS @52:9 Flags:private
+        Annotations ANNOTATION @52:9 :jakarta.persistence.ManyToOne ->jakarta.persistence.ManyToOne
+          AnnotationType IDENTIFIER @52:10 ManyToOne :jakarta.persistence.ManyToOne ->jakarta.persistence.ManyToOne
+        Annotations ANNOTATION @53:9 :jakarta.persistence.JoinColumn ->jakarta.persistence.JoinColumn
+          AnnotationType IDENTIFIER @53:10 JoinColumn :jakarta.persistence.JoinColumn ->jakarta.persistence.JoinColumn
+          Arguments ASSIGNMENT @53:21 :java.lang.String
+            Variable IDENTIFIER @53:21 name :()java.lang.String ->jakarta.persistence.JoinColumn#name()
+            Expression STRING_LITERAL @53:28 :java.lang.String =STRING:"type_id"
+      Type IDENTIFIER @54:17 PetType :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.PetType
+    Members VARIABLE @56:9 visits :java.util.Set<org.springframework.samples.petclinic.owner.Visit> ->org.springframework.samples.petclinic.owner.Pet#visits
+      Modifiers MODIFIERS @56:9 Flags:final,private
+        Annotations ANNOTATION @56:9 :jakarta.persistence.OneToMany ->jakarta.persistence.OneToMany
+          AnnotationType IDENTIFIER @56:10 OneToMany :jakarta.persistence.OneToMany ->jakarta.persistence.OneToMany
+          Arguments ASSIGNMENT @56:20 :jakarta.persistence.CascadeType[]
+            Variable IDENTIFIER @56:20 cascade :()jakarta.persistence.CascadeType[] ->jakarta.persistence.OneToMany#cascade()
+            Expression MEMBER_SELECT @56:30 ALL :jakarta.persistence.CascadeType ->jakarta.persistence.CascadeType#ALL
+              Expression IDENTIFIER @56:30 CascadeType :jakarta.persistence.CascadeType ->jakarta.persistence.CascadeType
+          Arguments ASSIGNMENT @56:47 :jakarta.persistence.FetchType
+            Variable IDENTIFIER @56:47 fetch :()jakarta.persistence.FetchType ->jakarta.persistence.OneToMany#fetch()
+            Expression MEMBER_SELECT @56:55 EAGER :jakarta.persistence.FetchType ->jakarta.persistence.FetchType#EAGER
+              Expression IDENTIFIER @56:55 FetchType :jakarta.persistence.FetchType ->jakarta.persistence.FetchType
+        Annotations ANNOTATION @57:9 :jakarta.persistence.JoinColumn ->jakarta.persistence.JoinColumn
+          AnnotationType IDENTIFIER @57:10 JoinColumn :jakarta.persistence.JoinColumn ->jakarta.persistence.JoinColumn
+          Arguments ASSIGNMENT @57:21 :java.lang.String
+            Variable IDENTIFIER @57:21 name :()java.lang.String ->jakarta.persistence.JoinColumn#name()
+            Expression STRING_LITERAL @57:28 :java.lang.String =STRING:"pet_id"
+        Annotations ANNOTATION @58:9 :jakarta.persistence.OrderBy ->jakarta.persistence.OrderBy
+          AnnotationType IDENTIFIER @58:10 OrderBy :jakarta.persistence.OrderBy ->jakarta.persistence.OrderBy
+          Arguments STRING_LITERAL @58:18 :java.lang.String =STRING:"date ASC"
+      Type PARAMETERIZED_TYPE @59:23 :java.util.Set<org.springframework.samples.petclinic.owner.Visit> ->java.util.Set
+        Type IDENTIFIER @59:23 Set :java.util.Set ->java.util.Set
+        TypeArguments IDENTIFIER @59:27 Visit :org.springframework.samples.petclinic.owner.Visit ->org.springframework.samples.petclinic.owner.Visit
+      Initializer NEW_CLASS @59:43 :java.util.LinkedHashSet<org.springframework.samples.petclinic.owner.Visit> ->java.util.LinkedHashSet#<init>()
+        Identifier PARAMETERIZED_TYPE @59:47 :java.util.LinkedHashSet<org.springframework.samples.petclinic.owner.Visit> ->java.util.LinkedHashSet
+          Type IDENTIFIER @59:47 LinkedHashSet :java.util.LinkedHashSet ->java.util.LinkedHashSet
+    Members METHOD @61:9 setBirthDate :(java.time.LocalDate)void ->org.springframework.samples.petclinic.owner.Pet#setBirthDate(java.time.LocalDate)
+      Modifiers MODIFIERS @61:9 Flags:public
+      ReturnType PRIMITIVE_TYPE @61:16 :void PrimitiveTypeKind:VOID
+      Parameters VARIABLE @61:34 birthDate :java.time.LocalDate ->org.springframework.samples.petclinic.owner.Pet#setBirthDate(java.time.LocalDate)#birthDate@1817
+        Type IDENTIFIER @61:34 LocalDate :java.time.LocalDate ->java.time.LocalDate
+      Body BLOCK @61:55
+        Statements EXPRESSION_STATEMENT @62:17
+          Expression ASSIGNMENT @62:17 :java.time.LocalDate
+            Variable MEMBER_SELECT @62:17 birthDate :java.time.LocalDate ->org.springframework.samples.petclinic.owner.Pet#birthDate
+              Expression IDENTIFIER @62:17 this :org.springframework.samples.petclinic.owner.Pet ->org.springframework.samples.petclinic.owner.Pet#this
+            Expression IDENTIFIER @62:34 birthDate :java.time.LocalDate ->org.springframework.samples.petclinic.owner.Pet#setBirthDate(java.time.LocalDate)#birthDate@1817
+    Members METHOD @65:9 getBirthDate :()java.time.LocalDate ->org.springframework.samples.petclinic.owner.Pet#getBirthDate()
+      Modifiers MODIFIERS @65:9 Flags:public
+      ReturnType IDENTIFIER @65:16 LocalDate :java.time.LocalDate ->java.time.LocalDate
+      Body BLOCK @65:41
+        Statements RETURN @66:17
+          Expression MEMBER_SELECT @66:24 birthDate :java.time.LocalDate ->org.springframework.samples.petclinic.owner.Pet#birthDate
+            Expression IDENTIFIER @66:24 this :org.springframework.samples.petclinic.owner.Pet ->org.springframework.samples.petclinic.owner.Pet#this
+    Members METHOD @69:9 getType :()org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.Pet#getType()
+      Modifiers MODIFIERS @69:9 Flags:public
+      ReturnType IDENTIFIER @69:16 PetType :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.PetType
+      Body BLOCK @69:34
+        Statements RETURN @70:17
+          Expression MEMBER_SELECT @70:24 type :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.Pet#type
+            Expression IDENTIFIER @70:24 this :org.springframework.samples.petclinic.owner.Pet ->org.springframework.samples.petclinic.owner.Pet#this
+    Members METHOD @73:9 setType :(org.springframework.samples.petclinic.owner.PetType)void ->org.springframework.samples.petclinic.owner.Pet#setType(org.springframework.samples.petclinic.owner.PetType)
+      Modifiers MODIFIERS @73:9 Flags:public
+      ReturnType PRIMITIVE_TYPE @73:16 :void PrimitiveTypeKind:VOID
+      Parameters VARIABLE @73:29 type :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.Pet#setType(org.springframework.samples.petclinic.owner.PetType)#type@2011
+        Type IDENTIFIER @73:29 PetType :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.PetType
+      Body BLOCK @73:43
+        Statements EXPRESSION_STATEMENT @74:17
+          Expression ASSIGNMENT @74:17 :org.springframework.samples.petclinic.owner.PetType
+            Variable MEMBER_SELECT @74:17 type :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.Pet#type
+              Expression IDENTIFIER @74:17 this :org.springframework.samples.petclinic.owner.Pet ->org.springframework.samples.petclinic.owner.Pet#this
+            Expression IDENTIFIER @74:29 type :org.springframework.samples.petclinic.owner.PetType ->org.springframework.samples.petclinic.owner.Pet#setType(org.springframework.samples.petclinic.owner.PetType)#type@2011
+    Members METHOD @77:9 getVisits :()java.util.Collection<org.springframework.samples.petclinic.owner.Visit> ->org.springframework.samples.petclinic.owner.Pet#getVisits()
+      Modifiers MODIFIERS @77:9 Flags:public
+      ReturnType PARAMETERIZED_TYPE @77:16 :java.util.Collection<org.springframework.samples.petclinic.owner.Visit> ->java.util.Collection
+        Type IDENTIFIER @77:16 Collection :java.util.Collection ->java.util.Collection
+        TypeArguments IDENTIFIER @77:27 Visit :org.springframework.samples.petclinic.owner.Visit ->org.springframework.samples.petclinic.owner.Visit
+      Body BLOCK @77:46
+        Statements RETURN @78:17
+          Expression MEMBER_SELECT @78:24 visits :java.util.Set<org.springframework.samples.petclinic.owner.Visit> ->org.springframework.samples.petclinic.owner.Pet#visits
+            Expression IDENTIFIER @78:24 this :org.springframework.samples.petclinic.owner.Pet ->org.springframework.samples.petclinic.owner.Pet#this
+    Members METHOD @81:9 addVisit :(org.springframework.samples.petclinic.owner.Visit)void ->org.springframework.samples.petclinic.owner.Pet#addVisit(org.springframework.samples.petclinic.owner.Visit)
+      Modifiers MODIFIERS @81:9 Flags:public
+      ReturnType PRIMITIVE_TYPE @81:16 :void PrimitiveTypeKind:VOID
+      Parameters VARIABLE @81:30 visit :org.springframework.samples.petclinic.owner.Visit ->org.springframework.samples.petclinic.owner.Pet#addVisit(org.springframework.samples.petclinic.owner.Visit)#visit@2139
+        Type IDENTIFIER @81:30 Visit :org.springframework.samples.petclinic.owner.Visit ->org.springframework.samples.petclinic.owner.Visit
+      Body BLOCK @81:43
+        Statements EXPRESSION_STATEMENT @82:17
+          Expression METHOD_INVOCATION @82:17 :boolean ->java.util.Collection#add(java.lang.Object)
+            MethodSelect MEMBER_SELECT @82:17 add :(org.springframework.samples.petclinic.owner.Visit)boolean ->java.util.Collection#add(java.lang.Object)
+              Expression METHOD_INVOCATION @82:17 :java.util.Collection<org.springframework.samples.petclinic.owner.Visit> ->org.springframework.samples.petclinic.owner.Pet#getVisits()
+                MethodSelect IDENTIFIER @82:17 getVisits :()java.util.Collection<org.springframework.samples.petclinic.owner.Visit> ->org.springframework.samples.petclinic.owner.Pet#getVisits()
+            Arguments IDENTIFIER @82:33 visit :org.springframework.samples.petclinic.owner.Visit ->org.springframework.samples.petclinic.owner.Pet#addVisit(org.springframework.samples.petclinic.owner.Visit)#visit@2139

@@ -1,0 +1,124 @@
+//! Stable, owned representation of javac's attributed source trees.
+
+use serde::{Deserialize, Serialize};
+
+/// One based line and column, and a half-open UTF-8 byte range in the source.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Span {
+    pub start: usize,
+    pub end: usize,
+    pub line: usize,
+    pub column: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Symbol {
+    /// Examples: `java.lang.String`, `java.util.List#add(java.lang.Object)`.
+    /// A local declaration includes its source offset to disambiguate shadowing.
+    pub id: String,
+    pub kind: String,
+    pub name: String,
+    pub owner: Option<String>,
+    /// JVMS descriptor (members and constructors), including the return type.
+    pub descriptor: Option<String>,
+    /// The declaration type before applying call-site inference/substitution.
+    pub declaration_type: Option<String>,
+}
+
+/// Keep constants losslessly as a kind and Java text (including NaN/Infinity).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Constant {
+    pub kind: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Child {
+    /// Name of the tree accessor without `get`, e.g. `MethodSelect` or `Arguments`.
+    pub role: String,
+    pub node: Node,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Node {
+    /// OpenJDK Tree.Kind name. Unsupported kinds must be rejected by codegen.
+    pub kind: String,
+    pub span: Span,
+    pub name: Option<String>,
+    /// Attributed type at this site, including applied generic arguments where applicable.
+    pub ty: Option<String>,
+    pub erased_type: Option<String>,
+    pub symbol: Option<Symbol>,
+    pub constant: Option<Constant>,
+    /// Whether this syntax denotes a name/call binding rather than a declaration.
+    pub reference: bool,
+    /// Additional bindings for a static import of an overload set.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alternatives: Vec<Symbol>,
+    /// Non-tree properties, e.g. `Flags`, `Mode`, `BodyKind`, and `CaseKind`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub properties: std::collections::BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<Child>,
+}
+
+impl Node {
+    /// Source-tree preorder. Evaluation order is defined by Java, not this iterator.
+    pub fn walk(&self) -> impl Iterator<Item = &Node> {
+        let mut stack = vec![self];
+        std::iter::from_fn(move || {
+            let node = stack.pop()?;
+            stack.extend(node.children.iter().rev().map(|child| &child.node));
+            Some(node)
+        })
+    }
+
+    pub fn child(&self, role: &str) -> Option<&Node> {
+        self.children
+            .iter()
+            .find(|child| child.role == role)
+            .map(|child| &child.node)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unit {
+    /// Relative to the specified source root, with `/` separators.
+    pub path: String,
+    pub package: String,
+    pub tree: Node,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Program {
+    pub units: Vec<Unit>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Stats {
+    pub units: usize,
+    pub resolved: usize,
+    pub unresolved: usize,
+}
+
+impl Program {
+    pub fn stats(&self) -> Stats {
+        let mut stats = Stats {
+            units: self.units.len(),
+            ..Stats::default()
+        };
+        for node in self
+            .units
+            .iter()
+            .flat_map(|unit| unit.tree.walk())
+            .filter(|n| n.reference)
+        {
+            if node.symbol.is_some() || !node.alternatives.is_empty() {
+                stats.resolved += 1;
+            } else {
+                stats.unresolved += 1;
+            }
+        }
+        stats
+    }
+}

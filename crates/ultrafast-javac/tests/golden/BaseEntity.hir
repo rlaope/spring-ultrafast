@@ -1,0 +1,70 @@
+org/springframework/samples/petclinic/model/BaseEntity.java
+Root COMPILATION_UNIT @1:1 ->org.springframework.samples.petclinic.model
+  Package PACKAGE @16:1 ->org.springframework.samples.petclinic.model
+    PackageName MEMBER_SELECT @16:9 model ->org.springframework.samples.petclinic.model
+      Expression MEMBER_SELECT @16:9 petclinic ->org.springframework.samples.petclinic
+        Expression MEMBER_SELECT @16:9 samples ->org.springframework.samples
+          Expression MEMBER_SELECT @16:9 springframework ->org.springframework
+            Expression IDENTIFIER @16:9 org ->org
+  Imports IMPORT @18:1
+    QualifiedIdentifier MEMBER_SELECT @18:8 Serializable :java.io.Serializable ->java.io.Serializable
+      Expression MEMBER_SELECT @18:8 io ->java.io
+        Expression IDENTIFIER @18:8 java ->java
+  Imports IMPORT @20:1
+    QualifiedIdentifier MEMBER_SELECT @20:8 GeneratedValue :jakarta.persistence.GeneratedValue ->jakarta.persistence.GeneratedValue
+      Expression MEMBER_SELECT @20:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @20:8 jakarta ->jakarta
+  Imports IMPORT @21:1
+    QualifiedIdentifier MEMBER_SELECT @21:8 GenerationType :jakarta.persistence.GenerationType ->jakarta.persistence.GenerationType
+      Expression MEMBER_SELECT @21:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @21:8 jakarta ->jakarta
+  Imports IMPORT @22:1
+    QualifiedIdentifier MEMBER_SELECT @22:8 Id :jakarta.persistence.Id ->jakarta.persistence.Id
+      Expression MEMBER_SELECT @22:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @22:8 jakarta ->jakarta
+  Imports IMPORT @23:1
+    QualifiedIdentifier MEMBER_SELECT @23:8 MappedSuperclass :jakarta.persistence.MappedSuperclass ->jakarta.persistence.MappedSuperclass
+      Expression MEMBER_SELECT @23:8 persistence ->jakarta.persistence
+        Expression IDENTIFIER @23:8 jakarta ->jakarta
+  TypeDecls CLASS @32:1 BaseEntity :org.springframework.samples.petclinic.model.BaseEntity ->org.springframework.samples.petclinic.model.BaseEntity
+    Modifiers MODIFIERS @32:1 Flags:public
+      Annotations ANNOTATION @32:1 :jakarta.persistence.MappedSuperclass ->jakarta.persistence.MappedSuperclass
+        AnnotationType IDENTIFIER @32:2 MappedSuperclass :jakarta.persistence.MappedSuperclass ->jakarta.persistence.MappedSuperclass
+    ImplementsClause IDENTIFIER @33:36 Serializable :java.io.Serializable ->java.io.Serializable
+    Members VARIABLE @35:9 id :java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#id
+      Modifiers MODIFIERS @35:9 Flags:private
+        Annotations ANNOTATION @35:9 :jakarta.persistence.Id ->jakarta.persistence.Id
+          AnnotationType IDENTIFIER @35:10 Id :jakarta.persistence.Id ->jakarta.persistence.Id
+        Annotations ANNOTATION @36:9 :jakarta.persistence.GeneratedValue ->jakarta.persistence.GeneratedValue
+          AnnotationType IDENTIFIER @36:10 GeneratedValue :jakarta.persistence.GeneratedValue ->jakarta.persistence.GeneratedValue
+          Arguments ASSIGNMENT @36:25 :jakarta.persistence.GenerationType
+            Variable IDENTIFIER @36:25 strategy :()jakarta.persistence.GenerationType ->jakarta.persistence.GeneratedValue#strategy()
+            Expression MEMBER_SELECT @36:36 IDENTITY :jakarta.persistence.GenerationType ->jakarta.persistence.GenerationType#IDENTITY
+              Expression IDENTIFIER @36:36 GenerationType :jakarta.persistence.GenerationType ->jakarta.persistence.GenerationType
+      Type IDENTIFIER @37:17 Integer :java.lang.Integer ->java.lang.Integer
+    Members METHOD @39:9 getId :()java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#getId()
+      Modifiers MODIFIERS @39:9 Flags:public
+      ReturnType IDENTIFIER @39:16 Integer :java.lang.Integer ->java.lang.Integer
+      Body BLOCK @39:32
+        Statements RETURN @40:17
+          Expression IDENTIFIER @40:24 id :java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#id
+    Members METHOD @43:9 setId :(java.lang.Integer)void ->org.springframework.samples.petclinic.model.BaseEntity#setId(java.lang.Integer)
+      Modifiers MODIFIERS @43:9 Flags:public
+      ReturnType PRIMITIVE_TYPE @43:16 :void PrimitiveTypeKind:VOID
+      Parameters VARIABLE @43:27 id :java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#setId(java.lang.Integer)#id@1252
+        Type IDENTIFIER @43:27 Integer :java.lang.Integer ->java.lang.Integer
+      Body BLOCK @43:39
+        Statements EXPRESSION_STATEMENT @44:17
+          Expression ASSIGNMENT @44:17 :java.lang.Integer
+            Variable MEMBER_SELECT @44:17 id :java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#id
+              Expression IDENTIFIER @44:17 this :org.springframework.samples.petclinic.model.BaseEntity ->org.springframework.samples.petclinic.model.BaseEntity#this
+            Expression IDENTIFIER @44:27 id :java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#setId(java.lang.Integer)#id@1252
+    Members METHOD @47:9 isNew :()boolean ->org.springframework.samples.petclinic.model.BaseEntity#isNew()
+      Modifiers MODIFIERS @47:9 Flags:public
+      ReturnType PRIMITIVE_TYPE @47:16 :boolean PrimitiveTypeKind:BOOLEAN
+      Body BLOCK @47:32
+        Statements RETURN @48:17
+          Expression EQUAL_TO @48:24 :boolean
+            LeftOperand MEMBER_SELECT @48:24 id :java.lang.Integer ->org.springframework.samples.petclinic.model.BaseEntity#id
+              Expression IDENTIFIER @48:24 this :org.springframework.samples.petclinic.model.BaseEntity ->org.springframework.samples.petclinic.model.BaseEntity#this
+            RightOperand NULL_LITERAL @48:35 :<nulltype> =NULL:"null"
