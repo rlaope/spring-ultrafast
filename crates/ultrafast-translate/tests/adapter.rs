@@ -78,3 +78,58 @@ fn registry_adapters_match_the_jvm() {
     );
     assert_eq!(native.stdout, jvm.stdout);
 }
+
+#[test]
+fn constant_subset_rejects_each_unsupported_call_site() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let fixture = root.join("tests/fixtures/adapter");
+    let scratch = tempfile::tempdir().unwrap();
+    let source = scratch.path().join("Subset.java");
+    std::fs::write(
+        &source,
+        concat!(
+            "class Subset {\n",
+            "  static void call(String[] args) throws java.security.NoSuchAlgorithmException {\n",
+            "    javax.crypto.Mac.getInstance(\"HmacSHA256\");\n",
+            "    javax.crypto.Mac.getInstance(args[0]);\n",
+            "    javax.crypto.Mac.getInstance(\"HmacSHA512\");\n",
+            "    javax.crypto.Mac.getInstance(null);\n",
+            "  }\n",
+            "}\n",
+        ),
+    )
+    .unwrap();
+    let program = Frontend::new(17)
+        .analyze(scratch.path(), &[source], &[])
+        .unwrap();
+    let mut registry = Registry::standard();
+    registry
+        .extend_directory(&fixture.join("mappings"))
+        .unwrap();
+    registry
+        .bind_package("adapter-fixture", &fixture.join("runtime"))
+        .unwrap();
+    let Err(diagnostics) = generate(&program, &registry) else {
+        panic!("accepted an unsupported algorithm");
+    };
+    assert_eq!(
+        diagnostics.iter().map(|d| d.line).collect::<Vec<_>>(),
+        [4, 5, 6],
+        "{diagnostics:#?}"
+    );
+    for diagnostic in diagnostics {
+        assert_eq!(diagnostic.code(), "UF0001");
+        assert_eq!(diagnostic.file, "Subset.java");
+        assert!(
+            diagnostic
+                .what
+                .contains("javax.crypto.Mac#getInstance(java.lang.String)")
+        );
+        assert!(
+            diagnostic
+                .what
+                .contains("argument 0 requires a compile-time constant")
+        );
+        assert!(diagnostic.issue_url().contains("uf-code=UF0001"));
+    }
+}

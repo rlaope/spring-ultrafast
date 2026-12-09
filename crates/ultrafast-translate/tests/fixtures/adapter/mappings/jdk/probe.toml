@@ -281,3 +281,31 @@ symbol = "java.lang.NullPointerException#getMessage()"
 descriptor = "()Ljava/lang/String;"
 rust = "adapter_fixture::throwable_message"
 crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.crypto.Mac"
+rust = "adapter_fixture::reference_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.security.NoSuchAlgorithmException"
+rust = "adapter_fixture::reference_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.crypto.Mac#getInstance(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljavax/crypto/Mac;"
+static = true
+constant_arguments = [{ index = 0, one_of = ["HmacSHA256"] }]
+rust = "adapter_fixture::mac_get_instance"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.crypto.Mac#getAlgorithm()"
+descriptor = "()Ljava/lang/String;"
+rust = "adapter_fixture::mac_get_algorithm"
+crate = "adapter-fixture"

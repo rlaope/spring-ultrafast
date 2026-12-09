@@ -59,6 +59,24 @@ Use `throw_with_message` for a newly thrown exception with Rust text.
 
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
+## Restrict a mapping to compile-time values
+
+A static method or constructor can require one or more constant arguments:
+
+```toml
+constant_arguments = [{ index = 0, one_of = ["HmacSHA256"] }]
+```
+
+`index` is zero based (not counting a receiver). Values are written as strings:
+Java text for `String` and javac's typed constant text for primitives (for example
+`"true"`, `"42"`, or `"65"` for a `char` code unit). Selection is exact and
+case-sensitive. The expression must be a javac constant of the declared parameter
+type; use a typed literal or explicit constant cast for primitive conversions.
+Null, a runtime argument, an unlisted constant or a method reference to the
+restricted operation is rejected as UF0001 at the use site. Restrictions are not
+permitted on virtual methods, where an invocation could reach the mapping via
+an unrestricted override slot.
+
 ## Worked example
 
 For `Math.abs(int)` in a package `adapter-fixture`, with feature `math`:

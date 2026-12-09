@@ -272,6 +272,19 @@ pub fn throwable_suppress(h: &mut Heap, receiver: Value, args: &[Value]) -> Java
     Ok(Value::Void)
 }
 
+pub fn mac_get_instance(h: &mut Heap, args: &[Value]) -> JavaResult {
+    let [algorithm] = args else {
+        return Err(h.throw("java.lang.VerifyError"));
+    };
+    let mac = h.object("javax.crypto.Mac", &[]);
+    h.set_native(mac, *algorithm)?;
+    Ok(mac)
+}
+
+pub fn mac_get_algorithm(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    Ok(*h.native_mut::<Value>(receiver)?)
+}
+
 pub fn deprecated(h: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
     if site.target != "AdapterProbe" || site.name != "java.lang.Deprecated" || site.line != 1 {
         return Err(h.throw("java.lang.VerifyError"));

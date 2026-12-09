@@ -76,6 +76,61 @@ pub struct Mapping {
     pub write: Option<String>,
     pub retention: Option<String>,
     pub sam: Option<Sam>,
+    #[serde(default)]
+    pub constant_arguments: Vec<ConstantArgument>,
+}
+
+/// An allowed set of compile-time values at a zero-based argument index.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConstantArgument {
+    pub index: usize,
+    pub one_of: Vec<String>,
+}
+
+fn constant_kind(parameter_type: &str) -> Option<&'static str> {
+    Some(match parameter_type {
+        "java.lang.String" => "STRING",
+        "boolean" => "BOOLEAN",
+        "byte" => "BYTE",
+        "short" => "SHORT",
+        "char" => "CHAR",
+        "int" => "INT",
+        "long" => "LONG",
+        "float" => "FLOAT",
+        "double" => "DOUBLE",
+        _ => return None,
+    })
+}
+
+impl Mapping {
+    fn parameter_types(&self) -> Option<&str> {
+        self.symbol.split_once('(')?.1.strip_suffix(')')
+    }
+
+    fn constant_constraints_valid(&self) -> bool {
+        if self.constant_arguments.is_empty() {
+            return true;
+        }
+        // A virtual override can be reached without a static call site naming
+        // its symbol. Restrict subsets to direct invocations to prevent bypass.
+        if !(self.kind == Kind::Constructor || self.kind == Kind::Method && self.is_static) {
+            return false;
+        }
+        let Some(parameters) = self.parameter_types() else {
+            return false;
+        };
+        let mut indices = BTreeSet::new();
+        self.constant_arguments.iter().all(|arg| {
+            indices.insert(arg.index)
+                && !arg.one_of.is_empty()
+                && parameters
+                    .split(',')
+                    .nth(arg.index)
+                    .and_then(constant_kind)
+                    .is_some()
+        })
+    }
 }
 
 /// Attributed erasure and specialization contract for an external Java SAM.
@@ -152,6 +207,7 @@ impl Registry {
                 write: None,
                 retention: None,
                 sam: None,
+                constant_arguments: Vec::new(),
             },
         );
     }
@@ -210,6 +266,7 @@ impl Registry {
                             })
                 })
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
+                || !entry.constant_constraints_valid()
                 || entry.rust.starts_with("intrinsic::")
                 || entry.package.as_deref().is_some_and(|package| {
                     !package
@@ -416,6 +473,65 @@ impl fmt::Display for Diagnostic {
     }
 }
 impl std::error::Error for Diagnostic {}
+
+/// Check each direct call site, not just the first occurrence of a linked key.
+pub(crate) fn constant_diagnostics(program: &Program, registry: &Registry) -> Vec<Diagnostic> {
+    let mut errors = Vec::new();
+    for unit in &program.units {
+        for node in unit.tree.walk().filter(|node| {
+            matches!(
+                node.kind.as_str(),
+                "METHOD_INVOCATION" | "NEW_CLASS" | "MEMBER_REFERENCE"
+            )
+        }) {
+            let Some(key) = node
+                .symbol
+                .as_ref()
+                .and_then(|symbol| Key::from_node(node, symbol))
+            else {
+                continue;
+            };
+            let Some(mapping) = registry.get(&key) else {
+                continue;
+            };
+            if mapping.constant_arguments.is_empty() {
+                continue;
+            }
+            let arguments = node
+                .children
+                .iter()
+                .filter(|edge| edge.role == "Arguments")
+                .map(|edge| &edge.node)
+                .collect::<Vec<_>>();
+            for requirement in &mapping.constant_arguments {
+                let expected = mapping
+                    .parameter_types()
+                    .and_then(|p| p.split(',').nth(requirement.index))
+                    .and_then(constant_kind);
+                let argument = arguments.get(requirement.index).copied();
+                let constant = argument.and_then(|arg| arg.constant.as_ref());
+                if constant.is_some_and(|value| {
+                    expected == Some(value.kind.as_str())
+                        && requirement.one_of.contains(&value.value)
+                }) {
+                    continue;
+                }
+                let mut diagnostic = Diagnostic::external(
+                    argument.unwrap_or(node),
+                    &unit.path,
+                    key.kind.clone(),
+                    format!(
+                        "{} (argument {} requires a compile-time constant from {:?})",
+                        key.symbol, requirement.index, requirement.one_of
+                    ),
+                );
+                diagnostic.descriptor.clone_from(&key.descriptor);
+                errors.push(diagnostic);
+            }
+        }
+    }
+    errors
+}
 
 /// One entry per distinct missing symbol (kind, attributed ID, and descriptor).
 /// Import-only references are not linkage requirements.

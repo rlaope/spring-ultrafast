@@ -93,6 +93,7 @@ impl Generated {
 /// Lower attributed HIR and link the runtime packages used by the program.
 pub fn generate(program: &Program, registry: &Registry) -> Result<Generated, Vec<Diagnostic>> {
     let (links, unlinked, mut errors) = adapter::Links::plan(program, registry);
+    errors.extend(crate::registry::constant_diagnostics(program, registry));
     let metadata = match metadata::collect(program, registry) {
         Ok(metadata) => metadata,
         Err(diagnostics) => {

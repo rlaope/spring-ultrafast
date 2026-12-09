@@ -108,7 +108,13 @@ public class AdapterProbe {
         }
     }
 
-    public static void main(String[] args) {
+    static void algorithmSubset() throws java.security.NoSuchAlgorithmException {
+        final String algorithm = "Hmac" + "SHA256";
+        System.out.println(javax.crypto.Mac.getInstance(algorithm).getAlgorithm());
+        System.out.println(javax.crypto.Mac.getInstance("HmacSHA256").getAlgorithm());
+    }
+
+    public static void main(String[] args) throws java.security.NoSuchAlgorithmException {
         System.out.println(qualifier().abs(argument()));
         System.out.println(order);
         java.util.concurrent.atomic.AtomicInteger counter = new java.util.concurrent.atomic.AtomicInteger(3);
@@ -126,6 +132,7 @@ public class AdapterProbe {
         classObjects();
         mappedStrings();
         throwables();
+        algorithmSubset();
         counter = null;
         try { counter.addAndGet(argument()); }
         catch (NullPointerException expected) { System.out.println(order); }
