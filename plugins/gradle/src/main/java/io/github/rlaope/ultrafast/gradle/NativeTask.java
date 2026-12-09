@@ -7,10 +7,12 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Classpath;
@@ -23,6 +25,8 @@ import org.gradle.work.DisableCachingByDefault;
 
 @DisableCachingByDefault(because = "Ultrafast uses external Rust toolchains and adapter sources")
 public abstract class NativeTask extends DefaultTask {
+    @Inject protected abstract FileSystemOperations getFileSystemOperations();
+
     @Internal public abstract DirectoryProperty getProjectDirectory();
     @Internal public abstract DirectoryProperty getWorkDirectory();
     @OutputFile public abstract RegularFileProperty getBinary();
@@ -47,12 +51,15 @@ public abstract class NativeTask extends DefaultTask {
         var binary = getBinary().get().getAsFile().toPath();
         Files.deleteIfExists(binary);
         var work = Files.createDirectories(getWorkDirectory().get().getAsFile().toPath());
+        var generated = work.resolve("gen");
+        // The CLI always creates a fresh generated workspace. Delete only its task-owned output.
+        getFileSystemOperations().delete(spec -> spec.delete(generated.toFile()));
         var compile = writeClasspath(work.resolve("classpath.txt"), getCompileClasspath().getFiles());
         var runtime = writeClasspath(work.resolve("runtime-classpath.txt"), getRuntimeClasspath().getFiles());
         var stdout = work.resolve("cli.stdout");
         var stderr = work.resolve("cli.stderr");
         var args = new ArrayList<>(List.of(executable(root), "build", "--java", root.toString(),
-                "--out", work.resolve("gen").toString(), "--classpath", compile.toString(),
+                "--out", generated.toString(), "--classpath", compile.toString(),
                 "--runtime-classpath", runtime.toString(), "--java-release", getJavaRelease().get()));
         if (getMainClass().isPresent()) {
             args.addAll(List.of("--main-class", getMainClass().get()));

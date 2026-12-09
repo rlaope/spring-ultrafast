@@ -59,6 +59,10 @@ kill "$pid"
 wait "$pid" 2>/dev/null || true
 trap - EXIT
 
+# A second supported build in the same project must not hit a stale workspace.
+(cd "$work" && ./gradlew --no-daemon --include-build "$here" bootJar) >"$work/rebuild.log" 2>&1
+test -x "$binary"
+
 # Exercise an actual unsupported Java call in this disposable copy. The
 # Gradle client must print the CLI's location and issue link, not just exit 1.
 python3 - "$work/src/main/java/example/Application.java" <<'PY'
