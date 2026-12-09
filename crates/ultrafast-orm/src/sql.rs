@@ -1,13 +1,14 @@
 use std::collections::HashSet;
 
 use crate::jdbc::DataAccessError;
-use crate::{Entity, EntityMapping};
+use crate::{Entity, EntityMapping, dialect::Dialect, jdbc::DatabaseDriver};
 
-/// Parameterized PostgreSQL statements for one validated mapping.
+/// Parameterized statements for one validated mapping.
 #[derive(Debug, Clone)]
 pub struct RepositorySql {
     mapping: EntityMapping,
     id_index: usize,
+    pub(crate) dialect: Dialect,
 }
 
 impl RepositorySql {
@@ -18,6 +19,10 @@ impl RepositorySql {
 
     /// Accepts simple, unquoted lowercase PostgreSQL identifiers only.
     pub fn new(mapping: EntityMapping) -> Result<Self, DataAccessError> {
+        Self::for_dialect(mapping, Dialect::default())
+    }
+
+    pub fn for_dialect(mapping: EntityMapping, dialect: Dialect) -> Result<Self, DataAccessError> {
         let mut columns = HashSet::new();
         if !identifier(mapping.table)
             || !identifier(mapping.id)
@@ -39,7 +44,28 @@ impl RepositorySql {
                     "ORM mapping must include its id column".into(),
                 )
             })?;
-        Ok(Self { mapping, id_index })
+        Ok(Self {
+            mapping,
+            id_index,
+            dialect,
+        })
+    }
+
+    pub(crate) fn identifier(&self, name: &str) -> String {
+        // Preserve PostgreSQL's historical rendering for validated lowercase mappings.
+        if self.dialect.0 == DatabaseDriver::PostgreSql {
+            name.to_owned()
+        } else {
+            self.dialect.identifier(name)
+        }
+    }
+
+    pub(crate) fn table(&self) -> String {
+        self.identifier(self.mapping.table)
+    }
+
+    fn id(&self) -> String {
+        self.identifier(self.mapping.id)
     }
 
     /// Index of the primary key in the ordered mapping and bound value list.
@@ -51,22 +77,24 @@ impl RepositorySql {
     pub fn find_all(&self) -> String {
         format!(
             "SELECT {} FROM {}",
-            self.mapping.columns.join(", "),
-            self.mapping.table
+            self.mapping
+                .columns
+                .iter()
+                .map(|col| self.identifier(col))
+                .collect::<Vec<_>>()
+                .join(", "),
+            self.table()
         )
     }
 
     /// Selects at most the row identified by one primary-key binding.
     pub fn find_by_id(&self) -> String {
-        format!("{} WHERE {} = ?", self.find_all(), self.mapping.id)
+        format!("{} WHERE {} = ?", self.find_all(), self.id())
     }
 
     /// Deletes the row identified by one primary-key binding.
     pub fn delete(&self) -> String {
-        format!(
-            "DELETE FROM {} WHERE {} = ?",
-            self.mapping.table, self.mapping.id
-        )
+        format!("DELETE FROM {} WHERE {} = ?", self.table(), self.id())
     }
 
     /// Inserts a row; a generated primary key is returned rather than bound.
@@ -77,21 +105,29 @@ impl RepositorySql {
             .iter()
             .enumerate()
             .filter(|(idx, _)| !self.mapping.generated || *idx != self.id_index)
-            .map(|(_, &col)| col)
+            .map(|(_, &col)| self.identifier(col))
             .collect();
         let mut sql = if columns.is_empty() {
-            format!("INSERT INTO {} DEFAULT VALUES", self.mapping.table)
+            if self.dialect.is_mysql() {
+                format!("INSERT INTO {} () VALUES ()", self.table())
+            } else {
+                format!("INSERT INTO {} DEFAULT VALUES", self.table())
+            }
         } else {
             let params = vec!["?"; columns.len()].join(", ");
             format!(
                 "INSERT INTO {} ({}) VALUES ({params})",
-                self.mapping.table,
+                self.table(),
                 columns.join(", ")
             )
         };
         if self.mapping.generated {
-            sql.push_str(" RETURNING ");
-            sql.push_str(self.mapping.id);
+            if self.dialect.0 == DatabaseDriver::PostgreSql {
+                sql.push_str(" RETURNING ");
+                sql.push_str(self.mapping.id);
+            } else if let Some(returning) = self.dialect.identity_returning(self.mapping.id) {
+                sql.push_str(&returning);
+            }
         }
         sql
     }
@@ -104,18 +140,17 @@ impl RepositorySql {
             .iter()
             .enumerate()
             .filter(|(idx, _)| *idx != self.id_index)
-            .map(|(_, col)| format!("{col} = EXCLUDED.{col}"))
+            .map(|(_, col)| {
+                let col = self.identifier(col);
+                format!("{col} = EXCLUDED.{col}")
+            })
             .collect();
         let action = if assignments.is_empty() {
             "DO NOTHING".into()
         } else {
             format!("DO UPDATE SET {}", assignments.join(", "))
         };
-        format!(
-            "{} ON CONFLICT ({}) {action}",
-            self.insert(),
-            self.mapping.id
-        )
+        format!("{} ON CONFLICT ({}) {action}", self.insert(), self.id())
     }
 
     /// Updates non-key columns in declaration order, then binds the id.
@@ -127,14 +162,14 @@ impl RepositorySql {
             .iter()
             .enumerate()
             .filter(|(idx, _)| *idx != self.id_index)
-            .map(|(_, col)| format!("{col} = ?"))
+            .map(|(_, col)| format!("{} = ?", self.identifier(col)))
             .collect();
         (!assignments.is_empty()).then(|| {
             format!(
                 "UPDATE {} SET {} WHERE {} = ?",
-                self.mapping.table,
+                self.table(),
                 assignments.join(", "),
-                self.mapping.id,
+                self.id(),
             )
         })
     }

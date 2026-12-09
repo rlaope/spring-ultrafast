@@ -1,9 +1,10 @@
-//! Parameterized PostgreSQL rendering of supported Spring Data PartTree queries.
+//! Parameterized SQL rendering of supported Spring Data PartTree queries.
 
 use std::fmt;
-use ultrafast_orm::{Pageable, escape_like, jdbc::SqlValue};
+use ultrafast_orm::{Pageable, dialect::Dialect, escape_like, jdbc::SqlValue};
 
 use crate::{
+    dialect::Binds,
     jpql::{Entity, diagnostic, quote_ident},
     part_tree::{Direction, IgnoreCase, Kind, Operator, PartTree},
 };
@@ -71,6 +72,7 @@ struct Predicate {
 
 #[derive(Debug)]
 pub struct DerivedQuery {
+    dialect: Dialect,
     table: String,
     columns: String,
     id: String,
@@ -83,11 +85,20 @@ impl DerivedQuery {
     /// Resolve every property and reject unsupported JPA operators before code generation.
     /// A property path is supported only if metadata maps it to a single column.
     pub fn compile(method: &str, entity: &Entity<'_>, fields: &[Field<'_>]) -> Result<Self, Error> {
-        let table = quote_ident(entity.table)?;
+        Self::compile_for_dialect(method, entity, fields, Dialect::default())
+    }
+
+    pub fn compile_for_dialect(
+        method: &str,
+        entity: &Entity<'_>,
+        fields: &[Field<'_>],
+        dialect: Dialect,
+    ) -> Result<Self, Error> {
+        let table = quote_ident(dialect, entity.table)?;
         let columns = entity
             .columns
             .iter()
-            .map(|(_, col)| quote_ident(col))
+            .map(|(_, col)| quote_ident(dialect, col))
             .collect::<Result<Vec<_>, _>>()?
             .join(", ");
         let column = |property: &str| {
@@ -100,7 +111,7 @@ impl DerivedQuery {
                     "ambiguous column mapping for {property}"
                 )));
             }
-            Ok(quote_ident(column)?)
+            Ok(quote_ident(dialect, column)?)
         };
         let id = column(entity.id)?;
         let paths: Vec<_> = fields.iter().map(|field| field.property).collect();
@@ -172,6 +183,7 @@ impl DerivedQuery {
             .collect::<Result<Vec<_>, Error>>()?
             .join(", ");
         Ok(Self {
+            dialect,
             table,
             columns,
             id,
@@ -194,6 +206,7 @@ impl DerivedQuery {
             return Err(Error::new("paging is only valid for a selection"));
         }
         let mut args = Vec::new();
+        let mut binds = Binds::new(self.dialect);
         let mut next = 0;
         let groups = self
             .groups
@@ -203,7 +216,12 @@ impl DerivedQuery {
                     .iter()
                     .map(|predicate| {
                         let arity = predicate.op.argument_count();
-                        let rendered = predicate.render(&input[next..next + arity], &mut args);
+                        let rendered = predicate.render(
+                            &input[next..next + arity],
+                            &mut args,
+                            &mut binds,
+                            self.dialect,
+                        );
                         next += arity;
                         rendered
                     })
@@ -236,10 +254,7 @@ impl DerivedQuery {
                     } else {
                         0
                     };
-                    sql.push_str(&format!(
-                        " LIMIT {size} OFFSET {}",
-                        page.offset() - correction
-                    ));
+                    sql.push_str(&self.dialect.page(size, page.offset() - correction));
                 } else if let Some(size) = self.tree.limit {
                     sql.push_str(&format!(" LIMIT {size}"));
                 }
@@ -259,7 +274,12 @@ impl DerivedQuery {
     }
 }
 
-fn param(args: &mut Vec<SqlValue>, value: SqlValue, upper: bool) -> Result<String, Error> {
+fn param(
+    args: &mut Vec<SqlValue>,
+    binds: &mut Binds,
+    value: SqlValue,
+    upper: bool,
+) -> Result<String, Error> {
     // PostgreSQL's wire protocol has a 16-bit argument count.
     if args.len() >= u16::MAX.into() {
         return Err(Error::new("too many bound query values"));
@@ -267,17 +287,23 @@ fn param(args: &mut Vec<SqlValue>, value: SqlValue, upper: bool) -> Result<Strin
     if upper && !matches!(value, SqlValue::Text(_) | SqlValue::Null) {
         return Err(Error::new("IgnoreCase requires a text argument"));
     }
+    let marker = binds.marker(args.len());
     args.push(value);
-    let index = args.len();
     Ok(if upper {
-        format!("UPPER(${index})")
+        format!("UPPER({marker})")
     } else {
-        format!("${index}")
+        marker
     })
 }
 
 impl Predicate {
-    fn render(&self, input: &[Argument], args: &mut Vec<SqlValue>) -> Result<String, Error> {
+    fn render(
+        &self,
+        input: &[Argument],
+        args: &mut Vec<SqlValue>,
+        binds: &mut Binds,
+        dialect: Dialect,
+    ) -> Result<String, Error> {
         use Operator::*;
         let scalar = |index: usize| match input.get(index) {
             Some(Argument::Scalar(value)) => Ok(value),
@@ -291,8 +317,9 @@ impl Predicate {
         } else {
             self.field.clone()
         };
-        let binding =
-            |args: &mut Vec<SqlValue>, index| param(args, scalar(index)?.clone(), self.upper);
+        let mut binding = |args: &mut Vec<SqlValue>, index| {
+            param(args, binds, scalar(index)?.clone(), self.upper)
+        };
         Ok(match self.op {
             IsNull => format!("{field} IS NULL"),
             IsNotNull => format!("{field} IS NOT NULL"),
@@ -332,7 +359,7 @@ impl Predicate {
                 } else {
                     let params = values
                         .iter()
-                        .map(|value| param(args, value.clone(), self.upper))
+                        .map(|value| param(args, binds, value.clone(), self.upper))
                         .collect::<Result<Vec<_>, _>>()?
                         .join(", ");
                     let op = if not { "NOT IN" } else { "IN" };
@@ -356,8 +383,9 @@ impl Predicate {
                     "LIKE"
                 };
                 format!(
-                    "{field} {op} {} ESCAPE E'\\\\'",
-                    param(args, value, self.upper)?
+                    "{field} {op} {} ESCAPE {}",
+                    param(args, binds, value, self.upper)?,
+                    dialect.like_escape()
                 )
             }
             _ => {

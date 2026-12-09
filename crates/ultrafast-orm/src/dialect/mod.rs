@@ -7,7 +7,26 @@ use ultrafast_jdbc::DatabaseDriver;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Dialect(pub DatabaseDriver);
 
+impl Default for Dialect {
+    fn default() -> Self {
+        Self(DatabaseDriver::PostgreSql)
+    }
+}
+
 impl Dialect {
+    pub fn is_mysql(self) -> bool {
+        matches!(self.0, DatabaseDriver::MySql | DatabaseDriver::MariaDb)
+    }
+
+    /// SQL literal for the Spring Data default LIKE escape character.
+    pub fn like_escape(self) -> &'static str {
+        match self.0 {
+            DatabaseDriver::PostgreSql => "E'\\\\'",
+            DatabaseDriver::MySql | DatabaseDriver::MariaDb => "X'5C'",
+            DatabaseDriver::H2 => "'\\'",
+        }
+    }
+
     pub fn identifier(self, name: &str) -> String {
         let delimiter = match self.0 {
             DatabaseDriver::MySql | DatabaseDriver::MariaDb => '`',
@@ -62,7 +81,8 @@ impl Dialect {
         }
     }
 
-    pub fn page(self, limit: u32, offset: u64) -> String {
+    pub fn page(self, limit: impl Into<i128>, offset: impl Into<i128>) -> String {
+        let (limit, offset) = (limit.into(), offset.into());
         format!(" LIMIT {limit} OFFSET {offset}")
     }
 }

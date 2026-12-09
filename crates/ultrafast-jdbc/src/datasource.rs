@@ -1,16 +1,15 @@
 //! `DataSource`, the transaction-bound `ConnectionHolder` and `DataSourceTransactionManager`.
 //!
 //! Spring: `javax.sql.DataSource`, `org.springframework.jdbc.datasource.ConnectionHolder`,
-//! `DataSourceUtils` and `DataSourceTransactionManager`. The pool is sqlx's `PgPool`.
+//! `DataSourceUtils` and `DataSourceTransactionManager`.
 
 use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use sqlx::pool::PoolConnection;
 use sqlx::postgres::PgPoolOptions;
-use sqlx::{Executor, PgConnection, PgPool, Postgres};
+use sqlx::{PgConnection, PgPool};
 use ultrafast_context::core::env::StandardEnvironment;
 use ultrafast_tx::sync::{self, ResourceKey};
 use ultrafast_tx::{
@@ -19,10 +18,16 @@ use ultrafast_tx::{
     TransactionObject, TransactionStatus, TxObject,
 };
 
-use crate::{DatabaseUrl, translate::translate_sqlx};
+use crate::{
+    DatabaseDriver, DatabaseUrl,
+    backend::{Connection, Pool},
+    h2::H2DataSource,
+    mysql::MySqlDataSource,
+    translate::translate_sqlx,
+};
 
 struct Inner {
-    pool: PgPool,
+    pool: Pool,
 }
 
 /// Spring: `javax.sql.DataSource` (here a PostgreSQL connection pool).
@@ -36,8 +41,7 @@ pub struct DataSource {
 impl std::fmt::Debug for DataSource {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DataSource")
-            .field("size", &self.inner.pool.size())
-            .field("idle", &self.inner.pool.num_idle())
+            .field("driver", &self.driver())
             .finish()
     }
 }
@@ -48,19 +52,52 @@ pub const DEFAULT_URL: &str = "postgres://ultrafast:ultrafast@localhost:5432/ult
 impl DataSource {
     /// Wraps an existing pool.
     pub fn from_pool(pool: PgPool) -> Self {
-        DataSource {
+        Self::from_backend(Pool::Postgres(pool))
+    }
+
+    pub fn from_mysql(source: MySqlDataSource) -> Self {
+        Self::from_backend(Pool::MySql(source.pool().clone(), source.driver()))
+    }
+
+    pub fn from_h2(source: H2DataSource) -> Self {
+        Self::from_backend(Pool::H2(source))
+    }
+
+    fn from_backend(pool: Pool) -> Self {
+        Self {
             inner: Arc::new(Inner { pool }),
+        }
+    }
+
+    pub fn driver(&self) -> DatabaseDriver {
+        self.inner.pool.driver()
+    }
+
+    pub fn h2(&self) -> Option<&H2DataSource> {
+        match &self.inner.pool {
+            Pool::H2(source) => Some(source),
+            _ => None,
         }
     }
 
     /// Connects eagerly (Spring: `DriverManagerDataSource` + a pool).
     pub async fn connect(url: &str) -> Result<Self, DataAccessError> {
-        let options = url.parse::<DatabaseUrl>()?.postgres_options()?;
-        let pool = PgPoolOptions::new()
-            .connect_with(options)
-            .await
-            .map_err(|e| translate_sqlx("Connect", None, &e))?;
-        Ok(Self::from_pool(pool))
+        let url = url.parse::<DatabaseUrl>()?;
+        match url.driver() {
+            DatabaseDriver::PostgreSql => {
+                let pool = PgPoolOptions::new()
+                    .connect_with(url.postgres_options()?)
+                    .await
+                    .map_err(|e| translate_sqlx("Connect", None, &e))?;
+                Ok(Self::from_pool(pool))
+            }
+            DatabaseDriver::MySql | DatabaseDriver::MariaDb => {
+                MySqlDataSource::connect(&url, None, None, 10)
+                    .await
+                    .map(Self::from_mysql)
+            }
+            DatabaseDriver::H2 => H2DataSource::connect(&url).await.map(Self::from_h2),
+        }
     }
 
     /// Builds a lazily connecting pool from the Environment (Spring Boot
@@ -118,9 +155,18 @@ impl DataSource {
         Ok(Self::from_pool(pool))
     }
 
-    /// The underlying sqlx pool.
+    /// The underlying PostgreSQL pool. Prefer [`Self::postgres_pool`] for a dynamic driver.
+    /// Panics for a data source not backed by PostgreSQL.
     pub fn pool(&self) -> &PgPool {
-        &self.inner.pool
+        self.postgres_pool()
+            .expect("DataSource::pool requires PostgreSQL")
+    }
+
+    pub fn postgres_pool(&self) -> Option<&PgPool> {
+        match &self.inner.pool {
+            Pool::Postgres(pool) => Some(pool),
+            _ => None,
+        }
     }
 
     /// The key under which a transaction binds this data source's connection.
@@ -136,6 +182,23 @@ impl DataSource {
         task: &str,
         sql: Option<&str>,
         f: impl for<'c> FnOnce(&'c mut PgConnection) -> BoxFuture<'c, Result<R, sqlx::Error>>,
+    ) -> Result<R, DataAccessError> {
+        self.with_backend_connection(task, sql, move |connection| match connection {
+            Connection::Postgres(c) => f(c),
+            _ => Box::pin(async {
+                Err(sqlx::Error::Protocol(
+                    "Expected PostgreSQL connection".into(),
+                ))
+            }),
+        })
+        .await
+    }
+
+    pub(crate) async fn with_backend_connection<R>(
+        &self,
+        task: &str,
+        sql: Option<&str>,
+        f: impl for<'c> FnOnce(&'c mut Connection) -> BoxFuture<'c, Result<R, sqlx::Error>>,
     ) -> Result<R, DataAccessError> {
         if let Some(holder) = sync::get_resource_as::<ConnectionHolder>(self.resource_key()) {
             let deadline = holder.deadline();
@@ -180,7 +243,7 @@ impl DataSource {
 /// Spring: `org.springframework.jdbc.datasource.ConnectionHolder`: the connection a
 /// transaction is bound to.
 pub struct ConnectionHolder {
-    conn: tokio::sync::Mutex<Option<PoolConnection<Postgres>>>,
+    conn: tokio::sync::Mutex<Option<Connection>>,
     rollback_only: AtomicBool,
     transaction_active: AtomicBool,
     savepoint_counter: AtomicUsize,
@@ -188,7 +251,7 @@ pub struct ConnectionHolder {
 }
 
 impl ConnectionHolder {
-    fn new(conn: PoolConnection<Postgres>) -> Self {
+    fn new(conn: Connection) -> Self {
         ConnectionHolder {
             conn: tokio::sync::Mutex::new(Some(conn)),
             rollback_only: AtomicBool::new(false),
@@ -212,6 +275,16 @@ impl ConnectionHolder {
         *self.deadline.lock().unwrap_or_else(|p| p.into_inner())
     }
 
+    async fn finish(&self, commit: bool) -> Result<(), sqlx::Error> {
+        let mut g = self.conn.lock().await;
+        g.as_mut()
+            .ok_or(sqlx::Error::PoolClosed)?
+            .finish(commit)
+            .await?;
+        self.transaction_active.store(false, Ordering::SeqCst);
+        Ok(())
+    }
+
     async fn exec(&self, sql: &str) -> Result<(), sqlx::Error> {
         let mut g = self.conn.lock().await;
         let c = g.as_mut().ok_or(sqlx::Error::PoolClosed)?;
@@ -225,7 +298,7 @@ impl Drop for ConnectionHolder {
         if self.transaction_active.load(Ordering::SeqCst)
             && let Some(c) = self.conn.get_mut().as_mut()
         {
-            c.close_on_drop();
+            c.discard_transaction();
         }
     }
 }
@@ -298,18 +371,6 @@ impl DataSourceTransactionManager {
     }
 }
 
-fn begin_sql(def: &TransactionDefinition) -> String {
-    let mut s = String::from("BEGIN");
-    if let Some(level) = def.isolation.sql() {
-        s.push_str(" ISOLATION LEVEL ");
-        s.push_str(level);
-    }
-    if def.read_only {
-        s.push_str(" READ ONLY");
-    }
-    s
-}
-
 impl TransactionManagerSpi for DataSourceTransactionManager {
     fn settings(&self) -> &ManagerSettings {
         &self.settings
@@ -334,14 +395,24 @@ impl TransactionManagerSpi for DataSourceTransactionManager {
     ) -> BoxFuture<'a, Result<(), TransactionError>> {
         Box::pin(async move {
             let t = txo(tx);
-            let conn = self.ds.pool().acquire().await.map_err(|e| {
+            let conn = self.ds.inner.pool.acquire().await.map_err(|e| {
                 TransactionError::cannot_create("Could not open JDBC Connection for transaction", e)
             })?;
-            let holder = Arc::new(ConnectionHolder::new(conn));
-            holder.exec(&begin_sql(def)).await.map_err(|e| {
-                TransactionError::cannot_create("Could not open JDBC Connection for transaction", e)
-            })?;
+            let mut holder = ConnectionHolder::new(conn);
+            // Arm cleanup before the first command, including a partially applied MySQL SET.
             holder.transaction_active.store(true, Ordering::SeqCst);
+            holder
+                .conn
+                .get_mut()
+                .as_mut()
+                .ok_or(sqlx::Error::PoolClosed)
+                .map_err(|e| TransactionError::cannot_create("Missing JDBC Connection", e))?
+                .begin(def)
+                .await
+                .map_err(|e| {
+                    TransactionError::cannot_create("Could not begin JDBC transaction", e)
+                })?;
+            let holder = Arc::new(holder);
             if def.timeout > 0 {
                 *holder.deadline.lock().unwrap_or_else(|p| p.into_inner()) =
                     Some(Instant::now() + Duration::from_secs(def.timeout as u64));
@@ -376,11 +447,9 @@ impl TransactionManagerSpi for DataSourceTransactionManager {
     ) -> BoxFuture<'a, Result<(), TransactionError>> {
         Box::pin(async move {
             let h = status_holder(status)?;
-            h.exec("COMMIT")
+            h.finish(true)
                 .await
-                .map_err(|e| TransactionError::system("Could not commit JDBC transaction", e))?;
-            h.transaction_active.store(false, Ordering::SeqCst);
-            Ok(())
+                .map_err(|e| TransactionError::system("Could not commit JDBC transaction", e))
         })
     }
 
@@ -390,11 +459,9 @@ impl TransactionManagerSpi for DataSourceTransactionManager {
     ) -> BoxFuture<'a, Result<(), TransactionError>> {
         Box::pin(async move {
             let h = status_holder(status)?;
-            h.exec("ROLLBACK")
+            h.finish(false)
                 .await
-                .map_err(|e| TransactionError::system("Could not roll back JDBC transaction", e))?;
-            h.transaction_active.store(false, Ordering::SeqCst);
-            Ok(())
+                .map_err(|e| TransactionError::system("Could not roll back JDBC transaction", e))
         })
     }
 
@@ -417,7 +484,7 @@ impl TransactionManagerSpi for DataSourceTransactionManager {
                 && let Some(mut c) = g.take()
             {
                 if h.is_transaction_active() {
-                    c.close_on_drop();
+                    c.discard_transaction();
                 }
                 drop(c);
             }

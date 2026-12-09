@@ -49,6 +49,7 @@ impl RepositorySql {
             match filter {
                 Filter::Equal(col, value) => {
                     validate(col)?;
+                    let col = self.identifier(col);
                     if value.is_null() {
                         clauses.push(format!("{col} IS NULL"));
                     } else {
@@ -58,7 +59,11 @@ impl RepositorySql {
                 }
                 Filter::StartingWith(col, prefix) => {
                     validate(col)?;
-                    clauses.push(format!("{col} LIKE ? ESCAPE '\\'"));
+                    clauses.push(format!(
+                        "{} LIKE ? ESCAPE {}",
+                        self.identifier(col),
+                        self.dialect.like_escape()
+                    ));
                     args.push(format!("{}%", escape_like(&prefix)).into());
                 }
             }
@@ -68,13 +73,13 @@ impl RepositorySql {
         } else {
             format!(" WHERE {}", clauses.join(" AND "))
         };
-        let count = format!("SELECT count(*) FROM {}{condition}", mapping.table);
+        let count = format!("SELECT count(*) FROM {}{condition}", self.table());
         let mut select = self.find_all();
         select.push_str(&condition);
         if let Some(Order(col, desc)) = order {
             validate(col)?;
             let direction = if desc { " DESC" } else { "" };
-            select.push_str(&format!(" ORDER BY {col}{direction}"));
+            select.push_str(&format!(" ORDER BY {}{direction}", self.identifier(col)));
         }
         Ok((select, count, args))
     }

@@ -194,3 +194,56 @@ async fn h2_lexer_preserves_semicolons_and_comment_markers_in_strings() {
         .unwrap();
     assert_eq!(row, (1, "O'Neil; -- /* 猫 */".into()));
 }
+
+#[tokio::test]
+async fn jdbc_routes_embedded_dates_and_read_only_transactions()
+-> Result<(), Box<dyn std::error::Error>> {
+    use chrono::NaiveDate;
+    use std::sync::Arc;
+    use ultrafast_jdbc::{DataSource, DataSourceTransactionManager, JdbcTemplate};
+    use ultrafast_tx::{TransactionDefinition, TransactionTemplate};
+
+    let ds = DataSource::from_h2(open("jdbc:h2:mem:jdbc", PETCLINIC).await);
+    let jdbc = JdbcTemplate::new(ds.clone());
+    let date = jdbc
+        .query_for_value::<NaiveDate>("SELECT birth_date FROM pets WHERE id = ?", &[1.into()])
+        .await?;
+    assert_eq!(date.to_string(), "2010-09-07");
+    let tx = TransactionTemplate::with_definition(
+        Arc::new(DataSourceTransactionManager::new(ds)),
+        TransactionDefinition {
+            read_only: true,
+            ..Default::default()
+        },
+    );
+    let inside = &jdbc;
+    let vets = tx
+        .execute(|_| async move {
+            let n = inside
+                .query_for_i64("SELECT COUNT(*) FROM vets", &[])
+                .await?;
+            assert!(
+                inside
+                    .update("DELETE FROM vets WHERE id = ?", &[1.into()])
+                    .await
+                    .is_err()
+            );
+            Ok::<_, ultrafast_jdbc::DataAccessError>(n)
+        })
+        .await?;
+    assert_eq!(vets, 6);
+    assert_eq!(
+        jdbc.update(
+            "UPDATE vets SET first_name = ? WHERE id = ?",
+            &["Jim".into(), 1.into()]
+        )
+        .await?,
+        1
+    );
+    assert_eq!(
+        jdbc.query_for_value::<String>("SELECT first_name FROM vets WHERE id = ?", &[1.into()])
+            .await?,
+        "Jim"
+    );
+    Ok(())
+}

@@ -3,39 +3,88 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use futures_util::TryStreamExt;
+use futures_util::{StreamExt, TryStreamExt};
+use sqlx::mysql::{MySqlArguments, MySqlRow};
 use sqlx::postgres::{PgArguments, PgRow};
-use sqlx::{Arguments, Column, Executor, Row as _};
+use sqlx::sqlite::{SqliteArguments, SqliteRow};
+use sqlx::{Arguments, Column, Executor, Row as _, TypeInfo, ValueRef};
 use ultrafast_tx::{DataAccessError, DataAccessUtils};
 
-use crate::datasource::DataSource;
 use crate::named::to_postgres_placeholders;
 use crate::value::{FromSql, SqlValue};
+use crate::{
+    DatabaseDriver,
+    backend::Connection,
+    datasource::DataSource,
+    mysql::{mysql_arguments, mysql_value},
+};
 
 /// A result row (Spring: the `ResultSet` positioned on one row).
 pub struct Row<'r> {
-    row: &'r PgRow,
+    row: RowRef<'r>,
+}
+
+#[derive(Clone, Copy)]
+enum RowRef<'r> {
+    Pg(&'r PgRow),
+    MySql(&'r MySqlRow),
+    H2(&'r SqliteRow),
+}
+
+enum BackendRow {
+    Pg(PgRow),
+    MySql(MySqlRow),
+    H2(SqliteRow),
+}
+
+impl BackendRow {
+    fn as_row(&self) -> Row<'_> {
+        Row {
+            row: match self {
+                Self::Pg(row) => RowRef::Pg(row),
+                Self::MySql(row) => RowRef::MySql(row),
+                Self::H2(row) => RowRef::H2(row),
+            },
+        }
+    }
 }
 
 impl<'r> Row<'r> {
     /// Wraps an sqlx row.
     pub fn new(row: &'r PgRow) -> Self {
-        Row { row }
+        Row {
+            row: RowRef::Pg(row),
+        }
     }
 
-    /// The underlying sqlx row (typed `try_get` with sqlx's own decoding).
+    /// The underlying PostgreSQL sqlx row. Panics if this row uses another driver.
     pub fn raw(&self) -> &PgRow {
-        self.row
+        self.postgres_row().expect("Row::raw requires PostgreSQL")
+    }
+
+    pub fn postgres_row(&self) -> Option<&PgRow> {
+        match self.row {
+            RowRef::Pg(row) => Some(row),
+            _ => None,
+        }
     }
 
     /// Spring: `getMetaData().getColumnCount()`.
     pub fn column_count(&self) -> usize {
-        self.row.columns().len()
+        match self.row {
+            RowRef::Pg(r) => r.columns().len(),
+            RowRef::MySql(r) => r.columns().len(),
+            RowRef::H2(r) => r.columns().len(),
+        }
     }
 
     /// Spring: `getMetaData().getColumnLabel(i)` (0-based here).
     pub fn column_name(&self, idx: usize) -> Option<&str> {
-        self.row.columns().get(idx).map(|c| c.name())
+        match self.row {
+            RowRef::Pg(r) => r.columns().get(idx).map(Column::name),
+            RowRef::MySql(r) => r.columns().get(idx).map(Column::name),
+            RowRef::H2(r) => r.columns().get(idx).map(Column::name),
+        }
     }
 
     /// Spring: `getObject(int)` (0-based).
@@ -45,21 +94,22 @@ impl<'r> Row<'r> {
                 "Invalid column index {idx}"
             )));
         }
-        SqlValue::from_column(self.row, idx)
+        match self.row {
+            RowRef::Pg(r) => SqlValue::from_column(r, idx),
+            RowRef::MySql(r) => mysql_value(r, idx),
+            RowRef::H2(r) => sqlite_value(r, idx),
+        }
     }
 
     /// Spring: `getObject(String)`; column labels match case-insensitively like JDBC.
     pub fn value_by_name(&self, name: &str) -> Result<SqlValue, DataAccessError> {
-        let idx = self
-            .row
-            .columns()
-            .iter()
-            .position(|c| c.name() == name)
+        let idx = (0..self.column_count())
+            .find(|&i| self.column_name(i) == Some(name))
             .or_else(|| {
-                self.row
-                    .columns()
-                    .iter()
-                    .position(|c| c.name().eq_ignore_ascii_case(name))
+                (0..self.column_count()).find(|&i| {
+                    self.column_name(i)
+                        .is_some_and(|n| n.eq_ignore_ascii_case(name))
+                })
             })
             .ok_or_else(|| {
                 DataAccessError::InvalidResultSetAccess(format!("Invalid column name '{name}'"))
@@ -181,7 +231,13 @@ where
     T: for<'r> sqlx::FromRow<'r, PgRow>,
 {
     |r: &Row<'_>, _n: usize| {
-        T::from_row(r.raw()).map_err(|e| crate::translate::translate_sqlx("Mapping row", None, &e))
+        let raw = r.postgres_row().ok_or_else(|| {
+            DataAccessError::InvalidDataAccessApiUsage(
+                "sqlx_row_mapper requires PostgreSQL; use the driver-neutral row_mapper instead"
+                    .into(),
+            )
+        })?;
+        T::from_row(raw).map_err(|e| crate::translate::translate_sqlx("Mapping row", None, &e))
     }
 }
 
@@ -375,7 +431,120 @@ fn bind(args: &[SqlValue]) -> Result<PgArguments, DataAccessError> {
     Ok(a)
 }
 
+fn sqlite_arguments(args: &[SqlValue]) -> Result<SqliteArguments<'static>, DataAccessError> {
+    let mut bound = SqliteArguments::default();
+    for v in args {
+        use SqlValue::*;
+        match v {
+            Null => bound.add(Option::<String>::None),
+            Bool(v) => bound.add(*v),
+            I16(v) => bound.add(*v),
+            I32(v) => bound.add(*v),
+            I64(v) => bound.add(*v),
+            F32(v) => bound.add(*v),
+            F64(v) => bound.add(*v),
+            Text(v) => bound.add(v.clone()),
+            Bytes(v) => bound.add(v.clone()),
+            Json(v) => bound.add(v.to_string()),
+            Timestamp(v) => bound.add(*v),
+            TimestampTz(v) => bound.add(*v),
+            Date(v) => bound.add(*v),
+            Time(v) => bound.add(*v),
+        }
+        .map_err(|e| DataAccessError::TypeMismatch(e.to_string()))?;
+    }
+    Ok(bound)
+}
+
+fn sqlite_value(row: &SqliteRow, index: usize) -> Result<SqlValue, DataAccessError> {
+    let raw = row
+        .try_get_raw(index)
+        .map_err(|e| DataAccessError::InvalidResultSetAccess(e.to_string()))?;
+    if raw.is_null() {
+        return Ok(SqlValue::Null);
+    }
+    // SQLite stores DATE/TIMESTAMP as text but retains the declared type of columns.
+    let ty = raw.type_info();
+    let name = match row.column(index).type_info().name() {
+        "DATE" => "DATE",
+        "DATETIME" => "DATETIME",
+        "TIME" => "TIME",
+        "BOOLEAN" => "BOOLEAN",
+        _ => ty.name(),
+    };
+    match name {
+        "INTEGER" | "INT" | "INT64" => row.try_get_unchecked(index).map(SqlValue::I64),
+        "BOOLEAN" => row.try_get_unchecked(index).map(SqlValue::Bool),
+        "REAL" => row.try_get_unchecked(index).map(SqlValue::F64),
+        "TEXT" => row.try_get_unchecked(index).map(SqlValue::Text),
+        "BLOB" => row.try_get_unchecked(index).map(SqlValue::Bytes),
+        "DATE" => row.try_get_unchecked(index).map(SqlValue::Date),
+        "DATETIME" => row.try_get_unchecked(index).map(SqlValue::Timestamp),
+        "TIME" => row.try_get_unchecked(index).map(SqlValue::Time),
+        _ => {
+            return Err(DataAccessError::TypeMismatch(format!(
+                "Unsupported SQLite column type {name}"
+            )));
+        }
+    }
+    .map_err(|e| DataAccessError::TypeMismatch(e.to_string()))
+}
+
+enum Bound {
+    Pg(PgArguments),
+    MySql(MySqlArguments),
+    H2(SqliteArguments<'static>),
+}
+
+impl Bound {
+    fn for_driver(driver: DatabaseDriver, args: &[SqlValue]) -> Result<Self, DataAccessError> {
+        match driver {
+            DatabaseDriver::PostgreSql => bind(args).map(Self::Pg),
+            DatabaseDriver::MySql | DatabaseDriver::MariaDb => {
+                mysql_arguments(args).map(Self::MySql)
+            }
+            DatabaseDriver::H2 => sqlite_arguments(args).map(Self::H2),
+        }
+    }
+
+    async fn write(
+        self,
+        sql: &str,
+        connection: &mut Connection,
+    ) -> Result<(u64, Option<u64>), sqlx::Error> {
+        match (connection, self) {
+            (Connection::Postgres(c), Self::Pg(a)) => sqlx::query_with(sql, a)
+                .execute(&mut **c)
+                .await
+                .map(|r| (r.rows_affected(), None)),
+            (Connection::MySql(c), Self::MySql(a)) => {
+                sqlx::query_with(sql, a).execute(&mut **c).await.map(|r| {
+                    (
+                        r.rows_affected(),
+                        (r.last_insert_id() != 0).then(|| r.last_insert_id()),
+                    )
+                })
+            }
+            (Connection::H2(c), Self::H2(a)) => sqlx::query_with(sql, a)
+                .execute(&mut **c)
+                .await
+                .map(|r| (r.rows_affected(), None)),
+            _ => Err(sqlx::Error::Protocol(
+                "Bind arguments do not match the JDBC connection driver".into(),
+            )),
+        }
+    }
+}
+
 impl JdbcTemplate {
+    fn sql(&self, sql: &str) -> String {
+        if self.ds.driver() == DatabaseDriver::PostgreSql {
+            to_postgres_placeholders(sql)
+        } else {
+            sql.to_owned()
+        }
+    }
+
     /// Spring: `new JdbcTemplate(dataSource)`.
     pub fn new(ds: DataSource) -> Self {
         JdbcTemplate { ds, max_rows: 0 }
@@ -396,34 +565,53 @@ impl JdbcTemplate {
         self.max_rows
     }
 
-    async fn fetch(&self, sql: &str, args: &[SqlValue]) -> Result<Vec<PgRow>, DataAccessError> {
-        let pg = to_postgres_placeholders(sql);
-        let a = bind(args)?;
-        let max = self.max_rows;
+    async fn fetch(
+        &self,
+        sql: &str,
+        args: &[SqlValue],
+    ) -> Result<Vec<BackendRow>, DataAccessError> {
+        let native = self.sql(sql);
+        let bound = Bound::for_driver(self.ds.driver(), args)?;
+        let max = if self.max_rows == 0 {
+            usize::MAX
+        } else {
+            self.max_rows
+        };
         let unprepared = args.is_empty();
         self.ds
-            .with_connection("StatementCallback", Some(sql), move |c| {
+            .with_backend_connection("StatementCallback", Some(sql), move |c| {
                 Box::pin(async move {
-                    let mut out = Vec::new();
-                    if unprepared {
-                        // Spring: a static Statement (allows several statements).
-                        let mut s = c.fetch(pg.as_str());
-                        while let Some(r) = s.try_next().await? {
-                            out.push(r);
-                            if max > 0 && out.len() >= max {
-                                break;
-                            }
+                    let mut stream = match (c, bound) {
+                        (Connection::Postgres(c), Bound::Pg(a)) => {
+                            let stream = if unprepared {
+                                c.fetch(native.as_str())
+                            } else {
+                                sqlx::query_with(&native, a).fetch(&mut **c)
+                            };
+                            stream.map_ok(BackendRow::Pg).boxed()
                         }
-                    } else {
-                        let mut s = sqlx::query_with(&pg, a).fetch(&mut *c);
-                        while let Some(r) = s.try_next().await? {
-                            out.push(r);
-                            if max > 0 && out.len() >= max {
-                                break;
-                            }
+                        (Connection::MySql(c), Bound::MySql(a)) => sqlx::query_with(&native, a)
+                            .fetch(&mut **c)
+                            .map_ok(BackendRow::MySql)
+                            .boxed(),
+                        (Connection::H2(c), Bound::H2(a)) => sqlx::query_with(&native, a)
+                            .fetch(&mut **c)
+                            .map_ok(BackendRow::H2)
+                            .boxed(),
+                        _ => {
+                            return Err(sqlx::Error::Protocol(
+                                "Bind arguments do not match the JDBC connection driver".into(),
+                            ));
                         }
+                    };
+                    let mut rows = Vec::new();
+                    while rows.len() < max {
+                        let Some(row) = stream.try_next().await? else {
+                            break;
+                        };
+                        rows.push(row);
                     }
-                    Ok(out)
+                    Ok(rows)
                 })
             })
             .await
@@ -433,7 +621,7 @@ impl JdbcTemplate {
     pub async fn execute(&self, sql: &str) -> Result<(), DataAccessError> {
         let owned = sql.to_string();
         self.ds
-            .with_connection("StatementCallback", Some(sql), move |c| {
+            .with_backend_connection("StatementCallback", Some(sql), move |c| {
                 Box::pin(async move { c.execute(owned.as_str()).await.map(|_| ()) })
             })
             .await
@@ -449,7 +637,7 @@ impl JdbcTemplate {
         let rows = self.fetch(sql, args).await?;
         rows.iter()
             .enumerate()
-            .map(|(i, r)| mapper.map_row(&Row::new(r), i))
+            .map(|(i, r)| mapper.map_row(&r.as_row(), i))
             .collect()
     }
 
@@ -461,7 +649,7 @@ impl JdbcTemplate {
         mut handler: impl FnMut(&Row<'_>) -> Result<(), DataAccessError>,
     ) -> Result<(), DataAccessError> {
         for r in self.fetch(sql, args).await? {
-            handler(&Row::new(&r))?;
+            handler(&r.as_row())?;
         }
         Ok(())
     }
@@ -536,18 +724,46 @@ impl JdbcTemplate {
 
     /// Spring: `update(sql, args...)`: affected row count.
     pub async fn update(&self, sql: &str, args: &[SqlValue]) -> Result<u64, DataAccessError> {
-        let pg = to_postgres_placeholders(sql);
-        let a = bind(args)?;
+        self.write(sql, args).await.map(|(rows, _)| rows)
+    }
+
+    async fn write(
+        &self,
+        sql: &str,
+        args: &[SqlValue],
+    ) -> Result<(u64, Option<u64>), DataAccessError> {
+        let native = self.sql(sql);
+        let bound = Bound::for_driver(self.ds.driver(), args)?;
         self.ds
-            .with_connection("PreparedStatementCallback", Some(sql), move |c| {
-                Box::pin(async move {
-                    sqlx::query_with(&pg, a)
-                        .execute(&mut *c)
-                        .await
-                        .map(|r| r.rows_affected())
-                })
+            .with_backend_connection("PreparedStatementCallback", Some(sql), move |c| {
+                Box::pin(async move { bound.write(&native, c).await })
             })
             .await
+    }
+
+    /// Read a single MySQL AUTO_INCREMENT key from the write response on its own connection.
+    pub async fn insert_mysql_key(
+        &self,
+        sql: &str,
+        args: &[SqlValue],
+    ) -> Result<i64, DataAccessError> {
+        if !matches!(
+            self.ds.driver(),
+            DatabaseDriver::MySql | DatabaseDriver::MariaDb
+        ) {
+            return Err(DataAccessError::InvalidDataAccessApiUsage(
+                "MySQL generated keys require a MySQL or MariaDB source".into(),
+            ));
+        }
+        let (rows, key) = self.write(sql, args).await?;
+        if rows == 1
+            && let Some(key) = key.and_then(|n| i64::try_from(n).ok())
+        {
+            return Ok(key);
+        }
+        Err(DataAccessError::DataRetrievalFailure(
+            "Expected one signed MySQL AUTO_INCREMENT key".into(),
+        ))
     }
 
     /// Spring: `update(PreparedStatementCreator, KeyHolder)`: runs an `INSERT` and collects
@@ -559,6 +775,21 @@ impl JdbcTemplate {
         key_columns: &[&str],
         key_holder: &mut KeyHolder,
     ) -> Result<u64, DataAccessError> {
+        if matches!(
+            self.ds.driver(),
+            DatabaseDriver::MySql | DatabaseDriver::MariaDb
+        ) {
+            let [column] = key_columns else {
+                return Err(DataAccessError::InvalidDataAccessApiUsage(
+                    "MySQL generated keys require one named AUTO_INCREMENT column".into(),
+                ));
+            };
+            let key = self.insert_mysql_key(sql, args).await?;
+            key_holder
+                .key_list
+                .push(ColumnMap::from_pairs([(*column, key)]));
+            return Ok(1);
+        }
         let returning = if key_columns.is_empty() {
             "*".to_string()
         } else {
@@ -567,7 +798,7 @@ impl JdbcTemplate {
         let full = format!("{sql} RETURNING {returning}");
         let rows = self.fetch(&full, args).await?;
         for r in &rows {
-            key_holder.key_list.push(Row::new(r).to_map()?);
+            key_holder.key_list.push(r.as_row().to_map()?);
         }
         Ok(rows.len() as u64)
     }
@@ -582,22 +813,17 @@ impl JdbcTemplate {
         if batch.is_empty() {
             return Ok(Vec::new());
         }
-        let pg = to_postgres_placeholders(sql);
-        let mut bound = Vec::with_capacity(batch.len());
-        for args in batch {
-            bound.push(bind(args)?);
-        }
+        let native = self.sql(sql);
+        let bound = batch
+            .iter()
+            .map(|args| Bound::for_driver(self.ds.driver(), args))
+            .collect::<Result<Vec<_>, _>>()?;
         self.ds
-            .with_connection("PreparedStatementCallback", Some(sql), move |c| {
+            .with_backend_connection("PreparedStatementCallback", Some(sql), move |c| {
                 Box::pin(async move {
                     let mut counts = Vec::with_capacity(bound.len());
-                    for a in bound {
-                        counts.push(
-                            sqlx::query_with(&pg, a)
-                                .execute(&mut *c)
-                                .await?
-                                .rows_affected(),
-                        );
+                    for args in bound {
+                        counts.push(args.write(&native, c).await?.0);
                     }
                     Ok(counts)
                 })
@@ -609,11 +835,11 @@ impl JdbcTemplate {
     pub async fn batch_update_static(&self, sqls: &[&str]) -> Result<Vec<u64>, DataAccessError> {
         let owned: Vec<String> = sqls.iter().map(|s| s.to_string()).collect();
         self.ds
-            .with_connection("StatementCallback", sqls.first().copied(), move |c| {
+            .with_backend_connection("StatementCallback", sqls.first().copied(), move |c| {
                 Box::pin(async move {
                     let mut counts = Vec::with_capacity(owned.len());
                     for s in owned {
-                        counts.push(c.execute(s.as_str()).await?.rows_affected());
+                        counts.push(c.execute(s.as_str()).await?);
                     }
                     Ok(counts)
                 })

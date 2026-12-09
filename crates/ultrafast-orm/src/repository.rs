@@ -4,7 +4,7 @@ use crate::jdbc::{
     DataAccessError, FromSql, JdbcTemplate, MapSqlParameterSource, NamedParameterJdbcTemplate, Row,
     SqlValue,
 };
-use crate::{Entity, Filter, MappedEntity, Order, Page, Pageable, RepositorySql};
+use crate::{Entity, Filter, MappedEntity, Order, Page, Pageable, RepositorySql, dialect::Dialect};
 
 /// Repository over the app's existing `JdbcTemplate`, preserving connection and transaction scope.
 /// Rows own their data; bind values are owned for the duration of each asynchronous JDBC call.
@@ -17,9 +17,10 @@ pub struct Repository<E> {
 impl<E: Entity> Repository<E> {
     /// Validates entity SQL metadata once when constructing the repository.
     pub fn new(jdbc: JdbcTemplate) -> Result<Self, DataAccessError> {
+        let sql = RepositorySql::for_dialect(E::MAPPING, Dialect(jdbc.data_source().driver()))?;
         Ok(Self {
             jdbc,
-            sql: RepositorySql::for_entity::<E>()?,
+            sql,
             entity: PhantomData,
         })
     }
@@ -56,6 +57,13 @@ impl<E: Entity> Repository<E> {
         let sql = self.sql.insert();
         if E::MAPPING.generated {
             values.remove(self.sql.id_index());
+            if self.sql.dialect.is_mysql() {
+                return self
+                    .jdbc
+                    .insert_mysql_key(&sql, &values)
+                    .await
+                    .map(SqlValue::I64);
+            }
             self.jdbc
                 .query_for_object(&sql, &|row: &Row<'_>, _: usize| row.value(0), &values)
                 .await
@@ -121,10 +129,8 @@ impl<E: Entity> Repository<E> {
         page: Pageable,
     ) -> Result<Page<E>, DataAccessError> {
         let (mut sql, count, args) = self.sql.derived(E::MAPPING, filters, order)?;
-        sql.push_str(" LIMIT ? OFFSET ?");
-        let mut bindings = args.clone();
-        bindings.extend([page.size().into(), page.offset().into()]);
-        let content = self.jdbc.query(&sql, &map::<E>, &bindings).await?;
+        sql.push_str(&self.sql.dialect.page(page.size(), page.offset()));
+        let content = self.jdbc.query(&sql, &map::<E>, &args).await?;
         Page::from_content(content, page, self.jdbc.query_for_i64(&count, &args)).await
     }
 
@@ -161,9 +167,10 @@ impl<E: Entity> Repository<E> {
         if keys.is_empty() {
             return Ok(Vec::new());
         }
+        let foreign = self.sql.identifier(foreign);
         let mut sql = format!("{} WHERE {foreign} IN (:keys)", self.sql.find_all());
         if let Some(col) = order {
-            sql.push_str(&format!(" ORDER BY {col}"));
+            sql.push_str(&format!(" ORDER BY {}", self.sql.identifier(col)));
         }
         let params = MapSqlParameterSource::new().add_list("keys", keys.iter().cloned());
         self.named_query(&sql, &params).await
@@ -226,11 +233,27 @@ impl<E: MappedEntity> Repository<E> {
     }
 
     /// Spring Data save: assign returned keys on insert and explicitly update existing rows.
-    /// Assigned-key entities use PostgreSQL upsert; generated keys must already exist on update.
+    /// Assigned-key saves conflict only on the mapped primary key; generated keys must
+    /// already exist on update.
     pub async fn save(&self, entity: &mut E) -> Result<(), DataAccessError> {
         if !E::MAPPING.generated {
             if entity.key().is_none() {
                 return Err(invalid("an assigned primary key cannot be null"));
+            }
+            if self.sql.dialect.is_mysql() {
+                // ON DUPLICATE KEY UPDATE can overwrite an unrelated row on a secondary
+                // UNIQUE conflict. Try the insert, then update only the requested ID.
+                return match self.insert(entity).await {
+                    Ok(_) => Ok(()),
+                    Err(error @ DataAccessError::DuplicateKey(_)) => {
+                        if self.update(entity).await? {
+                            Ok(())
+                        } else {
+                            Err(error)
+                        }
+                    }
+                    Err(error) => Err(error),
+                };
             }
             return self
                 .jdbc

@@ -30,6 +30,23 @@ impl Binds {
         }
     }
 
+    /// Deferred marker for expression fragments parsed in a different order than SQL rendering.
+    /// Input JPQL and mapped identifiers reject NUL, so these markers cannot resemble literals.
+    pub(crate) fn deferred(index: usize) -> String {
+        format!("\0{index}\0")
+    }
+
+    /// Emit positional markers in final SQL order, including repeated parameter occurrences.
+    pub(crate) fn resolve(mut self, template: &str) -> Option<(String, Vec<usize>)> {
+        let mut parts = template.split('\0');
+        let mut sql = parts.next()?.to_owned();
+        while let Some(index) = parts.next() {
+            sql.push_str(&self.marker(index.parse().ok()?));
+            sql.push_str(parts.next()?);
+        }
+        Some((sql, self.indices))
+    }
+
     pub fn values(&self, args: &[SqlValue]) -> Result<Vec<SqlValue>, DataAccessError> {
         self.indices
             .iter()

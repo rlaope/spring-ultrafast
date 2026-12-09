@@ -152,7 +152,8 @@ where
             ));
         }
         let jdbc = JdbcTemplate::new(data_source.clone());
-        let sql = RepositorySql::for_entity::<E>()?;
+        let sql =
+            RepositorySql::for_dialect(E::MAPPING, crate::dialect::Dialect(data_source.driver()))?;
         let version = E::VERSION_COLUMN
             .map(|column| {
                 E::MAPPING
@@ -340,7 +341,7 @@ where
         }
         if let Some(mut update) = self.sql.update() {
             if let Some((version, _)) = self.version {
-                update.push_str(&format!(" AND {version} = ?"));
+                update.push_str(&format!(" AND {} = ?", self.sql.identifier(version)));
             }
             for index in 0..self.entries.len() {
                 let entry = &self.entries[index];
@@ -393,7 +394,7 @@ where
         }
         let mut delete = self.sql.delete();
         if let Some((version, _)) = self.version {
-            delete.push_str(&format!(" AND {version} = ?"));
+            delete.push_str(&format!(" AND {} = ?", self.sql.identifier(version)));
         }
         for &index in &self.deletes {
             let entry = &self.entries[index];

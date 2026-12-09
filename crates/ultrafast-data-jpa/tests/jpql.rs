@@ -97,6 +97,34 @@ fn groups_on_mapped_columns_and_reuses_named_bind() {
 }
 
 #[test]
+fn mysql_projection_and_count_bind_in_sql_occurrence_order() {
+    use ultrafast_orm::{dialect::Dialect, jdbc::DatabaseDriver};
+    let query = jpql::compile_for_dialect(
+        "select coalesce(:projection, o.lastName) from Owner o where o.lastName <> :skip and o.lastName <> :projection",
+        ENTITIES,
+        Dialect(DatabaseDriver::MySql),
+    ).unwrap();
+    assert_eq!(
+        query.select.sql,
+        "SELECT COALESCE(?, t0.`last_name`) FROM `owners` t0 WHERE ((t0.`last_name` <> ?) AND (t0.`last_name` <> ?))"
+    );
+    let values = [
+        (Parameter::Named("projection".into()), "P".into()),
+        (Parameter::Named("skip".into()), "S".into()),
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(
+        query.select.bind(&values).unwrap(),
+        ["P".into(), "S".into(), "P".into()]
+    );
+    assert_eq!(
+        query.count.unwrap().bind(&values).unwrap(),
+        ["S".into(), "P".into()]
+    );
+}
+
+#[test]
 fn rejects_unknown_properties_and_unlowered_grammar_at_source() {
     for invalid in [
         "from Owner o where o.unknown = :value",

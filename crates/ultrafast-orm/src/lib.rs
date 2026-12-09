@@ -2,6 +2,7 @@
 //!
 //! Compile-time entity mapping and transaction-aware access via `ultrafast-jdbc`.
 
+pub mod dialect;
 pub use ultrafast_jdbc as jdbc;
 pub use ultrafast_orm_macros::{entity, repository_trait};
 

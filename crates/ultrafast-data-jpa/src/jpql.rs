@@ -8,8 +8,11 @@ use std::{
 };
 use ultrafast_orm::{
     Pageable,
-    jdbc::{DataAccessError, JdbcTemplate, SqlValue},
+    dialect::Dialect,
+    jdbc::{DataAccessError, DatabaseDriver, JdbcTemplate, SqlValue},
 };
+
+use crate::dialect::Binds;
 
 #[derive(Debug)]
 pub struct Entity<'a> {
@@ -39,8 +42,9 @@ pub enum Parameter {
 #[derive(Debug)]
 pub struct Statement {
     pub sql: String,
-    /// One entry per SQL placeholder, in `$1`, `$2`, … order.
+    /// Bind order: PostgreSQL numbered indexes, otherwise left-to-right occurrences.
     pub parameters: Vec<Parameter>,
+    dialect: Dialect,
 }
 
 impl Statement {
@@ -59,7 +63,7 @@ impl Statement {
     /// Apply a checked Spring page request to a SELECT plan. Does not alter the count plan.
     pub fn with_page(mut self, page: Pageable) -> Self {
         self.sql
-            .push_str(&format!(" LIMIT {} OFFSET {}", page.size(), page.offset()));
+            .push_str(&self.dialect.page(page.size(), page.offset()));
         self
     }
 }
@@ -313,19 +317,11 @@ impl<'q> Tokens<'_, 'q> {
     }
 }
 
-pub(crate) fn quote_ident(value: &str) -> Result<String> {
+pub(crate) fn quote_ident(dialect: Dialect, value: &str) -> Result<String> {
     if value.is_empty() || value.len() > 63 || value.contains('\0') {
-        return Err(Error::new(format!(
-            "invalid PostgreSQL identifier {value:?}"
-        )));
+        return Err(Error::new(format!("invalid SQL identifier {value:?}")));
     }
-    Ok(format!("\"{}\"", value.replace('"', "\"\"")))
-}
-fn column(alias: usize, column: &str) -> Result<String> {
-    Ok(format!("t{alias}.{}", quote_ident(column)?))
-}
-fn table(alias: usize, table: &str) -> Result<String> {
-    Ok(format!("{} t{alias}", quote_ident(table)?))
+    Ok(dialect.identifier(value))
 }
 
 #[derive(Clone)]
@@ -336,6 +332,7 @@ enum Value {
 
 struct Compiler<'entities, 'meta> {
     metadata: &'entities [Entity<'meta>],
+    dialect: Dialect,
     entities: Vec<&'entities Entity<'meta>>,
     aliases: BTreeMap<String, usize>,
     projections: BTreeMap<String, String>,
@@ -346,6 +343,38 @@ struct Compiler<'entities, 'meta> {
 }
 
 impl<'entities, 'meta> Compiler<'entities, 'meta> {
+    fn column(&self, alias: usize, column: &str) -> Result<String> {
+        Ok(format!("t{alias}.{}", quote_ident(self.dialect, column)?))
+    }
+    fn table(&self, alias: usize, table: &str) -> Result<String> {
+        Ok(format!("{} t{alias}", quote_ident(self.dialect, table)?))
+    }
+
+    fn statement(&self, sql: String, parameters: Vec<Parameter>) -> Result<Statement> {
+        let (sql, parameters) = if self.dialect.0 == DatabaseDriver::PostgreSql {
+            (sql, parameters)
+        } else {
+            let (sql, indices) = Binds::new(self.dialect)
+                .resolve(&sql)
+                .ok_or_else(|| Error::new("invalid internal query bind marker"))?;
+            let parameters = indices
+                .into_iter()
+                .map(|i| {
+                    parameters
+                        .get(i)
+                        .cloned()
+                        .ok_or_else(|| Error::new("missing internal query bind index"))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            (sql, parameters)
+        };
+        Ok(Statement {
+            sql,
+            parameters,
+            dialect: self.dialect,
+        })
+    }
+
     fn entity(&self, name: &str) -> Result<&'entities Entity<'meta>> {
         let mut matches = self.metadata.iter().filter(|e| e.name == name);
         let entity = matches
@@ -377,7 +406,7 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
             .iter()
             .find(|(prop, _)| *prop == property)
             .ok_or_else(|| Error::new(format!("unmapped attribute {}.{property}", entity.name)))?;
-        column(alias, col)
+        self.column(alias, col)
     }
     fn path(&self, path: &[&str]) -> Result<Value> {
         match path {
@@ -417,7 +446,11 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
                 self.params.push(parameter);
                 index
             });
-        Ok(format!("${}", index + 1))
+        Ok(if self.dialect.0 == DatabaseDriver::PostgreSql {
+            format!("${}", index + 1)
+        } else {
+            Binds::deferred(index)
+        })
     }
     fn join(&mut self, input: &mut Tokens<'_, '_>, allow_fetch: bool) -> Result<Option<String>> {
         let kind = if input.keyword("left") {
@@ -475,9 +508,9 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
         self.collection_join |= association.collection;
         let mut sql = format!(
             "{kind} {} ON {} = {}",
-            table(dst, target.table)?,
-            column(src, association.source_column)?,
-            column(dst, association.target_column)?
+            self.table(dst, target.table)?,
+            self.column(src, association.source_column)?,
+            self.column(dst, association.target_column)?
         );
         if has_on {
             sql.push_str(&format!(" AND {}", self.predicate(input)?));
@@ -491,7 +524,20 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
             return Ok(Value::Scalar(match token {
                 Token::Number(n) => (*n).into(),
                 // PostgreSQL E literals with escaped backslashes are independent of standard_conforming_strings.
-                Token::Text(text) => format!("E{}", text.replace('\\', "\\\\")),
+                Token::Text(text) => match self.dialect.0 {
+                    DatabaseDriver::PostgreSql => format!("E{}", text.replace('\\', "\\\\")),
+                    DatabaseDriver::H2 => (*text).to_owned(),
+                    DatabaseDriver::MySql | DatabaseDriver::MariaDb => {
+                        // Avoid dependence on NO_BACKSLASH_ESCAPES or the connection charset.
+                        let unquoted = text[1..text.len() - 1].replace("''", "'");
+                        let mut hex = String::new();
+                        use std::fmt::Write as _;
+                        for byte in unquoted.bytes() {
+                            let _ = write!(hex, "{byte:02x}");
+                        }
+                        format!("CONVERT(X'{hex}' USING utf8mb4)")
+                    }
+                },
                 Token::Param(param) => self.parameter(param.clone())?,
                 _ => unreachable!(),
             }));
@@ -530,6 +576,7 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
             };
             let distinct = if distinct { "DISTINCT " } else { "" };
             let sql = match name.as_str() {
+                "LENGTH" if self.dialect.is_mysql() => format!("CHAR_LENGTH({arg})"),
                 "COUNT" | "AVG" | "MIN" | "MAX" | "SUM" | "UPPER" | "LOWER" | "LENGTH" | "ABS" => {
                     format!("{name}({distinct}{arg})")
                 }
@@ -602,6 +649,14 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
         let not = if negated { " NOT" } else { "" };
         if input.keyword("like") {
             let rhs = self.scalar(input)?;
+            if self.dialect.is_mysql()
+                && !matches!(input.0.first(), Some(Token::Word(w)) if w.eq_ignore_ascii_case("escape"))
+            {
+                // JPQL has no implicit escape. A per-dialect nonempty escape would change results.
+                return Err(Error::new(
+                    "MySQL JPQL LIKE requires an explicit ESCAPE character",
+                ));
+            }
             let escape = if input.keyword("escape") {
                 self.scalar(input)?
             } else {
@@ -638,7 +693,9 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
             loop {
                 let value = self.value(input)?;
                 let alias = input.keyword("as").then(|| input.word()).transpose()?;
-                let quoted = alias.map(quote_ident).transpose()?;
+                let quoted = alias
+                    .map(|name| quote_ident(self.dialect, name))
+                    .transpose()?;
                 if let (Some(alias), Some(quoted)) = (alias, &quoted) {
                     if matches!(value, Value::Entity(_)) {
                         return Err(Error::new("entity selection alias"));
@@ -670,7 +727,7 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
                         return Err(Error::new("entity-valued tuple projection"));
                     }
                     for (_, name) in self.entities[*index].columns {
-                        columns.push(column(*index, name)?);
+                        columns.push(self.column(*index, name)?);
                     }
                     if columns.is_empty() {
                         return Err(Error::new("entity has no mapped columns"));
@@ -707,6 +764,15 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
         };
         let mut order = format!("{field} {dir}");
         if input.keyword("nulls") {
+            if self.dialect.is_mysql() {
+                let direction = if input.keyword("first") {
+                    "DESC"
+                } else {
+                    input.require_keyword("last")?;
+                    "ASC"
+                };
+                return Ok(format!("({field} IS NULL) {direction}, {order}"));
+            }
             if input.keyword("first") {
                 order.push_str(" NULLS FIRST");
             } else {
@@ -776,7 +842,15 @@ fn id_index(entity: &Entity<'_>) -> Result<usize> {
 /// Compile a root entity projection with one unconditional, explicit `JOIN FETCH`.
 /// The caller attaches the fetched rows to the generated entity graph.
 pub fn compile_fetch(input: &str, entities: &[Entity<'_>]) -> Result<FetchQuery> {
-    let (query, shape) = compile_query(input, entities, true)?;
+    compile_fetch_for_dialect(input, entities, Dialect::default())
+}
+
+pub fn compile_fetch_for_dialect(
+    input: &str,
+    entities: &[Entity<'_>],
+    dialect: Dialect,
+) -> Result<FetchQuery> {
+    let (query, shape) = compile_query(input, entities, true, dialect)?;
     let shape = shape.ok_or_else(|| Error::new("expected FETCH join"))?;
     Ok(FetchQuery {
         statement: query.select,
@@ -795,6 +869,11 @@ impl FetchQuery {
         jdbc: &JdbcTemplate,
         values: &BTreeMap<Parameter, SqlValue>,
     ) -> Result<Vec<FetchedRow>, DataAccessError> {
+        if jdbc.data_source().driver() != self.statement.dialect.0 {
+            return Err(DataAccessError::InvalidDataAccessApiUsage(
+                "JPQL fetch plan uses a different database dialect".into(),
+            ));
+        }
         if jdbc.max_rows() != 0 {
             return Err(DataAccessError::InvalidDataAccessApiUsage(
                 "cannot apply a JDBC row limit to a JPQL fetch plan".into(),
@@ -846,14 +925,26 @@ impl FetchQuery {
 /// Compile a read query and, when defined, Spring Data's derived count statement.
 /// Parameters are bound separately from SQL. Non-lowered syntax returns an error.
 pub fn compile(input: &str, entities: &[Entity<'_>]) -> Result<Query> {
-    compile_query(input, entities, false).map(|(query, _)| query)
+    compile_for_dialect(input, entities, Dialect::default())
+}
+
+pub fn compile_for_dialect(
+    input: &str,
+    entities: &[Entity<'_>],
+    dialect: Dialect,
+) -> Result<Query> {
+    compile_query(input, entities, false, dialect).map(|(query, _)| query)
 }
 
 fn compile_query(
     input: &str,
     entities: &[Entity<'_>],
     allow_fetch: bool,
+    dialect: Dialect,
 ) -> Result<(Query, Option<FetchShape>)> {
+    if input.contains('\0') {
+        return Err(Error::new("NUL is not supported in JPQL"));
+    }
     let tokens = lex(input)?;
     // Cap the recursion of nested scalar calls/predicates and hostile input size.
     if tokens.len() > 512 {
@@ -878,6 +969,7 @@ fn compile_query(
     input.require_keyword("from")?;
     let mut compiler = Compiler {
         metadata: entities,
+        dialect,
         entities: Vec::new(),
         aliases: BTreeMap::new(),
         projections: BTreeMap::new(),
@@ -889,7 +981,7 @@ fn compile_query(
     let entity_name = input.path()?.join(".");
     let root = compiler.entity(&entity_name)?;
     compiler.alias(root, input.optional_alias()?)?;
-    let mut source = format!("FROM {}", table(0, root.table)?);
+    let mut source = format!("FROM {}", compiler.table(0, root.table)?);
     while let Some(join) = compiler.join(&mut input, allow_fetch)? {
         source.push_str(&format!(" {join}"));
     }
@@ -963,10 +1055,10 @@ fn compile_query(
             (compiler.id(0)?, source_params)
         };
         let distinct = if distinct { "DISTINCT " } else { "" };
-        Some(Statement {
-            sql: format!("SELECT COUNT({distinct}{target}) {source}"),
+        Some(compiler.statement(
+            format!("SELECT COUNT({distinct}{target}) {source}"),
             parameters,
-        })
+        )?)
     };
     let mut projection = compiler.selections_sql(&projection)?;
     if fetch.is_some() {
@@ -976,10 +1068,10 @@ fn compile_query(
     let distinct = if distinct { "DISTINCT " } else { "" };
     Ok((
         Query {
-            select: Statement {
-                sql: format!("SELECT {distinct}{projection} {source}{order}"),
-                parameters: compiler.params,
-            },
+            select: compiler.statement(
+                format!("SELECT {distinct}{projection} {source}{order}"),
+                compiler.params.clone(),
+            )?,
             count,
         },
         fetch,

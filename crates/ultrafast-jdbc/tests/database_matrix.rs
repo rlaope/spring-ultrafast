@@ -1,11 +1,11 @@
 #![cfg(feature = "db-integration")]
 
-// Neither crate root is in the DB lane's write scope. Exercise the exact dialect modules
-// against real services here, without claiming that the existing repository paths use them.
+// Driver-level SQL probes. The ORM and JPA crates separately exercise their repositories.
 extern crate self as ultrafast_orm;
 pub use ultrafast_jdbc as jdbc;
 #[path = "../../ultrafast-orm/src/dialect/mod.rs"]
 pub mod dialect;
+#[allow(dead_code)] // Production JPQL also uses the deferred marker API.
 #[path = "../../ultrafast-data-jpa/src/dialect/mod.rs"]
 mod jpa_dialect;
 

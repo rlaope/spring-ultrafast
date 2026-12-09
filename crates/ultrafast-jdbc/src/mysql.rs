@@ -46,6 +46,14 @@ impl MySqlDataSource {
         })
     }
 
+    pub fn from_pool(url: &DatabaseUrl, pool: MySqlPool) -> Result<Self, DataAccessError> {
+        url.mysql_options()?;
+        Ok(Self {
+            pool,
+            driver: url.driver(),
+        })
+    }
+
     pub fn driver(&self) -> DatabaseDriver {
         self.driver
     }

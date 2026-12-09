@@ -26,6 +26,7 @@
 //! }
 //! ```
 
+mod backend;
 pub mod datasource;
 pub mod driver;
 pub use driver::{DatabaseDriver, DatabaseUrl};
