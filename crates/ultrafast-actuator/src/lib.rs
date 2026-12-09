@@ -4,6 +4,8 @@
 mod info;
 mod metrics;
 pub use info::info_resources;
+mod sbom;
+pub use sbom::Sboms;
 mod settings;
 mod snapshot;
 
@@ -44,7 +46,7 @@ const TEXT: &str = "text/plain;version=0.0.4;charset=utf-8";
 /// Boot's servlet actuator auto-configuration. Also validates management options in
 /// `Plan::evaluate_build`; provide a source origin for the diagnostic.
 pub fn register(plan: Plan, source: impl Into<String>, line: usize) -> Plan {
-    register_with_endpoints(plan, source.into(), line, None, false)
+    register_with_endpoints(plan, source.into(), line, None, false, Sboms::default())
 }
 
 /// Use the Java build's resolved available endpoint IDs for drop-in startup and
@@ -60,7 +62,14 @@ pub fn register_for_classpath(
         .into_iter()
         .map(|id| id.into().to_ascii_lowercase())
         .collect();
-    register_with_endpoints(plan, source.into(), line, Some(Arc::new(endpoints)), false)
+    register_with_endpoints(
+        plan,
+        source.into(),
+        line,
+        Some(Arc::new(endpoints)),
+        false,
+        Sboms::default(),
+    )
 }
 
 /// Register management beans without binding a second listener. The generated
@@ -70,9 +79,17 @@ pub fn register_translated_servlet(
     source: impl Into<String>,
     line: usize,
     endpoints: impl IntoIterator<Item = &'static str>,
+    sboms: Sboms,
 ) -> Plan {
     let endpoints = endpoints.into_iter().map(str::to_owned).collect();
-    register_with_endpoints(plan, source.into(), line, Some(Arc::new(endpoints)), true)
+    register_with_endpoints(
+        plan,
+        source.into(),
+        line,
+        Some(Arc::new(endpoints)),
+        true,
+        sboms,
+    )
 }
 
 fn register_with_endpoints(
@@ -81,10 +98,12 @@ fn register_with_endpoints(
     line: usize,
     endpoints: Option<Arc<BTreeSet<String>>>,
     translated: bool,
+    sboms: Sboms,
 ) -> Plan {
     let runtime_endpoints = endpoints.clone();
     let define = move || {
         let endpoints = runtime_endpoints.clone();
+        let sboms = sboms.clone();
         let mut lifecycle = BeanDefinition::builder::<Management>("actuatorManagement")
             .factory(|bf| {
                 Ok(Arc::new(Management {
@@ -100,7 +119,7 @@ fn register_with_endpoints(
                 let env = bf.inject::<StandardEnvironment>(None, None)?;
                 let settings = Settings::read(&env, endpoints.as_deref(), translated)
                     .map_err(|e| BeansError::User(Box::new(e)))?;
-                Ok(Arc::new(Actuator::new(settings, env)))
+                Ok(Arc::new(Actuator::new(settings, env, sboms.clone())))
             })
             .provides::<dyn Controller>(|bean| bean)
             .provides::<dyn WebMvcConfigurer>(|bean| bean)
@@ -144,10 +163,11 @@ pub struct Actuator {
     ready: AtomicBool,
     alive: AtomicBool,
     local_addr: Mutex<Option<SocketAddr>>,
+    sboms: Sboms,
 }
 
 impl Actuator {
-    fn new(settings: Settings, env: Arc<StandardEnvironment>) -> Self {
+    fn new(settings: Settings, env: Arc<StandardEnvironment>, sboms: Sboms) -> Self {
         Self {
             settings,
             env,
@@ -157,6 +177,7 @@ impl Actuator {
             ready: AtomicBool::new(false),
             alive: AtomicBool::new(true),
             local_addr: Mutex::new(None),
+            sboms,
         }
     }
 
@@ -224,6 +245,7 @@ impl Actuator {
                 }
                 "metrics" | "env" => routes.push(self.route(id, &format!("{path}/{{name}}"))),
                 "configprops" => routes.push(self.route(id, &format!("{path}/{{prefix}}"))),
+                "sbom" => routes.push(self.route(id, &format!("{path}/{{id}}"))),
                 _ => {}
             }
         }
@@ -233,6 +255,8 @@ impl Actuator {
     fn route(self: &Arc<Self>, id: &str, path: &str) -> HandlerMethod {
         let media = if id == "prometheus" {
             &[TEXT][..]
+        } else if id == "sbom" && path.ends_with("/{id}") {
+            &[]
         } else {
             &[JSON, V2, "application/json"][..]
         };
@@ -273,6 +297,13 @@ impl Actuator {
                 }
                 Value::Object(info)
             }
+            "sbom" => match request.path_variable("id") {
+                Some(id) => return Ok(self.sboms.document(id).unwrap_or_else(not_found)),
+                None => self.sboms.ids(),
+            },
+            // The translated scheduling annotations and task registrar are not linked.
+            // Like Boot without a ScheduledTaskHolder, this context has no scheduled tasks.
+            "scheduledtasks" => json!({"cron":[],"custom":[],"fixedDelay":[],"fixedRate":[]}),
             "metrics" => {
                 let registry = self
                     .registry
@@ -354,6 +385,7 @@ impl Actuator {
                 "env" => &[("env-toMatch", "{toMatch}")][..],
                 "metrics" => &[("metrics-requiredMetricName", "{requiredMetricName}")][..],
                 "configprops" => &[("configprops-prefix", "{prefix}")][..],
+                "sbom" => &[("sbom-id", "{id}")][..],
                 _ => &[],
             } {
                 links.insert(

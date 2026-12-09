@@ -103,5 +103,11 @@ pub(super) fn register(
         file,
         line,
         endpoints.chain(caches).chain(prometheus),
+        ultrafast_actuator::Sboms::from_resources(
+            metadata
+                .resources
+                .iter()
+                .map(|resource| (resource.path, resource.bytes)),
+        ),
     )
 }

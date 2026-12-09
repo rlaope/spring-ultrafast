@@ -11,6 +11,8 @@ pub(crate) const IDS: &[&str] = &[
     "configprops",
     "beans",
     "mappings",
+    "sbom",
+    "scheduledtasks",
 ];
 
 #[derive(Debug)]

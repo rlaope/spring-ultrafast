@@ -47,6 +47,21 @@ def replay(command, work, name, suffix=(), health_groups=True):
     return responses
 
 
+def supplemental(command, work, name):
+    args = ["--management.endpoints.web.exposure.include=health,info,sbom,scheduledtasks"]
+    result = []
+    with server([*command, *args], work, work / f"{name}-supplemental.log") as port:
+        for path in ("sbom", "sbom/application", "sbom/missing", "scheduledtasks"):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                conn.request("GET", "/demo/manage/" + path)
+                response = conn.getresponse()
+                result.append((response.status, response.getheader("Content-Type"), response.read()))
+            finally:
+                conn.close()
+    return result
+
+
 def main():
     java_home = os.environ.get("JAVA_HOME")
     java = str(pathlib.Path(java_home) / "bin/java") if java_home else "java"
@@ -73,6 +88,15 @@ def main():
         assert replay(oracle, work, "jvm-probes", probes, False) == replay(
             native, work, "native-probes", probes, False)
         print(f"Actuator and Java MVC: {2 * len(jvm)} HTTP responses identical")
+        extra = supplemental(oracle, work, "jvm")
+        candidate = supplemental(native, work, "native")
+        assert extra == candidate, (extra, candidate)
+        assert extra[0][0] == 200 and json.loads(extra[0][2]) == {"ids": ["application"]}, extra
+        assert extra[1][0:2] == (200, "application/vnd.cyclonedx+json"), extra
+        assert extra[1][2] == (app / "src/main/resources/META-INF/sbom/bom.json").read_bytes(), extra
+        assert extra[2][0] == 404 and extra[2][2] == b"", extra
+        assert extra[3][0] == 200 and json.loads(extra[3][2]) == {"cron": [], "custom": [], "fixedDelay": [], "fixedRate": []}, extra
+        print(f"{len(extra)} SBOM/scheduled task HTTP responses identical")
         properties = app / "src/main/resources/application.properties"
         properties.write_text(properties.read_text().replace("include=health,info", "include=*"))
         rejected = subprocess.run([cli, "build", "--java", app, "--out", work / "unsupported"],
