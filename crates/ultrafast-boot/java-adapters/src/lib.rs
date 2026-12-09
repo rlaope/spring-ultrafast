@@ -12,6 +12,7 @@ pub mod flash;
 pub mod forms;
 pub mod jcache;
 mod jdbc;
+mod locale;
 mod responses;
 mod servlet;
 pub mod validation;
@@ -183,7 +184,8 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     let caffeine = has_class(jcache::CAFFEINE);
     let servlet_enabled = has_class("jakarta.servlet.Servlet");
     let (servlet, route_sites) = if servlet_enabled {
-        let (routes, sites) = servlet::Routes::plan(metadata, beans.controllers())?;
+        let (routes, sites) =
+            servlet::Routes::plan(metadata, beans.controllers(), beans.locale_plan(metadata)?)?;
         (Some(routes), sites)
     } else {
         (None, Default::default())

@@ -29,6 +29,7 @@ pub(super) type UsedSites = BTreeSet<(&'static str, &'static str)>;
 pub(crate) struct Routes {
     routes: Vec<Route>,
     advice: Vec<Advice>,
+    locale: super::locale::Plan,
 }
 struct Route {
     bean: String,
@@ -51,6 +52,7 @@ enum RouteArgument {
 struct Execution {
     host: Option<Box<dyn AppHost>>,
     sessions: Sessions,
+    locale: Option<ultrafast_spring_adapters::mvc_locale::LocaleInterceptors>,
 }
 
 #[derive(Clone, Copy)]
@@ -204,6 +206,7 @@ impl Routes {
     pub fn plan<'a>(
         metadata: &AppMetadata,
         controllers: impl Iterator<Item = (&'a str, &'static ClassMetadata)>,
+        locale: super::locale::Plan,
     ) -> Result<(Self, UsedSites), String> {
         let mut used = BTreeSet::new();
         let mut routes = Vec::<Route>::new();
@@ -358,12 +361,19 @@ impl Routes {
                 used.insert((mapping.target, mapping.name));
             }
         }
-        Ok((Self { routes, advice }, used))
+        Ok((
+            Self {
+                routes,
+                advice,
+                locale,
+            },
+            used,
+        ))
     }
 
     pub fn build(
         self,
-        host: Box<dyn AppHost>,
+        mut host: Box<dyn AppHost>,
         beans: &BTreeMap<String, Value>,
         resolver: Option<Arc<ultrafast_thymeleaf::spring::ThymeleafViewResolver>>,
         context_path: String,
@@ -371,9 +381,14 @@ impl Routes {
     ) -> Result<Dispatcher, String> {
         // A view temporarily takes the same owner while this request lock is held.
         // Java references and the lock never cross an async I/O boundary.
+        let locale = self
+            .locale
+            .install(host.heap(), beans)
+            .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?;
         let host = Arc::new(Mutex::new(Execution {
             host: Some(host),
             sessions: Sessions::new(context_path),
+            locale,
         }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
         for Route {
@@ -410,10 +425,33 @@ impl Routes {
                             let Execution {
                                 host: owner,
                                 sessions,
+                                locale,
                             } = &mut *execution;
                             let host = owner.as_mut().ok_or_else(|| {
                                 std::io::Error::other("missing translated application heap")
                             })?;
+                            if let Some(locale) = locale {
+                                let request = &invocation.request;
+                                let prior = sessions.locale(request);
+                                let mut current = prior;
+                                let preferred =
+                                    ultrafast_boot::web::mvc::dispatcher::request_locale(request);
+                                let outcome = locale.before_handler(
+                                    host.heap(),
+                                    &mut current,
+                                    preferred.as_deref(),
+                                    |name| request.param(name),
+                                );
+                                if current != prior
+                                    || outcome.as_ref().is_ok_and(|value| value.changed)
+                                {
+                                    sessions.update_locale(request, current);
+                                }
+                                match outcome {
+                                    Ok(outcome) => request.set_resolved_locale(outcome.tag),
+                                    Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                }
+                            }
                             let model = if matches!(response, Return::View { .. }) {
                                 views::new_model(host.heap())
                                     .map_err(|thrown| handler_error(host.heap(), thrown))?
@@ -454,7 +492,9 @@ impl Routes {
                                         }
                                         (value, errors)
                                     }
-                                    Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                    Err(thrown) => {
+                                        return advice.resolve(host.as_mut(), thrown);
+                                    }
                                 }
                             } else {
                                 (Value::Null, Value::Null)

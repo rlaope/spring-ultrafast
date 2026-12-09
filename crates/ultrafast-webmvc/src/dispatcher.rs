@@ -340,6 +340,9 @@ impl Dispatcher {
         }
         let inv = Invocation::new(req.clone(), self.inner.codecs.clone());
         let result = (m.handler.invoke)(inv).await;
+        if let Some((_, cookie)) = req.new_session() {
+            res.headers_mut().add("Set-Cookie", cookie);
+        }
         let mut error: Option<HandlerError> = None;
         match result {
             Ok(reply) => {

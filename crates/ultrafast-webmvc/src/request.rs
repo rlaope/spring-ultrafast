@@ -3,6 +3,7 @@
 
 use std::any::Any;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use bytes::Bytes;
 use ultrafast_web::util::{parse_cookie_header, parse_query_string};
@@ -21,6 +22,8 @@ pub struct Request {
     pub(crate) path_variables: HashMap<String, String>,
     pub(crate) path_within_mapping: Option<String>,
     attributes: HashMap<String, Box<dyn Any + Send + Sync>>,
+    resolved_locale: OnceLock<String>,
+    new_session: OnceLock<(String, String)>,
 }
 
 impl std::fmt::Debug for Request {
@@ -69,6 +72,8 @@ impl Request {
             path_variables: HashMap::new(),
             path_within_mapping: None,
             attributes: HashMap::new(),
+            resolved_locale: OnceLock::new(),
+            new_session: OnceLock::new(),
         }
     }
 
@@ -99,12 +104,21 @@ impl Request {
     }
     /// Locale selected by the servlet's LocaleResolver, as a BCP 47 language tag.
     pub fn resolved_locale(&self) -> Option<&str> {
-        self.attribute::<String>("ultrafast.mvc.resolvedLocale")
-            .map(String::as_str)
+        self.resolved_locale.get().map(String::as_str)
     }
     /// Publish the handler's locale without mutating the client's `Accept-Language`.
-    pub fn set_resolved_locale(&mut self, language_tag: String) {
-        self.set_attribute("ultrafast.mvc.resolvedLocale", language_tag);
+    pub fn set_resolved_locale(&self, language_tag: String) {
+        let _ = self.resolved_locale.set(language_tag);
+    }
+    /// A session created during the current dispatch, including its response cookie.
+    pub fn new_session(&self) -> Option<(&str, &str)> {
+        self.new_session
+            .get()
+            .map(|(id, cookie)| (id.as_str(), cookie.as_str()))
+    }
+    /// Publish the new servlet session before a handler runs; survive response error handling.
+    pub fn set_new_session(&self, id: String, cookie: String) {
+        let _ = self.new_session.set((id, cookie));
     }
     /// The raw body.
     pub fn body(&self) -> &Bytes {

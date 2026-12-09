@@ -163,6 +163,7 @@ struct Target {
 struct Session {
     expires: Instant,
     targets: Vec<Target>,
+    locale: Option<Value>,
 }
 
 pub(super) struct Sessions {
@@ -178,12 +179,56 @@ impl Sessions {
         }
     }
 
+    fn session_id(request: &Request) -> Option<&str> {
+        request
+            .new_session()
+            .map(|(id, _)| id)
+            .or_else(|| request.cookie(SESSION))
+    }
+
+    fn cookie(&self, id: &str) -> String {
+        let path = if self.context.is_empty() {
+            "/"
+        } else {
+            &self.context
+        };
+        format!("{SESSION}={id}; Path={path}; HttpOnly")
+    }
+
+    pub fn locale(&self, request: &Request) -> Option<Value> {
+        Self::session_id(request)
+            .and_then(|id| self.sessions.get(id))
+            .filter(|session| session.expires > Instant::now())
+            .and_then(|session| session.locale)
+    }
+
+    pub fn update_locale(&mut self, request: &Request, locale: Option<Value>) {
+        let deadline = Instant::now() + SESSION_LIFETIME;
+        if let Some(session) = Self::session_id(request).and_then(|id| self.sessions.get_mut(id))
+            && session.expires > Instant::now()
+        {
+            session.expires = deadline;
+            session.locale = locale;
+            return;
+        }
+        let Some(locale) = locale else { return };
+        let id = uuid::Uuid::new_v4().simple().to_string();
+        let cookie = self.cookie(&id);
+        self.sessions.insert(
+            id.clone(),
+            Session {
+                expires: deadline,
+                targets: Vec::new(),
+                locale: Some(locale),
+            },
+        );
+        request.set_new_session(id, cookie);
+    }
+
     pub fn consume(&mut self, request: &Request) -> Attributes {
         let now = Instant::now();
         self.sessions.retain(|_, session| session.expires > now);
-        let Some(session) = request
-            .cookie(SESSION)
-            .and_then(|id| self.sessions.get_mut(id))
+        let Some(session) = Self::session_id(request).and_then(|id| self.sessions.get_mut(id))
         else {
             return Attributes::new();
         };
@@ -260,33 +305,29 @@ impl Sessions {
                 flash,
                 expires: now + FLASH_LIFETIME,
             };
-            if let Some(session) = request
-                .cookie(SESSION)
-                .and_then(|id| self.sessions.get_mut(id))
+            if let Some(session) =
+                Self::session_id(request).and_then(|id| self.sessions.get_mut(id))
             {
                 session.expires = deadline;
                 session.targets.push(target);
             } else {
                 let id = uuid::Uuid::new_v4().simple().to_string();
-                let cookie_path = if self.context.is_empty() {
-                    "/"
-                } else {
-                    &self.context
-                };
-                reply = reply.with_header(
-                    "Set-Cookie",
-                    format!("{SESSION}={id}; Path={cookie_path}; HttpOnly"),
-                );
+                reply = reply.with_header("Set-Cookie", self.cookie(&id));
                 self.sessions.insert(
                     id.clone(),
                     Session {
                         expires: deadline,
                         targets: vec![target],
+                        locale: None,
                     },
                 );
                 location.push_str(";jsessionid=");
                 location.push_str(&id);
             }
+        }
+        if let Some((id, _)) = request.new_session() {
+            location.push_str(";jsessionid=");
+            location.push_str(id);
         }
         if let Some(query) = query {
             location.push('?');

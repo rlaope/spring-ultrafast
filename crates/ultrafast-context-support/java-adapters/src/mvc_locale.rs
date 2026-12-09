@@ -156,11 +156,18 @@ pub fn configurer_callback(class: &ClassMetadata) -> Result<Option<MemberId<'sta
     Ok(callback)
 }
 
-/// Until Boot mounts this chain, do not emit an app that would ignore it.
+/// Standalone adapters are allowed; a Boot app needs the translated servlet mount.
 pub fn require_mount(metadata: &AppMetadata) -> Result<(), String> {
     let Some(call) = metadata.boot_calls.first() else {
         return Ok(());
     };
+    if metadata
+        .classpath
+        .iter()
+        .any(|class| class.binary_name == "jakarta.servlet.Servlet")
+    {
+        return Ok(()); // Boot's preflight checks the selected beans and callback shapes.
+    }
     let mut origin = Origin::Source {
         file: call.file,
         line: call.line,

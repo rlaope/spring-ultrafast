@@ -232,11 +232,12 @@ impl ThymeleafViewResolver {
         mut model: Model,
     ) -> crate::Result<RenderedView> {
         model = model.context_path(&self.props.context_path);
-        if let Some(locale) = request
-            .headers()
-            .get_first("accept-language")
-            .and_then(preferred_language)
-        {
+        if let Some(locale) = request.resolved_locale().or_else(|| {
+            request
+                .headers()
+                .get_first("accept-language")
+                .and_then(preferred_language)
+        }) {
             model = model.locale(locale);
         }
         if let Some(messages) = &self.messages {

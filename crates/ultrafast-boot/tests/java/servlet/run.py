@@ -114,12 +114,25 @@ def main():
             Case("redirect substitutes path and formats ordered query attributes", "/probe/model/route/7?title=A+B%26C", 302),
             Case("redirect consumes explicit path attribute", "/probe/model/override/7?target=other+id", 302),
         ]
+        locale_cases = [
+            Case("locale default", "/probe/locale", witness="Hello there"),
+            Case("query changes locale", "/probe/locale?language=de-DE", witness="Guten Tag"),
+            Case("session preserves locale", "/probe/locale", witness="Guten Tag"),
+            Case("empty parameter clears locale", "/probe/locale?language=", witness="Hello there"),
+        ]
+
+        def locale_trace(port):
+            jar = {}
+            return [exchange(port, case, jar) for case in locale_cases]
+
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar"), *jvm_db_args], work, work / "jvm.log") as port:
             cookies = {}
             jvm = [exchange(port, case, cookies) for case in cases]
+            jvm_locale = locale_trace(port)
         with server([result.stdout.strip(), *native_db_args], work, work / "native.log") as port:
             cookies = {}
             native = [exchange(port, case, cookies) for case in cases]
+            native_locale = locale_trace(port)
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
         expected += [(200, value.encode()) for value in (
             "42:10:false:null", "7:10:true:Spring Boot", "9223372036854775807:3:true:null",
@@ -147,6 +160,12 @@ def main():
                                  if expected != actual)
             raise SystemExit(f"Servlet differential failed:\n{mismatch}\n"
                              f"Native log:\n{(work / 'native.log').read_text()}")
+        for case, oracle, actual in zip(locale_cases, jvm_locale, native_locale, strict=True):
+            if oracle != actual or oracle[0] != 200 or case.witness.encode() not in oracle[3]:
+                raise SystemExit(f"Locale differential failed: {case.name}\nJVM: {oracle!r}\nNative: {actual!r}")
+        if jvm_locale[0][2] or not jvm_locale[1][2] or jvm_locale[2][2] or jvm_locale[3][2]:
+            raise SystemExit(f"JVM locale session cookie was not created exactly once: {jvm_locale!r}")
+        print(f"{len(locale_cases)} locale cases identical: messages, locale header, session creation and clear")
         backend = "PostgreSQL" if args.postgres else "H2"
         print(f"{len(cases)} servlet cases identical ({backend}): live models, form POST, responses and typed advice")
 

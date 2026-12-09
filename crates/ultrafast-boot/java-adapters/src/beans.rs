@@ -16,6 +16,7 @@ const ENABLE_PROPERTIES: &str =
 const COMPONENT: &str = "org.springframework.stereotype.Component";
 const SERVICE: &str = "org.springframework.stereotype.Service";
 const STRING: &str = "Ljava/lang/String;";
+const LOCALE_RESOLVER: &str = "Lorg/springframework/web/servlet/LocaleResolver;";
 
 pub(crate) fn site<'a>(
     annotations: &'a [AnnotationSite],
@@ -314,12 +315,13 @@ impl Beans {
                 &format!("@Bean unsupported option {name}={value:?}"),
             ));
         }
-        if !matches!(ty, Some(STRING | super::jcache::CUSTOMIZER_DESCRIPTOR))
+        let locale_resolver = ty == Some(LOCALE_RESOLVER) && method.id.name == "localeResolver";
+        if (!locale_resolver && !matches!(ty, Some(STRING | super::jcache::CUSTOMIZER_DESCRIPTOR)))
             || method.modifiers & (0x0002 | 0x0400) != 0
         {
             return Err(at(
                 site,
-                "@Bean requires an accessible String or JCacheManagerCustomizer factory with default lifecycle",
+                "@Bean requires an accessible String, JCacheManagerCustomizer or named LocaleResolver factory with default lifecycle",
             ));
         }
         self.allow(site);
@@ -443,6 +445,24 @@ impl Beans {
             }
         }
         Ok(())
+    }
+
+    pub fn locale_plan(&self, metadata: &AppMetadata) -> Result<super::locale::Plan, String> {
+        let classes = self.definitions.values().filter_map(|bean| {
+            if bean.receiver.is_some() || bean.method.id.name != "<init>" {
+                return None;
+            }
+            let class = metadata
+                .classes
+                .iter()
+                .find(|class| class.name == bean.method.id.class)?;
+            Some((bean.name.as_str(), class))
+        });
+        super::locale::Plan::new(
+            metadata,
+            classes,
+            self.definitions.contains_key("localeResolver"),
+        )
     }
 
     pub fn controllers(&self) -> impl Iterator<Item = (&str, &'static ClassMetadata)> {
