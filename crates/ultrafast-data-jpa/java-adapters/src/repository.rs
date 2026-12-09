@@ -1,5 +1,8 @@
-//! Metadata-planned Spring Data proxies over the Boot-owned H2 DataSource.
-use sqlx::{Row, Sqlite, SqlitePool, Transaction, sqlite::SqliteRow};
+//! Metadata-planned Spring Data proxies over the Boot-owned JDBC DataSource.
+use sqlx::{
+    ColumnIndex, PgPool, Postgres, Row, Sqlite, SqlitePool, Transaction, postgres::PgRow,
+    sqlite::SqliteRow,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -10,17 +13,13 @@ use ultrafast_data_jpa::{
     jpql,
     part_tree::{Kind, Operator, PartTree},
 };
-use ultrafast_orm::{
-    Pageable,
-    dialect::Dialect,
-    jdbc::{DatabaseDriver, SqlValue},
-};
+use ultrafast_orm::{Pageable, dialect::Dialect, jdbc::SqlValue};
 use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, Heap, JavaResult, MemberId,
     Origin, Retention, Thrown, Value,
 };
 
-pub use ultrafast_orm::jdbc::DataSource;
+pub use ultrafast_orm::jdbc::{DataSource, DatabaseDriver};
 
 const REPOSITORY: &str = "org.springframework.data.repository.Repository";
 const CRUD: &str = "org.springframework.data.repository.CrudRepository";
@@ -30,7 +29,6 @@ const TABLE: &str = "jakarta.persistence.Table";
 const ID: &str = "jakarta.persistence.Id";
 const QUERY: &str = "org.springframework.data.jpa.repository.Query";
 const STORE: &str = "ultrafast.jpa#store";
-const DIALECT: Dialect = Dialect(DatabaseDriver::H2);
 const TEXT: &str = "Ljava/lang/String;";
 const BOXED_ID: &str = "Ljava/lang/Long;";
 const FIND: MemberId<'static> = MemberId {
@@ -118,6 +116,7 @@ impl Entity {
     fn plan(
         class: &ClassMetadata,
         consumed: &mut BTreeSet<(&'static str, &'static str)>,
+        dialect: Dialect,
     ) -> Result<Self, String> {
         let origin = class.origin;
         let Some(entity) = site(class.annotations, ENTITY) else {
@@ -208,21 +207,26 @@ impl Entity {
         }
         let columns = fields
             .iter()
-            .map(|f| DIALECT.identifier(f.name))
+            .map(|f| dialect.identifier(f.name))
             .collect::<Vec<_>>();
         let set = fields
             .iter()
             .filter(|f| f.name != id.name)
             .map(|f| {
-                let column = DIALECT.identifier(f.name);
+                let column = dialect.identifier(f.name);
                 format!("{column} = excluded.{column}")
             })
             .collect::<Vec<_>>()
             .join(", ");
         let identifiers = columns.join(", ");
-        let from = DIALECT.identifier(table_name);
-        let key = DIALECT.identifier(id.name);
-        let placeholders = vec!["?"; fields.len()].join(", ");
+        let from = dialect.identifier(table_name);
+        let key = dialect.identifier(id.name);
+        let mut binds = ultrafast_data_jpa::dialect::Binds::new(dialect);
+        let placeholders = (0..fields.len())
+            .map(|i| binds.marker(i))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let marker = ultrafast_data_jpa::dialect::Binds::new(dialect).marker(0);
         for annotation in [table, entity] {
             consumed.insert((annotation.target, annotation.name));
         }
@@ -232,24 +236,17 @@ impl Entity {
             table: table_name,
             id,
             fields,
-            find_sql: format!("SELECT {identifiers} FROM {from} WHERE {key} = ?"),
+            find_sql: format!("SELECT {identifiers} FROM {from} WHERE {key} = {marker}"),
             save_sql: format!(
                 "INSERT INTO {from} ({identifiers}) VALUES ({placeholders}) ON CONFLICT ({key}) DO UPDATE SET {set}"
             ),
         })
     }
 
-    fn row(&self, row: &SqliteRow) -> Result<Vec<SqlValue>, sqlx::Error> {
+    fn row(&self, row: &DbRow) -> Result<Vec<SqlValue>, String> {
         self.fields
             .iter()
-            .map(|f| {
-                if f.name == self.id.name {
-                    row.try_get(f.name).map(SqlValue::I64)
-                } else {
-                    row.try_get::<Option<String>, _>(f.name)
-                        .map(|v| v.map_or(SqlValue::Null, SqlValue::Text))
-                }
-            })
+            .map(|f| row.named(f.name, f.name == self.id.name))
             .collect()
     }
 
@@ -271,7 +268,12 @@ impl Entity {
             let value = match value {
                 SqlValue::Null => Value::Null,
                 SqlValue::Text(s) => heap.string(s.encode_utf16().collect()),
-                SqlValue::I64(i) => heap.box_primitive(Value::Long(*i))?,
+                value if value.as_i64().is_some() && field == self.id => {
+                    let id = value
+                        .as_i64()
+                        .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+                    heap.box_primitive(Value::Long(id))?
+                }
                 _ => return Err(heap.throw("java.lang.VerifyError")),
             };
             heap.app_write_field(field, Some(reference), value)?;
@@ -302,7 +304,12 @@ pub struct Plan {
 }
 
 impl Plan {
-    pub fn build(metadata: &AppMetadata, primary: &ClassMetadata) -> Result<Self, String> {
+    pub fn build(
+        metadata: &AppMetadata,
+        primary: &ClassMetadata,
+        driver: DatabaseDriver,
+    ) -> Result<Self, String> {
+        let dialect = Dialect(driver);
         let mut plan = Self::default();
         let package = primary.name.rsplit_once('.').map(|(p, _)| p);
         for class in metadata
@@ -336,7 +343,7 @@ impl Plan {
                     matches!(c.origin, Origin::Source { .. }) && c.binary_name == entity_binary
                 })
                 .ok_or_else(|| at(class.origin, "repository entity has no translated metadata"))?;
-            let entity = Entity::plan(entity_class, &mut plan.consumed)?;
+            let entity = Entity::plan(entity_class, &mut plan.consumed, dialect)?;
             let columns = entity
                 .fields
                 .iter()
@@ -392,7 +399,7 @@ impl Plan {
                     })?;
                     let (file, line) = (annotation.file, annotation.line);
                     let result =
-                        jpql::compile_for_dialect(query, std::slice::from_ref(&catalog), DIALECT)
+                        jpql::compile_for_dialect(query, std::slice::from_ref(&catalog), dialect)
                             .map_err(|e| e.at(file, line))?;
                     if method.id.descriptor != "(J)Ljava/lang/String;"
                         || result.select.parameters.as_slice() != [jpql::Parameter::Positional(1)]
@@ -436,7 +443,7 @@ impl Plan {
                             method.id.name,
                             &catalog,
                             &field_types,
-                            DIALECT,
+                            dialect,
                         )
                         .map_err(|e| at(method.origin, &e.to_string()))?,
                     )
@@ -481,14 +488,19 @@ impl Plan {
         source: &DataSource,
         runtime: Handle,
     ) -> JavaResult<BTreeMap<String, Value>> {
-        let Some(source) = source.h2() else {
-            return Err(heap.throw("java.lang.IllegalStateException"));
-        };
+        let pool = match source.driver() {
+            DatabaseDriver::H2 => source.h2().map(|source| Backend::H2(source.pool().clone())),
+            DatabaseDriver::PostgreSql => source
+                .postgres_pool()
+                .map(|pool| Backend::Postgres(pool.clone())),
+            _ => None,
+        }
+        .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?;
         let reference = heap.object("ultrafast.jpa.Store", &[]);
         heap.set_native(
             reference,
             Store {
-                pool: source.pool().clone(),
+                pool,
                 runtime,
                 transaction: None,
                 read_only: false,
@@ -523,10 +535,31 @@ impl Plan {
     }
 }
 
+enum Backend {
+    H2(SqlitePool),
+    Postgres(PgPool),
+}
+
+enum ActiveTransaction {
+    H2(Transaction<'static, Sqlite>),
+    Postgres(Transaction<'static, Postgres>),
+}
+
+impl ActiveTransaction {
+    async fn finish(self, commit: bool) -> Result<(), sqlx::Error> {
+        match self {
+            Self::H2(tx) if commit => tx.commit().await,
+            Self::H2(tx) => tx.rollback().await,
+            Self::Postgres(tx) if commit => tx.commit().await,
+            Self::Postgres(tx) => tx.rollback().await,
+        }
+    }
+}
+
 struct Store {
-    pool: SqlitePool,
+    pool: Backend,
     runtime: Handle,
-    transaction: Option<Transaction<'static, Sqlite>>,
+    transaction: Option<ActiveTransaction>,
     read_only: bool,
     rollback_only: bool,
     identities: BTreeMap<(&'static str, i64), Value>,
@@ -548,7 +581,21 @@ pub fn begin(heap: &mut Heap, read_only: bool) -> JavaResult<bool> {
     if state.transaction.is_some() {
         return Ok(false);
     }
-    match state.runtime.block_on(state.pool.begin()) {
+    let tx = state.runtime.block_on(async {
+        match &state.pool {
+            Backend::H2(pool) => pool.begin().await.map(ActiveTransaction::H2),
+            Backend::Postgres(pool) => {
+                let mut tx = pool.begin().await?;
+                if read_only {
+                    sqlx::query("SET TRANSACTION READ ONLY")
+                        .execute(&mut *tx)
+                        .await?;
+                }
+                Ok(ActiveTransaction::Postgres(tx))
+            }
+        }
+    });
+    match tx {
         Ok(tx) => {
             state.transaction = Some(tx);
             state.read_only = read_only;
@@ -577,53 +624,124 @@ pub fn finish(heap: &mut Heap, commit: bool) -> JavaResult<()> {
     state.rollback_only = false;
     state
         .runtime
-        .block_on(async move {
-            if commit {
-                tx.commit().await
-            } else {
-                tx.rollback().await
-            }
-        })
+        .block_on(tx.finish(commit))
         .map_err(|err| database_error(heap, err))
 }
 
-fn rows(
-    heap: &mut Heap,
-    sql: &str,
-    values: Vec<SqlValue>,
-    write: bool,
-) -> JavaResult<Vec<SqliteRow>> {
-    let mut query = sqlx::query(sql);
-    for value in values {
-        query = match value {
-            SqlValue::Null => query.bind(Option::<String>::None),
-            SqlValue::I64(i) => query.bind(i),
-            SqlValue::Text(s) => query.bind(s),
-            _ => return Err(heap.throw("java.lang.VerifyError")),
-        };
+enum DbRow {
+    H2(SqliteRow),
+    Postgres(PgRow),
+}
+
+impl DbRow {
+    fn named(&self, name: &str, number: bool) -> Result<SqlValue, String> {
+        match self {
+            Self::H2(row) if number => row
+                .try_get(name)
+                .map(SqlValue::I64)
+                .map_err(|e| e.to_string()),
+            Self::H2(row) => row
+                .try_get::<Option<String>, _>(name)
+                .map(|v| v.map_or(SqlValue::Null, SqlValue::Text))
+                .map_err(|e| e.to_string()),
+            Self::Postgres(row) => {
+                let index = name.index(row).map_err(|e| e.to_string())?;
+                SqlValue::from_column(row, index).map_err(|e| e.to_string())
+            }
+        }
     }
+
+    fn text(&self) -> Result<Option<String>, sqlx::Error> {
+        match self {
+            Self::H2(row) => row.try_get(0),
+            Self::Postgres(row) => row.try_get(0),
+        }
+    }
+
+    fn count(&self) -> Result<i64, sqlx::Error> {
+        match self {
+            Self::H2(row) => row.try_get(0),
+            Self::Postgres(row) => row.try_get(0),
+        }
+    }
+}
+
+fn rows(heap: &mut Heap, sql: &str, values: Vec<SqlValue>, write: bool) -> JavaResult<Vec<DbRow>> {
     let state = store(heap)?;
     state
         .runtime
         .block_on(async {
-            let mut pooled;
-            let connection = if let Some(tx) = &mut state.transaction {
-                &mut **tx
-            } else {
-                pooled = state.pool.acquire().await?;
-                &mut *pooled
-            };
-            // H2 LIKE is case-sensitive, unlike SQLite's default ASCII folding.
-            sqlx::query("PRAGMA case_sensitive_like=ON")
-                .execute(&mut *connection)
-                .await?;
-            if write {
-                query.execute(connection).await.map(|_| Vec::new())
-            } else {
-                query.fetch_all(connection).await
+            match (&state.pool, &mut state.transaction) {
+                (Backend::H2(pool), tx) => {
+                    let mut query = sqlx::query(sql);
+                    for value in values {
+                        query = match value {
+                            SqlValue::Null => query.bind(Option::<String>::None),
+                            SqlValue::I64(i) => query.bind(i),
+                            SqlValue::Text(s) => query.bind(s),
+                            _ => {
+                                return Err(sqlx::Error::Protocol(
+                                    "unsupported translated H2 bind type".into(),
+                                ));
+                            }
+                        };
+                    }
+                    let mut pooled;
+                    let connection = match tx {
+                        Some(ActiveTransaction::H2(tx)) => &mut **tx,
+                        None => {
+                            pooled = pool.acquire().await?;
+                            &mut *pooled
+                        }
+                        Some(_) => {
+                            return Err(sqlx::Error::Protocol(
+                                "transaction backend mismatch".into(),
+                            ));
+                        }
+                    };
+                    // H2 LIKE is case-sensitive, unlike SQLite's default ASCII folding.
+                    sqlx::query("PRAGMA case_sensitive_like=ON")
+                        .execute(&mut *connection)
+                        .await?;
+                    if write {
+                        query.execute(connection).await.map(|_| Vec::new())
+                    } else {
+                        query
+                            .fetch_all(connection)
+                            .await
+                            .map(|rows| rows.into_iter().map(DbRow::H2).collect())
+                    }
+                }
+                (Backend::Postgres(pool), tx) => {
+                    let mut query = sqlx::query(sql);
+                    for value in values {
+                        query = query.bind(value);
+                    }
+                    let mut pooled;
+                    let connection = match tx {
+                        Some(ActiveTransaction::Postgres(tx)) => &mut **tx,
+                        None => {
+                            pooled = pool.acquire().await?;
+                            &mut *pooled
+                        }
+                        Some(_) => {
+                            return Err(sqlx::Error::Protocol(
+                                "transaction backend mismatch".into(),
+                            ));
+                        }
+                    };
+                    if write {
+                        query.execute(connection).await.map(|_| Vec::new())
+                    } else {
+                        query
+                            .fetch_all(connection)
+                            .await
+                            .map(|rows| rows.into_iter().map(DbRow::Postgres).collect())
+                    }
+                }
             }
         })
-        .map_err(|err: sqlx::Error| database_error(heap, err))
+        .map_err(|err| database_error(heap, err))
 }
 
 fn host_sql(heap: &mut Heap, value: Value) -> JavaResult<SqlValue> {
@@ -705,8 +823,7 @@ fn invoke(
             match result.as_slice() {
                 [] => Ok(Value::Null),
                 [row] => {
-                    let value: Option<String> =
-                        row.try_get(0).map_err(|e| database_error(heap, e))?;
+                    let value: Option<String> = row.text().map_err(|e| database_error(heap, e))?;
                     Ok(value.map_or(Value::Null, |s| heap.string(s.encode_utf16().collect())))
                 }
                 _ => {
@@ -748,7 +865,7 @@ fn invoke(
                 result
                     .first()
                     .ok_or_else(|| heap.throw("java.lang.VerifyError"))?
-                    .try_get(0)
+                    .count()
                     .map_err(|e| database_error(heap, e))?
             };
             crate::page_from_values(heap, &content, pageable, total)

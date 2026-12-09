@@ -1,15 +1,56 @@
 //! Build JDBC auto-configuration from linked classpath facts and packed SQL.
 use ultrafast_boot::{Plan, jdbc::SqlResources, unsupported};
+use ultrafast_context::StandardEnvironment;
 use ultrafast_translate::runtime::{AnnotationSite, AppMetadata};
 
 const JDBC: &str = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration";
 const H2: &str = "org.h2.Driver";
+pub(super) const POSTGRES: &str = "org.postgresql.Driver";
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Drivers {
+    h2: bool,
+    postgres: bool,
+}
+
+impl Drivers {
+    pub(super) fn available(self) -> bool {
+        self.h2 || self.postgres
+    }
+
+    pub(super) fn validate(
+        self,
+        env: &StandardEnvironment,
+        site: &AnnotationSite,
+    ) -> Result<(), String> {
+        if !self.available() {
+            return Ok(());
+        }
+        let source_error = |what: &str| unsupported("UF0100", what, site.file, site.line);
+        let property = |key| {
+            env.get_property(key)
+                .map_err(|e| source_error(&e.to_string()))
+        };
+        let url = match property("spring.datasource.hikari.jdbc-url")? {
+            Some(url) => Some(url),
+            None => property("spring.datasource.url")?,
+        };
+        match url.as_deref() {
+            None if self.h2 => Ok(()),
+            Some(url) if url.starts_with("jdbc:h2:mem:") && self.h2 => Ok(()),
+            Some(url) if url.starts_with("jdbc:postgresql:") && self.postgres => Ok(()),
+            _ => Err(source_error(
+                "translated JDBC requires an active H2 in-memory or PostgreSQL URL and its matching classpath driver",
+            )),
+        }
+    }
+}
 
 pub(super) fn add_jdbc(
     plan: Plan,
     metadata: &AppMetadata,
     site: &AnnotationSite,
-) -> Result<(Plan, bool), String> {
+) -> Result<(Plan, Drivers), String> {
     let has = |binary_name| {
         metadata
             .classpath
@@ -17,12 +58,16 @@ pub(super) fn add_jdbc(
             .any(|class| class.binary_name == binary_name)
     };
     if !has(JDBC) {
-        return Ok((plan, false));
+        return Ok((plan, Drivers::default()));
     }
-    if !has(H2) {
+    let drivers = Drivers {
+        h2: has(H2),
+        postgres: has(POSTGRES),
+    };
+    if !drivers.available() {
         return Err(unsupported(
             "UF0100",
-            "translated JDBC auto-configuration requires H2 on the classpath",
+            "translated JDBC auto-configuration requires H2 or PostgreSQL on the classpath",
             site.file,
             site.line,
         ));
@@ -50,7 +95,7 @@ pub(super) fn add_jdbc(
             }
         }
     }
-    Ok((ultrafast_boot::jdbc::register(plan, sql), true))
+    Ok((ultrafast_boot::jdbc::register(plan, sql), drivers))
 }
 
 #[cfg(test)]
@@ -93,7 +138,7 @@ mod tests {
         };
         let rejected = add_jdbc(Plan::new(), &input, &annotation).err().unwrap();
         assert!(
-            rejected.contains("requires H2 on the classpath at Probe.java:1"),
+            rejected.contains("requires H2 or PostgreSQL on the classpath at Probe.java:1"),
             "{rejected}"
         );
         assert!(
@@ -111,7 +156,7 @@ mod tests {
             },
         ];
         let (plan, selected) = add_jdbc(Plan::new(), &input, &annotation).unwrap();
-        assert!(selected);
+        assert!(selected.available());
         let env = BootEnvironment::new().without_system_environment().embedded(
             "application.properties", "spring.main.banner-mode=off\nspring.datasource.url=jdbc:h2:mem:translated-boot-test;DB_CLOSE_DELAY=-1\nspring.sql.init.mode=always\n",
         );

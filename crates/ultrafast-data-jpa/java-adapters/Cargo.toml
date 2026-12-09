@@ -9,7 +9,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-sqlx = { version = "0.8", default-features = false, features = ["sqlite", "runtime-tokio"] }
+sqlx = { version = "0.8", default-features = false, features = ["postgres", "sqlite", "runtime-tokio"] }
 tokio = { version = "1", default-features = false, features = ["rt"] }
 ultrafast-data-jpa = { path = ".." }
 ultrafast-orm = { path = "../../ultrafast-orm" }

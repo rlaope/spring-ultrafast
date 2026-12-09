@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare a real Boot servlet's first requests and same-heap identity."""
+import argparse
 import os
 import pathlib
 import shutil
@@ -15,6 +16,17 @@ from compare import Case, exchange, server
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--postgres", action="store_true", help="use two fresh PostgreSQL databases")
+    args = parser.parse_args()
+    jvm_db_args, native_db_args = [], []
+    if args.postgres:
+        jvm_url = os.environ.get("SERVLET_ORACLE_JDBC_URL", "")
+        native_url = os.environ.get("SERVLET_NATIVE_JDBC_URL", "")
+        if not jvm_url.startswith("jdbc:postgresql:") or not native_url.startswith("jdbc:postgresql:") or jvm_url == native_url:
+            parser.error("set SERVLET_ORACLE_JDBC_URL and SERVLET_NATIVE_JDBC_URL to distinct fresh PostgreSQL databases")
+        jvm_db_args = [f"--spring.datasource.url={jvm_url}"]
+        native_db_args = [f"--spring.datasource.url={native_url}"]
     java_home = os.environ.get("JAVA_HOME")
     java = str(pathlib.Path(java_home) / "bin/java") if java_home else "java"
     cli = pathlib.Path(os.environ.get("ULTRAFAST", REPO / "target/debug/ultrafast")).resolve()
@@ -86,10 +98,10 @@ def main():
             Case("class route prefix and inferred model name", "/probe/display/7/detail", witness="<p>7</p>"),
             Case("class route alias and inferred model name", "/probe/show/19/detail", witness="<p>19</p>"),
         ]
-        with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
+        with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar"), *jvm_db_args], work, work / "jvm.log") as port:
             cookies = {}
             jvm = [exchange(port, case, cookies) for case in cases]
-        with server([result.stdout.strip()], work, work / "native.log") as port:
+        with server([result.stdout.strip(), *native_db_args], work, work / "native.log") as port:
             cookies = {}
             native = [exchange(port, case, cookies) for case in cases]
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
@@ -117,7 +129,8 @@ def main():
                                  if expected != actual)
             raise SystemExit(f"Servlet differential failed:\n{mismatch}\n"
                              f"Native log:\n{(work / 'native.log').read_text()}")
-        print(f"{len(cases)} servlet cases identical: live models, form POST, responses and typed advice")
+        backend = "PostgreSQL" if args.postgres else "H2"
+        print(f"{len(cases)} servlet cases identical ({backend}): live models, form POST, responses and typed advice")
 
         source = app / "src/main/java/servletprobe/ServletProbe.java"
         original = source.read_text(encoding="utf-8")

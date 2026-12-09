@@ -94,9 +94,10 @@ struct Inputs {
     annotation: &'static AnnotationSite,
     beans: beans::Beans,
     repositories: repository::Plan,
+    postgres_repositories: Option<repository::Plan>,
     advice: advice::Plan,
     servlet: Option<servlet::Routes>,
-    jdbc: bool,
+    jdbc: jdbc::Drivers,
     banner_origin: Option<(&'static PackedResource, usize)>,
     environment: BootEnvironment,
     plan: Plan,
@@ -154,15 +155,18 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             "primary configuration requires a top-level non-final class with a no-argument constructor",
         ));
     }
-    let repositories = repository::Plan::build(metadata, primary)?;
-    let advice = advice::Plan::build(metadata, primary, !repositories.is_empty())?;
-    let beans = beans::Beans::plan(metadata, primary, &repositories)?;
     let has_class = |binary_name| {
         metadata
             .classpath
             .iter()
             .any(|c| c.binary_name == binary_name)
     };
+    let repositories = repository::Plan::build(metadata, primary, repository::DatabaseDriver::H2)?;
+    let postgres_repositories = has_class(jdbc::POSTGRES)
+        .then(|| repository::Plan::build(metadata, primary, repository::DatabaseDriver::PostgreSql))
+        .transpose()?;
+    let advice = advice::Plan::build(metadata, primary, !repositories.is_empty())?;
+    let beans = beans::Beans::plan(metadata, primary, &repositories)?;
     let servlet_enabled = has_class("jakarta.servlet.Servlet");
     let (servlet, route_sites) = if servlet_enabled {
         let (routes, sites) = servlet::Routes::plan(metadata, beans.controllers())?;
@@ -266,10 +270,10 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 .origin(file, line),
         );
     let (plan, jdbc) = jdbc::add_jdbc(plan, metadata, annotation)?;
-    if has_class(repository::JPA) && (repositories.is_empty() || !jdbc) {
+    if has_class(repository::JPA) && (repositories.is_empty() || !jdbc.available()) {
         return Err(unsupported_site(
             annotation,
-            "translated Spring Data JPA requires a translated repository and Boot's H2 JDBC DataSource",
+            "translated Spring Data JPA requires a translated repository and Boot's JDBC DataSource",
         ));
     }
     let plan = if servlet.as_ref().is_some_and(servlet::Routes::has_views) {
@@ -296,6 +300,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         annotation,
         beans,
         repositories,
+        postgres_repositories,
         advice,
         servlet,
         jdbc,
@@ -308,7 +313,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
 fn validate_environment(
     annotation: &AnnotationSite,
     servlet: bool,
-    jdbc: bool,
+    jdbc: jdbc::Drivers,
     thymeleaf: bool,
     jpa: bool,
     env: &StandardEnvironment,
@@ -332,19 +337,7 @@ fn validate_environment(
             "translated view handlers require spring.thymeleaf.enabled=true",
         ));
     }
-    if jdbc {
-        for key in ["spring.datasource.url", "spring.datasource.hikari.jdbc-url"] {
-            if let Some(url) = env
-                .get_property(key)
-                .map_err(|e| setting_error(&e.to_string()))?
-                && !url.starts_with("jdbc:h2:mem:")
-            {
-                return Err(setting_error(&format!(
-                    "{key} must be an H2 in-memory JDBC URL"
-                )));
-            }
-        }
-    }
+    jdbc.validate(env, annotation)?;
     if jpa {
         let ddl = env
             .get_property_or("spring.jpa.hibernate.ddl-auto", "")
@@ -580,7 +573,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             }
             Ok(builder)
         });
-    let runtime = (inputs.servlet.is_some() || inputs.jdbc)
+    let runtime = (inputs.servlet.is_some() || inputs.jdbc.available())
         .then(BlockingRuntime::new)
         .transpose()
         .map_err(|error| {
@@ -608,7 +601,14 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
                     .as_ref()
                     .map(BlockingRuntime::handle)
                     .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?;
-                inputs.repositories.install(heap, &source, handle)?
+                let repositories = if source.driver() == repository::DatabaseDriver::PostgreSql {
+                    inputs
+                        .postgres_repositories
+                        .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?
+                } else {
+                    inputs.repositories
+                };
+                repositories.install(heap, &source, handle)?
             } else {
                 BTreeMap::new()
             };

@@ -12,17 +12,24 @@ starts the Boot application twice, checks two eager configurations actually ran,
 checks the returned contexts are distinct, and checks that an unsupported banner
 setting aborts the native build with its resource origin and issue URL.
 
-Both goldens exercise the shipped registry. `servlet/run.py` builds an unchanged
-Boot WebMVC app with its actual Maven classpath, then compares the JVM and native
-HTTP responses across ten requests. Requests through both aliases reach the bean
-instance Java read from the context and observe mutations from main and earlier
-requests. Other requests exercise named path and query arguments, defaults,
-repeated values, escaping, and integer conversion.
+Both goldens use the shipped registry. `servlet/run.py` builds a Boot WebMVC
+app with its actual Maven classpath and compares the JVM and native HTTP traces.
+The trace exercises the original bean and model values, route path variables and
+aliases, form binding and flash attributes, repository queries and transaction
+commit and rollback. It is separate from the MiniMVC and PetClinic difftests.
 
 ```sh
 python3 crates/ultrafast-boot/tests/java/servlet/run.py
 ```
 
-The supported servlet handlers in this fixture are text/plain `@GetMapping`
-methods on a translated `@RestController`. This is not MiniMVC parity or a
-claim of form binding, Thymeleaf route rendering, or JPA support.
+The default uses the fixture's H2 profile. To replay the same trace against
+PostgreSQL, create two distinct empty databases, supply JDBC URLs without
+credentials, and use Spring's environment variables for authentication:
+
+```sh
+SERVLET_ORACLE_JDBC_URL=jdbc:postgresql://127.0.0.1/servlet_java \
+SERVLET_NATIVE_JDBC_URL=jdbc:postgresql://127.0.0.1/servlet_native \
+SPRING_DATASOURCE_USERNAME=ultrafast \
+SPRING_DATASOURCE_PASSWORD=ultrafast \
+python3 crates/ultrafast-boot/tests/java/servlet/run.py --postgres
+```
