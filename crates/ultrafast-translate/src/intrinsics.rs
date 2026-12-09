@@ -13,6 +13,7 @@ pub(crate) fn standard() -> Registry {
         "java.lang.Exception",
         "java.lang.RuntimeException",
         "java.lang.Record",
+        "java.lang.Enum",
         "java.lang.ArithmeticException",
         "java.lang.NullPointerException",
         "java.lang.IndexOutOfBoundsException",
@@ -29,6 +30,20 @@ pub(crate) fn standard() -> Registry {
         "java.io.Serializable",
     ] {
         registry.intrinsic(Kind::Type, ty, None, "type");
+    }
+    for (name, descriptor) in [
+        ("ordinal()", "()I"),
+        ("name()", "()Ljava/lang/String;"),
+        ("toString()", "()Ljava/lang/String;"),
+        ("equals(java.lang.Object)", "(Ljava/lang/Object;)Z"),
+        ("hashCode()", "()I"),
+    ] {
+        registry.intrinsic(
+            Kind::Method,
+            &format!("java.lang.Enum#{name}"),
+            Some(descriptor),
+            "enum_method",
+        );
     }
     for wrapper in ["Boolean", "Byte", "Short", "Character", "Integer", "Long"] {
         let owner = format!("java.lang.{wrapper}");

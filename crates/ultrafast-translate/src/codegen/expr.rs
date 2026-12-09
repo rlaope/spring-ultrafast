@@ -419,7 +419,7 @@ impl Emitter<'_, '_> {
             return Err(self.unsupported(n, format!("field or out-of-scope local {key}")));
         };
         let owner = symbol.owner.as_deref().unwrap_or(self.class);
-        if flags(field, "static")
+        if super::enum_class::static_field(field)
             || self
                 .cg
                 .classes
@@ -459,7 +459,15 @@ impl Emitter<'_, '_> {
         let key = symbol.id.as_str();
         let select = self.required(n, "MethodSelect")?;
         let member = self.cg.members.get(key).map(|&(m, _)| m);
-        let static_call = member.is_some_and(|m| flags(m, "static"))
+        let enum_static = symbol
+            .owner
+            .as_deref()
+            .and_then(|owner| self.cg.classes.get(owner))
+            .is_some_and(|class| {
+                class.node.kind == "ENUM" && matches!(symbol.name.as_str(), "values" | "valueOf")
+            });
+        let static_call = enum_static
+            || member.is_some_and(|m| flags(m, "static"))
             || self
                 .cg
                 .registry
@@ -496,7 +504,7 @@ impl Emitter<'_, '_> {
         ))
     }
 
-    fn arguments(&mut self, n: &Node, symbol: &Symbol) -> Lower {
+    pub(super) fn arguments(&mut self, n: &Node, symbol: &Symbol) -> Lower {
         let signature = symbol
             .id
             .split_once('(')

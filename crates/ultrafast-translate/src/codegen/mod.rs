@@ -8,6 +8,7 @@ use std::{
 use ultrafast_javac::hir::{Node, Program, Symbol};
 
 mod adapter;
+mod enum_class;
 mod expr;
 mod functional;
 mod record;
@@ -91,6 +92,7 @@ struct Class<'a> {
     methods: Vec<&'a Node>,
     fields: Vec<&'a Node>,
     blocks: Vec<&'a Node>,
+    enum_body: bool,
 }
 
 struct Codegen<'a> {
@@ -144,7 +146,7 @@ impl<'a> Codegen<'a> {
         for unit in &program.units {
             for n in kids(&unit.tree, "TypeDecls") {
                 if n.kind != "EMPTY_STATEMENT" {
-                    this.add_class(n, &unit.path, false)?;
+                    this.add_class(n, &unit.path, false, None)?;
                 }
             }
             if let Some(module) = unit.tree.child("Module") {
@@ -154,9 +156,17 @@ impl<'a> Codegen<'a> {
         Ok(this)
     }
 
-    fn add_class(&mut self, node: &'a Node, file: &'a str, nested: bool) -> Lower<()> {
-        if !matches!(node.kind.as_str(), "CLASS" | "INTERFACE" | "RECORD")
-            || nested && node.kind == "CLASS" && !flags(node, "static")
+    fn add_class(
+        &mut self,
+        node: &'a Node,
+        file: &'a str,
+        nested: bool,
+        enum_owner: Option<&'a str>,
+    ) -> Lower<()> {
+        if !matches!(
+            node.kind.as_str(),
+            "CLASS" | "INTERFACE" | "RECORD" | "ENUM"
+        ) || nested && node.kind == "CLASS" && !flags(node, "static")
         {
             return Err(Diagnostic::at(
                 node,
@@ -176,10 +186,10 @@ impl<'a> Codegen<'a> {
         }
         let class =
             id(node).ok_or_else(|| Diagnostic::at(node, file, "unbound class declaration"))?;
-        let parent = if node.kind == "RECORD" {
-            Some("java.lang.Record")
-        } else {
-            node.child("ExtendsClause").map(ty)
+        let parent = match node.kind.as_str() {
+            "RECORD" => Some("java.lang.Record"),
+            "ENUM" => enum_owner.or(Some("java.lang.Enum")),
+            _ => node.child("ExtendsClause").map(ty),
         };
         let interfaces = kids(node, "ImplementsClause").map(ty).collect();
         let mut def = Class {
@@ -190,12 +200,13 @@ impl<'a> Codegen<'a> {
             methods: Vec::new(),
             fields: Vec::new(),
             blocks: Vec::new(),
+            enum_body: enum_owner.is_some(),
         };
         for m in kids(node, "Members") {
             match m.kind.as_str() {
                 "EMPTY_STATEMENT" => (),
                 "BLOCK" => def.blocks.push(m),
-                _ if declaration_kind(m) => self.add_class(m, file, true)?,
+                _ if declaration_kind(m) => self.add_class(m, file, true, None)?,
                 "VARIABLE" | "METHOD" => {
                     let key = id(m)
                         .ok_or_else(|| Diagnostic::at(m, file, "unbound member declaration"))?;
@@ -206,6 +217,13 @@ impl<'a> Codegen<'a> {
                     if m.kind == "METHOD" {
                         def.methods.push(m);
                     } else {
+                        if enum_class::is_constant(m)
+                            && let Some(body) = m
+                                .child("Initializer")
+                                .and_then(|init| init.child("ClassBody"))
+                        {
+                            self.add_class(body, file, true, Some(class))?;
+                        }
                         def.fields.push(m);
                     }
                 }
@@ -259,6 +277,7 @@ impl<'a> Codegen<'a> {
                     parent,
                     "java.lang.Object"
                         | "java.lang.Record"
+                        | "java.lang.Enum"
                         | "java.lang.Throwable"
                         | "java.lang.Exception"
                         | "java.lang.RuntimeException"
@@ -292,8 +311,12 @@ impl<'a> Codegen<'a> {
             let mut fields = Vec::new();
             let mut lineage = Some(name);
             while let Some(current) = lineage.and_then(|p| self.classes.get(p)) {
+                if current.node.kind == "ENUM" && !current.enum_body {
+                    fields.push("runtime::Field::new(\"$enum_name\", \"java.lang.String\")".into());
+                    fields.push("runtime::Field::new(\"$enum_ordinal\", \"int\")".into());
+                }
                 for field in &current.fields {
-                    if !flags(field, "static") {
+                    if !enum_class::static_field(field) {
                         fields.push(format!(
                             "runtime::Field::new({:?}, {:?})",
                             id(field).unwrap_or_default(),
@@ -314,6 +337,7 @@ impl<'a> Codegen<'a> {
             );
             let mut statics = String::new();
             let mut instance = String::new();
+            let mut enum_ordinal = 0;
             // Iterate HIR members in source order, not map order.
             for member in kids(class.node, "Members") {
                 if member.kind == "VARIABLE" {
@@ -321,7 +345,8 @@ impl<'a> Codegen<'a> {
                         return Err(emitter.unsupported(member, "volatile field"));
                     }
                     let key = id(member).unwrap_or_default();
-                    let static_field = flags(member, "static") || class.node.kind == "INTERFACE";
+                    let static_field =
+                        enum_class::static_field(member) || class.node.kind == "INTERFACE";
                     if static_field {
                         let default = if let Some(c) = &member.constant {
                             emitter.constant(member, c)?
@@ -336,7 +361,13 @@ impl<'a> Codegen<'a> {
                     if (member.constant.is_none() || !static_field)
                         && let Some(init) = member.child("Initializer")
                     {
-                        let expr = emitter.value_as(init, ty(member))?;
+                        let expr = if enum_class::is_constant(member) {
+                            let expr = enum_class::initialize(&mut emitter, member, enum_ordinal)?;
+                            enum_ordinal += 1;
+                            expr
+                        } else {
+                            emitter.value_as(init, ty(member))?
+                        };
                         if static_field {
                             add(
                                 &mut statics,
@@ -386,7 +417,13 @@ impl<'a> Codegen<'a> {
                     "fn fields_{inum}(h: &mut Heap,this: Value) -> JavaResult<()> {{\n{instance}Ok(())\n}}\n"
                 ),
             );
-            if class.node.kind == "CLASS" && !class.methods.iter().any(|m| constructor(m)) {
+            let enum_base = class.node.kind == "ENUM" && !class.enum_body;
+            if enum_base {
+                enum_class::methods(class, name, &mut methods);
+            }
+            if (class.node.kind == "CLASS" || enum_base)
+                && !class.methods.iter().any(|m| constructor(m))
+            {
                 let key = format!("{name}#<init>()");
                 let parent = class.parent.unwrap_or("java.lang.Object");
                 if !self.has_default_constructor(parent) {
@@ -498,7 +535,7 @@ impl<'a> Codegen<'a> {
                     );
                 }
             }
-            if matches!(class.node.kind.as_str(), "CLASS" | "RECORD") {
+            if matches!(class.node.kind.as_str(), "CLASS" | "RECORD" | "ENUM") {
                 for (sig, implementation) in self.virtual_table(name)? {
                     add(
                         &mut virtuals,
