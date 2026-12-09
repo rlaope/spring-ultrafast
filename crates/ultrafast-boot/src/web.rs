@@ -18,7 +18,8 @@ use tokio::net::TcpListener;
 use ultrafast_context::{ApplicationContext, BeanDefinition, BeansError, StandardEnvironment};
 pub use ultrafast_webmvc as mvc;
 use ultrafast_webmvc::{
-    Dispatcher, WebMvcConfigurer, build_dispatcher,
+    Dispatcher, ModelAndView, Request, WebMvcConfigurer, build_dispatcher,
+    dispatcher::request_locale,
     handler::ResourceHandlerRegistry,
     server::{to_hyper, to_request},
 };
@@ -425,12 +426,15 @@ impl Serving {
         let request = to_request(parts, collected);
         let app = Arc::clone(self);
         let response = tokio::spawn(async move {
-            ultrafast_tx::with_transaction_context(&app.context, app.dispatcher.dispatch(request))
-                .await
+            ultrafast_tx::with_transaction_context(
+                &app.context,
+                app.dispatcher.dispatch_with_request(request),
+            )
+            .await
         })
         .await;
-        let response = match response {
-            Ok(response) => to_hyper(response),
+        let (response, request) = match response {
+            Ok((response, request)) => (to_hyper(response), request),
             Err(_) => {
                 return self.error(
                     &path,
@@ -449,6 +453,14 @@ impl Serving {
                 .and_then(|v| v.to_str().ok())
                 .is_some_and(|v| v.starts_with("application/problem+json"));
             if generated {
+                if html && let Some((media, body)) = self.error_view(&path, parts.status, &request)
+                {
+                    let language = request_locale(&request).unwrap_or_else(|| "en".into());
+                    if let Ok(value) = HeaderValue::from_str(&language) {
+                        parts.headers.insert(header::CONTENT_LANGUAGE, value);
+                    }
+                    return Self::error_response(parts.status, head, parts.headers, media, body);
+                }
                 return self.error(&path, parts.status, html, head, parts.headers);
             }
         }
@@ -503,13 +515,53 @@ impl Serving {
         Response::from_parts(parts, Full::new(bytes))
     }
 
+    fn error_view(
+        &self,
+        path: &str,
+        status: StatusCode,
+        request: &Request,
+    ) -> Option<(HeaderValue, Bytes)> {
+        let status_code = status.as_u16();
+        let mut view = ModelAndView::new("")
+            .add_object(
+                "timestamp",
+                chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+            )
+            .add_object("status", status_code)
+            .add_object("error", status.canonical_reason().unwrap_or("Http Status"));
+        if self.options.include_path {
+            view = view.add_object("path", path);
+        }
+        for name in [
+            format!("error/{status_code}"),
+            format!("error/{}xx", status_code / 100),
+            "error".into(),
+        ] {
+            view.view_name = name;
+            if let Some(rendered) = self.dispatcher.render_view(&view, request) {
+                match rendered {
+                    Ok(rendered) => {
+                        return HeaderValue::from_str(&rendered.content_type.to_string())
+                            .ok()
+                            .map(|content_type| (content_type, rendered.body));
+                    }
+                    Err(error) => {
+                        log::error!("Failed to render error view {}: {error}", view.view_name);
+                        break;
+                    }
+                }
+            }
+        }
+        None
+    }
+
     fn error(
         &self,
         path: &str,
         status: StatusCode,
         html: bool,
         head: bool,
-        mut headers: HeaderMap,
+        headers: HeaderMap,
     ) -> Response<Full<Bytes>> {
         let timestamp = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let reason = status.canonical_reason().unwrap_or("Http Status");
@@ -534,13 +586,28 @@ impl Serving {
             }
             ("application/json", attrs.to_string())
         };
+        Self::error_response(
+            status,
+            head,
+            headers,
+            HeaderValue::from_static(media),
+            Bytes::from(body),
+        )
+    }
+
+    fn error_response(
+        status: StatusCode,
+        head: bool,
+        mut headers: HeaderMap,
+        media: HeaderValue,
+        body: Bytes,
+    ) -> Response<Full<Bytes>> {
         headers.remove(header::CONTENT_LENGTH);
-        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(media));
-        let mut response = Response::new(Full::new(if head {
-            Bytes::new()
-        } else {
-            Bytes::from(body)
-        }));
+        headers.insert(header::CONTENT_TYPE, media);
+        if status == StatusCode::INTERNAL_SERVER_ERROR {
+            headers.insert(header::CONNECTION, HeaderValue::from_static("close"));
+        }
+        let mut response = Response::new(Full::new(if head { Bytes::new() } else { body }));
         *response.status_mut() = status;
         *response.headers_mut() = headers;
         response

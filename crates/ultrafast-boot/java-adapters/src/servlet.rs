@@ -421,6 +421,9 @@ impl Routes {
             formatters,
         }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
+        if let Some(resolver) = &resolver {
+            dispatcher = dispatcher.view_resolver(resolver.clone());
+        }
         for Route {
             bean,
             member,

@@ -20,7 +20,7 @@ use crate::error::{HandlerError, MvcError, ResponseStatusError};
 use crate::handler::{
     Controller, ExceptionHandlerMethod, ExceptionHandlers, HandlerMethod, MappedInterceptor,
 };
-use crate::reply::{Reply, ReplyBody, ViewResolver};
+use crate::reply::{ModelAndView, RenderedView, Reply, ReplyBody, ViewResolver};
 use crate::request::{Request, Response};
 use crate::resource::ResourceHandler;
 
@@ -241,6 +241,11 @@ impl Dispatcher {
     /// `processDispatchResult`. Never panics on bad input; a panicking handler is caught by the
     /// server and turned into a 500.
     pub async fn dispatch(&self, req: Request) -> Response {
+        self.dispatch_with_request(req).await.0
+    }
+
+    /// Keep the dispatch request (including its resolved locale/session) for an error view.
+    pub async fn dispatch_with_request(&self, req: Request) -> (Response, Arc<Request>) {
         let is_head = *req.method() == HttpMethod::HEAD;
         let mut res = Response::new();
         let mut req = req;
@@ -248,7 +253,7 @@ impl Dispatcher {
 
         // CORS (Spring: `AbstractHandlerMapping#getCorsHandlerExecutionChain`).
         if let Some(pre) = self.apply_cors(&req, &lookup, &mut res) {
-            return pre;
+            return (pre, Arc::new(req));
         }
 
         let target = self.lookup(&mut req, &lookup);
@@ -257,11 +262,11 @@ impl Dispatcher {
             Ok(t) => t,
             Err(e) => {
                 self.resolve_error(e, &req, &mut res, None).await;
-                return finish(res, is_head);
+                return (finish(res, is_head), req);
             }
         };
 
-        match target {
+        let response = match target {
             Target::Options(allowed) => {
                 // Spring: `HttpOptionsHandler` (`Allow`, empty `Accept-Patch`).
                 res.headers_mut().set_allow(&allowed);
@@ -310,7 +315,20 @@ impl Dispatcher {
                 self.invoke_chain(*m, &req, &lookup, &mut res).await;
                 finish(res, is_head)
             }
-        }
+        };
+        (response, req)
+    }
+
+    /// Ask the configured view chain to resolve an MVC or container error view.
+    pub fn render_view(
+        &self,
+        view: &ModelAndView,
+        request: &Request,
+    ) -> Option<Result<RenderedView, HandlerError>> {
+        self.inner
+            .view_resolvers
+            .iter()
+            .find_map(|resolver| resolver.render(view, request))
     }
 
     async fn invoke_chain(
@@ -724,15 +742,12 @@ impl Dispatcher {
             }
             ReplyBody::Value { value, kind } => self.write_value(value.as_ref(), kind, req, res),
             ReplyBody::View(mav) => {
-                for v in &self.inner.view_resolvers {
-                    if let Some(r) = v.render(&mav, req) {
-                        let rendered = r?;
-                        res.headers_mut().set_content_type(&rendered.content_type);
-                        res.set_body(rendered.body);
-                        return Ok(());
-                    }
-                }
-                Err(format!("Could not resolve view with name '{}'", mav.view_name).into())
+                let rendered = self.render_view(&mav, req).ok_or_else(|| {
+                    format!("Could not resolve view with name '{}'", mav.view_name)
+                })??;
+                res.headers_mut().set_content_type(&rendered.content_type);
+                res.set_body(rendered.body);
+                Ok(())
             }
         }
     }
