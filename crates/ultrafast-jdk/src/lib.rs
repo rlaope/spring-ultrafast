@@ -1,6 +1,7 @@
 //! OpenJDK adapters for the translated Java heap.
 #![forbid(unsafe_code)]
 
+pub mod atomic;
 pub mod base64_url;
 #[cfg(feature = "jdk-case-data")]
 pub mod case;

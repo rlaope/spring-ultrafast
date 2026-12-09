@@ -132,3 +132,8 @@ fn zones_match_openjdk() {
 fn math_matches_openjdk() {
     golden("MathProbe");
 }
+
+#[test]
+fn atomics_match_openjdk() {
+    golden("AtomicProbe");
+}
