@@ -1,0 +1,148 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Map"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::map_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Set"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::set_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.HashMap"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::hash_map_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.HashSet"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::hash_set_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.LinkedHashSet"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::linked_set_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.HashMap#<init>()"
+descriptor = "()V"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::initialize_map"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.HashSet#<init>()"
+descriptor = "()V"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::initialize_set"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.HashSet#<init>(java.util.Collection)"
+descriptor = "(Ljava/util/Collection;)V"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::initialize_set_with_collection"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.LinkedHashSet#<init>()"
+descriptor = "()V"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::hash::initialize_set"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Map#put(java.lang.Object,java.lang.Object)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Map#get(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Map#remove(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Map#keySet()"
+descriptor = "()Ljava/util/Set;"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Map#size()"
+descriptor = "()I"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Set#add(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Z"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Set#contains(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Z"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Set#remove(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Z"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Set#size()"
+descriptor = "()I"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Set#iterator()"
+descriptor = "()Ljava/util/Iterator;"
+feature = "jdk-hash-data"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"

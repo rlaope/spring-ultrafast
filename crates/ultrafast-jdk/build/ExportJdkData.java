@@ -9,7 +9,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.zone.ZoneRules;
 import java.time.zone.ZoneRulesProvider;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 
@@ -18,6 +20,15 @@ class ExportJdkData {
         try (var output = new PrintWriter(Files.newBufferedWriter(Path.of(args[1]), StandardCharsets.UTF_8))) {
             switch (args[0]) {
                 case "case" -> writeCase(output);
+                case "hash" -> {
+                    // At 12 members the older collection constructor rounds up
+                    // to a 32-bucket table. In a 16-bucket table, 16 and 0 share
+                    // the first bucket and retain their insertion order there.
+                    var values = List.of(16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+                    int first = new HashSet<>(values).iterator().next();
+                    if (first != 16 && first != 0) throw new IllegalStateException("Unrecognized JDK HashSet sizing");
+                    output.println(first == 16);
+                }
                 case "zone" -> writeZones(output);
                 default -> throw new IllegalArgumentException(args[0]);
             }

@@ -9,6 +9,8 @@ pub mod charset;
 pub mod collections;
 pub mod comparator;
 pub mod function;
+#[cfg(feature = "jdk-hash-data")]
+pub mod hash;
 pub mod lang;
 pub mod list;
 pub mod locale;

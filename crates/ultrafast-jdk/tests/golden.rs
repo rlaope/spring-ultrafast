@@ -169,6 +169,11 @@ fn streams_match_openjdk() {
 }
 
 #[test]
+fn hash_order_matches_openjdk() {
+    golden("HashOrderProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here

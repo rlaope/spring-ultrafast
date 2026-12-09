@@ -22,6 +22,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `lists.toml` | `ListProbe` | ArrayList and the two-element List.of overload: interfaces, bulk add, Object methods, fail-fast iteration, immutable mutation errors and typed arrays |
 | `comparator.toml` | `ComparatorProbe` | Both reference-key comparing factories, comparison dispatch, left-to-right callbacks, and original errors |
 | `stream.toml` | `StreamProbe` | Sequential collection streams, lazy map/filter, short-circuit findFirst, both list terminals, callback mutation/exception order and reuse errors |
+| `hash.toml` | `HashOrderProbe` | HashMap and HashSet encounter order, linked-set insertion order, Java callbacks, resizing/tree-bin split and deletion, null keys and live map views |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
@@ -52,9 +53,17 @@ bind `--adapter-crate ultrafast-jdk=crates/ultrafast-jdk` from the workspace
 root. Use absolute paths when invoking the CLI elsewhere. Unknown symbols
 still fail lowering with `UF0001`. Check-only does not run generated Rust.
 
-No collection or map iteration-order guarantee is claimed. Additional
-charset producers, non-ISO chronologies and locale-sensitive formatters
-are not linked. Locale hashes use the OpenJDK 26 algorithm; Java
+The linked HashMap and HashSet operations use Java's `h ^ (h >>> 16)`,
+power-of-two tables, load factor 0.75 and linked bucket traversal. At the
+OpenJDK thresholds, collision bins resize, treeify, split, or flatten; the
+red-black root moves to the front of its bucket. The build JDK is probed for
+`HashSet(Collection)`'s capacity rule, which differs between OpenJDK 17 and
+26. LinkedHashSet iterates by insertion order. Where Java compares object
+identity hashes (including a tree tie between non-Comparable keys), order
+uses this heap's identity hashes rather than numbers from a separate JVM
+process. Other collection APIs, charset producers, non-ISO chronologies and
+locale-sensitive formatters are not implied by these mappings. Locale hashes
+use the OpenJDK 26 algorithm; Java
 requires consistency and equal-object hashes, not one numeric value across
 JDK versions. `LocalDate.now()` uses the host local time zone; this is not
 evidence of parity with JVM-specific time-zone overrides.

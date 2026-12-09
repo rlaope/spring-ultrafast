@@ -1,11 +1,17 @@
 fn main() {
     #[cfg(feature = "jdk-case-data")]
     export("case", "case_table.rs");
+    #[cfg(feature = "jdk-hash-data")]
+    export("hash", "hash_sizing.rs");
     #[cfg(feature = "jdk-zone-data")]
     export("zone", "zone_table.rs");
 }
 
-#[cfg(any(feature = "jdk-case-data", feature = "jdk-zone-data"))]
+#[cfg(any(
+    feature = "jdk-case-data",
+    feature = "jdk-hash-data",
+    feature = "jdk-zone-data"
+))]
 fn export(mode: &str, filename: &str) {
     use std::{env, path::PathBuf, process::Command};
 
