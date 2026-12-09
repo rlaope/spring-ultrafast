@@ -50,6 +50,7 @@ public abstract class NativeTask extends DefaultTask {
         Files.writeString(classpath, String.join(File.pathSeparator,
                 entries.stream().map(File::getAbsolutePath).toList()));
         var stdout = work.resolve("cli.stdout");
+        var stderr = work.resolve("cli.stderr");
         var args = new ArrayList<>(List.of(executable(root), "build", "--java", root.toString(),
                 "--out", work.resolve("gen").toString(), "--classpath", classpath.toString(),
                 "--java-release", getJavaRelease().get()));
@@ -57,7 +58,7 @@ public abstract class NativeTask extends DefaultTask {
             args.addAll(List.of("--main-class", getMainClass().get()));
         }
         var builder = new ProcessBuilder(args).directory(root.toFile())
-                .redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(stdout.toFile());
+                .redirectError(stderr.toFile()).redirectOutput(stdout.toFile());
         builder.environment().put("JAVA_HOME", getJavaHome().get());
         getLogger().lifecycle("Running ultrafast build for {}", root);
         Process process;
@@ -69,6 +70,15 @@ public abstract class NativeTask extends DefaultTask {
         }
         try {
             int status = process.waitFor();
+            String diagnostics = Files.readString(stderr).stripTrailing();
+            if (!diagnostics.isBlank()) {
+                // Inherited stderr goes to the Gradle daemon rather than the build client.
+                if (status == 0) {
+                    getLogger().warn(diagnostics);
+                } else {
+                    getLogger().error(diagnostics);
+                }
+            }
             if (status != 0) {
                 throw new GradleException("ultrafast build exited with status " + status);
             }

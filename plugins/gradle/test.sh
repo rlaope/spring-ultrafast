@@ -35,14 +35,40 @@ port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); p
 "$binary" --server.address=127.0.0.1 "--server.port=$port" >"$work/native.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+ready=0
 for _ in {1..100}; do
   if body=$(curl --fail --silent --max-time 2 "http://127.0.0.1:$port/probe"); then
     test "$body" = 'Hello from translated Gradle'
     printf 'Fixture native GET /probe: %s\n' "$body"
-    exit 0
+    ready=1
+    break
   fi
   kill -0 "$pid" 2>/dev/null || break
   sleep .2
 done
-cat "$work/native.log" >&2
-exit 1
+if [[ $ready -ne 1 ]]; then
+  cat "$work/native.log" >&2
+  exit 1
+fi
+kill "$pid"
+wait "$pid" 2>/dev/null || true
+trap - EXIT
+
+# Exercise an actual unsupported Java call in this disposable copy. The
+# Gradle client must print the CLI's location and issue link, not just exit 1.
+python3 - "$work/src/main/java/example/Application.java" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+old = '        return "Hello from translated Gradle";'
+source = p.read_text()
+assert source.count(old) == 1
+p.write_text(source.replace(old, '        java.lang.management.ManagementFactory.getRuntimeMXBean();\n' + old))
+PY
+if (cd "$work" && ./gradlew --no-daemon --include-build "$here" bootJar) >"$work/unsupported.log" 2>&1; then
+  echo 'Expected unsupported Java to fail native packaging' >&2
+  exit 1
+fi
+grep -E 'UF0001.+Application[.]java:[0-9]+' "$work/unsupported.log"
+grep -q 'https://github.com/rlaope/spring-ultrafast/issues/new' "$work/unsupported.log"
+test ! -e "$binary"
