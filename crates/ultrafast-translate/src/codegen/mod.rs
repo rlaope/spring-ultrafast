@@ -378,7 +378,7 @@ impl<'a> Codegen<'a> {
         let mut mains = Vec::new();
         let mut layouts = String::new();
         let mut methods = links.methods;
-        let mut virtuals = links.virtuals;
+        let mut virtuals = String::new();
         let mut initializers = String::new();
         let mut starts = String::new();
         let mut parents = links.setup;

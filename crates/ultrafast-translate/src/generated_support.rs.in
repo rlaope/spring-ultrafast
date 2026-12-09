@@ -367,8 +367,11 @@ fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> Ja
         "java.lang.Object#hashCode()" | "java.lang.Enum#hashCode()" => Ok(Value::Int(h.identity_hash(receiver))),
         "java.lang.Object#toString()" => {
             if h.is_instance(receiver,"java.lang.Enum") { return h.get(receiver,"$enum_name"); }
-            let class = h.class(receiver).unwrap_or("java.lang.Object");
-            let text = format!("{}@{:x}", class, h.identity_hash(receiver) as u32);
+            let class = h.java_class_name(h.class(receiver).unwrap_or("java.lang.Object"), false);
+            let Value::Int(hash) = h.invoke_virtual(receiver,"hashCode()",&[])? else {
+                return Err(h.throw("java.lang.VerifyError"));
+            };
+            let text = format!("{class}@{:x}", hash as u32);
             Ok(h.string(text.encode_utf16().collect()))
         }
         "java.lang.String#toString()" => Ok(receiver),

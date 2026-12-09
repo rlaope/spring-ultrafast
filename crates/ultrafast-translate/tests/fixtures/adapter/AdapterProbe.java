@@ -25,6 +25,14 @@ public class AdapterProbe {
         public int compareTo(K other) { return key - other.key; }
     }
 
+    static class HashOnly {
+        public int hashCode() { return 25; }
+    }
+
+    static class Counter extends java.util.concurrent.atomic.AtomicInteger {
+        Counter(int value) { super(value); }
+    }
+
     enum Ordered { FIRST { public int marker() { return 1; } }, SECOND }
 
     static void callbacks() {
@@ -36,6 +44,8 @@ public class AdapterProbe {
         System.out.println(java.util.Objects.equals(first, second));
         System.out.println(java.util.Objects.hashCode(first));
         System.out.println(java.util.Objects.toString(first));
+        System.out.println(java.util.Objects.toString(new HashOnly()));
+        System.out.println(java.util.Objects.toString(new Counter(37)));
         System.out.println(java.util.Comparator.<K>naturalOrder().compare(first, new K(8)));
         System.out.println(java.util.Comparator.<String>naturalOrder().compare("a", "f"));
         System.out.println(java.util.Comparator.<Integer>naturalOrder().compare(100, 20));

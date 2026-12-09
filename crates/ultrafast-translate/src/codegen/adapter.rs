@@ -14,7 +14,6 @@ use ultrafast_javac::hir::Program;
 pub(super) struct Links<'a> {
     packages: BTreeMap<&'a str, (&'a CargoSource, BTreeSet<&'a str>)>,
     pub(super) methods: String,
-    pub(super) virtuals: String,
     pub(super) setup: String,
 }
 
@@ -110,8 +109,8 @@ impl<'a> Links<'a> {
             && let Some((owner, signature)) = key.split_once('#')
         {
             add(
-                &mut self.virtuals,
-                format_args!("({owner:?}, {signature:?}) => {key:?},\n"),
+                &mut self.setup,
+                format_args!("h.register_virtual({owner:?}, {signature:?}, {path});\n"),
             );
         }
     }

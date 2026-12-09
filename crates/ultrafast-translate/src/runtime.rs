@@ -205,10 +205,32 @@ impl Heap {
     }
 
     pub fn native_virtual(&self, receiver: Value, signature: &str) -> Option<VirtualAdapter> {
-        self.native_virtual
-            .get(self.class(receiver)?)?
-            .get(signature)
-            .copied()
+        let class = self.class(receiver)?;
+        let find = |ty| self.native_virtual.get(ty)?.get(signature).copied();
+        if let Some(adapter) = find(class) {
+            return Some(adapter);
+        }
+        // An app class can inherit a mapped superclass implementation. Search
+        // superclass edges before interfaces, as recorded by heap setup.
+        let mut seen = BTreeSet::from([class]);
+        let mut pending = Vec::new();
+        self.push_native_ancestors(class, &mut pending);
+        while let Some(class) = pending.pop() {
+            if seen.insert(class) {
+                if let Some(adapter) = find(class) {
+                    return Some(adapter);
+                }
+                self.push_native_ancestors(class, &mut pending);
+            }
+        }
+        None
+    }
+
+    fn push_native_ancestors<'a>(&'a self, ty: &str, pending: &mut Vec<&'a str>) {
+        pending.extend(builtin_parent(ty));
+        if let Some(parents) = self.parents.get(ty) {
+            pending.extend(parents.iter().rev().map(String::as_str));
+        }
     }
 
     /// Register javac's runtime spelling of a declared type.
