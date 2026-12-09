@@ -1,0 +1,16 @@
+[package]
+name = "ultrafast-thymeleaf"
+description = "Native HTML template engine with the Thymeleaf Spring dialect"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ultrafast-expression = { version = "0.0.1", path = "../ultrafast-expression" }
+ultrafast-boot = { version = "0.0.1", path = "../ultrafast-boot" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-webmvc = { version = "0.0.1", path = "../ultrafast-webmvc" }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }

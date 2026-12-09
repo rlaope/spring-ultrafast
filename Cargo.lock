@@ -3926,6 +3926,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-thymeleaf"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "serde_json",
+ "ultrafast-boot",
+ "ultrafast-context",
+ "ultrafast-expression",
+ "ultrafast-webmvc",
+]
+
+[[package]]
 name = "ultrafast-translate"
 version = "0.0.1"
 dependencies = [
