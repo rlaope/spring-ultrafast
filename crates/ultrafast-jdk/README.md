@@ -19,6 +19,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `date_formatter.toml` | `DateFormatProbe` | PetClinic's `yyyy-MM-dd` pattern with the ISO calendar, year of era and EXCEEDS_PAD sign rules |
 | `optional.toml` | `OptionalProbe` | Identity, lazy branches, erased SAM calls, null rules, Object methods and original thrown-object identity |
 | `objects.toml` | `ObjectsProbe` | Reentrant equality, hash and string conversion, varargs hashing, receiver and exception identity, and null handling |
+| `lists.toml` | `ListProbe` | ArrayList and the two-element List.of overload: interfaces, bulk add, Object methods, fail-fast iteration, immutable mutation errors and typed arrays |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
