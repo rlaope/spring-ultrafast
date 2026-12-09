@@ -1,0 +1,93 @@
+name: Database CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: PostgreSQL 17 and ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: MySQL 8.4
+            image: mysql:8.4
+            scheme: mysql
+            health: mysqladmin ping --protocol=tcp --host=127.0.0.1 --silent
+          - engine: MariaDB 11.4
+            image: mariadb:11.4
+            scheme: mariadb
+            health: healthcheck.sh --connect --innodb_initialized
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ultrafast
+          POSTGRES_PASSWORD: ultrafast
+          POSTGRES_DB: ultrafast
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ultrafast -d ultrafast"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      mysql:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: ultrafast-root-ci
+          MYSQL_DATABASE: ultrafast
+          MYSQL_USER: ultrafast
+          MYSQL_PASSWORD: ultrafast-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://ultrafast:ultrafast@127.0.0.1:5432/ultrafast
+      DB_MATRIX_POSTGRES_URL: jdbc:postgresql://ultrafast:ultrafast@127.0.0.1:5432/ultrafast
+      DB_MATRIX_MYSQL_URL: jdbc:${{ matrix.scheme }}://ultrafast:ultrafast-ci@127.0.0.1:3306/ultrafast?ssl-mode=DISABLED
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install repository Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: database
+      - name: JDBC, R2DBC, ORM and JPA suites with database probes
+        run: >-
+          cargo test --locked
+          -p ultrafast-jdbc -p ultrafast-r2dbc -p ultrafast-orm -p ultrafast-data-jpa
+          --features ultrafast-jdbc/db-integration,ultrafast-r2dbc/db-integration
+          -- --nocapture
+      - uses: actions/setup-java@v4
+        if: matrix.scheme == 'mysql'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Compare committed PetClinic rows to Java H2
+        if: matrix.scheme == 'mysql'
+        shell: bash
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/h2-2.5.252.jar"
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://repo.maven.apache.org/maven2/com/h2database/h2/2.5.252/h2-2.5.252.jar' --output "$jar"
+          printf '%s  %s\n' '90b11dc413da82070ef15fc943282c1408e6ffd34fa68998335fea8603b5ff20' "$jar" | sha256sum --check
+          fixture=crates/ultrafast-jdbc/tests/h2-fixtures
+          java -cp "$jar" "$fixture/H2Oracle.java" "$fixture/petclinic-schema.sql" "$fixture/petclinic-data.sql" |
+            diff -u "$fixture/vets.tsv" -
