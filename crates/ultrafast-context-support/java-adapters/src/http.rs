@@ -71,6 +71,8 @@ pub fn authorization(heap: &mut Heap) -> JavaResult {
 fn method(heap: &mut Heap, name: &str) -> JavaResult {
     let key = format!("{METHOD}#{name}");
     heap.initialize(METHOD, |heap| {
+        // Attributed static imports may link the constants without a type site.
+        method_type(heap);
         for name in ["GET", "POST"] {
             let text = heap.intern(&name.encode_utf16().collect::<Vec<_>>());
             let method = heap.object(METHOD, &[Field::new("name", "java.lang.String")]);
@@ -370,4 +372,26 @@ fn append_text(heap: &mut Heap, output: &mut Vec<u16>, value: Value) -> JavaResu
         return Err(heap.throw("java.lang.VerifyError"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn static_method_constants_install_virtual_names_without_a_type_reference() {
+        let mut heap = Heap::default();
+        for (make, expected) in [
+            (method_get as fn(&mut Heap) -> JavaResult, "GET"),
+            (method_post, "POST"),
+        ] {
+            let method = make(&mut heap).unwrap();
+            let name = heap.invoke_virtual(method, "toString()", &[]).unwrap();
+            assert_eq!(
+                String::from_utf16(heap.string_units(name).unwrap()).unwrap(),
+                expected
+            );
+            assert_eq!(make(&mut heap).unwrap(), method);
+        }
+    }
 }
