@@ -1,0 +1,18 @@
+plugins { id 'java-gradle-plugin' }
+
+group = 'io.github.rlaope'
+version = '4.1.2'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+gradlePlugin {
+    plugins {
+        ultrafast {
+            id = 'io.github.rlaope.ultrafast'
+            implementationClass = 'io.github.rlaope.ultrafast.gradle.UltrafastPlugin'
+        }
+    }
+}

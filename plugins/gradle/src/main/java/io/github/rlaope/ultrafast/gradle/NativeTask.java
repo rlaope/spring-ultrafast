@@ -1,0 +1,99 @@
+package io.github.rlaope.ultrafast.gradle;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
+import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Classpath;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Optional;
+import org.gradle.api.tasks.OutputFile;
+import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
+
+@DisableCachingByDefault(because = "Ultrafast uses external Rust toolchains and adapter sources")
+public abstract class NativeTask extends DefaultTask {
+    @Internal public abstract DirectoryProperty getProjectDirectory();
+    @Internal public abstract DirectoryProperty getWorkDirectory();
+    @OutputFile public abstract RegularFileProperty getBinary();
+    @Classpath public abstract ConfigurableFileCollection getCompileClasspath();
+    @Classpath public abstract ConfigurableFileCollection getRuntimeClasspath();
+    @Input public abstract Property<String> getJavaRelease();
+    @Input public abstract Property<String> getJavaHome();
+    @Input public abstract Property<String> getExecutable();
+    @Input @Optional public abstract Property<String> getMainClass();
+
+    @TaskAction
+    public final void buildNative() throws IOException, InterruptedException {
+        var root = getProjectDirectory().get().getAsFile().toPath();
+        var binary = getBinary().get().getAsFile().toPath();
+        Files.deleteIfExists(binary);
+        var work = Files.createDirectories(getWorkDirectory().get().getAsFile().toPath());
+        var runtime = getRuntimeClasspath().getFiles();
+        // With one explicit CLI classpath, do not promote Gradle's compile-only
+        // artifacts to runtime facts. Missing source symbols fail in attribution.
+        var entries = new LinkedHashSet<>(getCompileClasspath().getFiles());
+        entries.retainAll(runtime);
+        entries.addAll(runtime);
+        var classpath = work.resolve("classpath.txt");
+        Files.writeString(classpath, String.join(File.pathSeparator,
+                entries.stream().map(File::getAbsolutePath).toList()));
+        var stdout = work.resolve("cli.stdout");
+        var args = new ArrayList<>(List.of(executable(root), "build", "--java", root.toString(),
+                "--out", work.resolve("gen").toString(), "--classpath", classpath.toString(),
+                "--java-release", getJavaRelease().get()));
+        if (getMainClass().isPresent()) {
+            args.addAll(List.of("--main-class", getMainClass().get()));
+        }
+        var builder = new ProcessBuilder(args).directory(root.toFile())
+                .redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(stdout.toFile());
+        builder.environment().put("JAVA_HOME", getJavaHome().get());
+        getLogger().lifecycle("Running ultrafast build for {}", root);
+        Process process;
+        try {
+            process = builder.start();
+        } catch (IOException e) {
+            throw new GradleException("Cannot launch " + args.get(0)
+                    + "; set ULTRAFAST or -Pultrafast.executable to an installed CLI", e);
+        }
+        try {
+            int status = process.waitFor();
+            if (status != 0) {
+                throw new GradleException("ultrafast build exited with status " + status);
+            }
+        } catch (InterruptedException e) {
+            process.destroy();
+            Thread.currentThread().interrupt();
+            throw e;
+        }
+        var lines = Files.readAllLines(stdout);
+        if (lines.size() != 1 || lines.get(0).isBlank()) {
+            throw new GradleException("ultrafast build did not report exactly one executable path: " + stdout);
+        }
+        var source = root.resolve(lines.get(0));
+        if (!Files.isRegularFile(source) || !Files.isExecutable(source)) {
+            throw new GradleException("ultrafast build reported a missing or non-executable file: " + source);
+        }
+        Files.createDirectories(binary.getParent());
+        Files.copy(source, binary, StandardCopyOption.COPY_ATTRIBUTES);
+        getLogger().lifecycle("Native application: {}", binary);
+    }
+
+    private String executable(Path root) {
+        String chosen = getExecutable().get();
+        // A bare command uses PATH; a path is relative to the app, not the Gradle daemon.
+        Path value = Path.of(chosen);
+        return value.getParent() != null ? root.resolve(value).toString() : chosen;
+    }
+}
