@@ -8,7 +8,14 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+[features]
+default = ["jdbc"]
+jdbc = ["dep:ultrafast-jdbc", "dep:ultrafast-tx", "dep:sqlx"]
+
 [dependencies]
+ultrafast-jdbc = { path = "../ultrafast-jdbc", optional = true }
+ultrafast-tx = { path = "../ultrafast-tx", optional = true }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"], optional = true }
 ultrafast-context = { path = "../ultrafast-context" }
 thiserror = "2"
 log = "0.4"
@@ -19,3 +26,8 @@ yaml-rust2 = "0.10"
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tempfile = "3"
+petclinic = { path = "../../apps/petclinic" }
+getrandom = "0.2"
+url = "2"
+ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+bytes = "1"

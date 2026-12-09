@@ -3,6 +3,8 @@
 
 mod condition;
 mod config;
+#[cfg(feature = "jdbc")]
+pub mod jdbc;
 
 use condition::{Configure, apply_plan};
 use std::{io::Write, sync::Arc};
@@ -54,7 +56,7 @@ pub fn configuration_properties<T: ConfigurationProperties>(
 ) -> BeanDefinition {
     BeanDefinition::builder::<T>(name)
         .factory(|bf| {
-            let env = bf.get_bean::<StandardEnvironment>()?;
+            let env = bf.inject::<StandardEnvironment>(None, None)?;
             bind::<T>(&env)
                 .map(Arc::new)
                 .map_err(|e| ultrafast_context::BeansError::User(Box::new(e)))
