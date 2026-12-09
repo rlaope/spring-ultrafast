@@ -57,6 +57,57 @@ pub fn add_attribute(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRe
     Ok(receiver)
 }
 
+pub fn model_and_view_name(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [name] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    model_and_view(heap, receiver, &[name, Value::Null])
+}
+
+pub fn add_object(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [value] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    if value == Value::Null {
+        return Err(heap.throw_with_message(
+            "java.lang.IllegalArgumentException",
+            "Model object must not be null",
+        ));
+    }
+    let Some(class) = heap.class(value).map(str::to_owned) else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let (name, plural) = if let Some(component) = class.strip_suffix("[]") {
+        (heap.java_class_name(component, true), true)
+    } else if heap.is_instance(value, "java.util.Collection") {
+        let iterator = heap.invoke_virtual(value, "iterator()", &[])?;
+        match heap.invoke_virtual(iterator, "hasNext()", &[])? {
+            Value::Boolean(false) => return Ok(receiver),
+            Value::Boolean(true) => {}
+            _ => return Err(heap.throw("java.lang.VerifyError")),
+        }
+        let element = heap.invoke_virtual(iterator, "next()", &[])?;
+        if element == Value::Null {
+            return Err(heap.throw_with_message(
+                "java.lang.IllegalStateException",
+                "Unable to peek ahead in non-empty collection - only null element found",
+            ));
+        }
+        let Some(element_class) = heap.class(element) else {
+            return Err(heap.throw("java.lang.VerifyError"));
+        };
+        (heap.java_class_name(element_class, true), true)
+    } else {
+        (heap.java_class_name(&class, true), false)
+    };
+    let mut name = super::forms::property_name(name.rsplit('$').next().unwrap_or(&name));
+    if plural {
+        name.push_str("List");
+    }
+    heap.native_mut::<View>(receiver)?.model.insert(name, value);
+    Ok(receiver)
+}
+
 pub fn model_and_view(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     let [name, model] = *args else {
         return Err(heap.throw("java.lang.VerifyError"));

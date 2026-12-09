@@ -130,7 +130,7 @@ fn record(used: &mut UsedSites, site: &AnnotationSite) {
     used.insert((site.target, site.name));
 }
 
-fn property_name(name: &str) -> String {
+pub(super) fn property_name(name: &str) -> String {
     let mut ch = name.chars();
     match ch.next() {
         Some(first)

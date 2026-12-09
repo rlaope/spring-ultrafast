@@ -83,6 +83,8 @@ def main():
             Case("tx self-invocation bypasses advice", "/probe/advice/self-save/13", 404,
                  "not found", {"label": "Direct"}),
             Case("self-invoked save committed in repository", "/probe/repo/find/13", witness="Direct"),
+            Case("class route prefix and inferred model name", "/probe/display/7/detail", witness="<p>7</p>"),
+            Case("class route alias and inferred model name", "/probe/show/19/detail", witness="<p>19</p>"),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
             cookies = {}

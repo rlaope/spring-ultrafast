@@ -47,3 +47,25 @@ descriptor = "(Ljava/lang/String;Ljava/util/Map;)V"
 crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::views::model_and_view"
 typed_arguments = [{index = 1, exact_type = "org.springframework.ui.ModelMap"}]
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.RequestMapping"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.web.servlet.ModelAndView#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::views::model_and_view_name"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.ModelAndView#addObject(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Lorg/springframework/web/servlet/ModelAndView;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::views::add_object"

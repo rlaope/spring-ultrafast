@@ -21,6 +21,7 @@ use super::{
 };
 
 pub(crate) const REST: &str = "org.springframework.web.bind.annotation.RestController";
+pub(super) const REQUEST_MAPPING: &str = "org.springframework.web.bind.annotation.RequestMapping";
 const GET: &str = "org.springframework.web.bind.annotation.GetMapping";
 const POST: &str = "org.springframework.web.bind.annotation.PostMapping";
 pub(super) type UsedSites = BTreeSet<(&'static str, &'static str)>;
@@ -73,12 +74,24 @@ fn valid_path(path: &str) -> bool {
         })
 }
 
-fn path_mappings(
+fn class_prefixes(site: &AnnotationSite) -> Result<Vec<&str>, String> {
+    let (paths, _) = mapping_paths(site, true)?;
+    if paths
+        .iter()
+        .any(|path| !path.is_empty() && !valid_path(path))
+    {
+        return Err(at(
+            site,
+            "translated class mapping requires absolute, simple paths",
+        ));
+    }
+    Ok(if paths.is_empty() { vec![""] } else { paths })
+}
+
+fn mapping_paths(
     site: &AnnotationSite,
-    verb: &HttpMethod,
-    arguments: &[RouteArgument],
-    response: Return,
-) -> Result<Vec<RequestMappingInfo>, String> {
+    class_level: bool,
+) -> Result<(Vec<&str>, Vec<&str>), String> {
     let mut paths = Vec::new();
     let mut produces = Vec::new();
     for (name, value) in site.arguments {
@@ -92,6 +105,12 @@ fn path_mappings(
                     })
                     .collect::<Result<Vec<_>, _>>()?;
                 if *name == "produces" {
+                    if class_level && !list.is_empty() {
+                        return Err(at(
+                            site,
+                            "translated class mapping supports path conditions only",
+                        ));
+                    }
                     produces = list;
                 } else if !list.is_empty() {
                     if !paths.is_empty() && paths != list {
@@ -101,6 +120,7 @@ fn path_mappings(
                 }
             }
             ("params" | "headers" | "consumes", AnnotationValue::Array([])) => {}
+            ("method", AnnotationValue::Array([])) if class_level => {}
             ("name" | "version", AnnotationValue::Constant("STRING", "")) => {}
             _ => {
                 return Err(at(
@@ -110,6 +130,43 @@ fn path_mappings(
             }
         }
     }
+    Ok((paths, produces))
+}
+
+fn path_mappings(
+    site: &AnnotationSite,
+    prefixes: &[&str],
+    verb: &HttpMethod,
+    arguments: &[RouteArgument],
+    response: Return,
+) -> Result<Vec<RequestMappingInfo>, String> {
+    let (paths, produces) = mapping_paths(site, false)?;
+    let paths = if paths.is_empty() && prefixes.iter().any(|prefix| !prefix.is_empty()) {
+        vec![""]
+    } else {
+        paths
+    };
+    if paths
+        .iter()
+        .any(|path| !path.is_empty() && !valid_path(path))
+    {
+        return Err(at(
+            site,
+            "translated method mapping requires absolute, simple paths",
+        ));
+    }
+    let paths: Vec<_> = prefixes
+        .iter()
+        .flat_map(|prefix| {
+            paths.iter().map(move |suffix| {
+                if suffix.is_empty() {
+                    (*prefix).to_owned()
+                } else {
+                    format!("{}{suffix}", prefix.trim_end_matches('/'))
+                }
+            })
+        })
+        .collect();
     if paths.is_empty()
         || paths.iter().any(|p| {
             !valid_path(p)
@@ -128,7 +185,7 @@ fn path_mappings(
     paths
         .into_iter()
         .map(|path| {
-            RequestMappingInfo::paths(&[path])
+            RequestMappingInfo::paths(&[path.as_str()])
                 .methods(std::slice::from_ref(verb))
                 .produces(&produces)
                 .build()
@@ -200,6 +257,13 @@ impl Routes {
                 }
                 continue;
             }
+            let prefixes = if let Some(mapping) = site(class.annotations, REQUEST_MAPPING) {
+                let prefixes = class_prefixes(mapping)?;
+                used.insert((mapping.target, mapping.name));
+                prefixes
+            } else {
+                vec![""]
+            };
             for method in class.methods {
                 let (mapping, verb) = match (
                     site(method.annotations, GET),
@@ -278,7 +342,7 @@ impl Routes {
                         Ok(RouteArgument::Named(argument))
                     })
                     .collect::<Result<Box<[_]>, String>>()?;
-                for info in path_mappings(mapping, &verb, &arguments, response)? {
+                for info in path_mappings(mapping, &prefixes, &verb, &arguments, response)? {
                     if routes.iter().any(|prior| prior.info == info) {
                         return Err(at(mapping, "duplicate translated request mapping"));
                     }
