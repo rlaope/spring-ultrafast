@@ -9,6 +9,8 @@ pub mod charset;
 pub mod class;
 pub mod collections;
 pub mod comparator;
+#[cfg(feature = "jdk-full-case")]
+pub mod full_case;
 pub mod function;
 #[cfg(feature = "jdk-hash-data")]
 pub mod hash;

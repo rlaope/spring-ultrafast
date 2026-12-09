@@ -124,6 +124,11 @@ fn case_matches_openjdk() {
 }
 
 #[test]
+fn full_case_matches_openjdk() {
+    golden("FullCaseProbe");
+}
+
+#[test]
 fn zones_match_openjdk() {
     golden("ZoneProbe");
 }

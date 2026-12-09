@@ -9,6 +9,7 @@ repository.workspace = true
 
 [features]
 jdk-case-data = []
+jdk-full-case = []
 jdk-hash-data = []
 jdk-sort-data = []
 jdk-zone-data = []

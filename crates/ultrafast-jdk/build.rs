@@ -1,6 +1,8 @@
 fn main() {
     #[cfg(feature = "jdk-case-data")]
     export("case", "case_table.rs");
+    #[cfg(feature = "jdk-full-case")]
+    export("full-case", "full_case_table.rs");
     #[cfg(feature = "jdk-hash-data")]
     export("hash", "hash_sizing.rs");
     #[cfg(feature = "jdk-sort-data")]
@@ -11,6 +13,7 @@ fn main() {
 
 #[cfg(any(
     feature = "jdk-case-data",
+    feature = "jdk-full-case",
     feature = "jdk-hash-data",
     feature = "jdk-sort-data",
     feature = "jdk-zone-data"
@@ -18,7 +21,11 @@ fn main() {
 fn export(mode: &str, filename: &str) {
     use std::{env, path::PathBuf, process::Command};
 
-    let source = "build/ExportJdkData.java";
+    let source = if mode == "full-case" {
+        "build/ExportCaseData.java"
+    } else {
+        "build/ExportJdkData.java"
+    };
     println!("cargo:rerun-if-changed={source}");
     println!("cargo:rerun-if-env-changed=JAVA_HOME");
     println!("cargo:rerun-if-env-changed=PATH");
@@ -47,8 +54,27 @@ fn export(mode: &str, filename: &str) {
         }
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
-    let status = Command::new(&java)
-        .args(["--source", "17", source, mode])
+    let mut command = Command::new(&java);
+    if mode == "full-case" {
+        for name in ["java.lang", "sun.text", "sun.util.locale"] {
+            command.arg(format!("--add-opens=java.base/{name}=ALL-UNNAMED"));
+        }
+        for variable in [
+            "JAVA_TOOL_OPTIONS",
+            "JDK_JAVA_OPTIONS",
+            "_JAVA_OPTIONS",
+            "LC_ALL",
+            "LC_CTYPE",
+            "LANG",
+        ] {
+            println!("cargo:rerun-if-env-changed={variable}");
+        }
+    }
+    command.args(["--source", "17", source]);
+    if mode != "full-case" {
+        command.arg(mode);
+    }
+    let status = command
         .arg(out.join(filename))
         .status()
         .unwrap_or_else(|error| panic!("could not launch {}: {error}", java.display()));

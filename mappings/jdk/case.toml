@@ -7,3 +7,35 @@ descriptor = "(Ljava/lang/String;)Z"
 rust = "ultrafast_jdk::case::equals_ignore_case"
 crate = "ultrafast-jdk"
 feature = "jdk-case-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#toLowerCase()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::full_case::lower"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#toLowerCase(java.util.Locale)"
+descriptor = "(Ljava/util/Locale;)Ljava/lang/String;"
+rust = "ultrafast_jdk::full_case::lower"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#toUpperCase()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::full_case::upper"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#toUpperCase(java.util.Locale)"
+descriptor = "(Ljava/util/Locale;)Ljava/lang/String;"
+rust = "ultrafast_jdk::full_case::upper"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"

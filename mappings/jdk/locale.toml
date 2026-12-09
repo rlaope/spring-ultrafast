@@ -34,3 +34,46 @@ symbol = "java.util.Locale#toString()"
 descriptor = "()Ljava/lang/String;"
 rust = "ultrafast_jdk::locale::text"
 crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "field"
+symbol = "java.util.Locale#ROOT"
+descriptor = "Ljava/util/Locale;"
+static = true
+rust = "ultrafast_jdk::locale::root"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.Locale#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+rust = "ultrafast_jdk::locale::initialize"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.Locale#<init>(java.lang.String,java.lang.String)"
+descriptor = "(Ljava/lang/String;Ljava/lang/String;)V"
+rust = "ultrafast_jdk::locale::initialize"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Locale#getDefault()"
+descriptor = "()Ljava/util/Locale;"
+static = true
+rust = "ultrafast_jdk::locale::get_default"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Locale#setDefault(java.util.Locale)"
+descriptor = "(Ljava/util/Locale;)V"
+static = true
+rust = "ultrafast_jdk::locale::set_default"
+crate = "ultrafast-jdk"
+feature = "jdk-full-case"

@@ -12,7 +12,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `charset.toml` | `CharsetProbe` | Standard UTF-8 singleton, supplementary characters, unpaired surrogate replacement, independent byte arrays |
 | `time.toml` | `TimeProbe` | ISO `LocalDate`, clock and normalized epoch `Instant`, calendar bounds, formatting, equality and hashes |
 | `locale.toml` | `LocaleProbe` | `Locale.ENGLISH` and the Java object protocol through both declared and erased receiver types |
-| `case.toml` | `CaseProbe` | Simple Unicode case equality, supplementary and unpaired UTF-16, null, version-specific mappings |
+| `case.toml`, `locale.toml` | `CaseProbe`, `FullCaseProbe` | Simple Unicode case equality and full String casing; expansions, Greek final sigma at word boundaries, Lithuanian, Turkish and Azeri rules, supplementary and unpaired UTF-16, per-heap default locale changes, identity and null exceptions |
 | `zones.toml` | `ZoneProbe` | Region IDs and aliases, fixed and prefixed offsets, historical and recurring transitions, DST gaps and overlaps, epoch round trips, Object protocol and exception classes |
 | `math.toml` | `MathProbe` | BigInteger arithmetic beyond 64 bits, scaled BigDecimal factories and comparison, extreme scales, caches, object protocol and null arguments |
 | `atomic.toml` | `AtomicProbe` | AtomicInteger construction, volatile set/get, get-and-update, compare-and-set, signed wraparound and receiver identity |
@@ -48,6 +48,15 @@ time, not `systemDefault`, local-time resolution, or the general `ZoneRules` API
 selects `jdk-case-data`, which exports simple case data from the build JDK
 (`JAVA_HOME`, or `java` on `PATH`). It embeds that table in the binary;
 no Java installation or locale query is needed at runtime for this method.
+
+`jdk-full-case` exports the build JDK's full character mappings, the context
+properties used by `ConditionalSpecialCasing`, and its word-break automata and
+Thai dictionary. Lower and upper casing run over UTF-16, including lone
+surrogates. The default locale starts with the producing JDK's startup locale
+(including its locale properties); `Locale.setDefault(Locale)` changes the
+locale used by no-argument casing on the translated heap. Explicit locales
+always take precedence. The binary does not query a JVM or rediscover another
+host's startup locale when moved to that host.
 
 Run `cargo test --locked -p ultrafast-jdk -- --nocapture` with Java 17 or
 newer (`JAVA_HOME` or `PATH`). The golden runner uses javac attribution and
