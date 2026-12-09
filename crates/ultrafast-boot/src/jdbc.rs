@@ -103,6 +103,14 @@ pub fn register(plan: Plan, resources: SqlResources) -> Plan {
                 new_data_source(&env).map_err(bean_error)
             })]
         })
+        .validate_at_build(|env| {
+            if env.contains_property("spring.datasource.url")
+                || env.contains_property("spring.datasource.hikari.jdbc-url")
+            {
+                data_source_options(env)?;
+            }
+            Ok(())
+        })
         .when(Condition::MissingBeans(vec![
             BeanSelector::of::<DataSource>(),
         ])),
@@ -214,6 +222,13 @@ fn hikari<T: std::str::FromStr>(
 }
 
 fn new_data_source(env: &StandardEnvironment) -> Result<DataSource, BootError> {
+    let (pg, pool) = data_source_options(env)?;
+    Ok(DataSource::from_pool(pool.connect_lazy_with(pg)))
+}
+
+fn data_source_options(
+    env: &StandardEnvironment,
+) -> Result<(PgConnectOptions, PgPoolOptions), BootError> {
     let url = env
         .get_property("spring.datasource.hikari.jdbc-url")?
         .or(env.get_property("spring.datasource.url")?)
@@ -288,7 +303,7 @@ fn new_data_source(env: &StandardEnvironment) -> Result<DataSource, BootError> {
             })
         });
     }
-    Ok(DataSource::from_pool(pool.connect_lazy_with(pg)))
+    Ok((pg, pool))
 }
 
 fn scripts(env: &StandardEnvironment, resources: &SqlResources) -> Result<Vec<String>, BootError> {

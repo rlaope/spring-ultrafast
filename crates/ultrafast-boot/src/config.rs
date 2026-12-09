@@ -291,6 +291,9 @@ impl BootEnvironment {
                         add(&env, name, pairs.clone());
                     }
                 }
+                Source::Random => env
+                    .property_sources()
+                    .add_first(crate::random::RandomValues),
                 Source::SystemEnvironment => {
                     let mut pairs = if self.ignore_system_environment {
                         Vec::new()

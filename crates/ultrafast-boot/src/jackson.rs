@@ -118,6 +118,7 @@ pub fn register(plan: Plan) -> Plan {
                 ]
             },
         )
+        .validate_at_build(|env| JacksonCodec::from_environment(env).map(|_| ()))
         .when(Condition::MissingBeans(vec![
             BeanSelector::of::<JacksonCodec>(),
             BeanSelector::Name("jacksonJsonHttpMessageConverter".into()),

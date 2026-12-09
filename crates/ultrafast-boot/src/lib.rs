@@ -11,6 +11,7 @@ pub mod jackson;
 pub mod jdbc;
 pub mod logging;
 pub mod messages;
+mod random;
 #[cfg(feature = "validation")]
 pub mod validation;
 #[cfg(feature = "webmvc")]

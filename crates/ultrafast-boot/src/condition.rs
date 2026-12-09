@@ -148,6 +148,8 @@ impl Condition {
     }
 }
 
+type BuildValidation = Box<dyn Fn(&StandardEnvironment) -> Result<(), BootError> + Send + Sync>;
+
 /// One link-time registered factory group. `define` produces definitions, not instances.
 pub struct AutoConfiguration {
     name: String,
@@ -155,6 +157,8 @@ pub struct AutoConfiguration {
     before: Vec<String>,
     after: Vec<String>,
     conditions: Vec<Condition>,
+    validators: Vec<BuildValidation>,
+    origin: Option<(String, usize)>,
     define: Box<dyn Fn() -> Vec<BeanDefinition> + Send + Sync>,
 }
 
@@ -169,9 +173,39 @@ impl AutoConfiguration {
             before: Vec::new(),
             after: Vec::new(),
             conditions: Vec::new(),
+            validators: Vec::new(),
+            origin: None,
             define: Box::new(define),
         }
     }
+    /// The original source location supplied by the translator, not a generated Rust path.
+    pub fn origin(mut self, source: impl Into<String>, line: usize) -> Self {
+        self.origin = Some((source.into(), line));
+        self
+    }
+
+    /// Register a pure preflight for an input that can be checked without creating a bean.
+    pub fn validate_at_build(
+        mut self,
+        validate: impl Fn(&StandardEnvironment) -> Result<(), BootError> + Send + Sync + 'static,
+    ) -> Self {
+        self.validators.push(Box::new(validate));
+        self
+    }
+
+    fn diagnostic(&self, error: BootError) -> BootError {
+        if let Some((file, line)) = &self.origin {
+            BootError::Config(crate::unsupported(
+                "UF0100",
+                &error.to_string(),
+                file,
+                *line,
+            ))
+        } else {
+            error
+        }
+    }
+
     pub fn before(mut self, name: impl Into<String>) -> Self {
         self.before.push(name.into());
         self
@@ -284,13 +318,22 @@ impl Plan {
         env: &StandardEnvironment,
         factory: &DefaultListableBeanFactory,
     ) -> Result<Vec<String>, BootError> {
-        self.apply(env, factory)
+        self.select(env, factory, true)
     }
 
     pub(crate) fn apply(
         &self,
         env: &StandardEnvironment,
         factory: &DefaultListableBeanFactory,
+    ) -> Result<Vec<String>, BootError> {
+        self.select(env, factory, false)
+    }
+
+    fn select(
+        &self,
+        env: &StandardEnvironment,
+        factory: &DefaultListableBeanFactory,
+        build: bool,
     ) -> Result<Vec<String>, BootError> {
         let mut selected = Vec::new();
         let exclude = env.get_property_or("spring.autoconfigure.exclude", "")?;
@@ -303,9 +346,15 @@ impl Plan {
                 continue;
             }
             for condition in &cfg.conditions {
-                if !condition.matches(self, env, factory)? {
+                let matched = condition
+                    .matches(self, env, factory)
+                    .map_err(|error| if build { cfg.diagnostic(error) } else { error })?;
+                if !matched {
                     continue 'config;
                 }
+            }
+            for validate in &cfg.validators {
+                validate(env).map_err(|error| if build { cfg.diagnostic(error) } else { error })?;
             }
             for def in (cfg.define)() {
                 if ultrafast_context::ProfileCondition::accepts(&def, env)? {

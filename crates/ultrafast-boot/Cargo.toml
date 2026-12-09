@@ -39,12 +39,12 @@ log = { version = "0.4", features = ["std"] }
 serde = "1"
 serde_json = "1"
 yaml-rust2 = "0.10"
+getrandom = "0.2"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tempfile = "3"
 petclinic = { path = "../../apps/petclinic" }
-getrandom = "0.2"
 url = "2"
 ultrafast-webmvc = { path = "../ultrafast-webmvc" }
 bytes = "1"

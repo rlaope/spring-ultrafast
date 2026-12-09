@@ -84,6 +84,7 @@ pub fn register(plan: Plan, resources: WebResources) -> Plan {
             ]
         },
     )
+    .validate_at_build(|env| ServerProperties::from_environment(env).map(|_| ()))
     .when(Condition::Web(Some(WebApplication::Servlet)));
     super::jackson::register(plan.configuration(config))
 }
