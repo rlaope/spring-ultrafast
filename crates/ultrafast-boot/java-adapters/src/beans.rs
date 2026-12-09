@@ -160,6 +160,7 @@ impl Beans {
                 .or_else(|| site(class.annotations, COMPONENT))
                 .or_else(|| site(class.annotations, SERVICE))
                 .or_else(|| site(class.annotations, super::servlet::REST))
+                .or_else(|| site(class.annotations, super::views::CONTROLLER))
                 .or_else(|| site(class.annotations, super::responses::ADVICE));
             if class.name != primary.name && stereotype.is_none() {
                 continue;
@@ -181,6 +182,7 @@ impl Beans {
                 bean_name(class)
             };
             if site(class.annotations, super::servlet::REST).is_some()
+                || site(class.annotations, super::views::CONTROLLER).is_some()
                 || site(class.annotations, super::responses::ADVICE).is_some()
             {
                 beans.controllers.insert(name.clone(), class);

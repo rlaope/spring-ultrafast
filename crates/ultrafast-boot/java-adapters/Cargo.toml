@@ -12,4 +12,5 @@ publish = false
 ultrafast-boot = { path = "..", default-features = false, features = ["jdbc", "webmvc"] }
 ultrafast-context = { path = "../../ultrafast-context" }
 ultrafast-spring-adapters = { path = "../../ultrafast-context-support/java-adapters" }
+ultrafast-thymeleaf = { path = "../../ultrafast-thymeleaf" }
 ultrafast-translate = { path = "../../ultrafast-translate" }

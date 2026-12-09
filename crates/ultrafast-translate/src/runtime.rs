@@ -70,11 +70,23 @@ pub struct MemberId<'a> {
     pub descriptor: &'a str,
 }
 
+/// Link the generated live view without requiring expression dependencies in
+/// the Java heap crate. The renderer and generator agree on the boxed value.
+pub type ViewFactory = fn(Box<dyn AppHost>) -> Result<Box<dyn AppView>, String>;
+
+pub trait AppView: Send {
+    fn value(&self, value: Value) -> Result<Box<dyn Any + Send + Sync>, String>;
+    fn into_host(self: Box<Self>) -> Result<Box<dyn AppHost>, String>;
+}
+
 /// An isolated translated application. Use the heap entry points to reenter
 /// Java when a method adapter already receives `&mut Heap`.
 pub trait AppHost: Send {
     fn heap(&mut self) -> &mut Heap;
     fn metadata(&self) -> &'static AppMetadata;
+    fn view_factory(&self) -> Option<ViewFactory> {
+        None
+    }
     fn construct(&mut self, class: &str, descriptor: &str, args: &[Value]) -> JavaResult {
         self.heap().app_construct(class, descriptor, args)
     }

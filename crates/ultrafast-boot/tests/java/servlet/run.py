@@ -46,6 +46,9 @@ def main():
             Case("typed advice", "/probe/result/-1", 404),
             Case("form response status", "/probe/result/7?source=query", 201,
                  form={"phrase": "<New & Name>", "source": "body"}),
+            Case("view with ModelAndView", "/probe/model/map"),
+            Case("view with Model", "/probe/model/name"),
+            Case("view retains the original heap", "/probe/model/map"),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
             jvm = [exchange(port, case, {}) for case in cases]
@@ -59,11 +62,12 @@ def main():
         )]
         expected += [(200, b"found"), (404, b""), (404, b"not found"),
                      (201, b"7:<New & Name>:query,body")]
+        expected += [(200, f"<!DOCTYPE html>\n<p>{index}</p>\n".encode()) for index in range(1, 4)]
         if [(status, body) for status, _, _, body in jvm] != expected:
             raise SystemExit(f"JVM did not observe the expected startup state: {jvm!r}")
         if native != jvm:
             raise SystemExit(f"Servlet differential failed:\nJVM: {jvm!r}\nNative: {native!r}")
-        print(f"{len(cases)} servlet cases identical: live bean state, form POST, response entity and typed advice")
+        print(f"{len(cases)} servlet cases identical: live models, form POST, responses and typed advice")
 
         source = app / "src/main/java/servletprobe/ServletProbe.java"
         original = source.read_text(encoding="utf-8")
@@ -77,6 +81,20 @@ def main():
         print("Unsupported servlet handler rejected at its annotation before final build")
 
         source.write_text(original, encoding="utf-8")
+        view_source = source.with_name("ViewPages.java")
+        view_original = view_source.read_text(encoding="utf-8")
+        view_source.write_text(view_original.replace('new ModelAndView("live", model)',
+                                          'new ModelAndView("live", (java.util.Map<String, Object>) model)'),
+                          encoding="utf-8")
+        bad_map = subprocess.run([*command[:-1], work / "invalid-model"], cwd=work, env=env,
+                                 capture_output=True, text=True)
+        if bad_map.returncode == 0 or not all(token in bad_map.stderr for token in (
+                "UF0001 unsupported org.springframework.web.servlet.ModelAndView#<init>",
+                "servletprobe/ViewPages.java:", "requires attributed type org.springframework.ui.ModelMap",
+                "issues/new?template=unsupported-api.yml")):
+            raise SystemExit(f"unsupported model constructor argument was not rejected: {bad_map.stderr}")
+        print("Unsupported model constructor argument rejected at its call site")
+        view_source.write_text(view_original, encoding="utf-8")
         schema = app / "src/main/resources/schema.sql"
         schema.write_text("-- original schema origin\nCREATE VIEW unsupported AS SELECT 1;\n", encoding="utf-8")
         invalid_sql = subprocess.run([*command[:-1], work / "invalid-sql"], cwd=work, env=env,

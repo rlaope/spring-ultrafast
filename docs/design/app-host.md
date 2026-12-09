@@ -47,7 +47,10 @@ the existing execution. `value(Value)` wraps a reference from that execution;
 getters borrow only for the duration of the Java call. Nested properties wrap
 returned references in the same scope. `into_host()` returns ownership and
 invalidates all outstanding views, including any clones retained by a
-resolver. Do not render from a Java callback that already borrows the heap;
+resolver. The generated host exposes this factory to MVC via `AppHost::view_factory`;
+`AppView` erases the expression value type at the adapter boundary so the heap
+crate does not depend on SpEL. The servlet request owner always reclaims the
+host after rendering, including on template errors. Do not render from a Java callback that already borrows the heap;
 reentrant property access fails rather than deadlocking. Never convert the
 controller's model to JSON to make rendering easier. A getter failure fails
 the render rather than being replaced by null. The HTTP boundary serializes
@@ -299,10 +302,10 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult;
 one `ApplicationLaunch` in the heap using a heap-local context reference;
 the generated runner consumes that launch only on successful main return.
 The servlet handoff supplies the original host to descriptor-selected MVC
-handlers. The current HTTP golden covers text/plain GET handlers, scalar path
-and query binding, and bean identity across requests. It does not establish
-form handling, view rendering from the dispatcher, transactions, or repository
-support.
+handlers. The HTTP golden covers scalar path/query/form values, status and
+exception advice, `Model`/`ModelMap`/`ModelAndView`, and live view getter side
+effects across requests. This does not establish full form bean binding,
+transactions, or repository support.
 
 `SpelObject`/live getters use the existing generated property bridge; a
 conversion to JSON is not a substitute for the live Java object.

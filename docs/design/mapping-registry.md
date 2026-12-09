@@ -67,6 +67,20 @@ Use `throw_with_message` for a newly thrown exception with Rust text.
 
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
+## Restrict a mapping to attributed argument types
+
+A static method or constructor may also limit a direct argument to an exact
+javac expression type (not the formal descriptor and not a dynamic cast):
+
+```toml
+typed_arguments = [{ index = 1, exact_type = "org.springframework.ui.ModelMap" }]
+```
+
+For example, the native `ModelAndView(String, Map)` mapping currently consumes
+the MVC `ModelMap` representation, not arbitrary `Map` implementations. A
+`Map`-typed variable or constructor reference with no attributable argument
+fails with UF0001 at the source site rather than linking the general overload.
+
 ## Restrict a mapping to compile-time values
 
 A static method or constructor can require one or more constant arguments:

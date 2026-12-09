@@ -1,0 +1,171 @@
+//! Model values remain Java references until the dispatcher renders a view.
+use std::{collections::BTreeMap, io};
+use ultrafast_boot::{
+    Plan, unsupported,
+    web::mvc::{HandlerError, Reply, Request, dispatcher::request_locale},
+};
+use ultrafast_thymeleaf::{
+    Model, Resources, Value as SpelValue,
+    spring::{self, ThymeleafViewResolver},
+};
+use ultrafast_translate::runtime::{AppHost, AppMetadata, Heap, JavaResult, Value};
+
+pub(super) const CONTROLLER: &str = "org.springframework.stereotype.Controller";
+const MODEL: &str = "org.springframework.ui.Model";
+const MAP: &str = "org.springframework.ui.ModelMap";
+const EXTENDED: &str = "org.springframework.ui.ExtendedModelMap";
+const BINDING_MODEL: &str = "org.springframework.validation.support.BindingAwareModelMap";
+const MAV: &str = "org.springframework.web.servlet.ModelAndView";
+pub(super) const MAV_DESCRIPTOR: &str = "Lorg/springframework/web/servlet/ModelAndView;";
+
+pub(super) type Attributes = BTreeMap<String, Value>;
+struct View {
+    name: String,
+    model: Attributes,
+}
+
+pub fn model_type(heap: &mut Heap) {
+    heap.set_parents(MODEL, &["java.lang.Object"]);
+    model_map_type(heap);
+    heap.set_parents(EXTENDED, &[MAP, MODEL]);
+    heap.set_parents(BINDING_MODEL, &[EXTENDED]);
+}
+
+pub fn model_map_type(heap: &mut Heap) {
+    heap.set_parents(MAP, &["java.util.LinkedHashMap", "java.util.Map"]);
+}
+
+pub fn model_and_view_type(heap: &mut Heap) {
+    heap.set_parents(MAV, &["java.lang.Object"]);
+}
+
+pub(super) fn string(heap: &mut Heap, value: Value) -> JavaResult<String> {
+    let Some(units) = heap.string_units(value) else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    String::from_utf16(units).map_err(|err| {
+        heap.throw_with_message("java.lang.IllegalArgumentException", &err.to_string())
+    })
+}
+
+pub fn add_attribute(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [name, value] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let name = string(heap, name)?;
+    attributes(heap, receiver)?.insert(name, value);
+    Ok(receiver)
+}
+
+pub fn model_and_view(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [name, model] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let name = string(heap, name)?;
+    // The mapped constructor requires an attributed ModelMap argument. Copy
+    // the map, not its values; later Java getter calls see the same objects.
+    let model = if model == Value::Null {
+        Attributes::new()
+    } else {
+        attributes(heap, model)?.clone()
+    };
+    heap.set_native(receiver, View { name, model })?;
+    Ok(Value::Void)
+}
+
+pub(super) fn new_model(heap: &mut Heap) -> JavaResult {
+    model_type(heap);
+    let model = heap.object(BINDING_MODEL, &[]);
+    heap.set_native(model, Attributes::new())?;
+    Ok(model)
+}
+
+pub(super) fn attributes(heap: &mut Heap, model: Value) -> JavaResult<&mut Attributes> {
+    heap.native_mut::<Attributes>(model)
+}
+
+pub(super) struct Render {
+    pub(super) name: String,
+    pub(super) model: Attributes,
+}
+
+impl Render {
+    pub(super) fn extract(
+        heap: &mut Heap,
+        model: Value,
+        value: Value,
+        model_and_view: bool,
+    ) -> JavaResult<Self> {
+        if model_and_view {
+            let view = heap.native_mut::<View>(value)?;
+            let name = view.name.clone();
+            let overrides = view.model.clone();
+            let mut model = attributes(heap, model)?.clone();
+            model.extend(overrides);
+            Ok(Self { name, model })
+        } else {
+            let name = string(heap, value)?;
+            let model = attributes(heap, model)?.clone();
+            Ok(Self { name, model })
+        }
+    }
+
+    pub(super) fn reply(
+        self,
+        owner: &mut Option<Box<dyn AppHost>>,
+        resolver: &ThymeleafViewResolver,
+        request: &Request,
+    ) -> Result<Reply, HandlerError> {
+        let factory = owner
+            .as_ref()
+            .and_then(|host| host.view_factory())
+            .ok_or_else(|| io::Error::other("generated application has no live view factory"))?;
+        let host = owner
+            .take()
+            .ok_or_else(|| io::Error::other("lost translated application execution"))?;
+        let scope = factory(host).map_err(io::Error::other)?;
+        let result = (|| {
+            let mut model = Model::default();
+            for (key, value) in self.model {
+                let view = scope.value(value).map_err(io::Error::other)?;
+                let view = view
+                    .downcast::<SpelValue>()
+                    .map_err(|_| io::Error::other("mismatched generated expression ABI"))?;
+                model = model.with(key, *view);
+            }
+            let rendered = resolver.render_model(&self.name, request, model)?;
+            Ok::<_, HandlerError>(Reply::bytes(rendered.body, Some(rendered.content_type)))
+        })();
+        *owner = Some(scope.into_host().map_err(io::Error::other)?);
+        result.map(|reply| {
+            reply.with_header(
+                "Content-Language",
+                request_locale(request).unwrap_or_else(|| "en".into()),
+            )
+        })
+    }
+}
+
+pub(super) fn register(plan: Plan, metadata: &AppMetadata) -> Result<Plan, String> {
+    let mut resources = Resources::default();
+    let mut origins = spring::PropertyOrigins::new();
+    for resource in metadata.resources {
+        let source = || {
+            std::str::from_utf8(resource.bytes)
+                .map_err(|err| unsupported("UF0110", &err.to_string(), resource.origin, 1))
+        };
+        if resource.path.ends_with(".html") {
+            resources = resources.packaged(resource.path, source()?);
+        }
+        if resource.path == "application.properties" {
+            for (line, entry) in source()?.lines().enumerate() {
+                if let Some((key, _)) = entry.split_once('=')
+                    && key.trim().starts_with("spring.thymeleaf.")
+                {
+                    origins.insert(key.trim().into(), (resource.origin.into(), line + 1));
+                }
+            }
+        }
+    }
+    Ok(spring::register_with_origins(plan, resources, origins))
+}

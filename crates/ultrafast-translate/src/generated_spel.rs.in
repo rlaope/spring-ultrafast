@@ -59,6 +59,24 @@ impl ViewScope {
             .ok_or_else(|| ExpressionException::new("Java view scope expired"))
     }
 }
+pub(super) fn app_view(host: Box<dyn AppHost>) -> Result<Box<dyn super::runtime::AppView>, String> {
+    ViewScope::new(host)
+        .map(|scope| Box::new(scope) as Box<dyn super::runtime::AppView>)
+        .map_err(|error| error.to_string())
+}
+
+impl super::runtime::AppView for ViewScope {
+    fn value(&self, value: Value) -> Result<Box<dyn Any + Send + Sync>, String> {
+        ViewScope::value(self, value)
+            .map(|value| Box::new(value) as Box<dyn Any + Send + Sync>)
+            .map_err(|error| error.to_string())
+    }
+
+    fn into_host(self: Box<Self>) -> Result<Box<dyn AppHost>, String> {
+        ViewScope::into_host(*self).map_err(|error| error.to_string())
+    }
+}
+
 impl Drop for ViewScope {
     fn drop(&mut self) {
         let host = self

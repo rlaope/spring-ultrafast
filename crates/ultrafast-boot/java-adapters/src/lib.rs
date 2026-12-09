@@ -10,6 +10,7 @@ mod jdbc;
 mod responses;
 mod servlet;
 pub mod validation;
+pub mod views;
 
 use std::{collections::BTreeMap, sync::Arc};
 use ultrafast_boot::{
@@ -199,7 +200,6 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 | "org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration"
                 | "org.springframework.data.jpa.repository.JpaRepository"
                 | "org.springframework.boot.actuate.endpoint.EndpointId"
-                | "org.thymeleaf.spring6.SpringTemplateEngine"
         )
     }) {
         return Err(unsupported_site(
@@ -257,6 +257,20 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 .origin(file, line),
         );
     let (plan, jdbc) = jdbc::add_jdbc(plan, metadata, annotation)?;
+    let plan = if servlet.as_ref().is_some_and(servlet::Routes::has_views) {
+        if !ultrafast_thymeleaf::spring::REQUIRED_CLASSES
+            .into_iter()
+            .all(has_class)
+        {
+            return Err(unsupported_site(
+                annotation,
+                "translated view handlers require the Thymeleaf servlet starter",
+            ));
+        }
+        views::register(plan, metadata)?
+    } else {
+        plan
+    };
     Ok(Inputs {
         primary,
         annotation,
@@ -273,6 +287,7 @@ fn validate_environment(
     annotation: &AnnotationSite,
     servlet: bool,
     jdbc: bool,
+    thymeleaf: bool,
     env: &StandardEnvironment,
 ) -> Result<(), String> {
     let setting_error = |what: &str| unsupported_site(annotation, what);
@@ -284,6 +299,15 @@ fn validate_environment(
         return Err(setting_error(&format!(
             "spring.main.web-application-type={selected} does not match the linked {web} application"
         )));
+    }
+    if thymeleaf
+        && !env
+            .get_property_as_or("spring.thymeleaf.enabled", true)
+            .map_err(|e| setting_error(&e.to_string()))?
+    {
+        return Err(setting_error(
+            "translated view handlers require spring.thymeleaf.enabled=true",
+        ));
     }
     if jdbc {
         for key in ["spring.datasource.url", "spring.datasource.hikari.jdbc-url"] {
@@ -354,6 +378,10 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         inputs.annotation,
         inputs.servlet.is_some(),
         inputs.jdbc,
+        inputs
+            .servlet
+            .as_ref()
+            .is_some_and(servlet::Routes::has_views),
         &env,
     )?;
     let factory = DefaultListableBeanFactory::new();
@@ -469,6 +497,10 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
         inputs.annotation,
         inputs.servlet.is_some(),
         inputs.jdbc,
+        inputs
+            .servlet
+            .as_ref()
+            .is_some_and(servlet::Routes::has_views),
         &active_env,
     )
     .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
@@ -542,7 +574,16 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
     let (bound, routes) = state.servlet.take().ok_or("no prepared servlet")?;
     let runtime = state.runtime.take().ok_or("no prepared servlet runtime")?;
     let beans = std::mem::take(&mut state.beans);
-    let dispatcher = routes.build(host, &beans)?;
+    let resolver = if routes.has_views() {
+        Some(
+            context
+                .get_bean::<ultrafast_thymeleaf::spring::ThymeleafViewResolver>()
+                .map_err(|error| error.to_string())?,
+        )
+    } else {
+        None
+    };
+    let dispatcher = routes.build(host, &beans, resolver)?;
     bound
         .serve(&runtime, context, dispatcher)
         .map_err(|e| e.to_string())

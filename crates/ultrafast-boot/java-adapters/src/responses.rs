@@ -12,7 +12,7 @@ use super::{
 
 pub(crate) const ADVICE: &str = "org.springframework.web.bind.annotation.ControllerAdvice";
 const EXCEPTION: &str = "org.springframework.web.bind.annotation.ExceptionHandler";
-const BODY: &str = "org.springframework.web.bind.annotation.ResponseBody";
+pub(super) const BODY: &str = "org.springframework.web.bind.annotation.ResponseBody";
 const STATUS: &str = "org.springframework.web.bind.annotation.ResponseStatus";
 const STRING: &str = "Ljava/lang/String;";
 const ENTITY: &str = "Lorg/springframework/http/ResponseEntity;";

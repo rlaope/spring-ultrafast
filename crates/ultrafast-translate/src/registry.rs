@@ -81,6 +81,16 @@ pub struct Mapping {
     pub sam: Option<Sam>,
     #[serde(default)]
     pub constant_arguments: Vec<ConstantArgument>,
+    #[serde(default)]
+    pub typed_arguments: Vec<TypedArgument>,
+}
+
+/// A supported attributed expression type at a direct call site.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TypedArgument {
+    pub index: usize,
+    pub exact_type: String,
 }
 
 /// An allowed set of compile-time values at a zero-based argument index.
@@ -109,6 +119,27 @@ fn constant_kind(parameter_type: &str) -> Option<&'static str> {
 impl Mapping {
     fn parameter_types(&self) -> Option<&str> {
         self.symbol.split_once('(')?.1.strip_suffix(')')
+    }
+
+    fn typed_constraints_valid(&self) -> bool {
+        if self.typed_arguments.is_empty() {
+            return true;
+        }
+        if !(self.kind == Kind::Constructor || self.kind == Kind::Method && self.is_static) {
+            return false;
+        }
+        let Some(parameters) = self.parameter_types() else {
+            return false;
+        };
+        let mut indices = BTreeSet::new();
+        self.typed_arguments.iter().all(|arg| {
+            indices.insert(arg.index)
+                && !arg.exact_type.is_empty()
+                && parameters
+                    .split(',')
+                    .nth(arg.index)
+                    .is_some_and(|p| !p.is_empty())
+        })
     }
 
     fn constant_constraints_valid(&self) -> bool {
@@ -220,6 +251,7 @@ impl Registry {
                 preflight: None,
                 sam: None,
                 constant_arguments: Vec::new(),
+                typed_arguments: Vec::new(),
             },
         );
     }
@@ -288,6 +320,7 @@ impl Registry {
                 })
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
                 || !entry.constant_constraints_valid()
+                || !entry.typed_constraints_valid()
                 || entry.rust.starts_with("intrinsic::")
                 || entry.package.as_deref().is_some_and(|package| {
                     !package
@@ -646,7 +679,7 @@ pub(crate) fn constant_diagnostics(program: &Program, registry: &Registry) -> Ve
             let Some(mapping) = registry.get(&key) else {
                 continue;
             };
-            if mapping.constant_arguments.is_empty() {
+            if mapping.constant_arguments.is_empty() && mapping.typed_arguments.is_empty() {
                 continue;
             }
             let arguments = node
@@ -655,6 +688,25 @@ pub(crate) fn constant_diagnostics(program: &Program, registry: &Registry) -> Ve
                 .filter(|edge| edge.role == "Arguments")
                 .map(|edge| &edge.node)
                 .collect::<Vec<_>>();
+            for requirement in &mapping.typed_arguments {
+                let argument = arguments.get(requirement.index).copied();
+                if argument.and_then(|arg| arg.ty.as_deref())
+                    == Some(requirement.exact_type.as_str())
+                {
+                    continue;
+                }
+                let mut diagnostic = Diagnostic::external(
+                    argument.unwrap_or(node),
+                    &unit.path,
+                    key.kind.clone(),
+                    format!(
+                        "{} (argument {} requires attributed type {})",
+                        key.symbol, requirement.index, requirement.exact_type
+                    ),
+                );
+                diagnostic.descriptor.clone_from(&key.descriptor);
+                errors.push(diagnostic);
+            }
             for requirement in &mapping.constant_arguments {
                 let expected = mapping
                     .parameter_types()

@@ -14,7 +14,8 @@ use ultrafast_translate::runtime::{
 use super::{
     arguments::Argument,
     beans::site,
-    responses::{ADVICE, Advice, ExceptionHandlers, Response},
+    responses::{ADVICE, Advice, ExceptionHandlers, Response, handler_error},
+    views::{self, CONTROLLER},
 };
 
 pub(crate) const REST: &str = "org.springframework.web.bind.annotation.RestController";
@@ -30,8 +31,20 @@ struct Route {
     bean: String,
     member: MemberId<'static>,
     info: RequestMappingInfo,
-    arguments: Box<[Argument]>,
-    response: Response,
+    arguments: Box<[RouteArgument]>,
+    response: Return,
+}
+
+#[derive(Clone, Copy)]
+enum RouteArgument {
+    Named(Argument),
+    Model,
+}
+
+#[derive(Clone, Copy)]
+enum Return {
+    Body(Response),
+    View { model_and_view: bool },
 }
 
 pub(super) fn at(site: &AnnotationSite, message: &str) -> String {
@@ -52,7 +65,8 @@ fn valid_path(path: &str) -> bool {
 fn path_mappings(
     site: &AnnotationSite,
     verb: &HttpMethod,
-    arguments: &[Argument],
+    arguments: &[RouteArgument],
+    response: Return,
 ) -> Result<Vec<RequestMappingInfo>, String> {
     let mut paths = Vec::new();
     let mut produces = Vec::new();
@@ -86,10 +100,14 @@ fn path_mappings(
         }
     }
     if paths.is_empty()
-        || paths
-            .iter()
-            .any(|p| !valid_path(p) || arguments.iter().any(|arg| !arg.matches_path(p)))
-        || !produces.is_empty() && produces != ["text/plain"]
+        || paths.iter().any(|p| {
+            !valid_path(p)
+                || arguments
+                    .iter()
+                    .any(|arg| matches!(arg, RouteArgument::Named(arg) if !arg.matches_path(p)))
+        })
+        || !produces.is_empty()
+            && (produces != ["text/plain"] || matches!(response, Return::View { .. }))
     {
         return Err(at(
             site,
@@ -109,6 +127,12 @@ fn path_mappings(
 }
 
 impl Routes {
+    pub fn has_views(&self) -> bool {
+        self.routes
+            .iter()
+            .any(|route| matches!(route.response, Return::View { .. }))
+    }
+
     pub fn plan<'a>(
         controllers: impl Iterator<Item = (&'a str, &'static ClassMetadata)>,
     ) -> Result<(Self, UsedSites), String> {
@@ -118,8 +142,9 @@ impl Routes {
         let mut advice_seen = false;
         for (bean, class) in controllers {
             let rest = site(class.annotations, REST);
+            let controller = site(class.annotations, CONTROLLER);
             let error_handler = site(class.annotations, ADVICE);
-            let Some(stereotype) = rest.or(error_handler) else {
+            let Some(stereotype) = rest.or(controller).or(error_handler) else {
                 continue;
             };
             if class.superclass.is_some_and(|c| c != "java.lang.Object")
@@ -131,7 +156,10 @@ impl Routes {
                 ));
             }
             if let Some(error_handler) = error_handler {
-                if rest.is_some() || std::mem::replace(&mut advice_seen, true) {
+                if rest.is_some()
+                    || controller.is_some()
+                    || std::mem::replace(&mut advice_seen, true)
+                {
                     return Err(at(
                         error_handler,
                         "translated MVC supports one independent global advice bean",
@@ -175,17 +203,50 @@ impl Routes {
                         ));
                     }
                 };
-                let response = Response::plan(method, mapping, true, &mut used)?;
+                let response = if rest.is_some()
+                    || site(method.annotations, super::responses::BODY).is_some()
+                    || method
+                        .id
+                        .descriptor
+                        .ends_with(")Lorg/springframework/http/ResponseEntity;")
+                {
+                    Return::Body(Response::plan(method, mapping, rest.is_some(), &mut used)?)
+                } else {
+                    let model_and_view = method
+                        .id
+                        .descriptor
+                        .split_once(')')
+                        .is_some_and(|(_, ret)| ret == views::MAV_DESCRIPTOR);
+                    if method.modifiers & (0x0002 | 0x0008 | 0x0400) != 0
+                        || !model_and_view && !method.id.descriptor.ends_with(")Ljava/lang/String;")
+                    {
+                        return Err(at(
+                            mapping,
+                            "translated view requires an accessible String or ModelAndView handler",
+                        ));
+                    }
+                    Return::View { model_and_view }
+                };
                 let arguments = method
                     .parameters
                     .iter()
                     .map(|parameter| {
+                        if matches!(response, Return::View { .. })
+                            && parameter.annotations.is_empty()
+                            && matches!(
+                                parameter.descriptor,
+                                "Lorg/springframework/ui/Model;"
+                                    | "Lorg/springframework/ui/ModelMap;"
+                            )
+                        {
+                            return Ok(RouteArgument::Model);
+                        }
                         let (argument, annotation) = Argument::plan(parameter, mapping)?;
                         used.insert((annotation.target, annotation.name));
-                        Ok(argument)
+                        Ok(RouteArgument::Named(argument))
                     })
                     .collect::<Result<Box<[_]>, String>>()?;
-                for info in path_mappings(mapping, &verb, &arguments)? {
+                for info in path_mappings(mapping, &verb, &arguments, response)? {
                     if routes.iter().any(|prior| prior.info == info) {
                         return Err(at(mapping, "duplicate translated request mapping"));
                     }
@@ -207,9 +268,11 @@ impl Routes {
         self,
         host: Box<dyn AppHost>,
         beans: &BTreeMap<String, Value>,
+        resolver: Option<Arc<ultrafast_thymeleaf::spring::ThymeleafViewResolver>>,
     ) -> Result<Dispatcher, String> {
-        // Every request takes the same owner. No heap borrow spans HTTP I/O.
-        let host = Arc::new(Mutex::new(host));
+        // A view temporarily takes the same owner while this request lock is held.
+        // Java references and the lock never cross an async I/O boundary.
+        let host = Arc::new(Mutex::new(Some(host)));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
         let mut dispatcher = DispatcherBuilder::new();
         for Route {
@@ -226,6 +289,7 @@ impl Routes {
             let execution = Arc::clone(&host);
             let advice = Arc::clone(&advice);
             let arguments = Arc::from(arguments);
+            let resolver = resolver.clone();
             let handler = HandlerMethod {
                 name: format!("{}#{}{}", member.class, member.name, member.descriptor),
                 mapping: info.clone(),
@@ -233,22 +297,49 @@ impl Routes {
                 invoke: Arc::new(move |invocation| {
                     let execution = Arc::clone(&execution);
                     let advice = Arc::clone(&advice);
-                    let arguments: Arc<[Argument]> = Arc::clone(&arguments);
+                    let arguments: Arc<[RouteArgument]> = Arc::clone(&arguments);
+                    let resolver = resolver.clone();
                     Box::pin(async move {
-                        let values = arguments
-                            .iter()
-                            .map(|arg| arg.resolve(&invocation))
-                            .collect::<Result<Vec<_>, _>>()?;
-                        let mut host = execution.lock().map_err(|_| {
+                        let mut owner = execution.lock().map_err(|_| {
                             std::io::Error::other("translated application heap poisoned")
                         })?;
-                        let args: Vec<_> = values
-                            .into_iter()
-                            .map(|value| value.in_heap(host.heap()))
-                            .collect();
-                        match host.invoke(member, Some(receiver), &args) {
-                            Ok(value) => response.reply(host.heap(), value),
-                            Err(thrown) => advice.resolve(host.as_mut(), thrown),
+                        let host = owner.as_mut().ok_or_else(|| {
+                            std::io::Error::other("missing translated application heap")
+                        })?;
+                        let model = if matches!(response, Return::View { .. }) {
+                            views::new_model(host.heap())
+                                .map_err(|thrown| handler_error(host.heap(), thrown))?
+                        } else {
+                            Value::Null
+                        };
+                        let args = arguments
+                            .iter()
+                            .map(|arg| match arg {
+                                RouteArgument::Named(arg) => arg
+                                    .resolve(&invocation)
+                                    .map(|value| value.in_heap(host.heap())),
+                                RouteArgument::Model => Ok(model),
+                            })
+                            .collect::<Result<Vec<_>, _>>()?;
+                        let value = match host.invoke(member, Some(receiver), &args) {
+                            Ok(value) => value,
+                            Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                        };
+                        match response {
+                            Return::Body(response) => response.reply(host.heap(), value),
+                            Return::View { model_and_view } => {
+                                let render = views::Render::extract(
+                                    host.heap(),
+                                    model,
+                                    value,
+                                    model_and_view,
+                                )
+                                .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                let resolver = resolver.as_deref().ok_or_else(|| {
+                                    std::io::Error::other("missing Thymeleaf view resolver")
+                                })?;
+                                render.reply(&mut owner, resolver, &invocation.request)
+                            }
                         }
                     })
                 }),
