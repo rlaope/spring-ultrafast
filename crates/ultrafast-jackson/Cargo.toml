@@ -1,0 +1,18 @@
+[package]
+name = "ultrafast-jackson"
+description = "Jackson 3 JSON adapters for the translated Java heap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+serde = "1"
+serde_json = { version = "1", features = ["raw_value"] }
+ultrafast-jdk = { path = "../ultrafast-jdk", version = "0.0.1", features = ["jdk-hash-data", "jdk-zone-data"] }
+ultrafast-translate = { path = "../ultrafast-translate", version = "0.0.1" }
+
+[dev-dependencies]
+ultrafast-javac = { path = "../ultrafast-javac", version = "0.0.1" }
