@@ -207,6 +207,7 @@ pub struct Response {
     status: HttpStatusCode,
     headers: HttpHeaders,
     body: Bytes,
+    mvc_error: bool,
 }
 
 impl Default for Response {
@@ -215,6 +216,7 @@ impl Default for Response {
             status: HttpStatusCode::from(200u16),
             headers: HttpHeaders::new(),
             body: Bytes::new(),
+            mvc_error: false,
         }
     }
 }
@@ -244,6 +246,13 @@ impl Response {
     pub fn set_header(&mut self, name: &str, value: impl Into<String>) {
         self.headers.set(name, value);
     }
+    /// Whether MVC resolved a framework exception into this response.
+    pub fn is_mvc_error(&self) -> bool {
+        self.mvc_error
+    }
+    pub(crate) fn mark_mvc_error(&mut self) {
+        self.mvc_error = true;
+    }
     /// The body written so far.
     pub fn body(&self) -> &Bytes {
         &self.body
@@ -259,6 +268,7 @@ impl Response {
     /// Clears status, body and headers except those in `keep` (Spring: `response.reset()`
     /// keeps nothing; MVC keeps headers set by interceptors when resolving exceptions).
     pub(crate) fn reset_body(&mut self) {
+        self.mvc_error = false;
         self.body = Bytes::new();
         self.headers.remove(HttpHeaders::CONTENT_TYPE);
         self.headers.remove(HttpHeaders::CONTENT_LENGTH);

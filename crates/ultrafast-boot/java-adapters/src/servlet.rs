@@ -7,12 +7,13 @@ use ultrafast_boot::{
     messages::MessageSource,
     unsupported,
     web::mvc::{
-        Dispatcher, DispatcherBuilder, HandlerMethod, RequestMappingInfo, Response as HttpResponse,
-        web::HttpMethod,
+        Dispatcher, DispatcherBuilder, HandlerError, HandlerMethod, Invocation, RequestMappingInfo,
+        Response as HttpResponse, web::HttpMethod,
     },
 };
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, MemberId, Value,
+    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, Heap, MemberId, Thrown,
+    Value,
 };
 
 use super::{
@@ -26,8 +27,7 @@ use super::{
 
 pub(crate) const REST: &str = "org.springframework.web.bind.annotation.RestController";
 pub(super) const REQUEST_MAPPING: &str = "org.springframework.web.bind.annotation.RequestMapping";
-const GET: &str = "org.springframework.web.bind.annotation.GetMapping";
-const POST: &str = "org.springframework.web.bind.annotation.PostMapping";
+use ultrafast_mvc_host::pageable;
 pub(super) type UsedSites = BTreeSet<(&'static str, &'static str)>;
 
 pub(crate) struct Routes {
@@ -37,6 +37,7 @@ pub(crate) struct Routes {
     formatters: super::formatters::Plan,
     pub(super) security: Option<super::security::Security>,
     pub(super) cors: super::cors::Plan,
+    pub(super) pageable_customizer: Option<String>,
 }
 struct Route {
     bean: String,
@@ -48,14 +49,51 @@ struct Route {
     factories: Arc<[super::model::Factory]>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum RouteArgument {
+    Body(Arc<super::body::Body>),
+    Pageable,
     Named(Argument),
     Principal(super::principal::Argument),
     Model,
     Form(usize),
     Errors(usize),
     Redirect,
+}
+
+enum ArgumentError {
+    Java(Thrown),
+    Mvc(HandlerError),
+}
+
+impl RouteArgument {
+    fn resolve(
+        &self,
+        heap: &mut Heap,
+        invocation: &Invocation,
+        pageable: &pageable::Resolver,
+        messages: Option<&dyn MessageSource>,
+    ) -> Result<Value, ArgumentError> {
+        match self {
+            Self::Named(argument) => argument
+                .resolve(invocation)
+                .map_err(ArgumentError::Mvc)?
+                .in_heap(heap)
+                .map_err(ArgumentError::Java),
+            Self::Principal(argument) => argument.resolve(heap).map_err(ArgumentError::Java),
+            Self::Body(body) => body
+                .resolve(heap, &invocation.request, messages)
+                .map_err(ArgumentError::Java),
+            Self::Pageable => {
+                let (page, size) = pageable.page_and_size(&invocation.request);
+                ultrafast_data_host::page_request_of(heap, &[Value::Int(page), Value::Int(size)])
+                    .map_err(ArgumentError::Java)
+            }
+            _ => Err(ArgumentError::Mvc(
+                std::io::Error::other("translated request argument requires a view context").into(),
+            )),
+        }
+    }
 }
 
 struct Execution {
@@ -87,7 +125,7 @@ fn valid_path(path: &str) -> bool {
 }
 
 fn class_prefixes(site: &AnnotationSite) -> Result<Vec<&str>, String> {
-    let (paths, _) = mapping_paths(site, true)?;
+    let (paths, _, _) = mapping_paths(site, true)?;
     if paths
         .iter()
         .any(|path| !path.is_empty() && !valid_path(path))
@@ -100,12 +138,15 @@ fn class_prefixes(site: &AnnotationSite) -> Result<Vec<&str>, String> {
     Ok(if paths.is_empty() { vec![""] } else { paths })
 }
 
+type MappingConditions<'a> = (Vec<&'a str>, Vec<&'a str>, Vec<&'a str>);
+
 fn mapping_paths(
     site: &AnnotationSite,
     class_level: bool,
-) -> Result<(Vec<&str>, Vec<&str>), String> {
+) -> Result<MappingConditions<'_>, String> {
     let mut paths = Vec::new();
     let mut produces = Vec::new();
+    let mut params = Vec::new();
     for (name, value) in site.arguments {
         match (*name, value) {
             ("value" | "path" | "produces", AnnotationValue::Array(values)) => {
@@ -131,7 +172,33 @@ fn mapping_paths(
                     paths = list;
                 }
             }
-            ("params" | "headers" | "consumes", AnnotationValue::Array([])) => {}
+            ("params", AnnotationValue::Array(values)) => {
+                if class_level && !values.is_empty() {
+                    return Err(at(
+                        site,
+                        "translated class mapping supports path conditions only",
+                    ));
+                }
+                for value in *values {
+                    match value {
+                        AnnotationValue::Constant("STRING", name)
+                            if !name.is_empty()
+                                && name.bytes().all(|c| {
+                                    c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-')
+                                }) =>
+                        {
+                            params.push(*name)
+                        }
+                        _ => {
+                            return Err(at(
+                                site,
+                                "translated params requires simple parameter presence conditions",
+                            ));
+                        }
+                    }
+                }
+            }
+            ("headers" | "consumes", AnnotationValue::Array([])) => {}
             ("method", AnnotationValue::Array([])) if class_level => {}
             ("name" | "version", AnnotationValue::Constant("STRING", "")) => {}
             _ => {
@@ -142,7 +209,7 @@ fn mapping_paths(
             }
         }
     }
-    Ok((paths, produces))
+    Ok((paths, produces, params))
 }
 
 fn path_mappings(
@@ -153,7 +220,7 @@ fn path_mappings(
     response: &Return,
     factories: &[super::model::Factory],
 ) -> Result<Vec<RequestMappingInfo>, String> {
-    let (paths, produces) = mapping_paths(site, false)?;
+    let (paths, produces, params) = mapping_paths(site, false)?;
     let paths = if paths.is_empty() && prefixes.iter().any(|prefix| !prefix.is_empty()) {
         vec![""]
     } else {
@@ -203,6 +270,7 @@ fn path_mappings(
             }
             RequestMappingInfo::paths(&[path.as_str()])
                 .methods(std::slice::from_ref(verb))
+                .params(&params)
                 .produces(&produces)
                 .build()
                 .map_err(|e| at(site, &e))
@@ -255,10 +323,12 @@ impl Routes {
                 }
                 let before = advice.len();
                 for method in class.methods {
-                    if let Some(handler) = Advice::plan(bean, method, error_handler, &mut used)? {
+                    if let Some(handler) =
+                        Advice::plan(bean, method, Some(error_handler), &mut used)?
+                    {
                         if advice
                             .iter()
-                            .any(|prior| prior.exception() == handler.exception())
+                            .any(|prior| !prior.local && prior.exception() == handler.exception())
                         {
                             return Err(at(
                                 error_handler,
@@ -283,21 +353,25 @@ impl Routes {
             } else {
                 vec![""]
             };
-            let factories: Arc<[_]> = super::model::plan(class, &mut used)?.into();
+            let factories: Arc<[_]> = super::model::plan(metadata, class, &mut used)?.into();
             for method in class.methods {
-                let (mapping, verb) = match (
-                    site(method.annotations, GET),
-                    site(method.annotations, POST),
-                ) {
-                    (Some(get), None) => (get, HttpMethod::GET),
-                    (None, Some(post)) => (post, HttpMethod::POST),
-                    (None, None) => continue,
-                    (Some(get), Some(_)) => {
+                let mapping = ultrafast_mvc_host::route_mapping(method)?;
+                if let Some(handler) = Advice::plan(bean, method, None, &mut used)? {
+                    if mapping.is_some()
+                        || advice.iter().any(|prior| {
+                            prior.bean == bean && prior.exception() == handler.exception()
+                        })
+                    {
                         return Err(at(
-                            get,
-                            "multiple request mapping annotations on one handler",
+                            stereotype,
+                            "ambiguous translated local exception handler",
                         ));
                     }
+                    advice.push(handler);
+                    continue;
+                }
+                let Some((mapping, verb)) = mapping else {
+                    continue;
                 };
                 let response = if rest.is_some()
                     || site(method.annotations, super::responses::BODY).is_some()
@@ -340,6 +414,7 @@ impl Routes {
                     }
                     Arc::from([])
                 };
+                let mut body_found = false;
                 let arguments = method
                     .parameters
                     .iter()
@@ -378,7 +453,16 @@ impl Routes {
                             used.insert((annotation.target, annotation.name));
                             return Ok(RouteArgument::Principal(principal));
                         }
-                        let (argument, annotation) = Argument::plan(parameter, mapping)?;
+                        if let Some(body) = super::body::Body::plan(metadata, parameter, &mut used)? {
+                            if std::mem::replace(&mut body_found, true) || matches!(response, Return::View { .. }) {
+                                return Err(at(mapping, "translated MVC requires one body consumer on a response-body route"));
+                            }
+                            return Ok(RouteArgument::Body(Arc::new(body)));
+                        }
+                        if parameter.descriptor == pageable::PAGEABLE_DESCRIPTOR && parameter.annotations.is_empty() {
+                            return Ok(RouteArgument::Pageable);
+                        }
+                        let (argument, annotation) = Argument::plan(metadata, parameter, mapping)?;
                         used.insert((annotation.target, annotation.name));
                         Ok(RouteArgument::Named(argument))
                     })
@@ -410,6 +494,7 @@ impl Routes {
                 formatters,
                 security: None,
                 cors: super::cors::Plan::default(),
+                pageable_customizer: None,
             },
             used,
         ))
@@ -449,6 +534,17 @@ impl Routes {
                     .into(),
             );
         }
+        let pageable = match self.pageable_customizer.as_deref() {
+            Some(name) => {
+                let customizer = *beans
+                    .get(name)
+                    .ok_or_else(|| format!("unregistered pageable customizer {name}"))?;
+                pageable::Resolver::install(host.heap(), customizer)
+                    .map_err(|thrown| handler_error(host.heap(), thrown).to_string())?
+            }
+            None => pageable::Resolver::default(),
+        };
+        let pageable = Arc::new(pageable);
         let host = Arc::new(Mutex::new(Execution {
             host: Some(host),
             sessions: Sessions::new(context_path),
@@ -474,6 +570,8 @@ impl Routes {
                 .get(&bean)
                 .ok_or_else(|| format!("unregistered controller {bean}"))?;
             let name = format!("{}#{}{}", member.class, member.name, member.descriptor);
+            let pageable = Arc::clone(&pageable);
+            let messages = messages.clone();
             if self.security.is_some() {
                 let Return::Body(response) = response else {
                     return Err("translated security requires a response-body route".into());
@@ -483,33 +581,21 @@ impl Routes {
                     Box::new(move |heap, invocation| {
                         let mut args = Vec::with_capacity(arguments.len());
                         for argument in &arguments {
-                            let value = match argument {
-                                RouteArgument::Named(argument) => {
-                                    match argument.resolve(invocation) {
-                                        Ok(value) => value.in_heap(heap),
-                                        Err(error) => return Ok(Err(error)),
-                                    }
-                                }
-                                RouteArgument::Principal(principal) => match principal.resolve(heap)
+                            match argument.resolve(heap, invocation, &pageable, messages.as_deref())
+                            {
+                                Ok(value) => args.push(value),
+                                Err(ArgumentError::Mvc(error)) => return Ok(Err(error)),
+                                Err(ArgumentError::Java(thrown))
+                                    if ultrafast_security_host::dsl::is_security_exception(
+                                        heap, thrown,
+                                    ) =>
                                 {
-                                    Ok(value) => value,
-                                    Err(thrown)
-                                        if ultrafast_security_host::dsl::is_security_exception(
-                                            heap, thrown,
-                                        ) =>
-                                    {
-                                        return Err(thrown);
-                                    }
-                                    Err(thrown) => return Ok(advice.resolve_in_heap(heap, thrown)),
-                                },
-                                _ => {
-                                    return Ok(Err(std::io::Error::other(
-                                        "translated secured route has a non-body argument",
-                                    )
-                                    .into()));
+                                    return Err(thrown);
                                 }
-                            };
-                            args.push(value);
+                                Err(ArgumentError::Java(thrown)) => {
+                                    return Ok(advice.resolve_in_heap(heap, receiver, thrown));
+                                }
+                            }
                         }
                         let result = match heap.app_invoke(member, Some(receiver), &args) {
                             Ok(value) => response.reply(heap, value, Some(&invocation.request)),
@@ -520,7 +606,7 @@ impl Routes {
                             {
                                 return Err(thrown);
                             }
-                            Err(thrown) => advice.resolve_in_heap(heap, thrown),
+                            Err(thrown) => advice.resolve_in_heap(heap, receiver, thrown),
                         };
                         Ok(result)
                     })
@@ -547,7 +633,6 @@ impl Routes {
             let advice = Arc::clone(&advice);
             let arguments = Arc::from(arguments);
             let resolver = resolver.clone();
-            let messages = messages.clone();
             let handler = HandlerMethod {
                 name,
                 mapping: info.clone(),
@@ -561,6 +646,7 @@ impl Routes {
                     let factories = Arc::clone(&factories);
                     let response = response.clone();
                     let messages = messages.clone();
+                    let pageable = Arc::clone(&pageable);
                     Box::pin(async move {
                         tokio::task::block_in_place(move || {
                             let mut execution = execution.lock().map_err(|_| {
@@ -610,7 +696,9 @@ impl Routes {
                                         }
                                         request.set_resolved_locale(outcome.tag);
                                     }
-                                    Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                    Err(thrown) => {
+                                        return advice.resolve(host.as_mut(), receiver, thrown);
+                                    }
                                 }
                             }
                             let model = if matches!(response, Return::View { .. }) {
@@ -648,7 +736,9 @@ impl Routes {
                                     messages.as_deref(),
                                 ) {
                                     Ok(values) => values,
-                                    Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                    Err(thrown) => {
+                                        return advice.resolve(host.as_mut(), receiver, thrown);
+                                    }
                                 };
                                 views::put(host.heap(), model, form.name.clone(), value)
                                     .map_err(|thrown| handler_error(host.heap(), thrown))?;
@@ -665,25 +755,33 @@ impl Routes {
                                 }
                                 form_values.push((value, errors));
                             }
-                            let args = arguments
-                                .iter()
-                                .map(|arg| match arg {
-                                    RouteArgument::Named(arg) => arg
-                                        .resolve(&invocation)
-                                        .map(|value| value.in_heap(host.heap())),
-                                    RouteArgument::Principal(_) => Err(std::io::Error::other(
-                                        "principal resolver requires mounted security",
-                                    )
-                                    .into()),
-                                    RouteArgument::Model => Ok(model),
-                                    RouteArgument::Form(index) => Ok(form_values[*index].0),
-                                    RouteArgument::Errors(index) => Ok(form_values[*index].1),
-                                    RouteArgument::Redirect => Ok(redirect),
-                                })
-                                .collect::<Result<Vec<_>, _>>()?;
+                            let mut args = Vec::with_capacity(arguments.len());
+                            for argument in arguments.iter() {
+                                let value = match argument {
+                                    RouteArgument::Model => model,
+                                    RouteArgument::Form(index) => form_values[*index].0,
+                                    RouteArgument::Errors(index) => form_values[*index].1,
+                                    RouteArgument::Redirect => redirect,
+                                    other => match other.resolve(
+                                        host.heap(),
+                                        &invocation,
+                                        &pageable,
+                                        messages.as_deref(),
+                                    ) {
+                                        Ok(value) => value,
+                                        Err(ArgumentError::Mvc(error)) => return Err(error),
+                                        Err(ArgumentError::Java(thrown)) => {
+                                            return advice.resolve(host.as_mut(), receiver, thrown);
+                                        }
+                                    },
+                                };
+                                args.push(value);
+                            }
                             let value = match host.invoke(member, Some(receiver), &args) {
                                 Ok(value) => value,
-                                Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                Err(thrown) => {
+                                    return advice.resolve(host.as_mut(), receiver, thrown);
+                                }
                             };
                             match response {
                                 Return::Body(response) => {

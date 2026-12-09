@@ -1,7 +1,8 @@
 //! Named values resolved by Spring MVC before entering the Java heap.
 use ultrafast_boot::web::mvc::{HandlerError, Invocation, MvcError, args};
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, Heap, ParameterMetadata, Value,
+    AnnotationSite, AnnotationValue, AppMetadata, Heap, JavaResult, MemberId, Origin,
+    ParameterMetadata, Value,
 };
 
 const QUERY: &str = "org.springframework.web.bind.annotation.RequestParam";
@@ -15,6 +16,7 @@ enum Type {
     BoxedInt,
     Long,
     Boolean,
+    FromString(MemberId<'static>),
 }
 
 #[derive(Clone, Copy)]
@@ -29,16 +31,19 @@ pub(super) struct Argument {
 pub(super) enum Resolved {
     Text(String),
     BoxedInt(i32),
+    FromString(MemberId<'static>, String),
     Value(Value),
 }
 impl Resolved {
-    pub fn in_heap(self, heap: &mut Heap) -> Value {
+    pub fn in_heap(self, heap: &mut Heap) -> JavaResult {
         match self {
-            Self::Text(s) => heap.string(s.encode_utf16().collect()),
-            Self::BoxedInt(value) => heap
-                .box_primitive(Value::Int(value))
-                .expect("Integer boxing"),
-            Self::Value(value) => value,
+            Self::Text(s) => Ok(heap.string(s.encode_utf16().collect())),
+            Self::BoxedInt(value) => heap.box_primitive(Value::Int(value)),
+            Self::FromString(member, text) => {
+                let value = heap.string(text.encode_utf16().collect());
+                heap.app_construct(member.class, member.descriptor, &[value])
+            }
+            Self::Value(value) => Ok(value),
         }
     }
 }
@@ -70,6 +75,7 @@ pub(super) fn java_number(raw: &str) -> Option<i64> {
 
 impl Argument {
     pub fn plan(
+        metadata: &AppMetadata,
         parameter: &'static ParameterMetadata,
         handler: &AnnotationSite,
     ) -> Result<(Self, &'static AnnotationSite), String> {
@@ -92,7 +98,42 @@ impl Argument {
             "Ljava/lang/Integer;" => Type::BoxedInt,
             "J" => Type::Long,
             "Z" => Type::Boolean,
-            _ => return Err(at(site, "unsupported translated MVC argument type")),
+            descriptor => {
+                let class = descriptor
+                    .strip_prefix('L')
+                    .and_then(|desc| desc.strip_suffix(';'))
+                    .map(|desc| desc.replace('/', "."));
+                let constructor = class
+                    .as_deref()
+                    .and_then(|binary| {
+                        metadata.classes.iter().find(|class| {
+                            class.binary_name == binary
+                                && matches!(class.origin, Origin::Source { .. })
+                                && class.enclosing.is_none()
+                                && class.modifiers & (0x0200 | 0x0400) == 0
+                        })
+                    })
+                    .filter(|class| {
+                        !class.methods.iter().any(|method| {
+                            matches!(method.id.name, "valueOf" | "of" | "from")
+                                && method.modifiers & 0x0008 != 0
+                                && method.parameters.len() == 1
+                                && method.parameters[0].descriptor == "Ljava/lang/String;"
+                        })
+                    })
+                    .and_then(|class| {
+                        class.methods.iter().find(|method| {
+                            method.id.name == "<init>"
+                                && method.id.descriptor == "(Ljava/lang/String;)V"
+                                && method.modifiers & 0x0001 != 0
+                        })
+                    });
+                Type::FromString(
+                    constructor
+                        .ok_or_else(|| at(site, "unsupported translated MVC argument type"))?
+                        .id,
+                )
+            }
         };
         let mut name = None;
         let mut required = true;
@@ -125,7 +166,10 @@ impl Argument {
         let Some(name) = name.or(parameter.name) else {
             return Err(at(site, "translated MVC argument requires a name"));
         };
-        if !required && default.is_none() && !matches!(ty, Type::Text | Type::BoxedInt) {
+        if !required
+            && default.is_none()
+            && !matches!(ty, Type::Text | Type::BoxedInt | Type::FromString(_))
+        {
             return Err(at(
                 site,
                 "optional primitive MVC argument requires an explicit default",
@@ -189,6 +233,7 @@ impl Argument {
         };
         let value = match self.ty {
             Type::Text => return Ok(Resolved::Text(raw)),
+            Type::FromString(member) => return Ok(Resolved::FromString(member, raw)),
             Type::BoxedInt => {
                 return java_number(&raw)
                     .and_then(|v| i32::try_from(v).ok())

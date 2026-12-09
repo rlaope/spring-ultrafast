@@ -1,6 +1,8 @@
 //! Controller @ModelAttribute factory methods that populate the live view model.
 use ultrafast_boot::web::mvc::{HandlerError, Invocation};
-use ultrafast_translate::runtime::{AnnotationSite, ClassMetadata, Heap, MemberId, Value};
+use ultrafast_translate::runtime::{
+    AnnotationSite, AppMetadata, ClassMetadata, Heap, MemberId, Value,
+};
 
 use super::{
     arguments::Argument,
@@ -23,6 +25,7 @@ enum Input {
 }
 
 pub(super) fn plan(
+    metadata: &AppMetadata,
     controller: &ClassMetadata,
     used: &mut UsedSites,
 ) -> Result<Vec<Factory>, String> {
@@ -70,7 +73,7 @@ pub(super) fn plan(
             {
                 arguments.push(Input::Model);
             } else {
-                let (arg, annotation) = Argument::plan(param, annotation)?;
+                let (arg, annotation) = Argument::plan(metadata, param, annotation)?;
                 used.insert((annotation.target, annotation.name));
                 arguments.push(Input::Named(arg));
             }
@@ -114,7 +117,10 @@ impl Factory {
             .arguments
             .iter()
             .map(|arg| match arg {
-                Input::Named(arg) => arg.resolve(inv).map(|value| value.in_heap(heap)),
+                Input::Named(arg) => arg
+                    .resolve(inv)?
+                    .in_heap(heap)
+                    .map_err(|e| handler_error(heap, e)),
                 Input::Model => Ok(model),
             })
             .collect::<Result<Vec<_>, _>>()?;

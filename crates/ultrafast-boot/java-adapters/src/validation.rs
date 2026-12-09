@@ -2,11 +2,11 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, AppMetadata, Heap, JavaResult, MemberId, Origin, Retention,
-    Value,
+    AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, FieldMetadata, Heap, JavaResult,
+    MemberId, MethodMetadata, Origin, Retention, Value,
 };
 
 const VALID: &str = "jakarta.validation.Valid";
@@ -26,6 +26,7 @@ enum Check {
     NotNull,
     Size(i32, i32),
     Telephone,
+    Email,
     Cascade,
 }
 
@@ -98,10 +99,16 @@ fn rule(site: &AnnotationSite, descriptor: Option<&str>) -> Result<Rule, String>
         {
             Check::Telephone
         }
+        Some("Email")
+            if string("regexp") == Some(".*")
+                && matches!(value("flags"), Some(AnnotationValue::Array([]))) =>
+        {
+            Check::Email
+        }
         None if site.name == VALID => Check::Cascade,
         _ => return Err(reject(site, "constraint or constraint options")),
     };
-    if let (Some(descriptor), Check::NotBlank | Check::Size(_, _) | Check::Telephone) =
+    if let (Some(descriptor), Check::NotBlank | Check::Size(_, _) | Check::Telephone | Check::Email) =
         (descriptor, check)
         && descriptor != "Ljava/lang/String;"
     {
@@ -158,6 +165,113 @@ pub fn validate(
     installed_plan(heap)?.validate(heap, bean, groups, lookup)
 }
 
+fn record_copy(
+    class: &ClassMetadata,
+    method: &MethodMetadata,
+    parameter: Option<usize>,
+    annotation: &AnnotationSite,
+) -> bool {
+    if class.superclass != Some("java.lang.Record") {
+        return false;
+    }
+    let components = || {
+        class
+            .fields
+            .iter()
+            .filter(|field| field.modifiers & 0x001a == 0x0012)
+    };
+    let same = |field: &FieldMetadata| {
+        field.annotations.iter().any(|site| {
+            site.name == annotation.name
+                && site.retention == annotation.retention
+                && site.arguments == annotation.arguments
+                && site.file == annotation.file
+        })
+    };
+    match parameter {
+        Some(index) if method.id.name == "<init>" => {
+            let fields = components().collect::<Vec<_>>();
+            fields.len() == method.parameters.len()
+                && fields.iter().zip(method.parameters).all(|(field, param)| {
+                    param.name == Some(field.id.name) && param.descriptor == field.id.descriptor
+                })
+                && fields.get(index).is_some_and(|field| same(field))
+        }
+        None if method.parameters.is_empty() && method.origin == class.origin => {
+            components().any(|field| {
+                method.id.name == field.id.name
+                    && method.id.descriptor.strip_prefix("()") == Some(field.id.descriptor)
+                    && same(field)
+            })
+        }
+        _ => false,
+    }
+}
+
+/// Register the constraints actually consumed by this MVC argument plan.
+pub(super) fn consume(
+    metadata: &AppMetadata,
+    class: &str,
+    source: &AnnotationSite,
+    used: &mut super::servlet::UsedSites,
+) -> Result<(), String> {
+    let mut pending = vec![class.to_owned()];
+    let mut seen = BTreeSet::new();
+    while let Some(name) = pending.pop() {
+        if !seen.insert(name.clone()) {
+            continue;
+        }
+        let class = metadata
+            .classes
+            .iter()
+            .find(|c| {
+                (c.name == name || c.binary_name == name)
+                    && matches!(c.origin, Origin::Source { .. })
+            })
+            .ok_or_else(|| reject(source, "request body validation requires a translated bean"))?;
+        if let Some(parent) = class
+            .superclass
+            .filter(|name| !matches!(*name, "java.lang.Object" | "java.lang.Record"))
+        {
+            pending.push(parent.into());
+        }
+        for field in class.fields {
+            for site in field.annotations.iter().filter(|site| is_validation(site)) {
+                let plan = rule(site, Some(field.id.descriptor))?;
+                used.insert((site.target, site.name));
+                if matches!(plan.check, Check::Cascade) {
+                    let name = field
+                        .id
+                        .descriptor
+                        .strip_prefix('L')
+                        .and_then(|d| d.strip_suffix(';'))
+                        .ok_or_else(|| reject(site, "cascade target is not a translated bean"))?;
+                    pending.push(name.replace('/', "."));
+                }
+            }
+        }
+        for method in class.methods {
+            for site in method.annotations.iter().filter(|site| is_validation(site)) {
+                if record_copy(class, method, None, site) {
+                    used.insert((site.target, site.name));
+                }
+            }
+            for (index, parameter) in method.parameters.iter().enumerate() {
+                for site in parameter
+                    .annotations
+                    .iter()
+                    .filter(|site| is_validation(site))
+                {
+                    if record_copy(class, method, Some(index), site) {
+                        used.insert((site.target, site.name));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Validate only generated metadata. No Java object, field or getter is read at build time.
 pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
     for class in metadata
@@ -165,29 +279,30 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         .iter()
         .filter(|class| matches!(class.origin, Origin::Source { .. }))
     {
-        let mut other = class
-            .annotations
-            .iter()
-            .chain(class.methods.iter().flat_map(|method| {
-                method
-                    .annotations
-                    .iter()
-                    .chain(method.parameters.iter().flat_map(|param| {
-                        // Boot's servlet plan must consume this exact site or its separate
-                        // preflight rejects the parameter as an unsupported integration.
-                        let mvc_form = !metadata.boot_calls.is_empty()
-                            && metadata
-                                .classpath
-                                .iter()
-                                .any(|c| c.binary_name == "jakarta.servlet.Servlet");
-                        param
-                            .annotations
-                            .iter()
-                            .filter(move |site| !(mvc_form && site.name == VALID))
-                    }))
-            }));
-        if let Some(site) = other.find(|site| is_validation(site)) {
+        if let Some(site) = class.annotations.iter().find(|site| is_validation(site)) {
             return Err(reject(site, "validation outside a field"));
+        }
+        let mvc = !metadata.boot_calls.is_empty()
+            && metadata
+                .classpath
+                .iter()
+                .any(|c| c.binary_name == "jakarta.servlet.Servlet");
+        for method in class.methods {
+            for site in method.annotations.iter().filter(|site| is_validation(site)) {
+                if !record_copy(class, method, None, site) {
+                    return Err(reject(site, "validation outside a field"));
+                }
+            }
+            for (index, param) in method.parameters.iter().enumerate() {
+                for site in param.annotations.iter().filter(|site| is_validation(site)) {
+                    // Boot separately checks that the MVC plan consumes this exact `@Valid`.
+                    if !(mvc && site.name == VALID)
+                        && !record_copy(class, method, Some(index), site)
+                    {
+                        return Err(reject(site, "validation outside a field"));
+                    }
+                }
+            }
         }
         for field in class.fields {
             for site in field.annotations.iter().filter(|site| is_validation(site)) {
@@ -369,9 +484,59 @@ fn passes(heap: &mut Heap, value: Value, check: Check) -> JavaResult<bool> {
     Ok(match check {
         Check::NotBlank => text.iter().any(|unit| !matches!(*unit, 0x0009..=0x000d | 0x001c..=0x0020 | 0x1680 | 0x2000..=0x2006 | 0x2008..=0x200a | 0x2028 | 0x2029 | 0x205f | 0x3000)),
         Check::Size(min, max) => (min as usize..=max as usize).contains(&text.len()),
+        Check::Email => String::from_utf16(text).is_ok_and(|value| email(&value)),
         Check::Telephone => text.len() == 10 && text.iter().all(|c| (u16::from(b'0')..=u16::from(b'9')).contains(c)),
         _ => false,
     })
+}
+
+// Hibernate Validator's default @Email is not an RFC mailbox parser. In
+// particular it accepts empty input, single-label domains and quoted atoms.
+fn email(value: &str) -> bool {
+    static LOCAL: LazyLock<regex::Regex> = LazyLock::new(|| {
+        let atom = r"[a-z0-9!#$%&'*+/=?^_`{|}~\u{80}-\u{ffff}-]+";
+        let quoted = r#""(?:[a-z0-9!#$%&'*.(),<>\[\]:; @+/=?^_`{|}~\u{80}-\u{ffff}-]|\\[\\"])+""#;
+        let part = format!("(?:{atom}|{quoted})");
+        regex::Regex::new(&format!(r"\A(?i:{part}(?:\.{part})*)\z"))
+            .expect("constant Hibernate local-part grammar")
+    });
+    static DOMAIN: LazyLock<regex::Regex> = LazyLock::new(|| {
+        let atom = r"[a-z0-9!#$%&'*+/=?^_`{|}~\u{80}-\u{ffff}]+";
+        let label = format!("{atom}(?:-+{atom})*");
+        regex::Regex::new(&format!(r"\A(?i:{label}(?:\.{label})*)\z"))
+            .expect("constant Hibernate domain grammar")
+    });
+    if value.is_empty() {
+        return true;
+    }
+    let Some((local, domain)) = value.rsplit_once('@') else {
+        return false;
+    };
+    if local.encode_utf16().count() > 64 || !LOCAL.is_match(local) {
+        return false;
+    }
+    if let Some(literal) = domain.strip_prefix('[').and_then(|d| d.strip_suffix(']')) {
+        if let Some((label, addr)) = literal.split_once(':') {
+            return label.eq_ignore_ascii_case("ipv6")
+                && addr.parse::<std::net::Ipv6Addr>().is_ok();
+        }
+        let mut octets = literal.split('.');
+        return (0..4).all(|_| {
+            octets.next().is_some_and(|o| {
+                (1..=3).contains(&o.len()) && o.bytes().all(|b| b.is_ascii_digit())
+            })
+        }) && octets.next().is_none();
+    }
+    if !DOMAIN.is_match(domain) {
+        return false;
+    }
+    let valid_length =
+        |ascii: &str| ascii.len() <= 255 && ascii.split('.').all(|label| label.len() <= 63);
+    if domain.is_ascii() {
+        valid_length(domain)
+    } else {
+        idna::domain_to_ascii(domain).is_ok_and(|ascii| valid_length(&ascii))
+    }
 }
 
 /// Native defaults for the translated German constraint messages, after application lookup.
@@ -382,6 +547,7 @@ pub(super) fn locale_message(key: &str, locale: &str) -> Option<&'static str> {
     }
     match key.strip_prefix(CONSTRAINTS)? {
         "NotBlank.message" => Some("darf nicht leer sein"),
+        "Email.message" => Some("muss eine gültige E-Mail-Adresse sein"),
         "NotNull.message" => Some("darf nicht null sein"),
         "Size.message" => Some("Größe muss zwischen {min} und {max} sein"),
         "Pattern.message" => Some("muss mit \"{regexp}\" übereinstimmen"),
@@ -399,6 +565,9 @@ fn message(rule: &Rule, lookup: &dyn Fn(&str) -> Option<String>) -> String {
     let fallback = match key {
         Some("jakarta.validation.constraints.NotBlank.message") => "must not be blank",
         Some("jakarta.validation.constraints.NotNull.message") => "must not be null",
+        Some("jakarta.validation.constraints.Email.message") => {
+            "must be a well-formed email address"
+        }
         Some("jakarta.validation.constraints.Size.message") => {
             "size must be between {min} and {max}"
         }

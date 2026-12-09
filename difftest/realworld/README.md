@@ -53,3 +53,8 @@ array order), status, and application header values. It normalizes only:
 An unsupported native build is a failure, not a parity result. The build
 log retains CLI diagnostic locations and issue links. Once native packaging
 succeeds, compare it with the same unmodified JVM and HTTP traces.
+
+`python3 difftest/realworld/mvc_fixture.py` separately compares the mounted
+Boot converter, validation, singleton factory, and Pageable seams on a small
+Boot 4.1 fixture. It uses the pinned wrapper and a checkout-built CLI. The
+fixture is not a substitute for the unchanged RealWorld application.

@@ -17,6 +17,44 @@ const COMPONENT: &str = "org.springframework.stereotype.Component";
 const SERVICE: &str = "org.springframework.stereotype.Service";
 const STRING: &str = "Ljava/lang/String;";
 const LOCALE_RESOLVER: &str = "Lorg/springframework/web/servlet/LocaleResolver;";
+const JACKSON_AUTO_CONFIG: &str =
+    "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration";
+const JACKSON_MAPPER: &str = "Ltools/jackson/databind/ObjectMapper;";
+const JACKSON_BEAN: &str = "jacksonJsonMapper";
+
+fn translated_type<'a>(metadata: &'a AppMetadata, descriptor: &str) -> Option<&'a ClassMetadata> {
+    let binary_name = descriptor
+        .strip_prefix('L')?
+        .strip_suffix(';')?
+        .replace('/', ".");
+    metadata.classes.iter().find(|class| {
+        class.binary_name == binary_name && matches!(class.origin, Origin::Source { .. })
+    })
+}
+
+fn assignable(metadata: &AppMetadata, actual: &str, expected: &str) -> bool {
+    if actual == expected {
+        return true;
+    }
+    let Some(actual) = translated_type(metadata, actual) else {
+        return false;
+    };
+    let mut todo = vec![actual.name];
+    let mut seen = BTreeSet::new();
+    while let Some(name) = todo.pop() {
+        if !seen.insert(name) {
+            continue;
+        }
+        if let Some(class) = metadata.classes.iter().find(|class| class.name == name) {
+            if format!("L{};", class.binary_name.replace('.', "/")) == expected {
+                return true;
+            }
+            todo.extend(class.superclass);
+            todo.extend(class.interfaces.iter().copied());
+        }
+    }
+    false
+}
 
 pub(crate) fn site<'a>(
     annotations: &'a [AnnotationSite],
@@ -115,6 +153,7 @@ struct Bean {
 pub(super) struct Beans {
     definitions: BTreeMap<String, Bean>,
     repositories: BTreeMap<String, String>,
+    jackson_mapper: bool,
     controllers: BTreeMap<String, &'static ClassMetadata>,
     order: Vec<String>,
     sites: BTreeSet<(&'static str, &'static str)>,
@@ -157,7 +196,14 @@ impl Beans {
         primary: &'static ClassMetadata,
         repositories: &ultrafast_data_host::repository::Plan,
     ) -> Result<Self, String> {
+        let has_class = |name| {
+            metadata
+                .classpath
+                .iter()
+                .any(|class| class.binary_name == name)
+        };
         let mut beans = Self {
+            jackson_mapper: has_class(JACKSON_AUTO_CONFIG) && has_class(ultrafast_jackson::MAPPER),
             repositories: repositories
                 .names()
                 .map(|(name, ty)| (name.into(), ty))
@@ -273,21 +319,38 @@ impl Beans {
             });
             for method in class.methods {
                 if let Some(bean) = site(method.annotations, BEAN) {
-                    if configuration.is_none_or(|cfg| {
-                        if security_configuration {
-                            return false;
+                    let Some(cfg) = configuration else {
+                        return Err(at(bean, "translated @Bean requires @Configuration"));
+                    };
+                    let proxied = !matches!(
+                        argument(cfg, "proxyBeanMethods"),
+                        Some(AnnotationValue::Constant("BOOLEAN", "false"))
+                    );
+                    let ty = method.id.descriptor.rsplit_once(')').map(|(_, ty)| ty);
+                    let concrete = ty
+                        .and_then(|ty| translated_type(metadata, ty))
+                        .is_some_and(|class| class.modifiers & (0x0200 | 0x0400) == 0);
+                    if proxied {
+                        if !(security_configuration
+                            || concrete
+                            || ty == Some(ultrafast_mvc_host::pageable::CUSTOMIZER_DESCRIPTOR))
+                        {
+                            return Err(at(
+                                bean,
+                                "@Bean requires @Configuration(proxyBeanMethods = false)",
+                            ));
                         }
-                        !matches!(
-                            argument(cfg, "proxyBeanMethods"),
-                            Some(AnnotationValue::Constant("BOOLEAN", "false"))
-                        )
-                    }) {
-                        return Err(at(
-                            bean,
-                            "@Bean requires @Configuration(proxyBeanMethods = false)",
-                        ));
+                        // The translator separately rejects Java calls that would need method interception.
+                        if class.modifiers & 0x0010 != 0
+                            || method.modifiers & (0x0010 | 0x0008) == 0x0010
+                        {
+                            return Err(at(
+                                bean,
+                                "proxied @Configuration requires overridable bean methods",
+                            ));
+                        }
                     }
-                    beans.factory(bean, method, &name)?;
+                    beans.factory(bean, method, &name, concrete)?;
                 }
             }
         }
@@ -297,7 +360,7 @@ impl Beans {
                 &format!("@ConfigurationProperties type {class} was not translated"),
             ));
         }
-        beans.link()?;
+        beans.link(metadata)?;
         Ok(beans)
     }
 
@@ -310,7 +373,10 @@ impl Beans {
     }
 
     fn insert(&mut self, bean: Bean) -> Result<(), String> {
-        if self.definitions.contains_key(&bean.name) || self.repositories.contains_key(&bean.name) {
+        if self.definitions.contains_key(&bean.name)
+            || self.repositories.contains_key(&bean.name)
+            || (self.jackson_mapper && bean.name == JACKSON_BEAN)
+        {
             return Err(diagnostic(
                 bean.method.origin,
                 &format!("duplicate translated bean {}", bean.name),
@@ -352,6 +418,7 @@ impl Beans {
         site: &AnnotationSite,
         method: &'static MethodMetadata,
         owner: &str,
+        concrete: bool,
     ) -> Result<(), String> {
         let invalid = site.arguments.iter().find(|(name, value)| {
             !matches!(
@@ -383,6 +450,7 @@ impl Beans {
         }
         let locale_resolver = ty == Some(LOCALE_RESOLVER) && method.id.name == "localeResolver";
         if (!locale_resolver
+            && !concrete
             && !matches!(
                 ty,
                 Some(
@@ -391,6 +459,7 @@ impl Beans {
                         | super::security::CHAIN
                         | super::security::CUSTOMIZER
                         | super::security::PASSWORD_ENCODER
+                        | ultrafast_mvc_host::pageable::CUSTOMIZER_DESCRIPTOR
                 )
             ))
             || method.modifiers & (0x0002 | 0x0400) != 0
@@ -493,31 +562,38 @@ impl Beans {
         })
     }
 
-    fn link(&mut self) -> Result<(), String> {
-        let mut by_type = BTreeMap::<String, Vec<String>>::new();
-        for (name, ty) in &self.repositories {
-            by_type.entry(ty.clone()).or_default().push(name.clone());
-        }
-        for bean in self.definitions.values() {
-            by_type
-                .entry(bean.ty.clone())
-                .or_default()
-                .push(bean.name.clone());
+    fn link(&mut self, metadata: &AppMetadata) -> Result<(), String> {
+        let mut candidates = self.repositories.clone();
+        candidates.extend(
+            self.definitions
+                .values()
+                .map(|bean| (bean.name.clone(), bean.ty.clone())),
+        );
+        if self.jackson_mapper {
+            candidates.insert(JACKSON_BEAN.into(), JACKSON_MAPPER.into());
         }
         for bean in self.definitions.values_mut() {
             for arg in &mut bean.arguments {
                 if let Input::Bean(ty) = arg {
-                    let Some([name]) = by_type.get(ty).map(Vec::as_slice) else {
+                    let matches = candidates
+                        .iter()
+                        .filter(|(_, actual)| assignable(metadata, actual, ty))
+                        .map(|(name, _)| name)
+                        .collect::<Vec<_>>();
+                    let [name] = matches.as_slice() else {
                         return Err(diagnostic(
                             bean.method.origin,
                             &format!("bean {} does not have one candidate for {ty}", bean.name),
                         ));
                     };
-                    *ty = name.clone();
+                    *ty = (*name).clone();
                 }
             }
         }
         let mut ready = self.repositories.keys().cloned().collect::<BTreeSet<_>>();
+        if self.jackson_mapper {
+            ready.insert(JACKSON_BEAN.into());
+        }
         while self.order.len() != self.definitions.len() {
             let mut progressed = false;
             for (name, bean) in &self.definitions {
@@ -583,6 +659,7 @@ impl Beans {
             .iter()
             .chain(self.repositories.keys())
             .map(String::as_str)
+            .chain(self.jackson_mapper.then_some(JACKSON_BEAN))
     }
 
     pub fn enable_caching(
@@ -653,6 +730,9 @@ impl Beans {
         advice: &super::advice::Plan,
         customizer: Option<(&str, Value)>,
     ) -> JavaResult<BTreeMap<String, Value>> {
+        if self.jackson_mapper {
+            values.insert(JACKSON_BEAN.into(), ultrafast_jackson::new_mapper(heap)?);
+        }
         for name in &self.order {
             let bean = &self.definitions[name];
             let args = bean

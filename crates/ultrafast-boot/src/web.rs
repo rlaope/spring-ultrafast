@@ -97,6 +97,7 @@ struct ServerProperties {
     context: String,
     error_path: String,
     include_path: bool,
+    mvc_problem_details: bool,
     whitelabel: bool,
     compression: bool,
     minimum_bytes: usize,
@@ -174,6 +175,8 @@ impl ServerProperties {
             context,
             error_path,
             include_path,
+            mvc_problem_details: env
+                .get_property_as_or("spring.mvc.problemdetails.enabled", false)?,
             whitelabel: env.get_property_as_or("spring.web.error.whitelabel.enabled", true)?,
             compression: env.get_property_as_or("server.compression.enabled", false)?,
             minimum_bytes: bytes(
@@ -434,7 +437,7 @@ impl Serving {
         })
         .await;
         let (response, request) = match response {
-            Ok((response, request)) => (to_hyper(response), request),
+            Ok(result) => result,
             Err(_) => {
                 return self.error(
                     &path,
@@ -445,8 +448,21 @@ impl Serving {
                 );
             }
         };
-        let (mut parts, full) = response.into_parts();
-        if parts.status.is_client_error() || parts.status.is_server_error() {
+        let mut response = response;
+        let mut resolved_problem = false;
+        if self.options.mvc_problem_details
+            && response.is_mvc_error()
+            && let Ok(mut problem) =
+                serde_json::from_slice::<ultrafast_webmvc::web::ProblemDetail>(response.body())
+        {
+            problem.set_instance(&path);
+            if let Ok(bytes) = serde_json::to_vec(&problem) {
+                response.set_body(bytes);
+                resolved_problem = true;
+            }
+        }
+        let (mut parts, full) = to_hyper(response).into_parts();
+        if !resolved_problem && (parts.status.is_client_error() || parts.status.is_server_error()) {
             let generated = parts
                 .headers
                 .get(header::CONTENT_TYPE)

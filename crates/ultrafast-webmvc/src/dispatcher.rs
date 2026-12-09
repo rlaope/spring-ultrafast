@@ -704,6 +704,7 @@ impl Dispatcher {
     fn write_default_error(&self, error: &HandlerError, req: &Request, res: &mut Response) {
         res.reset_body();
         let (problem, headers) = if let Some(e) = error.downcast_ref::<MvcError>() {
+            res.mark_mvc_error();
             (e.problem_detail(), e.headers())
         } else if let Some(e) = error.downcast_ref::<ResponseStatusError>() {
             (e.problem_detail(), HttpHeaders::new())

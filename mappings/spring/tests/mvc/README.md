@@ -22,8 +22,9 @@ and revisits its generated `AppHost` using a Rust driver.
   bodies and customized page/size arguments. This is not JSON DTO or Boot parity.
   The runner lists the additional Maven artifacts needed by this probe.
 
-These are adapter goldens, not Boot HTTP parity. The request mappings reject
-Boot preflight until its servlet owner installs the request adapter. The locale adapter
-handles the built-in locale interceptor, concrete session resolver, and
+These are adapter goldens, not Boot HTTP parity. The separate
+`difftest/realworld/mvc_fixture.py` oracle exercises the Boot servlet mount,
+including Jackson conversion and typed validation on the request heap.
+The locale adapter handles the built-in locale interceptor, concrete session resolver, and
 language/region values; arbitrary servlet callbacks and fuller JDK locale
 shapes must not be treated as supported.

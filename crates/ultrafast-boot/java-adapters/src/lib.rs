@@ -10,13 +10,13 @@ mod arguments;
 mod assets;
 mod banner;
 mod beans;
+pub mod body;
 pub mod cors;
 pub mod flash;
 mod formatters;
 pub mod forms;
 pub mod jcache;
 mod jdbc;
-mod json;
 mod locale;
 mod model;
 mod principal;
@@ -214,6 +214,9 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         )?;
         let mut routes = routes;
         routes.cors = cors::Plan::new(metadata, beans.classes(metadata))?;
+        routes.pageable_customizer = beans
+            .security_factory(ultrafast_mvc_host::pageable::CUSTOMIZER_DESCRIPTOR)?
+            .map(str::to_owned);
         if security_required && routes.has_views() {
             return Err(unsupported_site(
                 annotation,

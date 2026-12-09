@@ -9,7 +9,10 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-serde_json = "1"
+idna = "1"
+regex = "1"
+ultrafast-jackson = { path = "../../ultrafast-jackson", version = "0.0.1" }
+ultrafast-mvc-host = { path = "../../ultrafast-webmvc/java-adapters" }
 ultrafast-oxm-host = { path = "../../ultrafast-oxm/java-adapters" }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 ultrafast-actuator = { path = "../../ultrafast-actuator" }

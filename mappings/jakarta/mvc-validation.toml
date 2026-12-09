@@ -39,3 +39,11 @@ crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::validation::annotation"
 preflight = "ultrafast_boot_host::validation::preflight"
 retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.Email"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+preflight = "ultrafast_boot_host::validation::preflight"
+retention = "RUNTIME"

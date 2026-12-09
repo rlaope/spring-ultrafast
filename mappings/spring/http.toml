@@ -97,6 +97,14 @@ crate = "ultrafast-spring-adapters"
 
 [[mapping]]
 kind = "field"
+symbol = "org.springframework.http.HttpStatus#BAD_REQUEST"
+descriptor = "Lorg/springframework/http/HttpStatus;"
+static = true
+rust = "ultrafast_spring_adapters::http::bad_request"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
 symbol = "org.springframework.http.HttpStatus#NOT_FOUND"
 descriptor = "Lorg/springframework/http/HttpStatus;"
 static = true

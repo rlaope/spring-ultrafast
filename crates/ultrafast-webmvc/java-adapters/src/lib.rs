@@ -3,9 +3,7 @@
 pub mod body;
 pub mod pageable;
 
-use ultrafast_translate::runtime::{
-    AnnotationSite, AppMetadata, Heap, JavaResult, MethodMetadata, Origin, Retention,
-};
+use ultrafast_translate::runtime::{AnnotationSite, Heap, JavaResult, MethodMetadata, Retention};
 use ultrafast_translate::{Diagnostic, Kind};
 use ultrafast_webmvc::web::HttpMethod;
 
@@ -59,47 +57,4 @@ fn located(symbol: &str, file: &str, line: usize, kind: Kind, reason: &str) -> S
         descriptor: None,
     };
     format!("{diagnostic}\n{reason}")
-}
-
-/// Guard only Boot builds until Boot consumes these plans. Standalone heap and
-/// dispatcher embeddings install them explicitly; check-only reports linkage.
-pub fn require_boot_mount(metadata: &AppMetadata) -> Result<(), String> {
-    if metadata.boot_calls.is_empty() {
-        return Ok(());
-    }
-    let reason = "translated MVC method or argument requires the Boot MVC mount";
-    for class in metadata.classes {
-        if !matches!(class.origin, Origin::Source { .. }) {
-            continue;
-        }
-        for method in class.methods {
-            for site in method.annotations.iter().chain(
-                method
-                    .parameters
-                    .iter()
-                    .flat_map(|parameter| parameter.annotations),
-            ) {
-                if runtime(site) && matches!(site.name, PUT | DELETE | body::ANNOTATION) {
-                    return Err(annotation_error(site, reason));
-                }
-            }
-            if method
-                .id
-                .descriptor
-                .contains(pageable::CUSTOMIZER_DESCRIPTOR)
-            {
-                let Origin::Source { file, line } = method.origin else {
-                    continue;
-                };
-                return Err(located(
-                    pageable::CUSTOMIZER,
-                    file,
-                    line,
-                    Kind::Type,
-                    reason,
-                ));
-            }
-        }
-    }
-    Ok(())
 }

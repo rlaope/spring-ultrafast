@@ -1,0 +1,34 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.bind.MethodArgumentNotValidException"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::body::invalid_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.validation.FieldError"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::body::field_error_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.BindException#getFieldError()"
+descriptor = "()Lorg/springframework/validation/FieldError;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::body::field_error"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.FieldError#getField()"
+descriptor = "()Ljava/lang/String;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::body::field_name"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.context.support.DefaultMessageSourceResolvable#getDefaultMessage()"
+descriptor = "()Ljava/lang/String;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::body::field_message"

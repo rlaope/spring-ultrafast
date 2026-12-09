@@ -24,7 +24,7 @@ pub(super) const BODY: &str = "org.springframework.web.bind.annotation.ResponseB
 const STATUS: &str = "org.springframework.web.bind.annotation.ResponseStatus";
 const STRING: &str = "Ljava/lang/String;";
 const ENTITY: &str = "Lorg/springframework/http/ResponseEntity;";
-const STRING_ENTITY: &str = "Lorg/springframework/http/ResponseEntity<Ljava/lang/String;>;";
+const ENTITY_SIGNATURE: &str = "Lorg/springframework/http/ResponseEntity<";
 
 #[derive(Clone)]
 pub(super) struct Response {
@@ -34,8 +34,8 @@ pub(super) struct Response {
 }
 
 struct ObjectBody {
-    json: super::json::Plan,
-    xml: ultrafast_oxm_host::Plan,
+    json: ultrafast_jackson::WritePlan,
+    xml: Option<ultrafast_oxm_host::Plan>,
 }
 
 impl ObjectBody {
@@ -44,46 +44,54 @@ impl ObjectBody {
         returns: &str,
         source: &AnnotationSite,
         used: &mut UsedSites,
-    ) -> Result<Option<Arc<Self>>, String> {
-        let Some(class) = returns
+    ) -> Result<Self, String> {
+        let class = returns
             .strip_prefix('L')
             .and_then(|s| s.strip_suffix(';'))
             .map(|s| s.replace('/', "."))
-        else {
-            return Ok(None);
-        };
-        let Some(xml) = ultrafast_oxm_host::Plan::for_class(metadata, &class)? else {
-            return Ok(None);
-        };
-        for name in [
-            "jakarta.xml.bind.JAXBContext",
-            "org.glassfish.jaxb.runtime.v2.ContextFactory",
-            "tools.jackson.databind.ObjectMapper",
-        ] {
-            if !metadata
+            .ok_or_else(|| {
+                at(
+                    source,
+                    "translated JSON response requires a concrete reference type",
+                )
+            })?;
+        let has_class = |name| {
+            metadata
                 .classpath
                 .iter()
                 .any(|item| item.binary_name == name)
-            {
-                return Err(at(
-                    source,
-                    &format!("translated JSON/JAXB response requires {name}"),
-                ));
-            }
+        };
+        if !has_class(ultrafast_jackson::MAPPER) {
+            return Err(at(source, "translated JSON response requires Jackson 3"));
         }
-        let json = super::json::Plan::for_class(metadata, &class).map_err(|e| at(source, &e))?;
-        for class in metadata.classes {
-            for site in class
-                .annotations
-                .iter()
-                .chain(class.methods.iter().flat_map(|method| method.annotations))
-            {
-                if xml.handles(site) {
-                    allow(used, site);
+        let json = ultrafast_jackson::WritePlan::for_class(metadata, &class)
+            .map_err(|error| at(source, &error))?;
+        let xml = ultrafast_oxm_host::Plan::for_class(metadata, &class)?;
+        if let Some(xml) = &xml {
+            for name in [
+                "jakarta.xml.bind.JAXBContext",
+                "org.glassfish.jaxb.runtime.v2.ContextFactory",
+            ] {
+                if !has_class(name) {
+                    return Err(at(
+                        source,
+                        &format!("translated JAXB response requires {name}"),
+                    ));
+                }
+            }
+            for class in metadata.classes {
+                for site in class
+                    .annotations
+                    .iter()
+                    .chain(class.methods.iter().flat_map(|method| method.annotations))
+                {
+                    if xml.handles(site) {
+                        allow(used, site);
+                    }
                 }
             }
         }
-        Ok(Some(Arc::new(Self { json, xml })))
+        Ok(Self { json, xml })
     }
 
     fn reply(
@@ -103,17 +111,23 @@ impl ObjectBody {
         let Ok(accepted) = accepted_media_types(request) else {
             return Ok(Reply::empty().with_status(406u16));
         };
-        let Negotiated::Selected(ty) = negotiate(&accepted, &producible) else {
+        let producible = if self.xml.is_some() {
+            &producible[..]
+        } else {
+            &producible[..2]
+        };
+        let Negotiated::Selected(ty) = negotiate(&accepted, producible) else {
             return Ok(Reply::empty().with_status(406u16));
         };
         let bytes = if ty.get_subtype() == "json" || ty.get_subtype().ends_with("+json") {
-            let json = self
-                .json
-                .serialize(heap, value)
-                .map_err(|thrown| handler_error(heap, thrown))?;
-            serde_json::to_vec(&json)?
+            self.json
+                .write(heap, value)
+                .map_err(|thrown| handler_error(heap, thrown))?
+                .into_bytes()
         } else {
             self.xml
+                .as_ref()
+                .ok_or_else(|| io::Error::other("missing negotiated XML converter"))?
                 .marshal(heap, value)
                 .map_err(|thrown| handler_error(heap, thrown))?
         };
@@ -136,6 +150,8 @@ fn status(annotation: &AnnotationSite) -> Result<u16, String> {
                     // Both aliases have this default. An explicit non-default wins.
                     "INTERNAL_SERVER_ERROR" => continue,
                     "CREATED" => 201,
+                    "NO_CONTENT" => 204,
+                    "BAD_REQUEST" => 400,
                     "NOT_FOUND" => 404,
                     _ => return Err(at(annotation, "unsupported translated response status")),
                 };
@@ -173,24 +189,44 @@ impl Response {
             .descriptor
             .split_once(')')
             .ok_or_else(|| at(annotated, "invalid handler descriptor"))?;
-        let entity = returns == ENTITY
-            && method
+        let entity = returns == ENTITY;
+        let returns = if entity {
+            method
                 .generic_signature
-                .is_some_and(|sig| sig.ends_with(STRING_ENTITY));
-        let object = if !entity && returns != STRING && (default_body || body.is_some()) {
-            metadata
-                .map(|metadata| ObjectBody::plan(metadata, returns, annotated, used))
-                .transpose()?
-                .flatten()
+                .and_then(|sig| sig.rsplit_once(')').map(|(_, ret)| ret))
+                .and_then(|sig| sig.strip_prefix(ENTITY_SIGNATURE))
+                .and_then(|sig| sig.strip_suffix(">;"))
+                .filter(|sig| sig.starts_with('L') && sig.ends_with(';') && !sig.contains('<'))
+                .ok_or_else(|| {
+                    at(
+                        annotated,
+                        "translated ResponseEntity requires a concrete body type",
+                    )
+                })?
         } else {
-            None
+            returns
         };
-        if !(entity || object.is_some() || returns == STRING && (default_body || body.is_some()))
-            || method.modifiers & (0x0002 | 0x0008 | 0x0400) != 0
-        {
+        let object = match returns {
+            STRING if entity || default_body || body.is_some() => None,
+            "V" if site(method.annotations, STATUS).is_some() && !entity => None,
+            _ if entity || default_body || body.is_some() => {
+                let metadata = metadata
+                    .ok_or_else(|| at(annotated, "unsupported translated advice body type"))?;
+                Some(Arc::new(ObjectBody::plan(
+                    metadata, returns, annotated, used,
+                )?))
+            }
+            _ => {
+                return Err(at(
+                    annotated,
+                    "translated response requires a supported body or explicit status",
+                ));
+            }
+        };
+        if method.modifiers & (0x0002 | 0x0008 | 0x0400) != 0 {
             return Err(at(
                 annotated,
-                "translated response requires an accessible String body, ResponseEntity<String> or supported JAXB JavaBean handler",
+                "translated response requires an accessible instance handler",
             ));
         }
         if let Some(body) = body {
@@ -216,22 +252,6 @@ impl Response {
         value: Value,
         request: Option<&Request>,
     ) -> Result<Reply, HandlerError> {
-        if let Some(object) = &self.object {
-            let mut reply = if value == Value::Null {
-                Reply::empty()
-            } else {
-                object.reply(
-                    heap,
-                    value,
-                    request
-                        .ok_or_else(|| io::Error::other("missing negotiated response request"))?,
-                )?
-            };
-            if reply.status.is_none() {
-                reply.status = self.status.map(Into::into);
-            }
-            return Ok(reply);
-        }
         let (status, value) = if self.entity && value != Value::Null {
             let (status, body) = ultrafast_spring_adapters::http::response_parts(heap, value)
                 .map_err(|thrown| handler_error(heap, thrown))?;
@@ -239,21 +259,30 @@ impl Response {
         } else {
             (self.status, value)
         };
-        let mut reply = if value == Value::Null {
+        let mut reply = if matches!(value, Value::Null | Value::Void) {
             Reply::empty()
+        } else if let Some(object) = &self.object {
+            object.reply(
+                heap,
+                value,
+                request.ok_or_else(|| io::Error::other("missing negotiated response request"))?,
+            )?
         } else {
             let units = heap
                 .string_units(value)
                 .ok_or_else(|| io::Error::other("translated response body is not a String"))?;
             Reply::value(String::from_utf16(units)?)
         };
-        reply.status = status.map(Into::into);
+        if reply.status.is_none() {
+            reply.status = status.map(Into::into);
+        }
         Ok(reply)
     }
 }
 
 pub(super) struct Advice {
     pub bean: String,
+    pub(super) local: bool,
     exception: &'static str,
     member: MemberId<'static>,
     pass_exception: bool,
@@ -264,26 +293,28 @@ impl Advice {
     pub fn plan(
         bean: &str,
         method: &'static MethodMetadata,
-        declaration: &'static AnnotationSite,
+        declaration: Option<&'static AnnotationSite>,
         used: &mut UsedSites,
     ) -> Result<Option<Self>, String> {
         let Some(annotation) = site(method.annotations, EXCEPTION) else {
             return Ok(None);
         };
-        if !declaration.arguments.iter().all(|(name, value)| {
-            matches!(
-                (*name, value),
-                ("name", AnnotationValue::Constant("STRING", _))
-                    | (
-                        "value"
-                            | "basePackages"
-                            | "basePackageClasses"
-                            | "assignableTypes"
-                            | "annotations",
-                        AnnotationValue::Array([])
-                    )
-            )
-        }) {
+        if let Some(declaration) = declaration
+            && !declaration.arguments.iter().all(|(name, value)| {
+                matches!(
+                    (*name, value),
+                    ("name", AnnotationValue::Constant("STRING", _))
+                        | (
+                            "value"
+                                | "basePackages"
+                                | "basePackageClasses"
+                                | "assignableTypes"
+                                | "annotations",
+                            AnnotationValue::Array([])
+                        )
+                )
+            })
+        {
             return Err(at(
                 declaration,
                 "translated @ControllerAdvice requires global scope",
@@ -340,6 +371,7 @@ impl Advice {
         allow(used, annotation);
         Ok(Some(Self {
             bean: bean.into(),
+            local: declaration.is_none(),
             exception,
             member: method.id,
             pass_exception,
@@ -368,23 +400,38 @@ impl ExceptionHandlers {
             .map(Self)
     }
 
-    pub fn resolve(&self, host: &mut dyn AppHost, thrown: Thrown) -> Result<Reply, HandlerError> {
-        self.resolve_in_heap(host.heap(), thrown)
+    pub fn resolve(
+        &self,
+        host: &mut dyn AppHost,
+        receiver: Value,
+        thrown: Thrown,
+    ) -> Result<Reply, HandlerError> {
+        self.resolve_in_heap(host.heap(), receiver, thrown)
     }
 
-    pub fn resolve_in_heap(&self, heap: &mut Heap, thrown: Thrown) -> Result<Reply, HandlerError> {
+    pub fn resolve_in_heap(
+        &self,
+        heap: &mut Heap,
+        receiver: Value,
+        thrown: Thrown,
+    ) -> Result<Reply, HandlerError> {
         let matches = |advice: &Advice, heap: &Heap| heap.is_instance(thrown.0, advice.exception);
         let mut best: Option<&(Advice, Value)> = None;
         for entry in &self.0 {
-            if matches(&entry.0, heap)
-                && best
-                    .is_none_or(|(prior, _)| heap.is_assignable(entry.0.exception, prior.exception))
+            if (!entry.0.local || entry.1 == receiver)
+                && matches(&entry.0, heap)
+                && best.is_none_or(|(prior, _)| {
+                    (entry.0.local && !prior.local)
+                        || (entry.0.local == prior.local
+                            && heap.is_assignable(entry.0.exception, prior.exception))
+                })
             {
                 best = Some(entry);
             }
         }
         let Some((advice, receiver)) = best else {
-            return Err(handler_error(heap, thrown));
+            return Err(super::body::default_error(heap, thrown)
+                .unwrap_or_else(|| handler_error(heap, thrown)));
         };
         let args = [thrown.0];
         let value = heap

@@ -87,6 +87,7 @@ jobs:
         run: |
           cargo build --locked -p ultrafast-cli
           bash plugins/gradle/test.sh
+          PYTHONDONTWRITEBYTECODE=1 python3 difftest/realworld/mvc_fixture.py
       - name: Compare unchanged RealWorld on the JVM and as a Rust binary
         run: difftest/realworld/run.sh --dropin
       - name: Save differential logs and measurements
