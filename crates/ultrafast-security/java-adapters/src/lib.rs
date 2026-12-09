@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 
 pub mod authentication;
+#[cfg(feature = "dsl")]
+pub mod dsl;
 pub mod password;
 pub mod servlet;
 

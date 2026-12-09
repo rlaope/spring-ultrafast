@@ -164,6 +164,24 @@ pub fn with_request_context<T>(
     result
 }
 
+#[cfg(feature = "dsl")]
+pub(crate) fn request_authentication(heap: &mut Heap) -> JavaResult {
+    let context = get_context(heap, &[])?;
+    get_authentication(heap, context, &[])
+}
+
+#[cfg(feature = "dsl")]
+pub(crate) fn request_authenticated(heap: &mut Heap) -> JavaResult<bool> {
+    let authentication = request_authentication(heap)?;
+    if authentication == Value::Null {
+        return Ok(false);
+    }
+    match heap.invoke_virtual(authentication, "isAuthenticated()", &[])? {
+        Value::Boolean(authenticated) => Ok(authenticated),
+        _ => Err(heap.throw("java.lang.VerifyError")),
+    }
+}
+
 /// Resolve the no-expression form of `@AuthenticationPrincipal` against the
 /// current request context. Both the token and its principal keep Java identity.
 pub fn principal_argument(

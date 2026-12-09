@@ -8,9 +8,13 @@ rust-version = "1.88"
 license = "Apache-2.0"
 publish = false
 
+[features]
+dsl = ["dep:ultrafast-web"]
+
 [dependencies]
 base64 = "0.22"
 bcrypt = "0.18"
 blowfish = { version = "0.9", features = ["bcrypt"] }
 subtle = { version = "2.6", default-features = false }
 ultrafast-translate = { path = "../../ultrafast-translate" }
+ultrafast-web = { path = "../../ultrafast-web", optional = true }
