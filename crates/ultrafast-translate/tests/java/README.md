@@ -20,7 +20,10 @@ fallthrough, null, arrow rules and `yield`. `Records.java` covers implicit,
 canonical and compact constructors, constructor delegation, accessors and
 virtual record `equals`, `hashCode` and `toString`. `Enums.java` covers
 `values` array freshness, `valueOf`, `ordinal`, `name`, enum switch,
-constant-specific bodies and enum static initialization. Regenerate the checked-in
+constant-specific bodies and enum static initialization. `Generics.java`
+covers erased class/method state, bridge casts, checked generic field and
+method results, and specialized generic lambdas and method references.
+Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 
 Coverage of all constructs in the object model design is a separate gate from

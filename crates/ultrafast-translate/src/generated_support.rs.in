@@ -32,6 +32,15 @@ fn with_resource(
     }
 }
 
+fn adapt(h: &mut Heap, value: Value, target: &str) -> JavaResult {
+    let value = convert(h, value, target)?;
+    if runtime::is_primitive(target) || value == Value::Null || h.is_instance(value,target) {
+        Ok(value)
+    } else {
+        Err(h.throw("java.lang.ClassCastException"))
+    }
+}
+
 fn condition(h: &mut Heap, v: Value) -> JavaResult<bool> {
     match v {
         Value::Boolean(b) => Ok(b),

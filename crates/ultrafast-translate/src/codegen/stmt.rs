@@ -93,9 +93,10 @@ impl Emitter<'_, '_> {
                 scope(&format!("let _ = {expr}; Ok(Flow::Next)"))
             }
             "RETURN" => {
+                let target = self.ret.clone();
                 let result = n
                     .child("Expression")
-                    .map_or_else(|| Ok("Value::Void".into()), |e| self.value_as(e, self.ret))?;
+                    .map_or_else(|| Ok("Value::Void".into()), |e| self.value_as(e, &target))?;
                 scope(&format!("Ok(Flow::Return({result}))"))
             }
             "THROW" => {

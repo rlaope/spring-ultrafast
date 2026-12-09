@@ -101,7 +101,18 @@ impl Emitter<'_, '_> {
         } else {
             value
         };
-        Ok(if conversion {
+        let erased_type = super::generic::erased_storage(n);
+        let guard = erased_type.as_deref().is_some_and(|stored| {
+            stored != ty(n) && stored != target && target != "java.lang.Object" && target != "void"
+        });
+        Ok(if guard && is_primitive(target) && !is_primitive(ty(n)) {
+            format!(
+                "{{ let value = {value}; let value = adapt(h,value,{:?})?; convert(h,value,{target:?})? }}",
+                ty(n)
+            )
+        } else if guard {
+            format!("{{ let value = {value}; adapt(h,value,{target:?})? }}")
+        } else if conversion {
             format!("{{ let value = {value}; convert(h,value,{target:?})? }}")
         } else {
             value
@@ -295,10 +306,7 @@ impl Emitter<'_, '_> {
                     v
                 } else {
                     let target = self.required(n, "Type")?;
-                    if matches!(
-                        target.kind.as_str(),
-                        "INTERSECTION_TYPE" | "PARAMETERIZED_TYPE"
-                    ) {
+                    if target.kind == "INTERSECTION_TYPE" {
                         return Err(self.unsupported(n, "generic/intersection cast"));
                     }
                     format!(
@@ -487,7 +495,7 @@ impl Emitter<'_, '_> {
                 direct = true;
                 "this".into()
             } else {
-                self.expr(q)?
+                self.value_as(q, symbol.owner.as_deref().unwrap_or_else(|| ty(q)))?
             }
         } else {
             "this".into()

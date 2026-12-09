@@ -17,12 +17,11 @@ impl<'a> Emitter<'a, '_> {
         let Some((&target, def)) = self.cg.classes.get_key_value(ty(n)) else {
             return Err(self.unsupported(n, "external functional interface"));
         };
-        if def.node.kind != "INTERFACE"
-            || def.node.child("TypeParameters").is_some()
-            || def.node.child("ImplementsClause").is_some()
-        {
-            return Err(self.unsupported(n, "inherited or generic functional interface"));
+        if def.node.kind != "INTERFACE" || def.node.child("ImplementsClause").is_some() {
+            return Err(self.unsupported(n, "inherited functional interface"));
         }
+        let types = super::generic::functional_types(n, def)
+            .ok_or_else(|| self.unsupported(n, "unresolved functional interface type arguments"))?;
         let mut defaults = BTreeMap::new();
         let mut abstract_methods = Vec::new();
         for method in &def.methods {
@@ -47,7 +46,8 @@ impl<'a> Emitter<'a, '_> {
         if sam.child("TypeParameters").is_some() {
             return Err(self.unsupported(n, "generic functional method"));
         }
-        let result_type = method_return(sam);
+        let concrete_result = super::generic::result(sam, &types);
+        let result_type = concrete_result.as_str();
         let seq = self.fresh();
         let class = format!("{}::<lambda-{seq}>", self.class);
         let function = format!("closure_{}_{seq}", self.class_number);
@@ -62,7 +62,7 @@ impl<'a> Emitter<'a, '_> {
             }
             let seen: BTreeSet<_> = body.walk().filter(|n| n.reference).filter_map(id).collect();
             let outer = self.locals.clone();
-            let return_type = self.ret;
+            let return_type = std::mem::replace(&mut self.ret, result_type.into());
             for (key, local) in &outer {
                 if seen.contains(key.as_str()) {
                     let field = format!("${}", captures.len());
@@ -73,10 +73,12 @@ impl<'a> Emitter<'a, '_> {
                     captures.push(local.clone());
                 }
             }
-            self.ret = result_type;
             for (i, param) in params.into_iter().enumerate() {
                 let local = self.local(param)?;
-                add(&mut setup, format_args!("let mut {local} = args[{i}];\n"));
+                add(
+                    &mut setup,
+                    format_args!("let mut {local} = adapt(h,args[{i}],{:?})?;\n", ty(param)),
+                );
             }
             let value = if body.kind == "BLOCK" {
                 let block = self.stmt(body, None)?;
@@ -110,9 +112,6 @@ impl<'a> Emitter<'a, '_> {
             }
             let declaration =
                 declaration.ok_or_else(|| self.unsupported(n, "method reference declaration"))?;
-            if declaration.child("TypeParameters").is_some() {
-                return Err(self.unsupported(n, "generic method reference"));
-            }
             let static_call = flags(declaration, "static");
             let direct = static_call || flags(declaration, "private");
             let receiver_is_type = qualifier_is_type(qualifier);
@@ -122,7 +121,7 @@ impl<'a> Emitter<'a, '_> {
                 "Value::Null".into()
             } else if receiver_is_type {
                 offset = 1;
-                "args[0]".into()
+                format!("adapt(h,args[0],{owner:?})?")
             } else {
                 if qualifier.name.as_deref() == Some("super") {
                     return Err(self.unsupported(n, "super method reference"));
@@ -136,7 +135,9 @@ impl<'a> Emitter<'a, '_> {
                 format!("h.get(object,{field:?})?")
             };
             let expected = kids(declaration, "Parameters").map(ty).collect::<Vec<_>>();
-            let incoming = kids(sam, "Parameters").map(ty).collect::<Vec<_>>();
+            let incoming = kids(sam, "Parameters")
+                .map(|p| super::generic::parameter(p, &types))
+                .collect::<Vec<_>>();
             if incoming.len() != expected.len() + offset {
                 return Err(self.unsupported(n, "method reference adapter arity"));
             }
@@ -145,15 +146,20 @@ impl<'a> Emitter<'a, '_> {
             {
                 let x = i + offset;
                 if input == target {
-                    add(&mut arguments, format_args!("args[{x}],"));
-                } else if matches!(input, "float" | "double")
+                    add(
+                        &mut arguments,
+                        format_args!("adapt(h,args[{x}],{input:?})?,"),
+                    );
+                } else if matches!(input.as_str(), "float" | "double")
                     || matches!(target, "float" | "double")
                 {
                     return Err(self.unsupported(n, "floating-point method reference adapter"));
                 } else {
                     add(
                         &mut arguments,
-                        format_args!("convert(h,args[{x}],{target:?})?,"),
+                        format_args!(
+                            "{{ let value = adapt(h,args[{x}],{input:?})?; adapt(h,value,{target:?})? }},"
+                        ),
                     );
                 }
             }
@@ -176,7 +182,7 @@ impl<'a> Emitter<'a, '_> {
             {
                 return Err(self.unsupported(n, "floating-point method reference result"));
             } else {
-                format!("convert(h,value,{result_type:?})")
+                format!("adapt(h,value,{result_type:?})")
             };
             // Ensure the declaring class is a translated class, not a mapping stub.
             if !self.cg.classes.contains_key(owner) {

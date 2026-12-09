@@ -11,6 +11,7 @@ mod adapter;
 mod enum_class;
 mod expr;
 mod functional;
+mod generic;
 mod record;
 mod stmt;
 mod switch;
@@ -174,13 +175,6 @@ impl<'a> Codegen<'a> {
                 format!("{} class declaration", node.kind),
             ));
         }
-        if node.child("TypeParameters").is_some() {
-            return Err(Diagnostic::at(
-                node,
-                file,
-                "generic type erasure and bridge methods",
-            ));
-        }
         if flags(node, "sealed") || flags(node, "non-sealed") {
             return Err(Diagnostic::at(node, file, "sealed type lowering"));
         }
@@ -260,7 +254,7 @@ impl<'a> Codegen<'a> {
                 cg: &self,
                 file: class.file,
                 class: name,
-                ret: "void",
+                ret: "void".into(),
                 yield_type: None,
                 serial: 0,
                 class_number: self
@@ -446,14 +440,9 @@ impl<'a> Codegen<'a> {
                 if flags(method, "native") {
                     return Err(emitter.unsupported(method, "native method"));
                 }
-                if method.child("TypeParameters").is_some() {
-                    return Err(
-                        emitter.unsupported(method, "generic method erasure and inferred casts")
-                    );
-                }
                 if let Some(body) = method.child("Body") {
                     emitter.locals.clear();
-                    emitter.ret = method_return(method);
+                    emitter.ret = method_return(method).into();
                     let mut setup = String::new();
                     for (i, p) in kids(method, "Parameters").enumerate() {
                         let binding = emitter.local(p)?;
@@ -536,7 +525,9 @@ impl<'a> Codegen<'a> {
                 }
             }
             if matches!(class.node.kind.as_str(), "CLASS" | "RECORD" | "ENUM") {
-                for (sig, implementation) in self.virtual_table(name)? {
+                let mut table = self.virtual_table(name)?;
+                self.bridges(name, &mut table, &mut methods, &mut virtuals);
+                for (sig, implementation) in table {
                     add(
                         &mut virtuals,
                         format_args!("({name:?}, {sig:?}) => {implementation:?},\n"),
@@ -690,7 +681,7 @@ struct Emitter<'a, 'b> {
     cg: &'b Codegen<'a>,
     file: &'a str,
     class: &'a str,
-    ret: &'a str,
+    ret: String,
     yield_type: Option<String>,
     serial: usize,
     class_number: usize,
