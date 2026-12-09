@@ -62,6 +62,16 @@ jobs:
           cargo fmt --manifest-path jvm/starter/native/Cargo.toml --all --check
           cargo clippy --locked --manifest-path jvm/starter/native/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --manifest-path jvm/starter/native/Cargo.toml
+      - name: Bootstrap checksum-pinned Maven wrapper
+        env:
+          MVNW_VERBOSE: 'true'
+        run: |
+          if jvm/starter/mvnw --version; then
+            exit 0
+          fi
+          export MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2
+          jvm/starter/mvnw --version
+          printf 'MVNW_REPOURL=%s\n' "$MVNW_REPOURL" >> "$GITHUB_ENV"
       - name: FFM and servlet integration tests
         run: jvm/starter/mvnw -B -f jvm/starter/pom.xml test
       - name: Compare unchanged PetClinic with and without the starter
