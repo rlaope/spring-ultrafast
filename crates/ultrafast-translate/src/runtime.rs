@@ -1,0 +1,315 @@
+//! Heap identity and Java value storage used by generated programs.
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reference(usize);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Value {
+    Void,
+    Null,
+    Boolean(bool),
+    Byte(i8),
+    Short(i16),
+    Char(u16),
+    Int(i32),
+    Long(i64),
+    Float(f32),
+    Double(f64),
+    Ref(Reference),
+}
+
+impl Value {
+    pub fn default_for(ty: &str) -> Self {
+        match ty {
+            "boolean" => Self::Boolean(false),
+            "byte" => Self::Byte(0),
+            "short" => Self::Short(0),
+            "char" => Self::Char(0),
+            "int" => Self::Int(0),
+            "long" => Self::Long(0),
+            "float" => Self::Float(0.0),
+            "double" => Self::Double(0.0),
+            "void" => Self::Void,
+            _ => Self::Null,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Thrown(pub Value);
+pub type JavaResult<T = Value> = Result<T, Thrown>;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Field<'a> {
+    pub id: &'a str,
+    pub ty: &'a str,
+}
+
+impl<'a> Field<'a> {
+    pub const fn new(id: &'a str, ty: &'a str) -> Self {
+        Self { id, ty }
+    }
+}
+
+#[derive(Debug)]
+enum Payload {
+    Object(BTreeMap<String, Value>),
+    String(Vec<u16>),
+    Array {
+        component: String,
+        elements: Vec<Value>,
+    },
+}
+
+#[derive(Debug)]
+struct Slot {
+    class: String,
+    payload: Payload,
+}
+
+/// A single isolated Java execution. References are heap-local and stable for
+/// its lifetime. This implementation retains all slots, including cycles.
+#[derive(Default, Debug)]
+pub struct Heap {
+    slots: Vec<Slot>,
+    literals: BTreeMap<Vec<u16>, Value>,
+    parents: BTreeMap<String, Vec<String>>,
+}
+
+impl Heap {
+    fn allocate(&mut self, class: String, payload: Payload) -> Value {
+        let id = Reference(self.slots.len());
+        self.slots.push(Slot { class, payload });
+        Value::Ref(id)
+    }
+
+    pub fn object(&mut self, class: &str, fields: &[Field<'_>]) -> Value {
+        self.allocate(
+            class.into(),
+            Payload::Object(
+                fields
+                    .iter()
+                    .map(|f| (f.id.into(), Value::default_for(f.ty)))
+                    .collect(),
+            ),
+        )
+    }
+
+    pub fn string(&mut self, units: Vec<u16>) -> Value {
+        self.allocate("java.lang.String".into(), Payload::String(units))
+    }
+
+    pub fn intern(&mut self, units: &[u16]) -> Value {
+        if let Some(&value) = self.literals.get(units) {
+            return value;
+        }
+        let value = self.string(units.to_vec());
+        self.literals.insert(units.to_vec(), value);
+        value
+    }
+
+    pub fn string_units(&self, value: Value) -> Option<&[u16]> {
+        match &self.slot(value)?.payload {
+            Payload::String(units) => Some(units),
+            _ => None,
+        }
+    }
+
+    pub fn array(&mut self, component: &str, length: i32) -> JavaResult {
+        let length = usize::try_from(length)
+            .map_err(|_| self.throw("java.lang.NegativeArraySizeException"))?;
+        let mut elements = Vec::new();
+        elements
+            .try_reserve_exact(length)
+            .map_err(|_| self.throw("java.lang.OutOfMemoryError"))?;
+        elements.resize(length, Value::default_for(component));
+        Ok(self.allocate(
+            format!("{component}[]"),
+            Payload::Array {
+                component: component.into(),
+                elements,
+            },
+        ))
+    }
+
+    pub fn set_parents(&mut self, class: &str, parents: &[&str]) {
+        self.parents
+            .insert(class.into(), parents.iter().map(|s| (*s).into()).collect());
+    }
+
+    fn slot(&self, value: Value) -> Option<&Slot> {
+        match value {
+            Value::Ref(Reference(index)) => self.slots.get(index),
+            _ => None,
+        }
+    }
+
+    fn checked_index(&mut self, value: Value) -> JavaResult<usize> {
+        match value {
+            Value::Ref(Reference(index)) if index < self.slots.len() => Ok(index),
+            Value::Null => Err(self.throw("java.lang.NullPointerException")),
+            _ => Err(self.throw("java.lang.VerifyError")),
+        }
+    }
+
+    pub fn class(&self, value: Value) -> Option<&str> {
+        self.slot(value).map(|s| s.class.as_str())
+    }
+
+    pub fn is_instance(&self, value: Value, target: &str) -> bool {
+        self.class(value)
+            .is_some_and(|actual| self.is_assignable(actual, target))
+    }
+
+    pub fn is_assignable(&self, actual: &str, target: &str) -> bool {
+        if actual == target {
+            return true;
+        }
+        if is_primitive(actual) || is_primitive(target) {
+            return false;
+        }
+        if target == "java.lang.Object" {
+            return true;
+        }
+        if let Some(component) = actual.strip_suffix("[]") {
+            return matches!(target, "java.lang.Cloneable" | "java.io.Serializable")
+                || target
+                    .strip_suffix("[]")
+                    .is_some_and(|other| self.is_assignable(component, other));
+        }
+        let mut seen = BTreeSet::new();
+        let mut pending = vec![actual];
+        while let Some(class) = pending.pop() {
+            if target == class {
+                return true;
+            }
+            if seen.insert(class) {
+                if let Some(parents) = self.parents.get(class) {
+                    pending.extend(parents.iter().map(String::as_str));
+                }
+                if let Some(parent) = builtin_parent(class) {
+                    pending.push(parent);
+                }
+            }
+        }
+        false
+    }
+
+    pub fn throw(&mut self, class: &str) -> Thrown {
+        Thrown(self.object(class, &[]))
+    }
+
+    pub fn get(&mut self, receiver: Value, id: &str) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        if let Payload::Object(fields) = &self.slots[index].payload
+            && let Some(&value) = fields.get(id)
+        {
+            return Ok(value);
+        }
+        Err(self.throw("java.lang.NoSuchFieldError"))
+    }
+
+    pub fn put(&mut self, receiver: Value, id: &str, value: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        if let Payload::Object(fields) = &mut self.slots[index].payload
+            && let Some(slot) = fields.get_mut(id)
+        {
+            *slot = value;
+            return Ok(value);
+        }
+        Err(self.throw("java.lang.NoSuchFieldError"))
+    }
+
+    pub fn array_length(&mut self, receiver: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        match &self.slots[index].payload {
+            Payload::Array { elements, .. } => Ok(Value::Int(elements.len() as i32)),
+            _ => Err(self.throw("java.lang.VerifyError")),
+        }
+    }
+
+    pub fn array_get(&mut self, receiver: Value, offset: i32) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        if let Payload::Array { elements, .. } = &self.slots[index].payload {
+            if let Some(&value) = elements.get(offset as usize) {
+                return Ok(value);
+            }
+            return Err(self.throw("java.lang.ArrayIndexOutOfBoundsException"));
+        }
+        Err(self.throw("java.lang.VerifyError"))
+    }
+
+    pub fn array_put(&mut self, receiver: Value, offset: i32, value: Value) -> JavaResult {
+        let index = self.checked_index(receiver)?;
+        let Payload::Array {
+            component,
+            elements,
+        } = &self.slots[index].payload
+        else {
+            return Err(self.throw("java.lang.VerifyError"));
+        };
+        if offset < 0 || offset as usize >= elements.len() {
+            return Err(self.throw("java.lang.ArrayIndexOutOfBoundsException"));
+        }
+        let valid = if is_primitive(component) {
+            primitive_type(value) == Some(component.as_str())
+        } else {
+            value == Value::Null || self.is_instance(value, component)
+        };
+        if !valid {
+            return Err(self.throw("java.lang.ArrayStoreException"));
+        }
+        if let Payload::Array { elements, .. } = &mut self.slots[index].payload {
+            elements[offset as usize] = value;
+        }
+        Ok(value)
+    }
+}
+
+pub fn is_primitive(ty: &str) -> bool {
+    !matches!(Value::default_for(ty), Value::Null)
+}
+
+pub fn primitive_type(value: Value) -> Option<&'static str> {
+    Some(match value {
+        Value::Void => "void",
+        Value::Boolean(_) => "boolean",
+        Value::Byte(_) => "byte",
+        Value::Short(_) => "short",
+        Value::Char(_) => "char",
+        Value::Int(_) => "int",
+        Value::Long(_) => "long",
+        Value::Float(_) => "float",
+        Value::Double(_) => "double",
+        Value::Null | Value::Ref(_) => return None,
+    })
+}
+
+fn builtin_parent(class: &str) -> Option<&'static str> {
+    Some(match class {
+        "java.lang.Exception" | "java.lang.Error" => "java.lang.Throwable",
+        "java.lang.RuntimeException" => "java.lang.Exception",
+        "java.lang.IndexOutOfBoundsException"
+        | "java.lang.NullPointerException"
+        | "java.lang.ArithmeticException"
+        | "java.lang.ArrayStoreException"
+        | "java.lang.NegativeArraySizeException"
+        | "java.lang.ClassCastException"
+        | "java.lang.IllegalArgumentException"
+        | "java.lang.IllegalStateException" => "java.lang.RuntimeException",
+        "java.lang.ArrayIndexOutOfBoundsException" => "java.lang.IndexOutOfBoundsException",
+        "java.lang.VerifyError"
+        | "java.lang.ExceptionInInitializerError"
+        | "java.lang.NoClassDefFoundError" => "java.lang.LinkageError",
+        "java.lang.NoSuchFieldError" | "java.lang.NoSuchMethodError" => {
+            "java.lang.IncompatibleClassChangeError"
+        }
+        "java.lang.IncompatibleClassChangeError" => "java.lang.LinkageError",
+        "java.lang.LinkageError" | "java.lang.VirtualMachineError" | "java.lang.AssertionError" => {
+            "java.lang.Error"
+        }
+        "java.lang.OutOfMemoryError" => "java.lang.VirtualMachineError",
+        _ => return None,
+    })
+}

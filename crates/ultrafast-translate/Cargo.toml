@@ -1,0 +1,16 @@
+[package]
+name = "ultrafast-translate"
+description = "Fail-closed native Rust lowering of attributed Java source"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+ultrafast-javac = { path = "../ultrafast-javac" }
+
+[dev-dependencies]
+tempfile = "3"

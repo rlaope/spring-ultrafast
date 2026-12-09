@@ -1,0 +1,315 @@
+use serde::Deserialize;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt, fs, io,
+    path::Path,
+};
+use ultrafast_javac::hir::{Node, Program, Symbol};
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Type,
+    Method,
+    Constructor,
+    Field,
+    Annotation,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Key {
+    pub kind: Kind,
+    pub symbol: String,
+    pub descriptor: Option<String>,
+}
+
+impl Key {
+    pub fn from_node(node: &Node, symbol: &Symbol) -> Option<Self> {
+        if matches!(symbol.name.as_str(), "this" | "super") {
+            return None;
+        }
+        let kind = match (node.kind.as_str(), symbol.kind.as_str()) {
+            ("ANNOTATION" | "TYPE_ANNOTATION", _) => Kind::Annotation,
+            (_, "CLASS" | "INTERFACE" | "ENUM" | "RECORD" | "ANNOTATION_TYPE") => Kind::Type,
+            (_, "METHOD") => Kind::Method,
+            (_, "CONSTRUCTOR") => Kind::Constructor,
+            (_, "FIELD" | "ENUM_CONSTANT" | "RECORD_COMPONENT") => Kind::Field,
+            _ => return None,
+        };
+        if kind == Kind::Field
+            && symbol.name == "length"
+            && symbol.owner.as_deref().is_some_and(|s| s.ends_with("[]"))
+        {
+            return None;
+        }
+        let descriptor = if matches!(kind, Kind::Field | Kind::Method | Kind::Constructor) {
+            symbol.descriptor.clone()
+        } else {
+            None
+        };
+        Some(Self {
+            kind,
+            symbol: symbol.id.clone(),
+            descriptor,
+        })
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mapping {
+    pub kind: Kind,
+    pub symbol: String,
+    pub descriptor: Option<String>,
+    pub rust: String,
+    #[serde(rename = "crate")]
+    pub package: Option<String>,
+    pub feature: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    version: u32,
+    #[serde(default)]
+    mapping: Vec<Mapping>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Registry {
+    entries: BTreeMap<Key, Mapping>,
+}
+
+#[derive(Debug)]
+pub enum RegistryError {
+    Io(io::Error),
+    Invalid(String),
+}
+impl fmt::Display for RegistryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(e) => write!(f, "mapping registry: {e}"),
+            Self::Invalid(e) => write!(f, "mapping registry: {e}"),
+        }
+    }
+}
+impl std::error::Error for RegistryError {}
+impl From<io::Error> for RegistryError {
+    fn from(e: io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+impl Registry {
+    pub fn parse(source: &str) -> Result<Self, RegistryError> {
+        let mut registry = Self::default();
+        registry.extend_toml(source)?;
+        Ok(registry)
+    }
+
+    pub fn extend_toml(&mut self, source: &str) -> Result<(), RegistryError> {
+        let file: File =
+            toml::from_str(source).map_err(|e| RegistryError::Invalid(e.to_string()))?;
+        if file.version != 1 {
+            return Err(RegistryError::Invalid(format!(
+                "unsupported version {}",
+                file.version
+            )));
+        }
+        let mut entries = BTreeMap::new();
+        for entry in file.mapping {
+            let key = Key {
+                kind: entry.kind.clone(),
+                symbol: entry.symbol.clone(),
+                descriptor: entry.descriptor.clone(),
+            };
+            let member = matches!(key.kind, Kind::Method | Kind::Constructor | Kind::Field);
+            if key.symbol.trim().is_empty()
+                || entry.rust.trim().is_empty()
+                || entry.feature.is_some() && entry.package.is_none()
+                || matches!(entry.package.as_deref(), Some(""))
+                || matches!(entry.feature.as_deref(), Some(""))
+                || member != key.descriptor.is_some()
+                || key.descriptor.as_deref() == Some("")
+            {
+                return Err(RegistryError::Invalid(format!("invalid entry {key:?}")));
+            }
+            if self.entries.contains_key(&key) || entries.insert(key.clone(), entry).is_some() {
+                return Err(RegistryError::Invalid(format!("duplicate entry {key:?}")));
+            }
+        }
+        self.entries.append(&mut entries);
+        Ok(())
+    }
+
+    pub fn extend_directory(&mut self, root: &Path) -> Result<(), RegistryError> {
+        fn paths(root: &Path, output: &mut Vec<std::path::PathBuf>) -> io::Result<()> {
+            for entry in fs::read_dir(root)? {
+                let entry = entry?;
+                let path = entry.path();
+                let kind = entry.file_type()?;
+                if kind.is_dir() {
+                    paths(&path, output)?;
+                } else if kind.is_file() && path.extension().is_some_and(|e| e == "toml") {
+                    output.push(path);
+                }
+            }
+            Ok(())
+        }
+        let mut files = Vec::new();
+        paths(root, &mut files)?;
+        files.sort();
+        let mut merged = self.clone();
+        for path in files {
+            let source = fs::read_to_string(&path)?;
+            merged
+                .extend_toml(&source)
+                .map_err(|error| RegistryError::Invalid(format!("{}: {error}", path.display())))?;
+        }
+        *self = merged;
+        Ok(())
+    }
+
+    pub fn get(&self, key: &Key) -> Option<&Mapping> {
+        self.entries.get(key)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub what: String,
+    pub file: String,
+    pub line: usize,
+    pub column: usize,
+    pub kind: Option<Kind>,
+    pub descriptor: Option<String>,
+}
+
+impl Diagnostic {
+    pub(crate) fn at(node: &Node, file: &str, what: impl Into<String>) -> Self {
+        Self {
+            what: what.into(),
+            file: file.into(),
+            line: node.span.line,
+            column: node.span.column,
+            kind: None,
+            descriptor: None,
+        }
+    }
+
+    pub fn issue_url(&self) -> String {
+        fn encoded(text: &str) -> String {
+            use std::fmt::Write as _;
+            let mut out = String::new();
+            for byte in text.bytes() {
+                if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+                    out.push(char::from(byte));
+                } else {
+                    let _ = write!(out, "%{byte:02X}");
+                }
+            }
+            out
+        }
+        let title = encoded(&format!("UF0001 {}", self.what));
+        let fqn = encoded(&self.what);
+        let location = encoded(&format!(
+            "// Location: {}:{}:{}",
+            self.file, self.line, self.column
+        ));
+        format!(
+            "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code=UF0001&snippet={location}"
+        )
+    }
+}
+
+impl fmt::Display for Diagnostic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "UF0001 unsupported {} at {}:{}\n{}",
+            self.what.replace('\n', " "),
+            self.file,
+            self.line,
+            self.issue_url()
+        )
+    }
+}
+impl std::error::Error for Diagnostic {}
+
+/// One entry per distinct missing symbol (kind, attributed ID, and descriptor).
+/// Import-only references are not linkage requirements.
+pub fn missing_symbols(program: &Program, registry: &Registry) -> Vec<Diagnostic> {
+    external_symbols(program)
+        .into_iter()
+        .filter(|(key, _)| registry.get(key).is_none())
+        .map(|(_, diagnostic)| diagnostic)
+        .collect()
+}
+
+pub(crate) fn external_symbols(program: &Program) -> BTreeMap<Key, Diagnostic> {
+    let mut types = BTreeSet::new();
+    let mut declarations = BTreeSet::new();
+    for node in program
+        .units
+        .iter()
+        .flat_map(|u| u.tree.walk())
+        .filter(|n| !n.reference)
+    {
+        let Some(symbol) = &node.symbol else {
+            continue;
+        };
+        let Some(key) = Key::from_node(node, symbol) else {
+            continue;
+        };
+        if matches!(
+            node.kind.as_str(),
+            "CLASS" | "INTERFACE" | "ENUM" | "RECORD" | "ANNOTATION_TYPE"
+        ) {
+            types.insert(&symbol.id);
+        }
+        if matches!(
+            node.kind.as_str(),
+            "CLASS" | "INTERFACE" | "ENUM" | "RECORD" | "ANNOTATION_TYPE" | "VARIABLE" | "METHOD"
+        ) {
+            declarations.insert(key);
+        }
+    }
+    let mut output = BTreeMap::new();
+    for unit in &program.units {
+        let mut pending = vec![&unit.tree];
+        while let Some(node) = pending.pop() {
+            if node.kind == "IMPORT" {
+                continue;
+            }
+            pending.extend(
+                node.children
+                    .iter()
+                    .rev()
+                    .filter(|e| e.role != "AnnotationType")
+                    .map(|e| &e.node),
+            );
+            if !node.reference {
+                continue;
+            }
+            for symbol in node.symbol.iter().chain(&node.alternatives) {
+                let Some(key) = Key::from_node(node, symbol) else {
+                    continue;
+                };
+                if declarations.contains(&key)
+                    || types.contains(&symbol.id)
+                    || symbol
+                        .owner
+                        .as_ref()
+                        .is_some_and(|owner| types.contains(owner))
+                {
+                    continue;
+                }
+                let mut diagnostic = Diagnostic::at(node, &unit.path, &key.symbol);
+                diagnostic.kind = Some(key.kind.clone());
+                diagnostic.descriptor.clone_from(&key.descriptor);
+                output.entry(key).or_insert(diagnostic);
+            }
+        }
+    }
+    output
+}

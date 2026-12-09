@@ -3816,6 +3816,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-translate"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "tempfile",
+ "toml 0.8.23",
+ "ultrafast-javac",
+]
+
+[[package]]
 name = "ultrafast-tx"
 version = "0.0.1"
 dependencies = [
