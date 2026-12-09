@@ -28,17 +28,22 @@ pub struct ModuleStats {
 /// also an `@Test`). Annotations written inline with the method (`@Test void x()`)
 /// count too because only the line start is inspected.
 pub fn count_tests_in_source(src: &str) -> u64 {
+    count_annotations(src, FRAMEWORK_ANNOTATIONS)
+}
+
+const PROJECT_ANNOTATIONS: &[&str] = &["@Test", "@ParameterizedTest", "@TestFactory"];
+const FRAMEWORK_ANNOTATIONS: &[&str] = &[
+    "@Test",
+    "@ParameterizedTest",
+    "@TestFactory",
+    "@RepeatedTest",
+];
+
+fn count_annotations(src: &str, annotations: &[&str]) -> u64 {
     src.lines()
         .filter(|line| {
             let t = line.trim_start();
-            [
-                "@Test",
-                "@ParameterizedTest",
-                "@TestFactory",
-                "@RepeatedTest",
-            ]
-            .iter()
-            .any(|a| {
+            annotations.iter().any(|a| {
                 t.strip_prefix(a).is_some_and(|rest| {
                     !rest
                         .chars()
@@ -50,19 +55,19 @@ pub fn count_tests_in_source(src: &str) -> u64 {
         .count() as u64
 }
 
-fn count_dir(dir: &Path) -> Result<u64> {
+fn count_dir(dir: &Path, count_source: fn(&str) -> u64) -> Result<u64> {
     let mut n = 0;
     let rd = fs::read_dir(dir).map_err(|e| format!("read_dir {}: {e}", dir.display()))?;
     for entry in rd {
         let path = entry.map_err(|e| e.to_string())?.path();
         if path.is_dir() {
-            n += count_dir(&path)?;
+            n += count_dir(&path, count_source)?;
         } else if matches!(
             path.extension().and_then(|e| e.to_str()),
             Some("java" | "kt")
         ) {
             let bytes = fs::read(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
-            n += count_tests_in_source(&String::from_utf8_lossy(&bytes));
+            n += count_source(&String::from_utf8_lossy(&bytes));
         }
     }
     Ok(n)
@@ -83,7 +88,7 @@ pub fn compute_totals(spring_src: &Path) -> Result<BTreeMap<String, u64>> {
         // A module without `src/test` (spring-instrument) is listed with 0 tests.
         if name.starts_with("spring-") && path.is_dir() {
             let n = if test_dir.is_dir() {
-                count_dir(&test_dir)?
+                count_dir(&test_dir, count_tests_in_source)?
             } else {
                 0
             };
@@ -99,10 +104,81 @@ pub fn compute_totals(spring_src: &Path) -> Result<BTreeMap<String, u64>> {
     Ok(out)
 }
 
-pub fn totals_command(root: &Path, spring_src: &Path) -> Result<bool> {
-    let totals = compute_totals(spring_src)?;
+/// Counts the ledger modules in a named upstream checkout.
+fn project_totals(project: &str, src: &Path) -> Result<BTreeMap<String, u64>> {
+    let modules: &[(&str, &[&str])] = match project {
+        "spring-framework" => return compute_totals(src),
+        "spring-boot" => &[
+            ("spring-boot", &["core/spring-boot"]),
+            (
+                "spring-boot-autoconfigure",
+                &["core/spring-boot-autoconfigure"],
+            ),
+            ("spring-boot-actuator", &["module/spring-boot-actuator"]),
+        ],
+        "spring-security" => &[
+            ("spring-security-core", &["core"]),
+            ("spring-security-web", &["web"]),
+            ("spring-security-config", &["config"]),
+        ],
+        "spring-data-jpa" => &[("spring-data-jpa", &["spring-data-jpa"])],
+        "spring-data-commons" => &[("spring-data-commons", &[""])],
+        "thymeleaf" => &[(
+            "thymeleaf",
+            &[
+                "tests/thymeleaf-tests-core",
+                "tests/thymeleaf-tests-spring5",
+                "tests/thymeleaf-tests-spring6",
+                "tests/thymeleaf-tests-springsecurity5",
+                "tests/thymeleaf-tests-springsecurity6",
+            ],
+        )],
+        _ => return Err(format!("unknown upstream project `{project}`")),
+    };
+    modules
+        .iter()
+        .map(|&(module, dirs)| {
+            let mut count = 0;
+            for dir in dirs {
+                let test_dir = src.join(dir).join("src/test");
+                count += count_dir(&test_dir, |text| {
+                    count_annotations(text, PROJECT_ANNOTATIONS)
+                })?;
+            }
+            if count == 0 {
+                return Err(format!(
+                    "no test annotations for `{module}` under {}",
+                    src.display()
+                ));
+            }
+            Ok((module.to_owned(), count))
+        })
+        .collect()
+}
+
+/// Refreshes the supplied projects without dropping totals for other checkouts.
+pub fn totals_command(root: &Path, projects: &[(String, PathBuf)]) -> Result<bool> {
+    let path = root.join("compat/totals.json");
+    let mut totals = match fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str(&text).map_err(|e| format!("totals.json: {e}"))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut updated = BTreeMap::new();
+    for (project, src) in projects {
+        if !seen.insert(project) {
+            return Err(format!("duplicate upstream project `{project}`"));
+        }
+        for (module, count) in project_totals(project, src)? {
+            if updated.insert(module.clone(), count).is_some() {
+                return Err(format!("multiple upstream projects provide `{module}`"));
+            }
+        }
+    }
+    totals.extend(updated);
     let json = to_pretty(&totals)?;
-    write_file(&root.join("compat/totals.json"), &json)?;
+    write_file(&path, &json)?;
     println!("| module | tests |\n|---|---:|");
     for (m, n) in &totals {
         println!("| {m} | {n} |");
@@ -292,8 +368,8 @@ pub fn evaluate(
     ledgers: &BTreeMap<String, Vec<Entry>>,
     run_crate: &mut dyn FnMut(&str) -> Result<String>,
 ) -> Result<Report> {
-    for module in ledgers.keys() {
-        if !totals.contains_key(module) {
+    for (module, entries) in ledgers {
+        if !entries.is_empty() && !totals.contains_key(module) {
             return Err(format!(
                 "ledger `{module}.toml` has no entry in compat/totals.json"
             ));
@@ -556,8 +632,14 @@ test src/lib.rs - (line 1) ... ok
     }
 
     #[test]
-    fn ledger_without_totals_is_an_error() {
-        let ledgers = BTreeMap::from([("spring-z".to_string(), vec![])]);
-        assert!(evaluate(&BTreeMap::new(), &ledgers, &mut |_| Ok(String::new())).is_err());
+    fn nonempty_ledger_without_totals_is_an_error() {
+        let entries = parse_ledger(
+            "spring-z",
+            "[[test]]\nspring='a.A#refl'\nstatus='not-applicable'\nreason='reflection'\n",
+        )
+        .unwrap();
+        let ledgers = BTreeMap::from([("spring-z".to_string(), entries)]);
+        let err = evaluate(&BTreeMap::new(), &ledgers, &mut |_| Ok(String::new())).unwrap_err();
+        assert!(err.contains("spring-z.toml` has no entry"));
     }
 }

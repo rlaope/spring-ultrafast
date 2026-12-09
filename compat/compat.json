@@ -17,6 +17,24 @@
     "ported_failing": 0,
     "not_applicable": 124
   },
+  "spring-boot": {
+    "total": 3577,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-boot-actuator": {
+    "total": 587,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-boot-autoconfigure": {
+    "total": 676,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
   "spring-context": {
     "total": 3268,
     "ported_passing": 281,
@@ -46,6 +64,18 @@
     "ported_passing": 9,
     "ported_failing": 0,
     "not_applicable": 3
+  },
+  "spring-data-commons": {
+    "total": 2565,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-data-jpa": {
+    "total": 1957,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
   },
   "spring-expression": {
     "total": 1020,
@@ -95,6 +125,24 @@
     "ported_failing": 0,
     "not_applicable": 0
   },
+  "spring-security-config": {
+    "total": 3007,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-security-core": {
+    "total": 1392,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
+  "spring-security-web": {
+    "total": 2533,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
+  },
   "spring-test": {
     "total": 3607,
     "ported_passing": 87,
@@ -130,5 +178,11 @@
     "ported_passing": 48,
     "ported_failing": 0,
     "not_applicable": 183
+  },
+  "thymeleaf": {
+    "total": 1229,
+    "ported_passing": 0,
+    "ported_failing": 0,
+    "not_applicable": 0
   }
 }

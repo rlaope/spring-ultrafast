@@ -1,32 +1,59 @@
 # Compatibility ledger
 
-Spring Framework's own JUnit tests are the correctness oracle for spring-ultrafast.
+Upstream JUnit tests are the correctness oracle for spring-ultrafast.
 This directory tracks how many of them have been ported to Rust and pass.
 
 ## Commands
 
 ```sh
 cargo xtask compat                 # run ledger tests, write compat/compat.json, print a markdown table
-cargo xtask compat --check         # drift gate: exit 1 if compat.json is stale or any entry is missing/failing/ignored
-cargo xtask compat totals --spring-src <spring-framework checkout>   # regenerate compat/totals.json
+cargo xtask compat --check         # drift gate: exit 1 if compat.json is stale or a mapped test is missing/failing/ignored
+cargo xtask compat totals --spring-src <spring-framework checkout>   # refresh Framework totals only
 ```
 
-`--root <dir>` points the tool at another repository root (used by the tests).
+To regenerate `compat/totals.json` from all reference checkouts, set `refs` to their parent
+and run:
+
+```sh
+cargo xtask compat totals \
+  --project "spring-framework=$refs/spring-framework" \
+  --project "spring-boot=$refs/spring-boot" \
+  --project "spring-security=$refs/spring-security" \
+  --project "spring-data-jpa=$refs/spring-data-jpa" \
+  --project "spring-data-commons=$refs/spring-data-commons" \
+  --project "thymeleaf=$refs/thymeleaf"
+```
+
+Use any subset to refresh just those projects. `--spring-src` is an alias for
+`--project spring-framework=<path>`. After refreshing totals, run `cargo xtask compat` to
+regenerate `compat/compat.json`. `--root <dir>` points the tool at another ledger root
+(used by the tests).
 
 ## Files
 
-- `totals.json` — `{ "spring-tx": 407, ... }`, generated from the reference source (tag `v7.0.11`) so CI does not need it.
-  22 modules; `spring-instrument` has no tests and is listed with 0.
-- `mapping/<spring-module>.toml` — one ledger per Spring module (owned by the node that ports that module).
+- `totals.json` — `{ "spring-tx": 407, ... }`, generated from the reference checkouts so CI does not need them.
+  22 Spring Framework modules plus nine modules from the new upstreams; `spring-instrument` remains 0.
+- `mapping/<spring-module>.toml` — one ledger per module (owned by the node that ports that module).
+  Missing or empty ledgers mean no tests are mapped yet. An empty file without a matching total is ignored;
+  a populated ledger without a matching total is an error.
 - `compat.json` — `{ module: { total, ported_passing, ported_failing, not_applicable } }`, computed.
 
 ## Counting rule (totals)
 
-Under `<module>/src/test` (all `.java` and `.kt` files), count lines whose first token is
-`@Test`, `@ParameterizedTest`, `@TestFactory` or `@RepeatedTest` (word boundary, so
-`@TestInstance` does not match). One annotation = one test, regardless of how many
-parameter sets a parameterized test expands to. Reference check: `spring-tx` 407,
-`spring-expression` 1020, `spring-beans` 1899 (1898 if `@TestFactory`/`@RepeatedTest` are excluded).
+Count lines in `.java` and `.kt` files under each listed module's `src/test` whose first token
+is `@Test`, `@ParameterizedTest` or `@TestFactory` (word boundary, so `@TestInstance` does not
+match). One annotation = one test, regardless of parameter sets or dynamic tests produced.
+Spring Framework keeps its original rule, which also counts `@RepeatedTest`.
+Reference check: `spring-tx` 407, `spring-expression` 1020, `spring-beans` 1899.
+
+| Project | Reference | Source modules |
+|---|---|---|
+| `spring-framework` | `v7.0.11` | The existing `spring-*` modules at the checkout root |
+| `spring-boot` | `3a36e91f` | `core/spring-boot`, `core/spring-boot-autoconfigure`, `module/spring-boot-actuator` |
+| `spring-security` | `00d5006` | `core`, `web`, `config` (ledger names have the `spring-security-` prefix) |
+| `spring-data-jpa` | `e95dca8` | `spring-data-jpa` (not `spring-data-envers`) |
+| `spring-data-commons` | `4.2.0` (`8b2c7ff1`) | Checkout root, matching the JPA checkout's `springdata.commons` version |
+| `thymeleaf` | `d9b7d84` | JUnit suites under `tests/thymeleaf-tests-{core,spring5,spring6,springsecurity5,springsecurity6}`, combined into `thymeleaf` |
 
 ## Ledger format
 
