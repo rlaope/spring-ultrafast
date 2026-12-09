@@ -4,7 +4,7 @@ The target remains an unchanged Spring Boot application with a one-line plugin s
 
 | Port | Assertion not yet covered |
 |---|---|
-| `JpqlQueryTransformerTests#removesOrderByFromCountQuery` (inherited from `AbstractQueryTransformerTests`) | The native port checks equivalent PostgreSQL SQL and bindings for the two JPQL cases, not Spring's raw JPQL text formatting. |
+| `JpqlQueryTransformerTests#removesOrderByFromCountQuery` (inherited from `AbstractQueryTransformerTests`) | The native port checks equivalent PostgreSQL SQL and bindings for the `Employee` and distinct `Media` cases, not raw JPQL formatting. It does not port the third assertion, that `SELECT e FROM context e ORDER BY time` becomes `SELECT count(e) FROM context e`. |
 | `PartTreeUnitTests#parsesCombinedAndAndOrPropertiesCorrectly` | Checks exact grouping and property paths, not Java `Part` equality or Java iterator exhaustion separately. |
 | `PartTreeUnitTests#rejectsMultipleOrderBy` | Checks the equivalent Rust error, not Java exception class identity. |
 
