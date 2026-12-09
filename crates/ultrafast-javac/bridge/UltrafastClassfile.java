@@ -44,12 +44,25 @@ class UltrafastClassfile {
     }
 
     private static final String WEBJARS = "META-INF/resources/webjars/";
+    private static final Set<String> LOGGING_RESOURCES = Set.of(
+            "META-INF/services/org.slf4j.spi.SLF4JServiceProvider",
+            "META-INF/services/ch.qos.logback.classic.spi.Configurator",
+            "logback-test.xml", "logback.xml", "logback-spring.xml",
+            "logback-test.scmo", "logback.scmo", "logback.groovy");
+
+    private static String resourceKey(String name, int entry) {
+        if (name.startsWith(WEBJARS)) return name;
+        // Provider discovery enumerates resources, unlike a first-match class lookup.
+        if (LOGGING_RESOURCES.contains(name)) return "META-INF/ultrafast/logging/" + entry + "/" + name;
+        return null;
+    }
 
     /** Build-only inventory. First classpath entry wins; no classes are loaded. */
     private static Map<String, Object> applicationInputs(String[] paths, Runtime.Version release) throws IOException {
         var classes = new TreeMap<String, String>();
         var resources = new TreeMap<String, Map<String, Object>>();
-        for (String entry : paths) {
+        for (int index = 0; index < paths.length; index++) {
+            String entry = paths[index];
             if (entry.isEmpty()) continue;
             Path input = Path.of(entry);
             if (Files.isDirectory(input)) {
@@ -59,8 +72,9 @@ class UltrafastClassfile {
                         Path file = it.next();
                         String name = input.relativize(file).toString().replace(File.separatorChar, '/');
                         recordClass(classes, entry, name);
-                        if (name.startsWith(WEBJARS) && !resources.containsKey(name)) {
-                            try (var stream = Files.newInputStream(file)) { resources.put(name, resource(name, file.toString(), stream)); }
+                        String key = resourceKey(name, index);
+                        if (key != null && !resources.containsKey(key)) {
+                            try (var stream = Files.newInputStream(file)) { resources.put(key, resource(key, file.toString(), stream)); }
                         }
                     }
                 }
@@ -71,9 +85,10 @@ class UltrafastClassfile {
                         var file = it.next();
                         String name = file.getName();
                         recordClass(classes, entry, name);
-                        if (name.startsWith(WEBJARS) && !resources.containsKey(name)) {
+                        String key = resourceKey(name, index);
+                        if (key != null && !resources.containsKey(key)) {
                             try (var stream = jar.getInputStream(file)) {
-                                resources.put(name, resource(name, entry + "!/" + name, stream));
+                                resources.put(key, resource(key, entry + "!/" + name, stream));
                             }
                         }
                     }

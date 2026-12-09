@@ -1,0 +1,94 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "ch.qos.logback.classic.Logger"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::logback_logger_type"
+preflight = "ultrafast_lib_adapters::logging::preflight"
+
+[[mapping]]
+kind = "type"
+symbol = "ch.qos.logback.classic.Level"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::level_type"
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#getLevel()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::level"
+descriptor = "()Lch/qos/logback/classic/Level;"
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#getEffectiveLevel()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::effective_level"
+descriptor = "()Lch/qos/logback/classic/Level;"
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#setLevel(ch.qos.logback.classic.Level)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::set_level"
+descriptor = "(Lch/qos/logback/classic/Level;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#debug(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::debug"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "field"
+symbol = "ch.qos.logback.classic.Level#DEBUG"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::debug_level"
+descriptor = "Lch/qos/logback/classic/Level;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#info(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::info"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "field"
+symbol = "ch.qos.logback.classic.Level#INFO"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::info_level"
+descriptor = "Lch/qos/logback/classic/Level;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#warn(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::warn"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "field"
+symbol = "ch.qos.logback.classic.Level#WARN"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::warn_level"
+descriptor = "Lch/qos/logback/classic/Level;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#isDebugEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::debug_enabled"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "ch.qos.logback.classic.Logger#isInfoEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::info_enabled"
+descriptor = "()Z"

@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "ultrafast-lib-adapters"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Third-party library adapters for the translated Java heap"
+repository = "https://github.com/rlaope/spring-ultrafast"
+
+[dependencies]
+quick-xml = { version = "0.42", features = ["serialize"] }
+serde = { version = "1", features = ["derive"] }
+ultrafast-translate = { path = "../../ultrafast-translate", version = "0.0.1" }

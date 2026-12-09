@@ -1,0 +1,108 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.slf4j.Logger"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::logger_type"
+preflight = "ultrafast_lib_adapters::logging::preflight"
+
+[[mapping]]
+kind = "type"
+symbol = "org.slf4j.LoggerFactory"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::logger_factory_type"
+preflight = "ultrafast_lib_adapters::logging::preflight"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.LoggerFactory#getLogger(java.lang.Class)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::get_logger_class"
+descriptor = "(Ljava/lang/Class;)Lorg/slf4j/Logger;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.LoggerFactory#getLogger(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::get_logger_name"
+descriptor = "(Ljava/lang/String;)Lorg/slf4j/Logger;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#getName()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::name"
+descriptor = "()Ljava/lang/String;"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#trace(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::trace"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#isTraceEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::trace_enabled"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#debug(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::debug"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#isDebugEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::debug_enabled"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#info(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::info"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#isInfoEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::info_enabled"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#warn(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::warn"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#isWarnEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::warn_enabled"
+descriptor = "()Z"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#error(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::error"
+descriptor = "(Ljava/lang/String;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "org.slf4j.Logger#isErrorEnabled()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::logging::error_enabled"
+descriptor = "()Z"
