@@ -3675,10 +3675,13 @@ version = "0.0.1"
 dependencies = [
  "clap",
  "heck",
+ "serde_json",
  "tempfile",
  "thiserror",
  "tree-sitter",
  "tree-sitter-java",
+ "ultrafast-javac",
+ "ultrafast-translate",
 ]
 
 [[package]]

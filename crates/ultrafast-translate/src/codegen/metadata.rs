@@ -5,6 +5,7 @@ use ultrafast_javac::hir::{Node, Program};
 
 type Declarations<'a> = BTreeMap<&'a str, &'a Node>;
 
+#[derive(Default)]
 pub(super) struct Metadata {
     pub table: String,
     pub hooks: String,

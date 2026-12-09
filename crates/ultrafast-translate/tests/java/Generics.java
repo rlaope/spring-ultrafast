@@ -10,8 +10,16 @@ public class Generics {
     }
     static <T> T identity(T value) { return value; }
     static String render(String value) { return value + "?"; }
+    static String spread(String... values) {
+        String result = "";
+        for (String value : values) result += value;
+        return result;
+    }
 
     public static void main(String[] args) {
+        System.out.println(spread("a", "b"));
+        System.out.println(spread(new String[] {"fixed"}));
+        System.out.println(spread().length());
         Holder<String> holder = new Holder<>(identity("text"));
         System.out.println(holder.get().length());
         Mapper<String, String> direct = new Text();

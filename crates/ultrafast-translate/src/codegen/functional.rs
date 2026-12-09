@@ -14,39 +14,97 @@ pub(super) struct Closure<'a> {
 
 impl<'a> Emitter<'a, '_> {
     pub(super) fn functional(&mut self, n: &Node) -> Lower {
-        let Some((&target, def)) = self.cg.classes.get_key_value(ty(n)) else {
-            return Err(self.unsupported(n, "external functional interface"));
-        };
-        if def.node.kind != "INTERFACE" || def.node.child("ImplementsClause").is_some() {
-            return Err(self.unsupported(n, "inherited functional interface"));
-        }
-        let types = super::generic::functional_types(n, def)
-            .ok_or_else(|| self.unsupported(n, "unresolved functional interface type arguments"))?;
+        let target = ty(n);
         let mut defaults = BTreeMap::new();
-        let mut abstract_methods = Vec::new();
-        for method in &def.methods {
-            if flags(method, "static") || flags(method, "private") {
-                continue;
+        let (method, parameters, concrete_result) = if let Some(def) = self.cg.classes.get(target) {
+            if def.node.kind != "INTERFACE" || def.node.child("ImplementsClause").is_some() {
+                return Err(self.unsupported(n, "inherited functional interface"));
             }
-            let Some((_, sig)) = id(method).and_then(|id| id.split_once('#')) else {
-                return Err(self.unsupported(n, "unbound functional method"));
+            let types = super::generic::functional_types(n, def).ok_or_else(|| {
+                self.unsupported(n, "unresolved functional interface type arguments")
+            })?;
+            let mut abstract_methods = Vec::new();
+            for method in &def.methods {
+                if flags(method, "static") || flags(method, "private") {
+                    continue;
+                }
+                let (key, sig) = id(method)
+                    .and_then(|key| key.split_once('#').map(|(_, sig)| (key, sig)))
+                    .ok_or_else(|| self.unsupported(n, "unbound functional method"))?;
+                if flags(method, "default") {
+                    defaults.insert(sig, key);
+                } else if !matches!(
+                    sig,
+                    "equals(java.lang.Object)" | "hashCode()" | "toString()"
+                ) {
+                    abstract_methods.push((*method, sig));
+                }
+            }
+            let [(sam, method)] = abstract_methods.as_slice() else {
+                return Err(self.unsupported(n, "functional interface without one abstract method"));
             };
-            if flags(method, "default") {
-                defaults.insert(sig, id(method).unwrap_or_default());
-            } else if !matches!(
-                sig,
-                "equals(java.lang.Object)" | "hashCode()" | "toString()"
-            ) {
-                abstract_methods.push((*method, sig));
+            if sam.child("TypeParameters").is_some() {
+                return Err(self.unsupported(n, "generic functional method"));
             }
-        }
-        let [(sam, method)] = abstract_methods.as_slice() else {
-            return Err(self.unsupported(n, "functional interface without one abstract method"));
+            (
+                *method,
+                kids(sam, "Parameters")
+                    .map(|p| super::generic::parameter(p, &types))
+                    .collect::<Vec<_>>(),
+                super::generic::result(sam, &types),
+            )
+        } else {
+            let key = crate::Key {
+                kind: crate::Kind::Type,
+                symbol: target.into(),
+                descriptor: None,
+            };
+            if self.cg.unlinked.contains(&key) {
+                // The target interface is already a hard linkage error. Its
+                // children still go through lowering so a missing jar adapter
+                // cannot hide a Java construct in a callback body.
+                self.validate_symbolic_function(n)?;
+                return Ok("Value::Null".into());
+            }
+            let sam = self
+                .cg
+                .registry
+                .get(&key)
+                .and_then(|mapping| mapping.sam.as_ref())
+                .ok_or_else(|| {
+                    crate::Diagnostic::external(
+                        n,
+                        self.file,
+                        crate::Kind::Type,
+                        format!("{target} (functional interface adapter not registered)"),
+                    )
+                })?;
+            let arguments = type_arguments(n.ty.as_deref().unwrap_or(target));
+            let resolve = |ty: &str| -> Lower<String> {
+                if let Some(position) = ty.strip_prefix('$') {
+                    let position = position.parse::<usize>().map_err(|_| {
+                        self.unsupported(n, "invalid functional type argument slot")
+                    })?;
+                    let binding = arguments
+                        .get(position)
+                        .ok_or_else(|| self.unsupported(n, "missing functional type argument"))?;
+                    if binding.contains('?') {
+                        return Err(self.unsupported(n, "wildcard functional target"));
+                    }
+                    Ok(binding.split('<').next().unwrap_or(binding).into())
+                } else {
+                    Ok(ty.into())
+                }
+            };
+            (
+                sam.method.as_str(),
+                sam.parameters
+                    .iter()
+                    .map(|p| resolve(p))
+                    .collect::<Lower<Vec<_>>>()?,
+                resolve(&sam.result)?,
+            )
         };
-        if sam.child("TypeParameters").is_some() {
-            return Err(self.unsupported(n, "generic functional method"));
-        }
-        let concrete_result = super::generic::result(sam, &types);
         let result_type = concrete_result.as_str();
         let seq = self.fresh();
         let class = format!("{}::<lambda-{seq}>", self.class);
@@ -57,7 +115,7 @@ impl<'a> Emitter<'a, '_> {
         let body = if n.kind == "LAMBDA_EXPRESSION" {
             let body = self.required(n, "Body")?;
             let params = kids(n, "Parameters").collect::<Vec<_>>();
-            if params.len() != kids(sam, "Parameters").count() {
+            if params.len() != parameters.len() {
                 return Err(self.unsupported(n, "lambda parameter count"));
             }
             let seen: BTreeSet<_> = body.walk().filter(|n| n.reference).filter_map(id).collect();
@@ -107,13 +165,17 @@ impl<'a> Emitter<'a, '_> {
                 .get(binding.id.as_str())
                 .map(|&(method, _)| method);
             let constructor = binding.kind == "CONSTRUCTOR";
-            if constructor || declaration.is_none() {
-                return Err(self.unsupported(n, "external or constructor method reference"));
+            if self.cg.symbolic(n, binding) {
+                if !qualifier_is_type(qualifier) {
+                    self.expr(qualifier)?;
+                }
+                return Ok("Value::Null".into());
             }
-            let declaration =
-                declaration.ok_or_else(|| self.unsupported(n, "method reference declaration"))?;
-            let static_call = flags(declaration, "static");
-            let direct = static_call || flags(declaration, "private");
+            let mapped = self.cg.registry.adapter(n, binding);
+            let static_call = constructor
+                || declaration.is_some_and(|m| flags(m, "static"))
+                || mapped.is_some_and(|m| m.is_static);
+            let direct = static_call || declaration.is_some_and(|m| flags(m, "private"));
             let receiver_is_type = qualifier_is_type(qualifier);
             let key = binding.id.as_str();
             let mut offset = 0;
@@ -134,10 +196,18 @@ impl<'a> Emitter<'a, '_> {
                 captures.push("bound_receiver".into());
                 format!("h.get(object,{field:?})?")
             };
-            let expected = kids(declaration, "Parameters").map(ty).collect::<Vec<_>>();
-            let incoming = kids(sam, "Parameters")
-                .map(|p| super::generic::parameter(p, &types))
-                .collect::<Vec<_>>();
+            let (_, signature) = key
+                .split_once('(')
+                .ok_or_else(|| self.unsupported(n, "method reference signature"))?;
+            let signature = signature
+                .strip_suffix(')')
+                .ok_or_else(|| self.unsupported(n, "method reference signature"))?;
+            let expected = if signature.is_empty() {
+                Vec::new()
+            } else {
+                signature.split(',').collect::<Vec<_>>()
+            };
+            let incoming = parameters;
             if incoming.len() != expected.len() + offset {
                 return Err(self.unsupported(n, "method reference adapter arity"));
             }
@@ -169,25 +239,26 @@ impl<'a> Emitter<'a, '_> {
             } else {
                 ""
             };
-            let call = format!(
-                "let receiver = {receiver}; let arguments = {arguments}; {check} let value = call(h,receiver,{key:?},&arguments,{})?;",
-                !direct
-            );
+            let call = if constructor {
+                let construct = self.construct_nested(n, owner, key, &arguments)?;
+                format!("let value = {construct};")
+            } else {
+                format!(
+                    "let receiver = {receiver}; let arguments = {arguments}; {check} let value = call(h,receiver,{key:?},&arguments,{})?;",
+                    !direct
+                )
+            };
             let conversion = if result_type == "void" {
                 "Ok(Value::Void)".to_owned()
-            } else if result_type == method_return(declaration) {
+            } else if declaration.is_some_and(|m| result_type == method_return(m)) {
                 "Ok(value)".into()
             } else if matches!(result_type, "float" | "double")
-                || matches!(method_return(declaration), "float" | "double")
+                || declaration.is_some_and(|m| matches!(method_return(m), "float" | "double"))
             {
                 return Err(self.unsupported(n, "floating-point method reference result"));
             } else {
                 format!("adapt(h,value,{result_type:?})")
             };
-            // Ensure the declaring class is a translated class, not a mapping stub.
-            if !self.cg.classes.contains_key(owner) {
-                return Err(self.unsupported(n, "untranslated referenced method owner"));
-            }
             format!("{call} {conversion}")
         };
         let source = format!(
@@ -216,4 +287,56 @@ impl<'a> Emitter<'a, '_> {
         });
         Ok(init)
     }
+
+    fn validate_symbolic_function(&mut self, n: &Node) -> Lower<()> {
+        if n.kind == "MEMBER_REFERENCE" {
+            let q = self.required(n, "QualifierExpression")?;
+            if !qualifier_is_type(q) {
+                self.expr(q)?;
+            }
+            return Ok(());
+        }
+        let body = self.required(n, "Body")?;
+        let outer = self.locals.clone();
+        let ret = std::mem::replace(&mut self.ret, "void".into());
+        let result = (|| -> Lower<()> {
+            for parameter in kids(n, "Parameters") {
+                self.local(parameter)?;
+            }
+            if body.kind == "BLOCK" {
+                self.stmt(body, None)?;
+            } else {
+                self.expr(body)?;
+            }
+            Ok(())
+        })();
+        self.locals = outer;
+        self.ret = ret;
+        result
+    }
+}
+
+fn type_arguments(target: &str) -> Vec<&str> {
+    let Some((_, args)) = target.split_once('<') else {
+        return Vec::new();
+    };
+    let Some(args) = args.strip_suffix('>') else {
+        return Vec::new();
+    };
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut depth = 0;
+    for (i, ch) in args.char_indices() {
+        match ch {
+            '<' => depth += 1,
+            '>' => depth -= 1,
+            ',' if depth == 0 => {
+                parts.push(args[start..i].trim());
+                start = i + 1;
+            }
+            _ => (),
+        }
+    }
+    parts.push(args[start..].trim());
+    parts
 }

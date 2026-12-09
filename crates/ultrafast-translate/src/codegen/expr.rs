@@ -393,6 +393,17 @@ impl Emitter<'_, '_> {
                 ty: target,
             });
         }
+        if self.cg.symbolic(n, symbol) && self.cg.registry.adapter(n, symbol).is_none() {
+            // Visit the receiver and any later RHS even though this particular
+            // access cannot be emitted. The unlinked key always blocks output.
+            let setup = self.qualifier_side_effect(n)?;
+            return Ok(Place {
+                setup,
+                read: "Value::Null".into(),
+                write: Some(String::new()),
+                ty: target,
+            });
+        }
         if let Some(mapping) = self.cg.registry.adapter(n, symbol) {
             let rust = &mapping.rust;
             let setter = mapping.write.as_deref();
@@ -473,6 +484,13 @@ impl Emitter<'_, '_> {
         let symbol = sym(n).ok_or_else(|| self.unsupported(n, "unbound invocation"))?;
         let key = symbol.id.as_str();
         let select = self.required(n, "MethodSelect")?;
+        if self.cg.symbolic(n, symbol) && self.cg.registry.adapter(n, symbol).is_none() {
+            // Check children normally; linkage, not a guessed dispatch mode,
+            // is the reason that this call does not produce executable Rust.
+            self.qualifier_side_effect(select)?;
+            self.arguments(n, symbol)?;
+            return Ok("Value::Null".into());
+        }
         let member = self.cg.members.get(key).map(|&(m, _)| m);
         let enum_static = symbol
             .owner
@@ -535,21 +553,63 @@ impl Emitter<'_, '_> {
             signature.split(',').collect::<Vec<_>>()
         };
         let args = kids(n, "Arguments").collect::<Vec<_>>();
-        if parameters.len() != args.len() {
-            return Err(self.unsupported(n, format!("spread varargs {}", symbol.id)));
-        }
+        let packed = parameters.last().and_then(|p| p.strip_suffix("[]"));
+        let spread = args.len() != parameters.len()
+            || packed.is_some_and(|component| {
+                args.last().is_some_and(|arg| {
+                    if ty(arg) == "<nulltype>" {
+                        return false;
+                    }
+                    ty(arg).strip_suffix("[]").is_none_or(|actual| {
+                        actual != component && (is_primitive(actual) || is_primitive(component))
+                    })
+                })
+            });
         let mut output = String::from("[");
-        for (argument, param) in args.into_iter().zip(parameters) {
-            if param.ends_with("[]")
-                && !ty(argument).ends_with("[]")
-                && ty(argument) != "<nulltype>"
-            {
-                return Err(self.unsupported(n, format!("spread varargs {}", symbol.id)));
-            }
+        let fixed = if spread {
+            parameters.len().saturating_sub(1)
+        } else {
+            parameters.len()
+        };
+        if args.len() < fixed || spread && packed.is_none() {
+            return Err(self.unsupported(n, format!("invocation arity {}", symbol.id)));
+        }
+        for (argument, param) in args.iter().zip(&parameters).take(fixed) {
             add(
                 &mut output,
                 format_args!("{},", self.value_as(argument, param)?),
             );
+        }
+        if spread && let Some(component) = packed {
+            // The declaration descriptor is erased. For generic varargs, javac
+            // exposes the instantiated array in the attributed method select.
+            let component = n
+                .child("MethodSelect")
+                .and_then(|select| select.ty.as_deref())
+                .and_then(|sig| sig.split_once(')'))
+                .and_then(|(params, _)| params.rsplit(',').next())
+                .map(|param| param.trim_start_matches('('))
+                .and_then(|param| param.strip_suffix("[]"))
+                .filter(|param| {
+                    !param.contains(['<', '>', '?', '('])
+                        && (param.contains('.') || param.len() > 1)
+                })
+                .unwrap_or(component);
+            add(
+                &mut output,
+                format_args!(
+                    "{{ let array = h.array({component:?},{})?;",
+                    args.len() - fixed
+                ),
+            );
+            for (index, arg) in args.iter().skip(fixed).enumerate() {
+                let value = self.value_as(arg, component)?;
+                add(
+                    &mut output,
+                    format_args!("let item = {value}; h.array_put(array,{index},item)?;"),
+                );
+            }
+            output.push_str("array },");
         }
         output.push(']');
         Ok(output)

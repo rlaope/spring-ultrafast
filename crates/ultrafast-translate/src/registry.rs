@@ -75,6 +75,16 @@ pub struct Mapping {
     pub is_static: bool,
     pub write: Option<String>,
     pub retention: Option<String>,
+    pub sam: Option<Sam>,
+}
+
+/// Attributed erasure and specialization contract for an external Java SAM.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sam {
+    pub method: String,
+    pub parameters: Vec<String>,
+    pub result: String,
 }
 
 #[derive(Deserialize)]
@@ -141,6 +151,7 @@ impl Registry {
                 is_static: false,
                 write: None,
                 retention: None,
+                sam: None,
             },
         );
     }
@@ -181,6 +192,22 @@ impl Registry {
                 || entry.retention.as_deref().is_some_and(|retention| {
                     key.kind != Kind::Annotation
                         || !matches!(retention, "SOURCE" | "CLASS" | "RUNTIME")
+                })
+                || entry.sam.as_ref().is_some_and(|sam| {
+                    key.kind != Kind::Type
+                        || sam.result.is_empty()
+                        || sam
+                            .method
+                            .split_once('(')
+                            .and_then(|(_, args)| args.strip_suffix(')'))
+                            .is_none_or(|args| {
+                                let arity = if args.is_empty() {
+                                    0
+                                } else {
+                                    args.split(',').count()
+                                };
+                                arity != sam.parameters.len()
+                            })
                 })
                 || entry.is_static && !matches!(key.kind, Kind::Method | Kind::Field)
                 || entry.rust.starts_with("intrinsic::")
@@ -319,6 +346,12 @@ impl Diagnostic {
         }
     }
 
+    pub(crate) fn external(n: &Node, file: &str, kind: Kind, what: impl Into<String>) -> Self {
+        let mut diagnostic = Self::at(n, file, what);
+        diagnostic.kind = Some(kind);
+        diagnostic
+    }
+
     pub(crate) fn configuration(what: String) -> Self {
         Self {
             what,
@@ -441,6 +474,86 @@ pub(crate) fn external_symbols(program: &Program) -> BTreeMap<Key, Diagnostic> {
                     })
                     .map(|e| (&e.node, in_annotation)),
             );
+            if node.kind == "CLASS"
+                && let Some(parent) = node.child("ExtendsClause")
+            {
+                let class = parent.erased_type.as_deref().unwrap_or_default();
+                let constructors = node
+                    .children
+                    .iter()
+                    .filter(|edge| {
+                        edge.role == "Members"
+                            && edge
+                                .node
+                                .symbol
+                                .as_ref()
+                                .is_some_and(|m| m.kind == "CONSTRUCTOR")
+                    })
+                    .map(|edge| &edge.node)
+                    .collect::<Vec<_>>();
+                let implicit = constructors.is_empty()
+                    || constructors.iter().any(|m| {
+                        !m.child("Body")
+                            .and_then(|b| b.child("Statements"))
+                            .and_then(|s| s.child("Expression"))
+                            .and_then(|e| e.child("MethodSelect"))
+                            .and_then(|select| select.name.as_deref())
+                            .is_some_and(|name| matches!(name, "super" | "this"))
+                    });
+                if implicit && !class.is_empty() && !types.iter().any(|name| name.as_str() == class)
+                {
+                    record_external(
+                        &mut output,
+                        Key {
+                            kind: Kind::Constructor,
+                            symbol: format!("{class}#<init>()"),
+                            descriptor: Some("()V".into()),
+                        },
+                        parent,
+                        &unit.path,
+                    );
+                }
+            }
+            if node.kind == "NEW_CLASS"
+                && node
+                    .child("ClassBody")
+                    .is_some_and(|body| body.kind == "CLASS")
+                && let Some(base) = node.child("Identifier")
+                && let Some(class) = base
+                    .symbol
+                    .as_ref()
+                    .or_else(|| base.child("Type").and_then(|t| t.symbol.as_ref()))
+                && class.kind == "CLASS"
+                && !types.contains(&class.id)
+                && let Some(ctor) = node.symbol.as_ref()
+                && let Some((_, suffix)) = ctor.id.split_once('#')
+            {
+                record_external(
+                    &mut output,
+                    Key {
+                        kind: Kind::Constructor,
+                        symbol: format!("{}#{suffix}", class.id),
+                        descriptor: ctor.descriptor.clone(),
+                    },
+                    base,
+                    &unit.path,
+                );
+            }
+            if matches!(node.kind.as_str(), "LAMBDA_EXPRESSION" | "MEMBER_REFERENCE")
+                && let Some(target) = node.erased_type.as_deref()
+                && !types.iter().any(|name| name.as_str() == target)
+            {
+                record_external(
+                    &mut output,
+                    Key {
+                        kind: Kind::Type,
+                        symbol: target.into(),
+                        descriptor: None,
+                    },
+                    node,
+                    &unit.path,
+                );
+            }
             if !node.reference {
                 continue;
             }
@@ -457,12 +570,16 @@ pub(crate) fn external_symbols(program: &Program) -> BTreeMap<Key, Diagnostic> {
                 {
                     continue;
                 }
-                let mut diagnostic = Diagnostic::at(node, &unit.path, &key.symbol);
-                diagnostic.kind = Some(key.kind.clone());
-                diagnostic.descriptor.clone_from(&key.descriptor);
-                output.entry(key).or_insert(diagnostic);
+                record_external(&mut output, key, node, &unit.path);
             }
         }
     }
     output
+}
+
+fn record_external(output: &mut BTreeMap<Key, Diagnostic>, key: Key, node: &Node, file: &str) {
+    let mut diagnostic = Diagnostic::at(node, file, &key.symbol);
+    diagnostic.kind = Some(key.kind.clone());
+    diagnostic.descriptor.clone_from(&key.descriptor);
+    output.entry(key).or_insert(diagnostic);
 }

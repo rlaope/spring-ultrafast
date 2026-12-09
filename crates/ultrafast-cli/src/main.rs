@@ -9,6 +9,7 @@ use std::{
 use clap::{Parser, Subcommand};
 use ultrafast_cli::migrate;
 
+mod build;
 mod new;
 
 #[derive(Parser)]
@@ -20,6 +21,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Translate attributed Java into native Rust and optionally build it.
+    Build(build::Args),
     /// Migrate a Java source tree into a standalone Rust starter project.
     Migrate(migrate::Args),
     /// Generate a standalone Ultrafast starter project.
@@ -28,6 +31,7 @@ enum Command {
 
 fn run(command: Command) -> Result<String, Box<dyn std::error::Error>> {
     match command {
+        Command::Build(args) => build::run(args),
         Command::Migrate(args) => Ok(migrate::run(args)?.to_string()),
         Command::New(args) => new::run(args, std::path::Path::new(".")).map_err(Into::into),
     }

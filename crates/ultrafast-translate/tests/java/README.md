@@ -22,7 +22,9 @@ virtual record `equals`, `hashCode` and `toString`. `Enums.java` covers
 `values` array freshness, `valueOf`, `ordinal`, `name`, enum switch,
 constant-specific bodies and enum static initialization. `Generics.java`
 covers erased class/method state, bridge casts, checked generic field and
-method results, and specialized generic lambdas and method references.
+method results, specialized generic lambdas and method references, and fixed,
+spread and empty vararg calls. The adapter fixture also exercises the mapped
+`java.util.function.Function` SAM with a lambda and a method reference.
 `NestedObjects.java` covers captured locals, outer `this`, enclosing
 instance allocation/null checking, and local and anonymous class dispatch.
 `Iteration.java` covers generic Iterable dispatch on source classes, interface

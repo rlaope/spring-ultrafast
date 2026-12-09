@@ -8,4 +8,4 @@ pub mod runtime;
 
 pub use codegen::{Generated, generate};
 
-pub use registry::{Diagnostic, Key, Kind, Mapping, Registry, RegistryError, missing_symbols};
+pub use registry::{Diagnostic, Key, Kind, Mapping, Registry, RegistryError, Sam, missing_symbols};

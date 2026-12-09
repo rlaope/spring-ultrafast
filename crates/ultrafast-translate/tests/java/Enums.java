@@ -1,4 +1,5 @@
 public class Enums {
+    enum Flag { YES, NO }
     enum Counter {
         FIRST(7) { int amount() { return super.amount() + 5; } }, SECOND(4);
         static int init = FIRST.amount() + SECOND.amount();
@@ -15,6 +16,8 @@ public class Enums {
     }
 
     public static void main(String[] args) {
+        System.out.println(Flag.values()[1].ordinal());
+        System.out.println(Flag.valueOf("YES"));
         Counter[] values = Counter.values();
         values[0] = null;
         System.out.println(Counter.values()[0]);

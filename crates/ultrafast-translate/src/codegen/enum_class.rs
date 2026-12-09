@@ -10,28 +10,44 @@ pub(super) fn static_field(node: &Node) -> bool {
 }
 
 pub(super) fn initialize(emitter: &mut Emitter<'_, '_>, field: &Node, ordinal: usize) -> Lower {
-    let init = emitter.required(field, "Initializer")?;
-    let constructor =
-        sym(init).ok_or_else(|| emitter.unsupported(init, "unbound enum constructor"))?;
-    let Some((_, signature)) = constructor.id.split_once('#') else {
-        return Err(emitter.unsupported(init, "enum constructor signature"));
-    };
-    let fields = if let Some(body) = init.child("ClassBody") {
-        let name =
-            id(body).ok_or_else(|| emitter.unsupported(body, "unbound enum constant body"))?;
-        let number = emitter
-            .cg
-            .classes
-            .keys()
-            .position(|key| *key == name)
-            .ok_or_else(|| emitter.unsupported(body, "enum constant class layout"))?;
-        format!("fields_{number}(h,object)?;")
+    let (class, signature, fields, arguments) = if let Some(init) = field.child("Initializer") {
+        let constructor =
+            sym(init).ok_or_else(|| emitter.unsupported(init, "unbound enum constructor"))?;
+        let (_, signature) = constructor
+            .id
+            .split_once('#')
+            .ok_or_else(|| emitter.unsupported(init, "enum constructor signature"))?;
+        let fields = if let Some(body) = init.child("ClassBody") {
+            let name =
+                id(body).ok_or_else(|| emitter.unsupported(body, "unbound enum constant body"))?;
+            let number = emitter
+                .cg
+                .classes
+                .keys()
+                .position(|key| *key == name)
+                .ok_or_else(|| emitter.unsupported(body, "enum constant class layout"))?;
+            format!("fields_{number}(h,object)?;")
+        } else {
+            String::new()
+        };
+        let class = constructor.owner.as_deref().unwrap_or(emitter.class);
+        (
+            class,
+            signature,
+            fields,
+            emitter.arguments(init, constructor)?,
+        )
     } else {
-        String::new()
+        // A bare constant has no source-positioned `new` tree in javac HIR.
+        if !emitter.cg.has_default_constructor(emitter.class) {
+            return Err(emitter.unsupported(
+                field,
+                "enum constant constructor without attributed arguments",
+            ));
+        }
+        (emitter.class, "<init>()", String::new(), "[]".into())
     };
-    let class = constructor.owner.as_deref().unwrap_or(emitter.class);
     let key = format!("{}#{signature}", emitter.class);
-    let arguments = emitter.arguments(init, constructor)?;
     let name = field
         .name
         .as_deref()

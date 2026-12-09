@@ -10,6 +10,7 @@ use std::{
 use ultrafast_javac::{Frontend, classpath::Classpath};
 use ultrafast_translate::{Diagnostic, Registry, generate};
 
+mod report;
 #[cfg(test)]
 mod tests;
 
@@ -24,6 +25,9 @@ pub struct Args {
     /// Attribute and validate all lowering without writing output or compiling Rust.
     #[arg(long, conflicts_with = "out")]
     check_only: bool,
+    /// Write the machine-readable classification of unsupported Java features.
+    #[arg(long, value_name = "FILE", requires = "check_only")]
+    report: Option<PathBuf>,
     /// Java source release supported by the build-time JDK.
     #[arg(long, default_value_t = 17, value_parser = clap::value_parser!(u8).range(17..=25))]
     java_release: u8,
@@ -33,6 +37,9 @@ pub struct Args {
     /// Trusted version-1 mapping directory (repeatable).
     #[arg(long, value_name = "DIRECTORY")]
     mappings: Vec<PathBuf>,
+    /// Trusted adapter package source, supplied as NAME=DIR (repeatable).
+    #[arg(long, value_name = "NAME=DIR")]
+    adapter_crate: Vec<String>,
     /// Fully qualified Java main class, required if the project has multiple.
     #[arg(long, value_name = "CLASS")]
     main_class: Option<String>,
@@ -61,24 +68,48 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             root.join("pom.xml").is_file(),
             root.join("build.gradle").is_file() || root.join("build.gradle.kts").is_file(),
         ) {
-            (true, false) => Classpath::maven(&root)?,
+            // The pinned PetClinic ships both build files; Maven is the
+            // default in a dual-tool project. --classpath remains explicit.
+            (true, _) => Classpath::maven(&root)?,
             (false, true) => Classpath::gradle(&root, ":")?,
             (false, false) => Classpath::default(),
-            (true, true) => {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "both Maven and Gradle builds found; pass --classpath",
-                )
-                .into());
-            }
         },
     };
-    let program = Frontend::new(args.java_release).analyze_project(&root, cp.entries())?;
+    let program = match Frontend::new(args.java_release).analyze_project(&root, cp.entries()) {
+        Ok(program) => program,
+        Err(error) => {
+            if let Some(path) = &args.report {
+                report::attribution_failure(path, args.java_release, &error)?;
+            }
+            return Err(error.into());
+        }
+    };
     let mut registry = Registry::standard();
     for dir in &args.mappings {
         registry.extend_directory(dir)?;
     }
-    let generated = generate(&program, &registry).map_err(Diagnostics)?;
+    for dependency in &args.adapter_crate {
+        let (name, path) = dependency
+            .split_once('=')
+            .filter(|(name, path)| !name.is_empty() && !path.is_empty())
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "--adapter-crate requires NAME=DIR",
+                )
+            })?;
+        registry.bind_package(name, Path::new(path))?;
+    }
+    let lowered = generate(&program, &registry);
+    if let Some(path) = &args.report {
+        report::write(
+            path,
+            args.java_release,
+            program.stats(),
+            lowered.as_ref().err().map_or(&[][..], Vec::as_slice),
+        )?;
+    }
+    let generated = lowered.map_err(Diagnostics)?;
     let mains: Vec<_> = generated.entries().collect();
     if args.check_only && args.main_class.is_none() {
         return Ok(format!(

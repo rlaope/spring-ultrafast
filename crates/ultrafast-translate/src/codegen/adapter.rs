@@ -16,12 +16,16 @@ pub(super) struct Links<'a> {
 }
 
 impl<'a> Links<'a> {
-    pub(super) fn new(program: &Program, registry: &'a Registry) -> Result<Self, Vec<Diagnostic>> {
+    pub(super) fn plan(
+        program: &Program,
+        registry: &'a Registry,
+    ) -> (Self, BTreeSet<crate::Key>, Vec<Diagnostic>) {
         let builtins = Registry::standard();
         let mut out = Self::default();
         let mut errors = Vec::new();
         let mut mapped_types = BTreeMap::new();
         let mut used = BTreeSet::new();
+        let mut unlinked = BTreeSet::new();
         for (key, mut diagnostic) in external_symbols(program) {
             if let Some(mapping) = registry.get(&key) {
                 if intrinsics::abi(registry, &builtins, &key) {
@@ -42,6 +46,7 @@ impl<'a> Links<'a> {
                     .what
                     .push_str(" (mapping adapter package not bound)");
             }
+            unlinked.insert(key);
             errors.push(diagnostic);
         }
         // Java dispatch can reach overrides which were not named explicitly in
@@ -71,11 +76,7 @@ impl<'a> Links<'a> {
                 }
             }
         }
-        if errors.is_empty() {
-            Ok(out)
-        } else {
-            Err(errors)
-        }
+        (out, unlinked, errors)
     }
 
     fn bind(&mut self, registry: &'a Registry, mapping: &'a Mapping) -> bool {

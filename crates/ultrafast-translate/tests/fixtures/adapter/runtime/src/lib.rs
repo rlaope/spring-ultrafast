@@ -90,6 +90,16 @@ fn next(h: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         .ok_or_else(|| h.throw("java.util.NoSuchElementException"))
 }
 
+pub fn function_type(h: &mut Heap) {
+    h.set_parents("java.util.function.Function", &["java.lang.Object"]);
+}
+
+// Function.apply is abstract. Generated lambda classes take the virtual
+// branch; reaching the interface declaration itself is a Java linkage error.
+pub fn apply_abstract(h: &mut Heap, _: Value, _: &[Value]) -> JavaResult {
+    Err(h.throw("java.lang.AbstractMethodError"))
+}
+
 pub fn deprecated(h: &mut Heap, site: AnnotationSite) -> JavaResult<()> {
     if site.target != "AdapterProbe" || site.name != "java.lang.Deprecated" || site.line != 1 {
         return Err(h.throw("java.lang.VerifyError"));
