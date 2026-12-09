@@ -13,7 +13,8 @@ const LIST: &str = "Ljava/util/List;";
 
 #[derive(Clone)]
 pub(super) struct Collection {
-    pub field: MemberId<'static>,
+    pub(super) field: MemberId<'static>,
+    pub(super) path: super::embedded::Path,
     pub final_field: bool,
     pub target: Box<Entity>,
     pub select: String,
@@ -243,6 +244,7 @@ pub(super) fn parse(
         let target = target(context, tag, field.id.descriptor)?;
         Association::Column(Column {
             field: field.id,
+            path: Default::default(),
             name: name.into(),
             reference: Some(target),
         })
@@ -323,6 +325,7 @@ pub(super) fn parse(
         };
         Association::Collection(Collection {
             field: field.id,
+            path: Default::default(),
             final_field: field.modifiers & 0x0010 != 0,
             target,
             select,

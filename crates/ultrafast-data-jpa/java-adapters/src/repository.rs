@@ -1,5 +1,6 @@
 //! Metadata-planned Spring Data proxies over the Boot-owned JDBC DataSource.
 mod associations;
+mod embedded;
 use associations::{Association, Collection};
 use sqlx::{
     ColumnIndex, PgPool, Postgres, Row, Sqlite, SqlitePool, Transaction, error::ErrorKind,
@@ -136,6 +137,7 @@ pub fn save_and_flush(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaR
 #[derive(Clone)]
 struct Column {
     field: MemberId<'static>,
+    path: embedded::Path,
     name: String,
     reference: Option<Box<Entity>>,
 }
@@ -151,10 +153,11 @@ fn column_name(field: &FieldMetadata) -> Result<String, String> {
                     name = Some((*s).to_owned())
                 }
                 (
-                    "insertable" | "updatable" | "nullable",
+                    "insertable" | "updatable",
                     AnnotationValue::Constant("BOOLEAN", "true"),
                 )
-                | ("unique", AnnotationValue::Constant("BOOLEAN", "false"))
+                // The Boot-owned schema supplies DDL constraints (ddl-auto=none).
+                | ("nullable" | "unique", AnnotationValue::Constant("BOOLEAN", "true" | "false"))
                 | (
                     "columnDefinition" | "table" | "options" | "comment",
                     AnnotationValue::Constant("STRING", ""),
@@ -326,11 +329,13 @@ impl Entity {
         let mut fields = Vec::<Column>::new();
         let mut collections = Vec::new();
         for declaring in mapped_hierarchy(class, context.metadata, context.consumed)? {
-            for field in declaring
-                .fields
-                .iter()
-                .filter(|f| f.modifiers & (0x0008 | 0x0080) == 0)
-            {
+            for field in declaring.fields {
+                if embedded::skip(field, context)? {
+                    continue;
+                }
+                if embedded::plan(field, &mut fields, &mut collections, context)? {
+                    continue;
+                }
                 if let Some(relation) = associations::parse(field, context)? {
                     if site(field.annotations, ID).is_some()
                         || site(field.annotations, GENERATED).is_some()
@@ -399,32 +404,24 @@ impl Entity {
                     ));
                 }
                 let name = column_name(field)?;
-                if fields
-                    .iter()
-                    .any(|other| other.field.name == field.id.name || other.name == name)
-                {
-                    return Err(at(
-                        field.origin,
-                        "duplicate translated JPA property or column",
-                    ));
-                }
                 if let Some(tag) = site(field.annotations, COLUMN) {
                     context.consumed.insert((tag.target, tag.name));
                 }
                 fields.push(Column {
                     field: field.id,
+                    path: Default::default(),
                     name,
                     reference: None,
                 });
             }
         }
         for (index, field) in fields.iter().enumerate() {
-            if fields[..index]
+            if fields[..index].iter().any(|prior| {
+                prior.name == field.name
+                    || (prior.path == field.path && prior.field.name == field.field.name)
+            }) || collections
                 .iter()
-                .any(|prior| prior.name == field.name || prior.field.name == field.field.name)
-                || collections
-                    .iter()
-                    .any(|rel| rel.field.name == field.field.name)
+                .any(|rel| rel.path == field.path && rel.field.name == field.field.name)
             {
                 return Err(at(origin, "duplicate translated JPA property or column"));
             }
@@ -586,6 +583,7 @@ impl Entity {
             None => heap.app_construct(self.class, "()V", &[])?,
         };
         // Register only after a complete graph was hydrated. Cyclic eager metadata is rejected.
+        let mut components = embedded::Components::default();
         for (column, value) in self.fields.iter().zip(values) {
             let field = column.field;
             let value = if field == self.id {
@@ -604,7 +602,7 @@ impl Entity {
                     _ => return Err(heap.throw("java.lang.VerifyError")),
                 }
             };
-            heap.app_write_field(field, Some(reference), value)?;
+            components.write(heap, reference, &column.path, field, value)?;
         }
         for collection in &self.collections {
             let owner = self.bound_id(heap, id)?;
@@ -613,8 +611,13 @@ impl Entity {
                 .iter()
                 .map(|row| collection.target.hydrate_row(heap, row))
                 .collect::<JavaResult<Vec<_>>>()?;
-            associations::populate(heap, reference, collection, values)?;
+            if let Some(container) =
+                components.container(heap, reference, &collection.path, !values.is_empty())?
+            {
+                associations::populate(heap, container, collection, values)?;
+            }
         }
+        components.attach(heap, reference)?;
         store(heap)?.identities.insert((self.class, id), reference);
         Ok(reference)
     }
@@ -711,17 +714,24 @@ impl Plan {
                     "translated JoinTable associations require a read-only Repository",
                 ));
             }
+            let properties = entity
+                .fields
+                .iter()
+                .map(|f| f.path.property(f.field.name))
+                .collect::<Vec<_>>();
             let columns = entity
                 .fields
                 .iter()
-                .map(|f| (f.field.name, f.name.as_str()))
+                .zip(&properties)
+                .map(|(f, property)| (property.as_str(), f.name.as_str()))
                 .collect::<Vec<_>>();
             let field_types = entity
                 .fields
                 .iter()
-                .filter(|f| f.reference.is_none() && f.field.descriptor != DATE)
-                .map(|f| derived::Field {
-                    property: f.field.name,
+                .zip(&properties)
+                .filter(|(f, _)| f.reference.is_none() && f.field.descriptor != DATE)
+                .map(|(f, property)| derived::Field {
+                    property,
                     kind: if f.field == entity.id {
                         derived::FieldKind::Scalar
                     } else {
@@ -1200,7 +1210,7 @@ fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
     let mut key = SqlValue::Null;
     for column in &entity.fields {
         let field = column.field;
-        let value = heap.app_read_field(field, Some(bean))?;
+        let value = column.path.read(heap, bean, field)?;
         let value = if let Some(target) = &column.reference {
             if value == Value::Null {
                 SqlValue::Null
@@ -1264,7 +1274,7 @@ fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
         let (Some(link), Some(unlink)) = (&collection.link, &collection.unlink) else {
             return Err(heap.throw("java.lang.VerifyError"));
         };
-        let set = heap.app_read_field(collection.field, Some(bean))?;
+        let set = collection.path.read(heap, bean, collection.field)?;
         let children = associations::read_collection(heap, set)?;
         let target = &collection.target;
         let prior = rows(heap, &collection.select, vec![key.clone()], false)?;
@@ -1377,7 +1387,7 @@ fn invoke_repository(
             || entity
                 .fields
                 .iter()
-                .any(|f| f.reference.is_some() || f.field.descriptor == DATE)
+                .any(|f| f.reference.is_some() || !f.path.is_root() || f.field.descriptor == DATE)
         {
             return save_associations(heap, entity, bean);
         }

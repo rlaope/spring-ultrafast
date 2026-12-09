@@ -10,3 +10,11 @@ After building `ultrafast-cli`, run
 `python3 crates/ultrafast-orm/tests/java/jpa_enums_golden.py` with the Jakarta
 Persistence 3.2.0 jar in the Maven cache. The JVM and native runs use the same
 Java probe and the native build uses the shipped registry without flags.
+
+`persistence-embedded.toml` registers field-access `@Embedded` and nested
+`@Embeddable` components with the repository plan. Each scalar leaf uses its
+own physical column name, not a path-derived prefix. All-null components load
+as null; `@Transient` fields stay off the SQL plan. Unsupported component
+metadata and duplicate columns fail during Boot preflight. Run
+`python3 crates/ultrafast-data-jpa/tests/embedded/run.py` for the H2 / Hibernate
+HTTP comparison, including a dotted JPQL attribute and fresh-load behavior.

@@ -428,16 +428,18 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
                 }
                 Ok(Value::Scalar(self.attribute(0, name)?))
             }
-            [alias, property] => {
-                let &idx = self
-                    .aliases
-                    .get(&alias.to_lowercase())
-                    .ok_or_else(|| Error::new(format!("unknown alias {alias}")))?;
-                Ok(Value::Scalar(self.attribute(idx, property)?))
+            [alias, fields @ ..] if !fields.is_empty() => {
+                let (index, fields) = if let Some(&index) = self.aliases.get(&alias.to_lowercase())
+                {
+                    (index, fields)
+                } else if self.entities.len() == 1 && path.len() > 1 {
+                    (0, path)
+                } else {
+                    return Err(Error::new(format!("unknown alias {alias}")));
+                };
+                Ok(Value::Scalar(self.attribute(index, &fields.join("."))?))
             }
-            _ => Err(Error::new(
-                "implicit association traversal; use an explicit mapped join",
-            )),
+            _ => Err(Error::new("empty attribute path")),
         }
     }
     fn parameter(&mut self, parameter: Parameter) -> Result<String> {
