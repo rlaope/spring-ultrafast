@@ -16,6 +16,9 @@ use super::{
 const SERVICE: &str = "org.springframework.stereotype.Service";
 const TRANSACTIONAL: &str = "org.springframework.transaction.annotation.Transactional";
 const CACHEABLE: &str = "org.springframework.cache.annotation.Cacheable";
+const PAGE: &str =
+    "(Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page;";
+const ALL: &str = "()Ljava/util/Collection;";
 pub(super) const ENABLE: &str = "org.springframework.cache.annotation.EnableCaching";
 const STATE: &str = "ultrafast.boot.Advice#state";
 
@@ -107,7 +110,7 @@ impl Plan {
     pub(super) fn build(
         metadata: &AppMetadata,
         primary: &ClassMetadata,
-        jpa: bool,
+        repositories: &repository::Plan,
         enable: Option<AnnotationSite>,
     ) -> Result<Self, String> {
         let mut plan = Self {
@@ -145,6 +148,38 @@ impl Plan {
                 let Some(annotation) = tx.or(cached) else {
                     continue;
                 };
+                if repositories.installs(class.name) {
+                    if method.modifiers & (1 | 2 | 8 | 16 | 1024) != (1 | 1024)
+                        || tx.is_some_and(|site| !method.interceptors.contains(&site.name))
+                        || cached.is_some_and(|site| !method.interceptors.contains(&site.name))
+                    {
+                        return Err(at(
+                            annotation,
+                            "translated repository advice requires a public abstract method",
+                        ));
+                    }
+                    if let Some(tx) = tx {
+                        let behavior = transaction(tx)?;
+                        if !matches!(behavior, Behavior::Transaction { read_only: true }) {
+                            return Err(at(
+                                tx,
+                                "translated repository @Transactional requires readOnly=true",
+                            ));
+                        }
+                        plan.add(method.id, tx, behavior);
+                    }
+                    if let Some(cached) = cached {
+                        if enable.is_none() || !matches!(method.id.descriptor, ALL | PAGE) {
+                            return Err(at(
+                                cached,
+                                "translated repository @Cacheable requires @EnableCaching and an empty or Pageable key",
+                            ));
+                        }
+                        plan.add(method.id, cached, cache(cached)?);
+                    }
+                    plan.proxied.insert(class.name);
+                    continue;
+                }
                 // Only independent scanned concrete services can use this proxy.
                 if class.enclosing.is_some()
                     || class.modifiers & (0x0010 | 0x0200 | 0x0400) != 0
@@ -172,7 +207,7 @@ impl Plan {
                     ));
                 }
                 let behavior = if tx.is_some() {
-                    if !jpa {
+                    if repositories.is_empty() {
                         return Err(at(
                             annotation,
                             "translated @Transactional requires the Boot JPA transaction store",
@@ -188,12 +223,16 @@ impl Plan {
                     }
                     cache(annotation)?
                 };
-                plan.sites.insert((annotation.target, annotation.name));
-                plan.methods.push((method.id, behavior));
+                plan.add(method.id, annotation, behavior);
                 plan.proxied.insert(class.name);
             }
         }
         Ok(plan)
+    }
+
+    fn add(&mut self, method: MemberId<'static>, annotation: &AnnotationSite, behavior: Behavior) {
+        self.sites.insert((annotation.target, annotation.name));
+        self.methods.push((method, behavior));
     }
 
     pub(super) fn handles(&self, site: &AnnotationSite) -> bool {
@@ -303,7 +342,7 @@ struct State {
     methods: Vec<(MemberId<'static>, Behavior)>,
     manager: Option<Arc<dyn CacheManager>>,
     transactional: bool,
-    pending: Vec<(Arc<dyn Cache>, String, i32)>,
+    pending: Vec<(Arc<dyn Cache>, String, Value)>,
 }
 
 fn state(heap: &mut Heap) -> JavaResult<&mut State> {
@@ -311,11 +350,15 @@ fn state(heap: &mut Heap) -> JavaResult<&mut State> {
     heap.native_mut(reference)
 }
 
-fn behavior(heap: &mut Heap, method: MemberId<'static>) -> JavaResult<Behavior> {
+fn behavior(
+    heap: &mut Heap,
+    method: MemberId<'static>,
+    matches: impl Fn(&Behavior) -> bool,
+) -> JavaResult<Behavior> {
     let value = state(heap)?
         .methods
         .iter()
-        .find(|(id, _)| *id == method)
+        .find(|(id, option)| *id == method && matches(option))
         .map(|(_, option)| *option);
     value.ok_or_else(|| heap.throw("java.lang.IllegalStateException"))
 }
@@ -327,7 +370,9 @@ fn transactional(
     args: &[Value],
     proceed: &mut Proceed<'_>,
 ) -> JavaResult {
-    let Behavior::Transaction { read_only } = behavior(heap, method)? else {
+    let Behavior::Transaction { read_only } =
+        behavior(heap, method, |b| matches!(b, Behavior::Transaction { .. }))?
+    else {
         return Err(heap.throw("java.lang.VerifyError"));
     };
     let owns_transaction = repository::begin(heap, read_only)?;
@@ -378,10 +423,16 @@ fn cached(
     args: &[Value],
     proceed: &mut Proceed<'_>,
 ) -> JavaResult {
-    let (Behavior::Cache { name }, [Value::Long(key)]) = (behavior(heap, method)?, args) else {
+    let Behavior::Cache { name } = behavior(heap, method, |b| matches!(b, Behavior::Cache { .. }))?
+    else {
         return Err(heap.throw("java.lang.VerifyError"));
     };
-    let key = key.to_string();
+    let key = match (method.descriptor, args) {
+        ("(J)I", [Value::Long(key)]) => key.to_string(),
+        (ALL, []) => "simple:empty".into(),
+        (PAGE, [pageable]) => ultrafast_data_host::cache_key(heap, *pageable)?,
+        _ => return Err(heap.throw("java.lang.VerifyError")),
+    };
     let cache = state(heap)?
         .manager
         .as_ref()
@@ -394,13 +445,17 @@ fn cached(
         })?;
     if let Some(value) = cache.get(&key) {
         return value
-            .downcast::<i32>()
-            .map(|value| Value::Int(*value))
+            .downcast::<Value>()
+            .map(|value| *value)
             .map_err(|_| heap.throw("java.lang.ClassCastException"));
     }
-    let Value::Int(value) = proceed(heap, receiver, args)? else {
+    let value = proceed(heap, receiver, args)?;
+    if !matches!(
+        (method.descriptor, value),
+        ("(J)I", Value::Int(_)) | (ALL | PAGE, Value::Ref(_))
+    ) {
         return Err(heap.throw("java.lang.VerifyError"));
-    };
+    }
     let state = state(heap)?;
     if state.transactional {
         state.pending.push((cache, key, value));
@@ -409,5 +464,5 @@ fn cached(
             heap.throw_with_message("java.lang.IllegalStateException", &e.to_string())
         })?;
     }
-    Ok(Value::Int(value))
+    Ok(value)
 }

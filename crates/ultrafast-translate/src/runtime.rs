@@ -440,7 +440,7 @@ impl Heap {
             })
             .unwrap_or_default();
         if annotations.is_empty() {
-            return handler(self, id, receiver, args);
+            return handler(self, id, self.proxy_target(receiver), args);
         }
         let arity = args.len();
         self.run_interceptors(

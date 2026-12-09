@@ -175,7 +175,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     let advice = advice::Plan::build(
         metadata,
         primary,
-        !repositories.is_empty(),
+        &repositories,
         beans.enable_caching(primary, metadata)?,
     )?;
     let jcache = has_class(jcache::PROVIDER)
@@ -646,7 +646,9 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
                 } else {
                     inputs.repositories
                 };
-                repositories.install(heap, &source, handle)?
+                repositories.install(heap, &source, handle, |interface| {
+                    inputs.advice.proxies(interface)
+                })?
             } else {
                 BTreeMap::new()
             };

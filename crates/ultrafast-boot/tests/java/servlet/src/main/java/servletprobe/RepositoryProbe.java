@@ -1,5 +1,6 @@
 package servletprobe;
 
+import java.util.Collection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,6 +8,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -84,6 +87,14 @@ class GeneratedCode extends CodeLabel {}
 interface GeneratedCodes extends JpaRepository<GeneratedCode, Integer> {}
 
 interface CodeSearch extends Repository<GeneratedCode, Integer> {
+    @Transactional(readOnly = true)
+    @Cacheable("codes")
+    Collection<GeneratedCode> findAll();
+
+    @Transactional(readOnly = true)
+    @Cacheable("codes")
+    Page<GeneratedCode> findAll(Pageable pageable);
+
     Page<GeneratedCode> findByDisplayNameStartingWith(String displayName, Pageable pageable);
 }
 
@@ -125,6 +136,21 @@ class GeneratedCodeProbe {
     @GetMapping("/codes/{id}")
     String get(@PathVariable int id) {
         return codes.findById(id).map(GeneratedCode::getDisplayName).orElse("absent");
+    }
+
+    @GetMapping("/codes/cached")
+    String cached() {
+        Collection<GeneratedCode> result = search.findAll();
+        int count = 0;
+        for (GeneratedCode ignored : result) count++;
+        return (result == search.findAll()) + ":" + count;
+    }
+
+    @GetMapping("/codes/cached-page")
+    String cachedPage(@RequestParam int page, @RequestParam int size) {
+        Page<GeneratedCode> result = search.findAll(PageRequest.of(page, size));
+        return (result == search.findAll(PageRequest.of(page, size))) + ":" + result.getTotalElements()
+            + ":" + result.getNumberOfElements();
     }
 
     @GetMapping("/codes/search")

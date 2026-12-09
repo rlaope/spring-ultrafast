@@ -68,6 +68,19 @@ pub fn page_request_of(heap: &mut Heap, args: &[Value]) -> JavaResult {
     Ok(reference)
 }
 
+/// Equality key for the supported immutable PageRequest and unpaged values.
+pub fn cache_key(heap: &mut Heap, pageable: Value) -> JavaResult<String> {
+    match heap.class(pageable) {
+        Some(REQUEST) => {
+            let Request { number, size } = *heap.native_mut::<Request>(pageable)?;
+            Ok(format!("page:{number}:{size}"))
+        }
+        Some(UNPAGED) => Ok("page:unpaged".into()),
+        _ if pageable == Value::Null => Ok("null".into()),
+        _ => Err(argument(heap, "unsupported Pageable cache key")),
+    }
+}
+
 pub fn page_number(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     Ok(Value::Int(heap.native_mut::<Request>(receiver)?.number))
 }

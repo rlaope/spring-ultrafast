@@ -866,6 +866,12 @@ impl Plan {
     pub fn handles(&self, site: &AnnotationSite) -> bool {
         self.consumed.contains(&(site.target, site.name))
     }
+    pub fn installs(&self, interface: &str) -> bool {
+        self.repositories
+            .iter()
+            .any(|repo| repo.interface == interface)
+    }
+
     pub fn names(&self) -> impl Iterator<Item = (&str, String)> {
         self.repositories.iter().map(|r| {
             (
@@ -880,6 +886,7 @@ impl Plan {
         heap: &mut Heap,
         source: &DataSource,
         runtime: Handle,
+        advised: impl Fn(&str) -> bool,
     ) -> JavaResult<BTreeMap<String, Value>> {
         let pool = match source.driver() {
             DatabaseDriver::H2 => source.h2().map(|source| Backend::H2(source.pool().clone())),
@@ -914,8 +921,14 @@ impl Plan {
                 heap.set_parents(&proxy, &[repo.interface]);
                 heap.register_abstract_handler(repo.interface, invoke);
                 let receiver = heap.object(&proxy, &[]);
+                let advised = advised(repo.interface);
                 heap.set_native(receiver, repo)?;
-                Ok((name, receiver))
+                let exposed = if advised {
+                    heap.proxy(receiver)?
+                } else {
+                    receiver
+                };
+                Ok((name, exposed))
             })
             .collect()
     }
