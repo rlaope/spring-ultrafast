@@ -62,7 +62,7 @@ pub fn context_type(heap: &mut Heap) {
 }
 
 fn unsupported_site(site: &AnnotationSite, what: &str) -> String {
-    unsupported("UF0100", what, site.file, site.line)
+    ultrafast_boot::unsupported_api("UF0100", site.name, what, site.file, site.line)
 }
 
 fn check_annotation(site: &AnnotationSite) -> Result<(), String> {
@@ -427,7 +427,14 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
     validation::preflight(metadata)?;
     let source_error = |error: &dyn std::fmt::Display| {
         let what = error.to_string();
-        if what.starts_with("UF0100 unsupported ") {
+        // Keep a nested preflight diagnostic (e.g. the H2 SQL compiler's UF0300)
+        // together with its source site and issue identity. Wrapping its text
+        // would splice the new location onto the original issue URL.
+        if what.split_once(" unsupported ").is_some_and(|(code, _)| {
+            code.strip_prefix("UF").is_some_and(|digits| {
+                digits.len() == 4 && digits.bytes().all(|b| b.is_ascii_digit())
+            })
+        }) {
             what
         } else {
             unsupported_site(inputs.annotation, &what)

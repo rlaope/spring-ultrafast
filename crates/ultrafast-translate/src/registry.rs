@@ -621,6 +621,8 @@ impl Diagnostic {
         }
     }
 
+    /// Issue identity for callers that have the application sources and classpath.
+    /// The CLI adds the source excerpt and dependency coordinates before printing it.
     pub fn issue_url(&self) -> String {
         fn encoded(text: &str) -> String {
             use std::fmt::Write as _;
@@ -637,12 +639,8 @@ impl Diagnostic {
         let code = self.code();
         let title = encoded(&format!("{code} {}", self.what));
         let fqn = encoded(&self.what);
-        let location = encoded(&format!(
-            "// Location: {}:{}:{}",
-            self.file, self.line, self.column
-        ));
         format!(
-            "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code={code}&snippet={location}"
+            "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code={code}"
         )
     }
 }

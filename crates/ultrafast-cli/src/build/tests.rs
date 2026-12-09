@@ -17,7 +17,7 @@ fn check_only_reports_unmapped_symbols_without_creating_output() {
     let dir = project("class Launch { public static void main(String[] a) { System.gc(); } }");
     let result = run(args(dir.path())).unwrap_err().to_string();
     assert!(result.contains("UF0001 unsupported java.lang.System#gc() at Launch.java:1"));
-    assert!(result.contains("template=unsupported-api.yml&title="));
+    assert!(result.contains("template=unsupported-api.yml&uf-code=UF0001"));
     assert!(!dir.path().join("target").exists());
 }
 

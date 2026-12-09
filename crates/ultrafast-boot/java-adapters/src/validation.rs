@@ -38,8 +38,9 @@ struct Rule {
 }
 
 fn reject(site: &AnnotationSite, what: &str) -> String {
-    super::unsupported(
+    ultrafast_boot::unsupported_api(
         "UF0100",
+        site.name,
         &format!("{} {what}", site.name),
         site.file,
         site.line,

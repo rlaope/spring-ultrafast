@@ -145,9 +145,10 @@ fn rejects_unknown_properties_and_unlowered_grammar_at_source() {
             diagnostic.contains(" at OwnerRepository.java:23"),
             "{diagnostic}"
         );
+        assert!(diagnostic.contains("/issues/new?template=unsupported-api.yml&title="));
         assert!(
-            diagnostic.contains("/issues/new?template=unsupported-api.yml&title="),
-            "{diagnostic}"
+            diagnostic
+                .ends_with("&fqn=org.springframework.data.jpa.repository.Query&uf-code=UF0200")
         );
     }
 }

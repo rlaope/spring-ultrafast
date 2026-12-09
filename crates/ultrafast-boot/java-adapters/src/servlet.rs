@@ -5,7 +5,6 @@ use std::{
 };
 use ultrafast_boot::{
     messages::MessageSource,
-    unsupported,
     web::mvc::{
         Dispatcher, DispatcherBuilder, HandlerError, HandlerMethod, Invocation, RequestMappingInfo,
         Response as HttpResponse, web::HttpMethod,
@@ -114,7 +113,7 @@ enum Return {
 }
 
 pub(super) fn at(site: &AnnotationSite, message: &str) -> String {
-    unsupported("UF0100", message, site.file, site.line)
+    ultrafast_boot::unsupported_api("UF0100", site.name, message, site.file, site.line)
 }
 
 fn valid_path(path: &str) -> bool {

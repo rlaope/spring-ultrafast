@@ -106,7 +106,8 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             if let Some((header, _)) = display.rsplit_once('\n') {
                 message.push_str(header);
                 message.push('\n');
-                message.push_str(&report::translation_url(&links, diagnostic));
+                let link = report::translation_url(&links, diagnostic);
+                message.push_str(link.as_deref().unwrap_or(report::NO_LINK));
             } else {
                 message.push_str(&display);
             }

@@ -23,24 +23,20 @@ type Planned<T> = Result<T, Unsupported>;
 impl Unsupported {
     fn diagnostic(self) -> String {
         let Self(site, detail) = self;
-        let snippet = format!("{}:{}", site.file, site.line);
-        let encode = |s: &str| {
-            let mut out = String::new();
-            for b in s.bytes() {
-                if b.is_ascii_alphanumeric() || b"-_.".contains(&b) {
-                    out.push(char::from(b));
-                } else {
-                    let _ = write!(out, "%{b:02X}");
-                }
-            }
-            out
+        let issue = ultrafast_translate::Diagnostic {
+            what: site.name.into(),
+            file: site.file.into(),
+            line: site.line,
+            column: 1,
+            kind: Some(ultrafast_translate::Kind::Annotation),
+            descriptor: None,
         };
         format!(
-            "UF0001 unsupported {} ({detail}) at {snippet}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title=UF0001%20{}&fqn={}&uf-code=UF0001&snippet={}",
+            "UF0001 unsupported {} ({detail}) at {}:{}\n{}",
             site.name,
-            encode(site.name),
-            encode(site.name),
-            encode(&snippet),
+            site.file,
+            site.line,
+            issue.issue_url(),
         )
     }
 }

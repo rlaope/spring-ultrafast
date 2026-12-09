@@ -58,7 +58,9 @@ impl Plan {
     }
 
     pub fn text(&self, env: &StandardEnvironment) -> Result<String, String> {
-        let invalid = |what: &str| unsupported("UF0100", what, self.origin.0, self.origin.1);
+        let invalid = |what: &str| {
+            ultrafast_boot::unsupported_api("UF0100", MODE, what, self.origin.0, self.origin.1)
+        };
         let mode = env
             .get_property_or(MODE, "console")
             .map_err(|error| invalid(&error.to_string()))?;

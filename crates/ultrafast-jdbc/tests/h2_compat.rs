@@ -170,10 +170,9 @@ fn rejects_unsupported_initialization_before_opening_a_pool() {
         .unwrap_err();
         assert_eq!((err.file.as_str(), err.line), ("db/test.sql", 3));
         assert!(err.to_string().starts_with("UF0300 unsupported H2"));
-        assert!(
-            err.to_string()
-                .contains("issues/new?template=unsupported-api.yml")
-        );
+        let diagnostic = err.to_string();
+        assert!(diagnostic.contains("issues/new?template=unsupported-api.yml"));
+        assert!(diagnostic.ends_with("&fqn=org.h2.Driver&uf-code=UF0300"));
     }
 }
 

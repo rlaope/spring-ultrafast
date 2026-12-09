@@ -160,10 +160,76 @@ fn analyze(node: &Node, root: bool, variables: &mut BTreeSet<String>) -> Result<
 }
 
 fn unsupported(span: Span, what: &str) -> syn::Error {
-    syn::Error::new(
-        span,
-        format!(
-            "UF0103 unsupported {what}; https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title=UF0103%20PreAuthorize%20SpEL"
-        ),
-    )
+    use std::io::{BufRead as _, Read as _};
+
+    let rustc = span.unwrap();
+    let line = rustc.line();
+    let text = rustc
+        .local_file()
+        .and_then(|path| {
+            let mut source = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+            for _ in 1..line {
+                if source.skip_until(b'\n').ok()? == 0 {
+                    return None;
+                }
+            }
+            let mut text = Vec::new();
+            source.take(1_000).read_until(b'\n', &mut text).ok()?;
+            let len = std::str::from_utf8(&text).map_or_else(|e| e.valid_up_to(), str::len);
+            Some(
+                std::str::from_utf8(&text[..len])
+                    .ok()?
+                    .trim_end_matches(['\r', '\n'])
+                    .to_owned(),
+            )
+        })
+        .filter(|text| !text.trim().is_empty())
+        .or_else(|| span.source_text());
+    let message = format!("UF0103 unsupported {what} at {}:{line}", rustc.file());
+    let message = match text {
+        Some(text) => format!("{message}\n{}", issue_url(&text)),
+        None => message,
+    };
+    syn::Error::new(span, message)
+}
+
+fn issue_url(source_line: &str) -> String {
+    use std::fmt::Write as _;
+    let mut url = String::from(concat!(
+        "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml",
+        "&title=UF0103%20PreAuthorize%20SpEL&fqn=org.springframework.security.access.prepost.PreAuthorize",
+        "&uf-code=UF0103&library=application&snippet="
+    ));
+    for c in source_line.chars() {
+        let mut utf8 = [0; 4];
+        let bytes = c.encode_utf8(&mut utf8).as_bytes();
+        if url.len() + bytes.len() * 3 > 2_000 {
+            break;
+        }
+        for &b in bytes {
+            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                url.push(char::from(b));
+            } else {
+                let _ = write!(url, "%{b:02X}");
+            }
+        }
+    }
+    url
+}
+
+#[cfg(test)]
+mod tests {
+    use super::issue_url;
+
+    #[test]
+    fn pre_authorize_link_preserves_the_exact_source_line() {
+        let issue = issue_url("  #[pre_authorize(\"@authz.allowed()\")]");
+        assert!(issue.contains("&fqn=org.springframework.security.access.prepost.PreAuthorize"));
+        assert!(issue.contains("&uf-code=UF0103&library=application"));
+        assert!(
+            issue.ends_with(
+                "&snippet=%20%20%23%5Bpre_authorize%28%22%40authz.allowed%28%29%22%29%5D"
+            )
+        );
+    }
 }

@@ -93,12 +93,23 @@ impl Error {
 
     /// Convert a rejected query into a source-located build diagnostic.
     pub fn at(&self, file: &str, line: usize) -> String {
-        diagnostic("UF0200", &format!("JPQL: {self}"), file, line)
+        diagnostic_for(
+            "UF0200",
+            "org.springframework.data.jpa.repository.Query",
+            &format!("JPQL: {self}"),
+            file,
+            line,
+        )
     }
 }
 
 /// Format a source-located build diagnostic for an unsupported data query or repository.
 pub fn diagnostic(code: &str, what: &str, file: &str, line: usize) -> String {
+    diagnostic_for(code, what, what, file, line)
+}
+
+/// Separate the declaring API from the explanation of the rejected shape.
+pub fn diagnostic_for(code: &str, fqn: &str, what: &str, file: &str, line: usize) -> String {
     fn encode(input: &str) -> String {
         input
             .bytes()
@@ -112,11 +123,9 @@ pub fn diagnostic(code: &str, what: &str, file: &str, line: usize) -> String {
             .collect()
     }
     let title = encode(&format!("{code} unsupported {what}"));
-    let fqn = encode(what);
-    let location = format!("{file}:{line}");
-    let snippet = encode(&location);
+    let fqn = encode(fqn);
     format!(
-        "{code} unsupported {what} at {location}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code={code}&snippet={snippet}"
+        "{code} unsupported {what} at {file}:{line}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={title}&fqn={fqn}&uf-code={code}"
     )
 }
 

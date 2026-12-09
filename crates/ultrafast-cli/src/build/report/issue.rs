@@ -54,7 +54,7 @@ impl IssueLinks<'_> {
                     && !text.trim().is_empty()
             })
         })?;
-        Some(render(&code, fqn, &library, &snippet))
+        render(&code, fqn, &library, &snippet)
     }
 
     fn library(&self, fqn: &str, symbol: bool) -> String {
@@ -101,9 +101,13 @@ impl IssueLinks<'_> {
         // HIR locations are relative to the Java source root, while packed
         // resource locations are project-relative. Do not follow paths outside
         // this project or read generated/third-party files for a diagnostic.
-        for base in [self.root.join("src/main/java"), self.root.to_path_buf()] {
+        let allowed = [
+            self.root.join("src/main/java"),
+            self.root.join("src/main/resources"),
+        ];
+        for base in allowed.iter().map(|path| path.as_path()).chain([self.root]) {
             if let Ok(path) = base.join(file).canonicalize()
-                && path.starts_with(self.root)
+                && allowed.iter().any(|base| path.starts_with(base))
                 && path.is_file()
                 && let Ok(input) = File::open(path)
                 && let Some(text) = read_line(input, line)
@@ -135,13 +139,12 @@ impl IssueLinks<'_> {
                     .find(char::is_whitespace)
                     .map_or(line.len(), |len| start + len);
                 let end = line[..end].trim_end_matches([')', ']', '`']).len();
-                if let Some(url) = self.url(&line[start..end], file, number, false) {
-                    out.push_str(&row[..start]);
-                    out.push_str(&url);
-                    out.push_str(&row[end..]);
-                    site = None;
-                    continue;
-                }
+                let url = self.url(&line[start..end], file, number, false);
+                out.push_str(&row[..start]);
+                out.push_str(url.as_deref().unwrap_or(super::NO_LINK));
+                out.push_str(&row[end..]);
+                site = None;
+                continue;
             }
             if diagnostic.is_none() {
                 site = None;
@@ -213,17 +216,23 @@ fn library_entry(path: &Path) -> String {
         .into()
 }
 
-fn render(code: &str, fqn: &str, library: &str, snippet: &str) -> String {
+fn render(code: &str, fqn: &str, library: &str, snippet: &str) -> Option<String> {
+    if fqn.is_empty() || library.is_empty() || snippet.trim().is_empty() {
+        return None;
+    }
     let mut out = format!("{FORM}&uf-code={code}&library=");
-    encode(&mut out, library, 300);
+    encode(&mut out, library, URL_LIMIT);
     out.push_str("&fqn=");
-    encode(&mut out, fqn, 900);
+    encode(&mut out, fqn, URL_LIMIT);
+    // Never truncate the dependency or symbol into a different identity. In the
+    // exceptional case they cannot fit, leave the original diagnostic intact.
+    let remaining = URL_LIMIT.checked_sub(out.len() + "&title=&snippet=".len() + 12)?;
     out.push_str("&title=");
-    encode(&mut out, &format!("{code} {fqn}"), 220);
+    encode(&mut out, &format!("{code} {fqn}"), remaining.min(220));
     out.push_str("&snippet=");
     let remaining = URL_LIMIT - out.len();
     encode(&mut out, snippet, remaining);
-    out
+    Some(out)
 }
 
 fn encode(out: &mut String, text: &str, budget: usize) {
@@ -264,4 +273,85 @@ fn decode(input: &str) -> Option<String> {
         });
     }
     String::from_utf8(result).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_identity_and_valid_utf8_fit_the_request_budget() {
+        let symbol = format!(
+            "example.Outer.Inner#method({})",
+            "java.lang.String,".repeat(60)
+        );
+        let source = "    String value = \"漢字 + &\";".repeat(1_000);
+        let url = render("UF0001", &symbol, "group:artifact:1.2.3", &source).unwrap();
+        let (before, snippet) = url.rsplit_once("&snippet=").unwrap();
+        let fqn = before
+            .split_once("&fqn=")
+            .unwrap()
+            .1
+            .split('&')
+            .next()
+            .unwrap();
+        let snippet = decode(snippet).unwrap();
+        assert_eq!(decode(fqn).as_deref(), Some(symbol.as_str()));
+        assert!(url.len() <= URL_LIMIT);
+        assert!(!snippet.trim().is_empty() && source.starts_with(&snippet));
+        assert!(render("UF0001", &"a".repeat(URL_LIMIT), "Application", "actual").is_none());
+    }
+
+    #[test]
+    fn runtime_preflight_uses_jar_owner_and_does_not_lose_colons_in_locations() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path().canonicalize().unwrap();
+        let file = "java/with space:part.sql";
+        let source = Resource {
+            path: "schema.sql".into(),
+            origin: file.into(),
+            bytes: b"-- comment\r\nCREATE SEQUENCE test;\r\n".to_vec(),
+        };
+        let classes = BTreeMap::from([("org.h2.Driver".to_owned(), "/home/test/.gradle/caches/modules-2/files-2.1/com.h2database/h2/2.5.252/hash/h2-2.5.252.jar".into())]);
+        let links = IssueLinks {
+            root: &root,
+            release: 17,
+            declarations: &[],
+            classes: Some(&classes),
+            resources: &[source],
+        };
+        let diagnostic = format!(
+            "prefix\nUF0300 unsupported H2 CREATE SEQUENCE at {file}:2\n{FORM}&fqn=org.h2.Driver&uf-code=UF0300&labels=do-not-set\nsuffix\n"
+        );
+        let result = links.rewrite(&diagnostic);
+        assert!(result.contains(&format!(
+            "UF0300 unsupported H2 CREATE SEQUENCE at {file}:2\n"
+        )));
+        assert!(result.contains("&library=com.h2database%3Ah2%3A2.5.252&fqn=org.h2.Driver"));
+        assert!(result.contains("&snippet=CREATE%20SEQUENCE%20test%3B\nsuffix\n"));
+        assert!(!result.contains("labels="));
+    }
+
+    #[test]
+    fn a_location_without_source_does_not_become_a_report_snippet() {
+        let root = tempfile::tempdir().unwrap();
+        let links = IssueLinks {
+            root: root.path(),
+            release: 17,
+            declarations: &[],
+            classes: None,
+            resources: &[],
+        };
+        let diagnostic = format!(
+            "UF0002 unsupported configuration at <runtime>:1\n{FORM}&fqn=configuration&uf-code=UF0002&snippet=%2F%2F%20Location%3A%20runtime%3A1"
+        );
+        let result = links.rewrite(&diagnostic);
+        assert_eq!(
+            result,
+            format!(
+                "UF0002 unsupported configuration at <runtime>:1\n{}",
+                super::super::NO_LINK
+            )
+        );
+    }
 }

@@ -135,7 +135,13 @@ impl Collection {
 }
 
 fn unsupported(tag: AnnotationSite, detail: &str) -> String {
-    at(source(tag), &format!("{}: {detail}", tag.name))
+    ultrafast_data_jpa::jpql::diagnostic_for(
+        "UF0202",
+        tag.name,
+        &format!("{}: {detail}", tag.name),
+        tag.file,
+        tag.line,
+    )
 }
 
 // Nested annotation enum symbols use JVMS field ids; accept the same attributed

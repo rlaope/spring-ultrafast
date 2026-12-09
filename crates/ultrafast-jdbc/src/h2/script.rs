@@ -20,7 +20,7 @@ impl fmt::Display for H2CompileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "UF0300 unsupported H2 {} at {}:{}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title=UF0300%20unsupported%20H2%20SQL",
+            "UF0300 unsupported H2 {} at {}:{}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title=UF0300%20unsupported%20H2%20SQL&fqn=org.h2.Driver&uf-code=UF0300",
             self.construct, self.file, self.line
         )
     }

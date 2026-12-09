@@ -208,6 +208,11 @@ fn print_banner(
 
 /// Diagnostic for a translator or build-time planner that cannot preserve behavior.
 pub fn unsupported(code: &str, what: &str, file: &str, line: usize) -> String {
+    unsupported_api(code, what, what, file, line)
+}
+
+/// Give the CLI the declaring API separately from the rejection explanation.
+pub fn unsupported_api(code: &str, fqn: &str, what: &str, file: &str, line: usize) -> String {
     fn encode(text: &str) -> String {
         let mut out = String::new();
         for byte in text.bytes() {
@@ -223,7 +228,7 @@ pub fn unsupported(code: &str, what: &str, file: &str, line: usize) -> String {
     format!(
         "{code} unsupported {what} at {file}:{line}\nhttps://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&title={}&fqn={}&uf-code={}",
         encode(&format!("{code} unsupported {what}")),
-        encode(what),
+        encode(fqn),
         encode(code)
     )
 }

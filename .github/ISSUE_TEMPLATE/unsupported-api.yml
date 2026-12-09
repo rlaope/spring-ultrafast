@@ -13,14 +13,14 @@ body:
     id: library
     attributes:
       label: Library and version
-      description: Include dependency coordinates and the exact version, or the Java version for a JDK API or language construct.
+      description: Include dependency coordinates and the exact version, the Java version for a JDK API, or `application` for app code and configuration.
     validations:
       required: true
   - type: textarea
     id: snippet
     attributes:
       label: Sample code
-      description: Share the smallest Java example that triggers the diagnostic. Remove secrets and private source.
+      description: Review the prefilled source line and replace it with a minimal reproducer if needed. Remove secrets and private source before sharing.
       render: java
     validations:
       required: true

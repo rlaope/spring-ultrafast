@@ -203,8 +203,7 @@ mod tests {
         assert!(url.starts_with(
             "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&"
         ));
-        assert!(url.contains("&fqn=org.springframework.format.Formatter&uf-code=UF0001&"));
-        assert!(url.contains("app%2FChoiceFormatter.java%3A19%3A1"));
+        assert!(url.ends_with("&fqn=org.springframework.format.Formatter&uf-code=UF0001"));
         assert_eq!(lines.next(), Some("requires the MVC conversion mount"));
     }
 }

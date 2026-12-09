@@ -6,16 +6,17 @@ use ultrafast_translate::Diagnostic;
 mod issue;
 pub(super) use issue::IssueLinks;
 
-pub(super) fn translation_url(links: &IssueLinks<'_>, diagnostic: &Diagnostic) -> String {
+pub(super) const NO_LINK: &str =
+    "Issue link unavailable: no reportable source line or fields exceed the URL limit.";
+
+pub(super) fn translation_url(links: &IssueLinks<'_>, diagnostic: &Diagnostic) -> Option<String> {
     let url = diagnostic.issue_url();
-    links
-        .url(
-            &url,
-            &diagnostic.file,
-            diagnostic.line,
-            diagnostic.kind.is_some(),
-        )
-        .unwrap_or(url)
+    links.url(
+        &url,
+        &diagnostic.file,
+        diagnostic.line,
+        diagnostic.kind.is_some(),
+    )
 }
 
 fn area(symbol: &str) -> (&'static str, &'static str) {
@@ -107,7 +108,7 @@ pub(super) fn attribution_failure(
     let diagnostics = match error {
         Error::Diagnostics(items) => items.iter().map(|d| {
             let url = d.issue_url();
-            let issue_url = links.url(&url, &d.file, d.line, false).unwrap_or(url);
+            let issue_url = links.url(&url, &d.file, d.line, false);
             json!({"code": d.code, "what": d.what, "file": d.file, "line": d.line, "column": d.column, "issue_url": issue_url})
         }).collect(),
         _ => vec![json!({"what": error.to_string()})],
