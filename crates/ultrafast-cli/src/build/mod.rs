@@ -3,12 +3,12 @@ use clap::Parser;
 use std::{
     env,
     error::Error,
-    fmt, fs, io,
+    fs, io,
     path::{Path, PathBuf},
     process::Command,
 };
 use ultrafast_javac::{Frontend, classpath::Classpath};
-use ultrafast_translate::{Diagnostic, Resource, generate};
+use ultrafast_translate::{Resource, generate};
 
 mod registry;
 
@@ -51,21 +51,6 @@ pub struct Args {
     main_class: Option<String>,
 }
 
-#[derive(Debug)]
-struct Diagnostics(Vec<Diagnostic>);
-impl fmt::Display for Diagnostics {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (i, item) in self.0.iter().enumerate() {
-            if i > 0 {
-                writeln!(f)?;
-            }
-            write!(f, "{item}")?;
-        }
-        Ok(())
-    }
-}
-impl Error for Diagnostics {}
-
 pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
     let root = args.java.canonicalize()?;
     let maven = root.join("pom.xml").is_file();
@@ -81,26 +66,53 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         },
     };
     let frontend = Frontend::new(args.java_release);
+    let mut links = report::IssueLinks {
+        root: &root,
+        release: args.java_release,
+        declarations: &[],
+        classes: None,
+        resources: &[],
+    };
     let program = match frontend.analyze_project(&root, cp.entries()) {
         Ok(program) => program,
         Err(error) => {
             if let Some(path) = &args.report {
-                report::attribution_failure(path, args.java_release, &error)?;
+                report::attribution_failure(path, &links, &error)?;
+            }
+            if matches!(error, ultrafast_javac::Error::Diagnostics(_)) {
+                return Err(io::Error::other(links.rewrite(&error.to_string())).into());
             }
             return Err(error.into());
         }
     };
+    links.declarations = &program.declarations;
     let registry = registry::load(&args)?;
     let lowered = generate(&program, &registry);
     if let Some(path) = &args.report {
         report::write(
             path,
-            args.java_release,
+            &links,
             program.stats(),
             lowered.as_ref().err().map_or(&[][..], Vec::as_slice),
         )?;
     }
-    let generated = lowered.map_err(Diagnostics)?;
+    let generated = lowered.map_err(|diagnostics| {
+        let mut message = String::new();
+        for (index, diagnostic) in diagnostics.iter().enumerate() {
+            if index != 0 {
+                message.push('\n');
+            }
+            let display = diagnostic.to_string();
+            if let Some((header, _)) = display.rsplit_once('\n') {
+                message.push_str(header);
+                message.push('\n');
+                message.push_str(&report::translation_url(&links, diagnostic));
+            } else {
+                message.push_str(&display);
+            }
+        }
+        io::Error::other(message)
+    })?;
     let mains: Vec<_> = generated.entries().collect();
     if args.check_only && args.main_class.is_none() {
         return Ok(format!(
@@ -175,12 +187,10 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             bytes: item.bytes,
         });
     }
-    generated.write_runtime_application(
-        &destination,
-        Some(entry),
-        &resources.into_values().collect::<Vec<_>>(),
-        &inputs.classes,
-    )?;
+    let resources: Vec<_> = resources.into_values().collect();
+    generated.write_runtime_application(&destination, Some(entry), &resources, &inputs.classes)?;
+    links.classes = Some(&inputs.classes);
+    links.resources = &resources;
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     for (enabled, label, bin) in [
         (
@@ -199,7 +209,7 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
             .arg(&target)
             .output()?;
         if !result.status.success() {
-            let diagnostic = String::from_utf8_lossy(&result.stderr);
+            let diagnostic = links.rewrite(&String::from_utf8_lossy(&result.stderr));
             return Err(io::Error::other(format!(
                 "Application {label} failed ({}):\n{diagnostic}",
                 result.status
@@ -222,7 +232,7 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         return Err(io::Error::other(format!(
             "generated Cargo build failed ({}):\n{}",
             result.status,
-            String::from_utf8_lossy(&result.stderr)
+            links.rewrite(&String::from_utf8_lossy(&result.stderr))
         ))
         .into());
     }

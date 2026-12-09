@@ -53,6 +53,37 @@ fn check_only_keeps_construct_and_external_symbol_failures_separate() {
         "java.lang.System#gc()"
     );
     assert_eq!(result["unsupported_symbols"]["jdk"][0]["owner"], "jdk");
+    for (item, fqn, library, code, snippet) in [
+        (
+            &result["unsupported_constructs"][0],
+            "native%20method",
+            "application",
+            "UF0002",
+            "class%20Launch%20%7B%20static%20native%20int%20foreign%28%29%3B",
+        ),
+        (
+            &result["unsupported_symbols"]["jdk"][0],
+            "java.lang.System%23gc%28%29",
+            "Java%2017",
+            "UF0001",
+            "%20public%20static%20void%20main%28String%5B%5D%20a%29%20%7B%20System.gc%28%29%3B%20%7D%20%7D",
+        ),
+    ] {
+        let url = item["issue_url"].as_str().unwrap();
+        assert!(failure.lines().any(|line| line == url), "{failure}");
+        for (name, value) in [
+            ("fqn", fqn),
+            ("library", library),
+            ("uf-code", code),
+            ("snippet", snippet),
+        ] {
+            assert!(
+                url.split('&')
+                    .any(|query| query == format!("{name}={value}")),
+                "{url}"
+            );
+        }
+    }
     assert!(!dir.path().join("target").exists());
 }
 

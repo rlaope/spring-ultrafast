@@ -3,6 +3,21 @@ use std::{fs, io, path::Path};
 use ultrafast_javac::{Error, hir::Stats};
 use ultrafast_translate::Diagnostic;
 
+mod issue;
+pub(super) use issue::IssueLinks;
+
+pub(super) fn translation_url(links: &IssueLinks<'_>, diagnostic: &Diagnostic) -> String {
+    let url = diagnostic.issue_url();
+    links
+        .url(
+            &url,
+            &diagnostic.file,
+            diagnostic.line,
+            diagnostic.kind.is_some(),
+        )
+        .unwrap_or(url)
+}
+
 fn area(symbol: &str) -> (&'static str, &'static str) {
     if symbol.starts_with("java.")
         || [
@@ -30,7 +45,7 @@ fn area(symbol: &str) -> (&'static str, &'static str) {
 
 pub(super) fn write(
     path: &Path,
-    release: u8,
+    links: &IssueLinks<'_>,
     stats: Stats,
     diagnostics: &[Diagnostic],
 ) -> io::Result<()> {
@@ -42,7 +57,7 @@ pub(super) fn write(
             "file": diagnostic.file,
             "line": diagnostic.line,
             "column": diagnostic.column,
-            "issue_url": diagnostic.issue_url(),
+            "issue_url": translation_url(links, diagnostic),
         });
         if let Some(kind) = &diagnostic.kind {
             let (area, owner) = area(
@@ -73,7 +88,7 @@ pub(super) fn write(
         path,
         &json!({
             "version": 1,
-            "java_release": release,
+            "java_release": links.release,
             "source_files": stats.units,
             "resolved_references": stats.resolved,
             "unresolved_references": stats.unresolved,
@@ -84,18 +99,24 @@ pub(super) fn write(
     )
 }
 
-pub(super) fn attribution_failure(path: &Path, release: u8, error: &Error) -> io::Result<()> {
+pub(super) fn attribution_failure(
+    path: &Path,
+    links: &IssueLinks<'_>,
+    error: &Error,
+) -> io::Result<()> {
     let diagnostics = match error {
-        Error::Diagnostics(items) => items.iter().map(|d| json!({
-            "code": d.code, "what": d.what, "file": d.file, "line": d.line, "column": d.column, "issue_url": d.issue_url()
-        })).collect(),
+        Error::Diagnostics(items) => items.iter().map(|d| {
+            let url = d.issue_url();
+            let issue_url = links.url(&url, &d.file, d.line, false).unwrap_or(url);
+            json!({"code": d.code, "what": d.what, "file": d.file, "line": d.line, "column": d.column, "issue_url": issue_url})
+        }).collect(),
         _ => vec![json!({"what": error.to_string()})],
     };
     save(
         path,
         &json!({
             "version": 1,
-            "java_release": release,
+            "java_release": links.release,
             "attribution_errors": diagnostics,
             "unsupported_constructs": [],
             "unsupported_symbols": {"jdk": [], "spring": [], "jakarta": [], "libs": []},

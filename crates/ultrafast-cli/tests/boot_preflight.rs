@@ -115,7 +115,18 @@ fn boot_preflight_rejects_bad_config_then_launches_the_translated_main() {
     assert!(rejected.stdout.is_empty());
     let stderr = String::from_utf8_lossy(&rejected.stderr);
     assert!(stderr.contains("UF0100 unsupported spring.main.banner-mode must be off, console or log at src/main/resources/application.properties:2"), "{stderr}");
-    assert!(stderr.contains("issues/new?template=unsupported-api.yml"));
+    let link = stderr
+        .lines()
+        .find(|line| line.starts_with("https://github.com/"))
+        .unwrap();
+    for field in [
+        "template=unsupported-api.yml",
+        "library=application",
+        "uf-code=UF0100",
+        "snippet=spring.main.banner-mode%3Dunrecognized",
+    ] {
+        assert!(link.contains(field), "{link}");
+    }
     // The same asset hook is linked by two keys. Verify lexical order,
     // deduplication, and that its own failure prevents the Boot hook.
     let helper = fs::read_to_string(root.join("rejected/src/bin/ultrafast-preflight.rs")).unwrap();
