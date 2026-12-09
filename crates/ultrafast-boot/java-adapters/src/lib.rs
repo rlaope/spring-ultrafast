@@ -12,6 +12,7 @@ pub mod flash;
 pub mod forms;
 pub mod jcache;
 mod jdbc;
+mod json;
 mod locale;
 mod responses;
 mod servlet;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare a real Boot servlet's first requests and same-heap identity."""
 import argparse
+import http.client
 import os
 import pathlib
 import shutil
@@ -132,14 +133,29 @@ def main():
             jar = {}
             return [exchange(port, case, jar) for case in locale_cases]
 
+        def body_trace(port):
+            actual = []
+            for accept in (None, "application/json", "application/xml", "text/xml",
+                           "application/json;q=0.5, application/xml;q=0.9", "application/unknown"):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("GET", "/probe/bean-body", headers={"Accept": accept} if accept else {})
+                    response = conn.getresponse()
+                    actual.append((response.status, response.getheader("Content-Type"), response.read()))
+                finally:
+                    conn.close()
+            return actual
+
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar"), *jvm_db_args], work, work / "jvm.log") as port:
             cookies = {}
             jvm = [exchange(port, case, cookies) for case in cases]
             jvm_locale = locale_trace(port)
+            jvm_body = body_trace(port)
         with server([result.stdout.strip(), *native_db_args], work, work / "native.log") as port:
             cookies = {}
             native = [exchange(port, case, cookies) for case in cases]
             native_locale = locale_trace(port)
+            native_body = body_trace(port)
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
         expected += [(200, value.encode()) for value in (
             "42:10:false:null", "7:10:true:Spring Boot", "9223372036854775807:3:true:null",
@@ -173,6 +189,13 @@ def main():
         if jvm_locale[0][2] or not jvm_locale[1][2] or jvm_locale[2][2] or jvm_locale[3][2]:
             raise SystemExit(f"JVM locale session cookie was not created exactly once: {jvm_locale!r}")
         print(f"{len(locale_cases)} locale cases identical: messages, locale header, session creation and clear")
+        if jvm_body != native_body:
+            raise SystemExit(f"Negotiated body differential failed:\nJVM: {jvm_body!r}\nNative: {native_body!r}")
+        if (jvm_body[0] != (200, "application/json", b'{"entries":[{"derived":3,"label":"Un & deux"}]}')
+                or b"<entries><label>Un &amp; deux</label></entries>" not in jvm_body[2][2]
+                or jvm_body[4] != jvm_body[2] or jvm_body[5] != (406, None, b"")):
+            raise SystemExit(f"Unexpected JVM JSON/XML negotiation: {jvm_body!r}")
+        print(f"{len(jvm_body)} object body negotiations identical: live JSON, JAXB, weighted Accept and 406")
         backend = "PostgreSQL" if args.postgres else "H2"
         print(f"{len(cases)} servlet cases identical ({backend}): live models, form POST, responses and typed advice")
 

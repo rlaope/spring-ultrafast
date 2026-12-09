@@ -55,7 +55,7 @@ struct Execution {
     locale: Option<ultrafast_spring_adapters::mvc_locale::LocaleInterceptors>,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Return {
     Body(Response),
     View { model_and_view: bool },
@@ -140,7 +140,7 @@ fn path_mappings(
     prefixes: &[&str],
     verb: &HttpMethod,
     arguments: &[RouteArgument],
-    response: Return,
+    response: &Return,
 ) -> Result<Vec<RequestMappingInfo>, String> {
     let (paths, produces) = mapping_paths(site, false)?;
     let paths = if paths.is_empty() && prefixes.iter().any(|prefix| !prefix.is_empty()) {
@@ -289,7 +289,13 @@ impl Routes {
                         .descriptor
                         .ends_with(")Lorg/springframework/http/ResponseEntity;")
                 {
-                    Return::Body(Response::plan(method, mapping, rest.is_some(), &mut used)?)
+                    Return::Body(Response::plan(
+                        method,
+                        mapping,
+                        rest.is_some(),
+                        &mut used,
+                        Some(metadata),
+                    )?)
                 } else {
                     let model_and_view = method
                         .id
@@ -345,7 +351,7 @@ impl Routes {
                         Ok(RouteArgument::Named(argument))
                     })
                     .collect::<Result<Box<[_]>, String>>()?;
-                for info in path_mappings(mapping, &prefixes, &verb, &arguments, response)? {
+                for info in path_mappings(mapping, &prefixes, &verb, &arguments, &response)? {
                     if routes.iter().any(|prior| prior.info == info) {
                         return Err(at(mapping, "duplicate translated request mapping"));
                     }
@@ -354,7 +360,7 @@ impl Routes {
                         member: method.id,
                         info,
                         arguments: arguments.clone(),
-                        response,
+                        response: response.clone(),
                         form: form.clone(),
                     });
                 }
@@ -417,6 +423,7 @@ impl Routes {
                     let arguments: Arc<[RouteArgument]> = Arc::clone(&arguments);
                     let resolver = resolver.clone();
                     let form = form.clone();
+                    let response = response.clone();
                     Box::pin(async move {
                         tokio::task::block_in_place(move || {
                             let mut execution = execution.lock().map_err(|_| {
@@ -516,7 +523,9 @@ impl Routes {
                                 Err(thrown) => return advice.resolve(host.as_mut(), thrown),
                             };
                             match response {
-                                Return::Body(response) => response.reply(host.heap(), value),
+                                Return::Body(response) => {
+                                    response.reply(host.heap(), value, Some(&invocation.request))
+                                }
                                 Return::View { model_and_view } => {
                                     let mut render = views::Render::extract(
                                         host.heap(),
