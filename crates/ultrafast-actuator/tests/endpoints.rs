@@ -327,7 +327,7 @@ async fn translated_wildcard_rejects_unsupported_java_endpoints_instead_of_silen
             Plan::new().web(WebApplication::Servlet),
             "application.yml",
             10,
-            ["health", "info", "threaddump"],
+            ["health", "info", "startup"],
         )
     };
     let env = || {
@@ -346,13 +346,13 @@ async fn translated_wildcard_rejects_unsupported_java_endpoints_instead_of_silen
         .unwrap_err()
         .to_string();
     assert!(
-        error.contains("UF0100 unsupported Actuator endpoint threaddump at application.yml:10"),
+        error.contains("UF0100 unsupported Actuator endpoint startup at application.yml:10"),
         "{error}"
     );
     let environment = || {
         env().source(
             Source::Devtools,
-            [("management.endpoints.web.exposure.exclude", "threaddump")],
+            [("management.endpoints.web.exposure.exclude", "startup")],
         )
     };
     plan()
@@ -366,7 +366,7 @@ async fn translated_wildcard_rejects_unsupported_java_endpoints_instead_of_silen
     let dispatcher = dispatch(&ctx);
     let links = body(&get(&dispatcher, "/actuator").await);
     assert!(links["_links"]["info"].is_object());
-    assert!(links["_links"]["threaddump"].is_null());
+    assert!(links["_links"]["startup"].is_null());
     assert!(links["_links"]["prometheus"].is_null());
     ctx.close_async().await;
 }
