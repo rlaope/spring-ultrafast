@@ -1,7 +1,9 @@
 //! Metadata-planned Spring Data proxies over the Boot-owned JDBC DataSource.
 mod associations;
+pub mod auditing;
 mod embedded;
 use associations::{Association, Collection};
+use auditing::INSTANT;
 use sqlx::{
     ColumnIndex, PgPool, Postgres, Row, Sqlite, SqlitePool, Transaction, error::ErrorKind,
     postgres::PgRow, sqlite::SqliteRow,
@@ -242,6 +244,7 @@ struct Entity {
     id: MemberId<'static>,
     fields: Vec<Column>,
     collections: Vec<Collection>,
+    audit: auditing::Dates,
     find_all_sql: String,
     find_sql: String,
     save_sql: String,
@@ -253,6 +256,7 @@ struct EntityPlanner<'a> {
     consumed: &'a mut BTreeSet<(&'static str, &'static str)>,
     active: BTreeSet<&'static str>,
     dialect: Dialect,
+    audit_enabled: bool,
 }
 
 impl EntityPlanner<'_> {
@@ -397,10 +401,13 @@ impl Entity {
                             .consumed
                             .insert((generation.target, generation.name));
                     }
-                } else if !matches!(field.id.descriptor, TEXT | DATE) || generation.is_some() {
+                } else if !(matches!(field.id.descriptor, TEXT | DATE)
+                    || field.id.descriptor == INSTANT && auditing::is_date(field))
+                    || generation.is_some()
+                {
                     return Err(at(
                         field.origin,
-                        "translated persistent field must be String, LocalDate or an Integer/Long @Id",
+                        "translated persistent field must be String, LocalDate, an audited Instant or an Integer/Long @Id",
                     ));
                 }
                 let name = column_name(field)?;
@@ -496,6 +503,8 @@ impl Entity {
                 .consumed
                 .insert((annotation.target, annotation.name));
         }
+        let audit =
+            auditing::Dates::plan(class, context.audit_enabled, identity, context.consumed)?;
         Ok(Self {
             class: class.name,
             jpql,
@@ -503,6 +512,7 @@ impl Entity {
             id,
             fields,
             collections,
+            audit,
             find_all_sql,
             find_sql,
             save_sql,
@@ -536,7 +546,14 @@ impl Entity {
     fn row(&self, row: &DbRow) -> Result<Vec<SqlValue>, String> {
         self.fields
             .iter()
-            .map(|f| row.named(&f.name, f.field == self.id || f.reference.is_some()))
+            .map(|f| {
+                let value = row.named(&f.name, f.field == self.id || f.reference.is_some())?;
+                if f.field.descriptor == INSTANT {
+                    auditing::timestamp(value)
+                } else {
+                    Ok(value)
+                }
+            })
             .collect()
     }
 
@@ -593,6 +610,9 @@ impl Entity {
             } else {
                 match value {
                     SqlValue::Null => Value::Null,
+                    SqlValue::TimestampTz(time) if field.descriptor == INSTANT => {
+                        auditing::read(heap, *time)?
+                    }
                     SqlValue::Date(date) if field.descriptor == DATE => java_date(heap, *date)?,
                     SqlValue::Text(s) if field.descriptor == DATE => {
                         let date = s.parse().map_err(|e| database_error(heap, e))?;
@@ -618,7 +638,7 @@ impl Entity {
             }
         }
         components.attach(heap, reference)?;
-        store(heap)?.identities.insert((self.class, id), reference);
+        remember_entity(heap, self, id, reference)?;
         Ok(reference)
     }
 }
@@ -665,6 +685,7 @@ impl Plan {
     ) -> Result<Self, String> {
         let dialect = Dialect(driver);
         let mut plan = Self::default();
+        let audit_enabled = auditing::enable(metadata, primary, &mut plan.consumed)?;
         let package = primary.name.rsplit_once('.').map(|(p, _)| p);
         for class in metadata.classes.iter().filter(|c| {
             matches!(c.origin, Origin::Source { .. })
@@ -706,6 +727,7 @@ impl Plan {
                 consumed: &mut plan.consumed,
                 active: BTreeSet::new(),
                 dialect,
+                audit_enabled,
             }
             .plan(entity_class, Some(id_type))?;
             if class.interfaces[0] == JPA && entity.has_read_only_association() {
@@ -729,7 +751,9 @@ impl Plan {
                 .fields
                 .iter()
                 .zip(&properties)
-                .filter(|(f, _)| f.reference.is_none() && f.field.descriptor != DATE)
+                .filter(|(f, _)| {
+                    f.reference.is_none() && !matches!(f.field.descriptor, DATE | INSTANT)
+                })
                 .map(|(f, property)| derived::Field {
                     property,
                     kind: if f.field == entity.id {
@@ -916,6 +940,7 @@ impl Plan {
                 read_only: false,
                 rollback_only: false,
                 identities: BTreeMap::new(),
+                audited: BTreeMap::new(),
             },
         )?;
         heap.set_static(STORE, reference);
@@ -972,6 +997,7 @@ struct Store {
     read_only: bool,
     rollback_only: bool,
     identities: BTreeMap<(&'static str, i64), Value>,
+    audited: BTreeMap<(&'static str, i64), Entity>,
 }
 fn store(heap: &mut Heap) -> JavaResult<&mut Store> {
     let key = heap.get_static(STORE)?;
@@ -1042,17 +1068,57 @@ pub fn is_rollback_only(heap: &mut Heap) -> JavaResult<bool> {
 }
 
 pub fn finish(heap: &mut Heap, commit: bool) -> JavaResult<()> {
+    if store(heap)?.transaction.is_none() {
+        return Err(heap.throw("java.lang.IllegalStateException"));
+    }
+    let flush = if commit && !store(heap)?.read_only && !store(heap)?.rollback_only {
+        flush_audited(heap)
+    } else {
+        Ok(())
+    };
     let state = store(heap)?;
     let Some(tx) = state.transaction.take() else {
         return Err(heap.throw("java.lang.IllegalStateException"));
     };
     state.identities.clear();
+    state.audited.clear();
     state.read_only = false;
     state.rollback_only = false;
-    state
-        .runtime
-        .block_on(tx.finish(commit))
-        .map_err(|err| database_error(heap, err))
+    let completion = state.runtime.block_on(tx.finish(commit && flush.is_ok()));
+    flush.and_then(|()| completion.map_err(|err| database_error(heap, err)))
+}
+
+fn remember_entity(heap: &mut Heap, entity: &Entity, id: i64, bean: Value) -> JavaResult<()> {
+    let state = store(heap)?;
+    state.identities.insert((entity.class, id), bean);
+    if state.transaction.is_some() && !state.read_only && entity.audit.active() {
+        state
+            .audited
+            .entry((entity.class, id))
+            .or_insert_with(|| entity.clone());
+    }
+    Ok(())
+}
+
+fn flush_audited(heap: &mut Heap) -> JavaResult<()> {
+    let tracked = std::mem::take(&mut store(heap)?.audited);
+    for ((class, id), entity) in tracked {
+        let Some(bean) = store(heap)?.identities.get(&(class, id)).copied() else {
+            return Err(heap.throw("java.lang.VerifyError"));
+        };
+        let key = entity.bound_id(heap, id)?;
+        if has_audited_changes(heap, &entity, bean, &key)? {
+            entity.audit.touch(heap, bean, false)?;
+            let values = entity
+                .fields
+                .iter()
+                .filter(|column| column.field != entity.id)
+                .map(|column| column_sql(heap, column, bean))
+                .collect::<JavaResult<Vec<_>>>()?;
+            update_identity(heap, &entity, &key, values)?;
+        }
+    }
+    Ok(())
 }
 
 enum DbRow {
@@ -1118,6 +1184,8 @@ fn rows(heap: &mut Heap, sql: &str, values: Vec<SqlValue>, write: bool) -> JavaR
                             SqlValue::I64(i) => query.bind(i),
                             SqlValue::Text(s) => query.bind(s),
                             SqlValue::Date(d) => query.bind(d.to_string()),
+                            SqlValue::TimestampTz(time) => query
+                                .bind(time.to_rfc3339_opts(chrono::SecondsFormat::Micros, true)),
                             _ => {
                                 return Err(sqlx::Error::Protocol(
                                     "unsupported translated H2 bind type".into(),
@@ -1206,44 +1274,25 @@ fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
             "unsupported entity in association save",
         ));
     }
+    let id_value = heap.app_read_field(entity.id, Some(bean))?;
+    let mut key = host_sql(heap, id_value)?;
+    let new = key.is_null();
+    let changed = if entity.audit.active() && !new {
+        has_audited_changes(heap, entity, bean, &key)?
+    } else {
+        true
+    };
+    if changed {
+        entity.audit.touch(heap, bean, new)?;
+    }
     let mut values = Vec::new();
-    let mut key = SqlValue::Null;
     for column in &entity.fields {
-        let field = column.field;
-        let value = column.path.read(heap, bean, field)?;
-        let value = if let Some(target) = &column.reference {
-            if value == Value::Null {
-                SqlValue::Null
-            } else {
-                let id = heap.app_read_field(target.id, Some(value))?;
-                if id == Value::Null {
-                    return Err(database_error(
-                        heap,
-                        "transient ManyToOne target without cascade",
-                    ));
-                }
-                host_sql(heap, id)?
-            }
-        } else if field.descriptor == DATE && value != Value::Null {
-            let text = ultrafast_jdk::time::date_text(heap, value, &[])?;
-            let Some(units) = heap.string_units(text) else {
-                return Err(heap.throw("java.lang.VerifyError"));
-            };
-            let text = String::from_utf16(units).map_err(|err| database_error(heap, err))?;
-            SqlValue::Date(text.parse().map_err(|err| database_error(heap, err))?)
-        } else {
-            host_sql(heap, value)?
-        };
-        if field == entity.id {
-            key = value.clone();
-            if entity.insert_sql.is_some() {
-                continue;
-            }
+        if column.field != entity.id || entity.insert_sql.is_none() {
+            values.push(column_sql(heap, column, bean)?);
         }
-        values.push(value);
     }
     if let Some(insert) = &entity.insert_sql {
-        if key.is_null() {
+        if new {
             let records = rows(heap, insert, values, false)?;
             let [row] = records.as_slice() else {
                 return Err(database_error(
@@ -1255,21 +1304,91 @@ fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
             let boxed = entity.key_value(heap, id)?;
             heap.app_write_field(entity.id, Some(bean), boxed)?;
             key = entity.bound_id(heap, id)?;
-        } else {
-            values.push(key.clone());
-            if rows(heap, &entity.save_sql, values, false)?.len() != 1 {
-                return Err(database_error(
-                    heap,
-                    "assigned IDENTITY entity no longer exists",
-                ));
-            }
+        } else if changed {
+            update_identity(heap, entity, &key, values)?;
         }
     } else {
-        if key.is_null() {
+        if new {
             return Err(crate::argument(heap, "An assigned id is required"));
         }
         rows(heap, &entity.save_sql, values, true)?;
     }
+    save_collections(heap, entity, bean, key)
+}
+
+fn column_sql(heap: &mut Heap, column: &Column, bean: Value) -> JavaResult<SqlValue> {
+    let field = column.field;
+    let value = column.path.read(heap, bean, field)?;
+    if value == Value::Null {
+        return Ok(SqlValue::Null);
+    }
+    if let Some(target) = &column.reference {
+        let id = heap.app_read_field(target.id, Some(value))?;
+        if id == Value::Null {
+            return Err(database_error(
+                heap,
+                "transient ManyToOne target without cascade",
+            ));
+        }
+        return host_sql(heap, id);
+    }
+    match field.descriptor {
+        DATE => {
+            let text = ultrafast_jdk::time::date_text(heap, value, &[])?;
+            let Some(units) = heap.string_units(text) else {
+                return Err(heap.throw("java.lang.VerifyError"));
+            };
+            let text = String::from_utf16(units).map_err(|err| database_error(heap, err))?;
+            Ok(SqlValue::Date(
+                text.parse().map_err(|err| database_error(heap, err))?,
+            ))
+        }
+        INSTANT => auditing::bind(heap, value),
+        _ => host_sql(heap, value),
+    }
+}
+
+fn has_audited_changes(
+    heap: &mut Heap,
+    entity: &Entity,
+    bean: Value,
+    key: &SqlValue,
+) -> JavaResult<bool> {
+    let persisted = rows(heap, &entity.find_sql, vec![key.clone()], false)?;
+    let [row] = persisted.as_slice() else {
+        return Err(database_error(
+            heap,
+            "assigned IDENTITY entity no longer exists",
+        ));
+    };
+    let prior = entity
+        .row(row)
+        .map_err(|error| database_error(heap, error))?;
+    for (column, old) in entity.fields.iter().zip(&prior) {
+        if !auditing::column_eq(old, &column_sql(heap, column, bean)?) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn update_identity(
+    heap: &mut Heap,
+    entity: &Entity,
+    key: &SqlValue,
+    mut values: Vec<SqlValue>,
+) -> JavaResult<()> {
+    values.push(key.clone());
+    if rows(heap, &entity.save_sql, values, false)?.len() != 1 {
+        return Err(database_error(
+            heap,
+            "assigned IDENTITY entity no longer exists",
+        ));
+    }
+    Ok(())
+}
+
+fn save_collections(heap: &mut Heap, entity: &Entity, bean: Value, key: SqlValue) -> JavaResult {
     for collection in &entity.collections {
         let (Some(link), Some(unlink)) = (&collection.link, &collection.unlink) else {
             return Err(heap.throw("java.lang.VerifyError"));
@@ -1304,7 +1423,7 @@ fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
     let id = key
         .as_i64()
         .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
-    store(heap)?.identities.insert((entity.class, id), bean);
+    remember_entity(heap, entity, id, bean)?;
     Ok(bean)
 }
 
@@ -1384,10 +1503,11 @@ fn invoke_repository(
             return Err(crate::argument(heap, "Entity must not be null"));
         }
         if !entity.collections.is_empty()
-            || entity
-                .fields
-                .iter()
-                .any(|f| f.reference.is_some() || !f.path.is_root() || f.field.descriptor == DATE)
+            || entity.fields.iter().any(|f| {
+                f.reference.is_some()
+                    || !f.path.is_root()
+                    || matches!(f.field.descriptor, DATE | INSTANT)
+            })
         {
             return save_associations(heap, entity, bean);
         }

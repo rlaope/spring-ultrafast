@@ -18,3 +18,13 @@ as null; `@Transient` fields stay off the SQL plan. Unsupported component
 metadata and duplicate columns fail during Boot preflight. Run
 `python3 crates/ultrafast-data-jpa/tests/embedded/run.py` for the H2 / Hibernate
 HTTP comparison, including a dotted JPQL attribute and fresh-load behavior.
+
+`persistence-listeners.toml` registers the sole `AuditingEntityListener`
+shape, backed by the Spring Data auditing plan. See the Spring Data mappings
+for its lifecycle and supported options.
+
+`mvc-validation.toml` links `@NotNull` to live field validation of supported
+Spring MVC form beans. `python3 mappings/jakarta/tests/validation/run.py`
+compares omitted, empty and present input against Hibernate Validator.
+The separate `--baseline --email` oracle reports the still-unlinked Email
+constraint and provides its JVM behavior for a subsequent implementation.

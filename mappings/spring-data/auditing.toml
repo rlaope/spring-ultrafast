@@ -1,0 +1,31 @@
+version = 1
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.data.annotation.CreatedDate"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.data.annotation.LastModifiedDate"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.data.jpa.repository.config.EnableJpaAuditing"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.jpa.domain.support.AuditingEntityListener"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::auditing::listener_type"
