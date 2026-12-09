@@ -2,6 +2,8 @@
 mod associations;
 pub mod auditing;
 mod embedded;
+mod graph;
+mod queries;
 use associations::{Association, Collection};
 use auditing::INSTANT;
 use sqlx::{
@@ -141,7 +143,7 @@ struct Column {
     field: MemberId<'static>,
     path: embedded::Path,
     name: String,
-    reference: Option<Box<Entity>>,
+    reference: Option<&'static str>,
     nullable: bool,
 }
 
@@ -255,26 +257,58 @@ struct Entity {
 struct EntityPlanner<'a> {
     metadata: &'a AppMetadata,
     consumed: &'a mut BTreeSet<(&'static str, &'static str)>,
-    active: BTreeSet<&'static str>,
+    entities: &'a mut Entities,
     dialect: Dialect,
     audit_enabled: bool,
 }
 
+type Entities = BTreeMap<&'static str, Arc<Entity>>;
+
 impl EntityPlanner<'_> {
-    fn plan(&mut self, class: &ClassMetadata, generic_id: Option<&str>) -> Result<Entity, String> {
-        self.active.insert(class.name);
-        let result = Entity::plan(class, generic_id, self);
-        self.active.remove(class.name);
-        result
+    fn discover(&mut self, root: &ClassMetadata, id: &str) -> Result<Arc<Entity>, String> {
+        let mut pending = vec![root];
+        let mut planned = Vec::new();
+        while let Some(class) = pending.pop() {
+            if self.entities.contains_key(class.name) {
+                continue;
+            }
+            let entity = Entity::plan(class, self)?;
+            for name in entity
+                .fields
+                .iter()
+                .filter_map(|f| f.reference)
+                .chain(entity.collections.iter().map(|c| c.target))
+            {
+                let target = self
+                    .metadata
+                    .classes
+                    .iter()
+                    .find(|class| class.name == name)
+                    .ok_or_else(|| at(class.origin, "missing translated association target"))?;
+                pending.push(target);
+            }
+            planned.push(class.name);
+            self.entities.insert(class.name, Arc::new(entity));
+        }
+        for class in planned {
+            let owner = &self.entities[class];
+            for collection in &owner.collections {
+                collection.select(owner, &self.entities[collection.target], self.dialect)?;
+            }
+        }
+        let entity = &self.entities[root.name];
+        if entity.id.descriptor != id {
+            return Err(at(
+                root.origin,
+                "translated entity id must match its repository",
+            ));
+        }
+        Ok(Arc::clone(entity))
     }
 }
 
 impl Entity {
-    fn plan(
-        class: &ClassMetadata,
-        generic_id: Option<&str>,
-        context: &mut EntityPlanner<'_>,
-    ) -> Result<Self, String> {
+    fn plan(class: &ClassMetadata, context: &mut EntityPlanner<'_>) -> Result<Self, String> {
         let dialect = context.dialect;
         let origin = class.origin;
         let Some(entity) = site(class.annotations, ENTITY) else {
@@ -338,10 +372,10 @@ impl Entity {
                 if embedded::skip(field, context)? {
                     continue;
                 }
-                if embedded::plan(field, &mut fields, &mut collections, context)? {
+                if embedded::plan(class, field, &mut fields, &mut collections, context)? {
                     continue;
                 }
-                if let Some(relation) = associations::parse(field, context)? {
+                if let Some(relation) = associations::parse(class, field, context)? {
                     if site(field.annotations, ID).is_some()
                         || site(field.annotations, GENERATED).is_some()
                     {
@@ -362,7 +396,6 @@ impl Entity {
                 let generation = site(field.annotations, GENERATED);
                 if let Some(annotation) = site(field.annotations, ID) {
                     if !matches!(field.id.descriptor, BOXED_INT | BOXED_ID)
-                        || generic_id.is_some_and(|id| id != field.id.descriptor)
                         || id.replace(field.id).is_some()
                     {
                         return Err(at(
@@ -530,9 +563,7 @@ impl Entity {
     }
 
     fn has_read_only_association(&self) -> bool {
-        self.collections
-            .iter()
-            .any(|collection| collection.foreign.is_none())
+        self.collections.iter().any(Collection::read_only)
     }
 
     fn bound_id(&self, heap: &mut Heap, id: i64) -> JavaResult<SqlValue> {
@@ -601,14 +632,16 @@ impl Entity {
             Some(value) => value,
             None => heap.app_construct(self.class, "()V", &[])?,
         };
-        // Register only after a complete graph was hydrated. Cyclic eager metadata is rejected.
+        // Register the original instance before following to-one edges. Collection hashing
+        // waits until those edges and their scalar/embedded fields have been filled.
+        remember_entity(heap, self, id, reference)?;
         let mut components = embedded::Components::default();
         for (column, value) in self.fields.iter().zip(values) {
             let field = column.field;
             let value = if field == self.id {
                 self.key_value(heap, id)?
-            } else if let Some(target) = &column.reference {
-                target.load(heap, value.clone())?
+            } else if let Some(target) = column.reference {
+                entity_for(heap, target)?.load(heap, value.clone())?
             } else {
                 match value {
                     SqlValue::Null => Value::Null,
@@ -626,21 +659,12 @@ impl Entity {
             };
             components.write(heap, reference, &column.path, field, value)?;
         }
-        for collection in &self.collections {
-            let owner = self.bound_id(heap, id)?;
-            let records = rows(heap, &collection.select, vec![owner], false)?;
-            let values = records
-                .iter()
-                .map(|row| collection.target.hydrate_row(heap, row))
-                .collect::<JavaResult<Vec<_>>>()?;
-            if let Some(container) =
-                components.container(heap, reference, &collection.path, !values.is_empty())?
-            {
-                associations::populate(heap, container, collection, values)?;
-            }
-        }
         components.attach(heap, reference)?;
-        remember_entity(heap, self, id, reference)?;
+        if !self.collections.is_empty() {
+            store(heap)?
+                .hydrating
+                .push_back((self.class, id, reference));
+        }
         Ok(reference)
     }
 }
@@ -660,8 +684,10 @@ fn java_date(heap: &mut Heap, date: chrono::NaiveDate) -> JavaResult {
 
 enum Method {
     ById,
+    Save,
     All,
-    AllPaged(Dialect),
+    AllPaged,
+    Derived(queries::Query),
     EntityList(jpql::Statement),
     Search(DerivedQuery),
     Scalar(jpql::Statement),
@@ -669,12 +695,13 @@ enum Method {
 struct Repository {
     name: String,
     interface: &'static str,
-    entity: Entity,
+    entity: Arc<Entity>,
     methods: Vec<(MemberId<'static>, Method)>,
 }
 
 #[derive(Default)]
 pub struct Plan {
+    entities: Entities,
     repositories: Vec<Arc<Repository>>,
     consumed: BTreeSet<(&'static str, &'static str)>,
 }
@@ -727,11 +754,11 @@ impl Plan {
             let entity = EntityPlanner {
                 metadata,
                 consumed: &mut plan.consumed,
-                active: BTreeSet::new(),
+                entities: &mut plan.entities,
                 dialect,
                 audit_enabled,
             }
-            .plan(entity_class, Some(id_type))?;
+            .discover(entity_class, id_type)?;
             if class.interfaces[0] == JPA && entity.has_read_only_association() {
                 return Err(at(
                     class.origin,
@@ -776,6 +803,8 @@ impl Plan {
                 columns: &columns,
                 joins: &[],
             };
+            let binary = entity_class.binary_name.replace('.', "/");
+            let entity_descriptor = format!("L{binary};");
             let mut methods = Vec::new();
             for method in class.methods.iter().filter(|m| m.modifiers & 0x0400 != 0) {
                 let method_plan = if let Some(annotation) = site(method.annotations, QUERY) {
@@ -826,47 +855,33 @@ impl Plan {
                         plan.consumed.insert((annotation.target, annotation.name));
                         Method::Scalar(result.select)
                     }
-                } else if method.id.name == "findById"
-                    && (method.id.descriptor == format!("({id_type})Ljava/util/Optional;")
-                        || method.id.descriptor == FIND.descriptor)
-                    && method.generic_signature == Some(format!("({id_type})Ljava/util/Optional<L{};>;", entity_class.binary_name.replace('.', "/")).as_str())
+                } else if method.id.name == "findById" && [id_type, if id_type == BOXED_ID { "J" } else { "I" }]
+                    .iter().any(|id| method.id.descriptor == format!("({id})Ljava/util/Optional;")
+                        && method.generic_signature == Some(format!("({id})Ljava/util/Optional<{entity_descriptor}>;").as_str()))
                 {
                     Method::ById
-                } else if method.id.name == "findAll" && method.id.descriptor == "()Ljava/util/Collection;"
-                    && method.generic_signature == Some(format!("()Ljava/util/Collection<L{};>;", entity_class.binary_name.replace('.', "/")).as_str())
+                } else if method.id.name == "save" && method.id.descriptor == format!("({entity_descriptor}){entity_descriptor}")
+                    && method.generic_signature.is_none()
+                {
+                    if entity.has_read_only_association() {
+                        return Err(at(method.origin, "translated save cannot merge a read-only join table"));
+                    }
+                    Method::Save
+                } else if method.id.name == "findAll" && ["java/util/Collection", "java/util/List"].iter().any(|collection|
+                    method.id.descriptor == format!("()L{collection};")
+                        && method.generic_signature == Some(format!("()L{collection}<{entity_descriptor}>;").as_str()))
                 {
                     Method::All
                 } else if method.id.name == "findAll" && method.id.descriptor == "(Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page;"
-                    && method.generic_signature == Some(format!("(Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page<L{};>;", entity_class.binary_name.replace('.', "/")).as_str())
+                    && method.generic_signature == Some(format!("(Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page<{entity_descriptor}>;").as_str())
                 {
-                    Method::AllPaged(dialect)
-                } else {
-                    let expected = format!(
-                        "Lorg/springframework/data/domain/Page<L{};>;",
-                        entity_class.binary_name.replace('.', "/")
-                    );
-                    if method.id.descriptor
-                        != "(Ljava/lang/String;Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page;"
-                        || !method
-                            .generic_signature
-                            .is_some_and(|sig| sig.ends_with(&expected))
-                    {
-                        return Err(at(
-                            method.origin,
-                            "translated derived query requires a String predicate, Pageable and Page<Entity>",
-                        ));
-                    }
-                    let props = columns.iter().map(|(name, _)| *name).collect::<Vec<_>>();
-                    let tree = PartTree::parse(method.id.name, &props)
-                        .map_err(|e| at(method.origin, &e.to_string()))?;
-                    if tree.kind != Kind::Select
-                        || !matches!(tree.groups.as_slice(), [parts] if matches!(parts.as_slice(), [part] if part.operator == Operator::StartingWith))
-                    {
-                        return Err(at(
-                            method.origin,
-                            "translated derived page requires one StartingWith property predicate",
-                        ));
-                    }
+                    Method::AllPaged
+                } else if method.id.descriptor == "(Ljava/lang/String;Lorg/springframework/data/domain/Pageable;)Lorg/springframework/data/domain/Page;"
+                    && method.generic_signature.is_some_and(|signature| signature.ends_with(&format!("Lorg/springframework/data/domain/Page<{entity_descriptor}>;")))
+                    && columns.iter().any(|(property, _)| PartTree::parse(method.id.name, &[*property]).is_ok_and(|tree|
+                        tree.kind == Kind::Select && matches!(tree.groups.as_slice(), [parts]
+                            if matches!(parts.as_slice(), [part] if part.operator == Operator::StartingWith))))
+                {
                     Method::Search(
                         DerivedQuery::compile_for_dialect(
                             method.id.name,
@@ -876,6 +891,8 @@ impl Plan {
                         )
                         .map_err(|e| at(method.origin, &e.to_string()))?,
                     )
+                } else {
+                    Method::Derived(queries::Query::build(method, &entity, &entity_descriptor, &plan.entities, dialect)?)
                 };
                 methods.push((method.id, method_plan));
             }
@@ -941,8 +958,12 @@ impl Plan {
                 transaction: None,
                 read_only: false,
                 rollback_only: false,
+                entities: self.entities,
+                dialect: Dialect(source.driver()),
+                context_id: 0,
                 identities: BTreeMap::new(),
-                audited: BTreeMap::new(),
+                hydrating: Default::default(),
+                audited: BTreeSet::new(),
             },
         )?;
         heap.set_static(STORE, reference);
@@ -998,12 +1019,23 @@ struct Store {
     transaction: Option<ActiveTransaction>,
     read_only: bool,
     rollback_only: bool,
+    entities: Entities,
+    dialect: Dialect,
+    context_id: u64,
     identities: BTreeMap<(&'static str, i64), Value>,
-    audited: BTreeMap<(&'static str, i64), Entity>,
+    hydrating: std::collections::VecDeque<(&'static str, i64, Value)>,
+    audited: BTreeSet<(&'static str, i64)>,
 }
 fn store(heap: &mut Heap) -> JavaResult<&mut Store> {
     let key = heap.get_static(STORE)?;
     heap.native_mut(key)
+}
+fn entity_for(heap: &mut Heap, class: &str) -> JavaResult<Arc<Entity>> {
+    store(heap)?
+        .entities
+        .get(class)
+        .cloned()
+        .ok_or_else(|| heap.throw("java.lang.VerifyError"))
 }
 fn database_error(heap: &mut Heap, err: impl std::fmt::Display) -> Thrown {
     heap.throw_with_message(RESOURCE_FAILURE, &err.to_string())
@@ -1053,6 +1085,7 @@ pub fn begin(heap: &mut Heap, read_only: bool) -> JavaResult<bool> {
     match tx {
         Ok(tx) => {
             state.transaction = Some(tx);
+            state.context_id = state.context_id.wrapping_add(1);
             state.read_only = read_only;
             state.rollback_only = false;
             Ok(true)
@@ -1074,7 +1107,7 @@ pub fn finish(heap: &mut Heap, commit: bool) -> JavaResult<()> {
         return Err(heap.throw("java.lang.IllegalStateException"));
     }
     let flush = if commit && !store(heap)?.read_only && !store(heap)?.rollback_only {
-        flush_audited(heap)
+        flush_audited(heap).and_then(|()| graph::flush(heap))
     } else {
         Ok(())
     };
@@ -1083,10 +1116,12 @@ pub fn finish(heap: &mut Heap, commit: bool) -> JavaResult<()> {
         return Err(heap.throw("java.lang.IllegalStateException"));
     };
     state.identities.clear();
+    state.hydrating.clear();
     state.audited.clear();
+    let do_commit = commit && !state.rollback_only && flush.is_ok();
     state.read_only = false;
     state.rollback_only = false;
-    let completion = state.runtime.block_on(tx.finish(commit && flush.is_ok()));
+    let completion = state.runtime.block_on(tx.finish(do_commit));
     flush.and_then(|()| completion.map_err(|err| database_error(heap, err)))
 }
 
@@ -1094,17 +1129,15 @@ fn remember_entity(heap: &mut Heap, entity: &Entity, id: i64, bean: Value) -> Ja
     let state = store(heap)?;
     state.identities.insert((entity.class, id), bean);
     if state.transaction.is_some() && !state.read_only && entity.audit.active() {
-        state
-            .audited
-            .entry((entity.class, id))
-            .or_insert_with(|| entity.clone());
+        state.audited.insert((entity.class, id));
     }
     Ok(())
 }
 
 fn flush_audited(heap: &mut Heap) -> JavaResult<()> {
     let tracked = std::mem::take(&mut store(heap)?.audited);
-    for ((class, id), entity) in tracked {
+    for (class, id) in tracked {
+        let entity = entity_for(heap, class)?;
         let Some(bean) = store(heap)?.identities.get(&(class, id)).copied() else {
             return Err(heap.throw("java.lang.VerifyError"));
         };
@@ -1315,7 +1348,12 @@ fn save_graph(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
         }
         rows(heap, &entity.save_sql, values, true)?;
     }
-    save_collections(heap, entity, bean, key)
+    let id = key
+        .as_i64()
+        .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
+    remember_entity(heap, entity, id, bean)?;
+    graph::save_collections(heap, entity, bean, key, true)?;
+    Ok(bean)
 }
 
 fn column_sql(heap: &mut Heap, column: &Column, bean: Value) -> JavaResult<SqlValue> {
@@ -1330,7 +1368,8 @@ fn column_sql(heap: &mut Heap, column: &Column, bean: Value) -> JavaResult<SqlVa
         }
         return Ok(SqlValue::Null);
     }
-    if let Some(target) = &column.reference {
+    if let Some(target) = column.reference {
+        let target = entity_for(heap, target)?;
         let id = heap.app_read_field(target.id, Some(value))?;
         if id == Value::Null {
             return Err(database_error(
@@ -1396,45 +1435,6 @@ fn update_identity(
     Ok(())
 }
 
-fn save_collections(heap: &mut Heap, entity: &Entity, bean: Value, key: SqlValue) -> JavaResult {
-    for collection in &entity.collections {
-        let (Some(link), Some(unlink)) = (&collection.link, &collection.unlink) else {
-            return Err(heap.throw("java.lang.VerifyError"));
-        };
-        let set = collection.path.read(heap, bean, collection.field)?;
-        let children = associations::read_collection(heap, set)?;
-        let target = &collection.target;
-        let prior = rows(heap, &collection.select, vec![key.clone()], false)?;
-        let mut retained = BTreeSet::new();
-        for child in children {
-            save_graph(heap, target, child)?;
-            let child_id = heap.app_read_field(target.id, Some(child))?;
-            let child_key = host_sql(heap, child_id)?;
-            let id = child_key
-                .as_i64()
-                .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
-            retained.insert(id);
-            rows(heap, link, vec![key.clone(), child_key], true)?;
-        }
-        for row in prior {
-            let id = row
-                .named(target.id_column(), true)
-                .map_err(|err| database_error(heap, err))?
-                .as_i64()
-                .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
-            if !retained.contains(&id) {
-                let child = target.bound_id(heap, id)?;
-                rows(heap, unlink, vec![key.clone(), child], true)?;
-            }
-        }
-    }
-    let id = key
-        .as_i64()
-        .ok_or_else(|| heap.throw("java.lang.VerifyError"))?;
-    remember_entity(heap, entity, id, bean)?;
-    Ok(bean)
-}
-
 fn save_associations(heap: &mut Heap, entity: &Entity, bean: Value) -> JavaResult {
     if store(heap)?.read_only {
         return Err(database_error(
@@ -1472,9 +1472,14 @@ fn invoke(
     args: &[Value],
 ) -> JavaResult {
     let standalone = store(heap)?.transaction.is_none();
-    let result = invoke_repository(heap, method, receiver, args);
+    let result = invoke_repository(heap, method, receiver, args)
+        .and_then(|value| graph::drain(heap).map(|()| value));
+    let state = store(heap)?;
+    if result.is_err() {
+        state.hydrating.clear();
+    }
     if standalone {
-        store(heap)?.identities.clear();
+        state.identities.clear();
     }
     result
 }
@@ -1503,7 +1508,7 @@ fn invoke_repository(
         let result = entity.load(heap, key)?;
         return ultrafast_jdk::optional::of_nullable(heap, &[result]);
     }
-    if method == SAVE {
+    if method == SAVE || matches!(method_plan, Some(Method::Save)) {
         let [bean] = *args else {
             return Err(heap.throw("java.lang.VerifyError"));
         };
@@ -1580,7 +1585,8 @@ fn invoke_repository(
         return Err(heap.throw("java.lang.AbstractMethodError"));
     };
     match plan {
-        Method::ById => Err(heap.throw("java.lang.VerifyError")),
+        Method::ById | Method::Save => Err(heap.throw("java.lang.VerifyError")),
+        Method::Derived(query) => query.invoke(heap, entity, args),
         Method::All | Method::EntityList(_) => {
             let sql = match plan {
                 Method::EntityList(statement) => &statement.sql,
@@ -1594,29 +1600,20 @@ fn invoke_repository(
             }
             Ok(result)
         }
-        Method::AllPaged(dialect) => {
+        Method::AllPaged => {
             let [pageable] = *args else {
                 return Err(heap.throw("java.lang.VerifyError"));
             };
-            let page = page_request(heap, pageable)?;
-            let sql = format!(
-                "{}{}",
-                entity.find_all_sql,
-                dialect.page(page.size(), page.offset())
-            );
-            let data = rows(heap, &sql, Vec::new(), false)?;
-            let content = data
-                .iter()
-                .map(|row| entity.hydrate_row(heap, row))
-                .collect::<JavaResult<Vec<_>>>()?;
+            let dialect = store(heap)?.dialect;
             let count = format!("SELECT count(*) FROM {}", dialect.identifier(entity.table));
-            let result = rows(heap, &count, Vec::new(), false)?;
-            let total = result
-                .first()
-                .ok_or_else(|| heap.throw("java.lang.VerifyError"))?
-                .count()
-                .map_err(|err| database_error(heap, err))?;
-            crate::page_from_values(heap, &content, pageable, total)
+            queries::page(
+                heap,
+                entity,
+                &entity.find_all_sql,
+                &count,
+                Vec::new(),
+                pageable,
+            )
         }
         Method::Scalar(plan) => {
             let [Value::Long(id)] = *args else {

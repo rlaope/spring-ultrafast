@@ -1,4 +1,4 @@
-//! Compile bounded, eager, field-access associations from attributed JPA metadata.
+//! Compile field-access relation edges without recursively embedding target plans.
 
 use super::*;
 use ultrafast_orm::relationship::{self, Relationship};
@@ -11,16 +11,127 @@ const TABLE_JOIN: &str = "jakarta.persistence.JoinTable";
 const ORDER: &str = "jakarta.persistence.OrderBy";
 const LIST: &str = "Ljava/util/List;";
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct Cascades {
+    pub all: bool,
+    pub persist: bool,
+    pub remove: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Mapping {
+    Owned(Relationship<'static>),
+    MappedBy(&'static str),
+}
+
 #[derive(Clone)]
 pub(super) struct Collection {
-    pub(super) field: MemberId<'static>,
-    pub(super) path: super::embedded::Path,
+    pub field: MemberId<'static>,
+    pub path: embedded::Path,
     pub final_field: bool,
-    pub target: Box<Entity>,
-    pub select: String,
-    pub foreign: Option<&'static str>,
-    pub unlink: Option<String>,
-    pub link: Option<String>,
+    pub target: &'static str,
+    pub eager: bool,
+    pub cascade: Cascades,
+    tag: AnnotationSite,
+    order: Option<AnnotationSite>,
+    mapping: Mapping,
+}
+
+impl Collection {
+    pub fn read_only(&self) -> bool {
+        matches!(self.mapping, Mapping::Owned(Relationship::JoinTable { .. }))
+            && !self.cascade.persist
+            && !self.cascade.remove
+    }
+
+    pub fn owned(&self) -> Option<Relationship<'static>> {
+        match self.mapping {
+            Mapping::Owned(key) => Some(key),
+            Mapping::MappedBy(_) => None,
+        }
+    }
+
+    pub fn relationship<'a>(
+        &self,
+        owner: &Entity,
+        target: &'a Entity,
+    ) -> Result<Relationship<'a>, String> {
+        let Mapping::MappedBy(inverse) = self.mapping else {
+            return self
+                .owned()
+                .ok_or_else(|| unsupported(self.tag, "missing owning relationship"));
+        };
+        if self.tag.name == ONE_MANY {
+            if let Some(field) = target.fields.iter().find(|field| {
+                field.path.is_root()
+                    && field.field.name == inverse
+                    && field.reference == Some(owner.class)
+            }) {
+                return Ok(Relationship::ForeignKey(&field.name));
+            }
+        } else if let Some(Relationship::JoinTable {
+            table,
+            owner: right,
+            target: left,
+        }) = target
+            .collections
+            .iter()
+            .find(|relation| {
+                relation.tag.name == MANY_MANY
+                    && relation.field.name == inverse
+                    && relation.path.is_root()
+                    && relation.target == owner.class
+            })
+            .and_then(Collection::owned)
+        {
+            return Ok(Relationship::JoinTable {
+                table,
+                owner: left,
+                target: right,
+            });
+        }
+        Err(unsupported(
+            self.tag,
+            "mappedBy must name the target's owning relationship",
+        ))
+    }
+
+    pub fn select(
+        &self,
+        owner: &Entity,
+        target: &Entity,
+        dialect: Dialect,
+    ) -> Result<String, String> {
+        let relationship = self.relationship(owner, target)?;
+        let sort = self
+            .order
+            .map(|order| order_by(order, target))
+            .transpose()?;
+        let columns = target
+            .fields
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>();
+        if let Some(Relationship::ForeignKey(fk)) = self.owned()
+            && (columns.contains(&fk) || target.has_read_only_association())
+        {
+            return Err(unsupported(
+                self.tag,
+                "a cascade target cannot map its parent's key or contain a read-only join table",
+            ));
+        }
+        let marker = ultrafast_data_jpa::dialect::Binds::new(dialect).marker(0);
+        relationship::select(
+            target.table,
+            &columns,
+            target.id_column(),
+            relationship,
+            &marker,
+            sort,
+            dialect,
+        )
+        .map_err(|e| unsupported(self.tag, &e.to_string()))
+    }
 }
 
 fn unsupported(tag: AnnotationSite, detail: &str) -> String {
@@ -82,7 +193,11 @@ fn join_column(
         .ok_or_else(|| unsupported(tag, "requires an explicit simple join-column name"))
 }
 
-fn join_table(tag: AnnotationSite) -> Result<Relationship<'static>, String> {
+fn join_table(
+    tag: AnnotationSite,
+    owner_id: &str,
+    target_id: &str,
+) -> Result<Relationship<'static>, String> {
     let (mut name, mut owner, mut target) = (None, None, None);
     for (key, value) in tag.arguments {
         match (*key, value) {
@@ -92,7 +207,12 @@ fn join_table(tag: AnnotationSite) -> Result<Relationship<'static>, String> {
                 AnnotationValue::Array([AnnotationValue::Annotation(JOIN, args)])
                 | AnnotationValue::Annotation(JOIN, args),
             ) => {
-                let (column, _) = join_column(tag, args, None)?;
+                let id = if *key == "joinColumns" {
+                    owner_id
+                } else {
+                    target_id
+                };
+                let (column, _) = join_column(tag, args, Some(id))?;
                 if *key == "joinColumns" {
                     owner = Some(column)
                 } else {
@@ -128,29 +248,51 @@ fn join_table(tag: AnnotationSite) -> Result<Relationship<'static>, String> {
     }
 }
 
-fn check_relation(tag: AnnotationSite) -> Result<(), String> {
+fn options(tag: AnnotationSite) -> Result<(bool, Cascades, &'static str), String> {
+    fn enum_id<'a>(value: &'a str, class: &str) -> Option<&'a str> {
+        let name = value.strip_prefix(class)?;
+        name.strip_prefix('.').or_else(|| name.strip_prefix('#'))
+    }
+
     let mut eager = tag.name == MANY_ONE;
-    let mut cascade_all = false;
+    let mut cascades = Cascades::default();
+    let mut mapped_by = "";
     for (key, value) in tag.arguments {
         match (*key, value) {
-            ("fetch", AnnotationValue::Enum(e)) if e.rsplit(['.', '#']).next() == Some("EAGER") => {
-                eager = true
+            ("fetch", AnnotationValue::Enum(e)) => {
+                eager = match enum_id(e, "jakarta.persistence.FetchType") {
+                    Some("EAGER") => true,
+                    Some("LAZY") if tag.name != MANY_ONE => false,
+                    _ => return Err(unsupported(tag, "unsupported association fetch mode")),
+                };
             }
-            (
-                "cascade",
-                AnnotationValue::Array([AnnotationValue::Enum(cascade)])
-                | AnnotationValue::Enum(cascade),
-            ) if tag.name == ONE_MANY
-                && matches!(
-                    *cascade,
-                    "jakarta.persistence.CascadeType.ALL" | "jakarta.persistence.CascadeType#ALL"
-                ) =>
-            {
-                cascade_all = true
+            ("cascade", value) => {
+                let values = match value {
+                    AnnotationValue::Array(values) => *values,
+                    AnnotationValue::Enum(_) => std::slice::from_ref(value),
+                    _ => return Err(unsupported(tag, "expected attributed cascade enums")),
+                };
+                for value in values {
+                    match value {
+                        AnnotationValue::Enum(e) => {
+                            match enum_id(e, "jakarta.persistence.CascadeType") {
+                                Some("ALL") if tag.name == ONE_MANY => cascades.all = true,
+                                Some("PERSIST") if tag.name != MANY_ONE => cascades.persist = true,
+                                Some("REMOVE") if tag.name == ONE_MANY => cascades.remove = true,
+                                _ => {
+                                    return Err(unsupported(
+                                        tag,
+                                        "unsupported association cascade",
+                                    ));
+                                }
+                            }
+                        }
+                        _ => return Err(unsupported(tag, "expected attributed cascade enums")),
+                    }
+                }
             }
-            ("cascade", AnnotationValue::Array([])) if tag.name != ONE_MANY => {}
-            ("mappedBy", AnnotationValue::Constant("STRING", ""))
-            | ("orphanRemoval", AnnotationValue::Constant("BOOLEAN", "false"))
+            ("mappedBy", AnnotationValue::Constant("STRING", property)) => mapped_by = property,
+            ("orphanRemoval", AnnotationValue::Constant("BOOLEAN", "false"))
             | ("optional", AnnotationValue::Constant("BOOLEAN", "true"))
             | ("targetEntity", AnnotationValue::Class("void")) => {}
             _ => {
@@ -161,25 +303,19 @@ fn check_relation(tag: AnnotationSite) -> Result<(), String> {
             }
         }
     }
-    if !eager || (tag.name == ONE_MANY && !cascade_all) {
-        return Err(unsupported(
-            tag,
-            "requires EAGER and cascade ALL on OneToMany",
-        ));
-    }
-    Ok(())
+    Ok((eager, cascades, mapped_by))
 }
 
-fn target(
-    context: &mut EntityPlanner<'_>,
+fn target<'a>(
+    context: &EntityPlanner<'a>,
     tag: AnnotationSite,
     descriptor: &str,
-) -> Result<Box<Entity>, String> {
+) -> Result<&'a ClassMetadata, String> {
     let binary = descriptor
         .strip_prefix('L')
         .and_then(|s| s.strip_suffix(';'))
         .map(|s| s.replace('/', "."));
-    let class = context
+    context
         .metadata
         .classes
         .iter()
@@ -191,17 +327,23 @@ fn target(
                 tag,
                 "association target requires a concrete translated type",
             )
-        })?;
-    if context.active.contains(class.name) {
-        return Err(unsupported(
-            tag,
-            "cyclic eager association graphs are unsupported",
-        ));
+        })
+}
+
+fn key_column(class: &ClassMetadata, context: &mut EntityPlanner<'_>) -> Result<String, String> {
+    let mut id = None;
+    for declaring in mapped_hierarchy(class, context.metadata, context.consumed)? {
+        for field in declaring.fields {
+            if site(field.annotations, ID).is_some() && id.replace(field).is_some() {
+                return Err(at(class.origin, "translated entity requires one @Id"));
+            }
+        }
     }
-    Ok(Box::new(context.plan(class, None)?))
+    column_name(id.ok_or_else(|| at(class.origin, "translated entity requires one @Id"))?)
 }
 
 pub(super) fn parse(
+    owner: &ClassMetadata,
     field: &FieldMetadata,
     context: &mut EntityPlanner<'_>,
 ) -> Result<Option<Association>, String> {
@@ -228,7 +370,7 @@ pub(super) fn parse(
         ));
     };
     let tag = *tag;
-    check_relation(tag)?;
+    let (eager, cascade, mapped_by) = options(tag)?;
     if let Some(column) = site(field.annotations, COLUMN) {
         return Err(unsupported(
             column,
@@ -238,8 +380,9 @@ pub(super) fn parse(
     let join = site(field.annotations, JOIN);
     let table = site(field.annotations, TABLE_JOIN);
     let order = site(field.annotations, ORDER);
+    let final_field = field.modifiers & 0x0010 != 0;
     let result = if tag.name == MANY_ONE {
-        if table.is_some() || order.is_some() || field.modifiers & 0x0010 != 0 {
+        if table.is_some() || order.is_some() || final_field || !mapped_by.is_empty() {
             return Err(unsupported(
                 tag,
                 "ManyToOne requires a writable field and plain JoinColumn",
@@ -247,98 +390,85 @@ pub(super) fn parse(
         }
         let join = join.ok_or_else(|| unsupported(tag, "requires an explicit JoinColumn"))?;
         let target = target(context, tag, field.id.descriptor)?;
-        let (name, nullable) = join_column(join, join.arguments, Some(target.id_column()))?;
+        let (name, nullable) =
+            join_column(join, join.arguments, Some(&key_column(target, context)?))?;
         Association::Column(Column {
             field: field.id,
             path: Default::default(),
             name: name.into(),
             nullable,
-            reference: Some(target),
+            reference: Some(target.name),
         })
     } else {
         let prefix = match field.id.descriptor {
             "Ljava/util/Set;" => "Ljava/util/Set<",
-            LIST if tag.name == ONE_MANY => "Ljava/util/List<",
+            LIST if tag.name == ONE_MANY && eager && cascade.all => "Ljava/util/List<",
             _ => {
                 return Err(unsupported(
                     tag,
-                    "bounded association requires Set<Entity> or a OneToMany List<Entity>",
+                    "bounded association requires Set<Entity> or an eager OneToMany List<Entity>",
                 ));
             }
         };
+        if final_field && !eager {
+            return Err(unsupported(
+                tag,
+                "lazy associations require writable fields",
+            ));
+        }
         let signature = field
             .generic_signature
             .and_then(|s| s.strip_prefix(prefix))
             .and_then(|s| s.strip_suffix(">;"))
             .ok_or_else(|| unsupported(tag, "collection needs a concrete association target"))?;
         let target = target(context, tag, signature)?;
-        let relationship = match (tag.name, join, table) {
-            (ONE_MANY, Some(join), None) => {
-                Relationship::ForeignKey(join_column(join, join.arguments, None)?.0)
+        let mapping = match (tag.name, join, table, mapped_by) {
+            (ONE_MANY, Some(join), None, "")
+                if eager && cascade.all && !cascade.persist && !cascade.remove =>
+            {
+                Mapping::Owned(Relationship::ForeignKey(
+                    join_column(join, join.arguments, None)?.0,
+                ))
             }
-            (MANY_MANY, None, Some(table)) => join_table(table)?,
+            (MANY_MANY, None, Some(table), "") if eager => Mapping::Owned(join_table(
+                table,
+                &key_column(owner, context)?,
+                &key_column(target, context)?,
+            )?),
+            (ONE_MANY, None, Some(table), "")
+                if !eager && cascade.remove && !cascade.persist && !cascade.all =>
+            {
+                Mapping::Owned(join_table(
+                    table,
+                    &key_column(owner, context)?,
+                    &key_column(target, context)?,
+                )?)
+            }
+            (MANY_MANY | ONE_MANY, None, None, property)
+                if !property.is_empty()
+                    && !eager
+                    && !cascade.all
+                    && (tag.name == ONE_MANY || (!cascade.persist && !cascade.remove)) =>
+            {
+                Mapping::MappedBy(property)
+            }
             _ => {
                 return Err(unsupported(
                     tag,
-                    "expected explicit JoinColumn or JoinTable for association kind",
+                    "unsupported association ownership, fetch or cascade combination",
                 ));
             }
-        };
-        let sort = order.map(|order| order_by(order, &target)).transpose()?;
-        let columns = target
-            .fields
-            .iter()
-            .map(|f| f.name.as_str())
-            .collect::<Vec<_>>();
-        let dialect = context.dialect;
-        let marker = ultrafast_data_jpa::dialect::Binds::new(dialect).marker(0);
-        let select = relationship::select(
-            target.table,
-            &columns,
-            target.id_column(),
-            relationship,
-            &marker,
-            sort,
-            dialect,
-        )
-        .map_err(|e| unsupported(tag, &e.to_string()))?;
-        let (foreign, unlink, link) = match relationship {
-            Relationship::ForeignKey(column) => {
-                if columns.contains(&column) || target.has_read_only_association() {
-                    return Err(unsupported(
-                        tag,
-                        "a cascade target cannot map its parent's key or contain a read-only join table",
-                    ));
-                }
-                let mut markers = ultrafast_data_jpa::dialect::Binds::new(dialect);
-                let (table, column_sql, id) = (
-                    dialect.identifier(target.table),
-                    dialect.identifier(column),
-                    dialect.identifier(target.id_column()),
-                );
-                let owner_marker = markers.marker(0);
-                let target_marker = markers.marker(1);
-                (
-                    Some(column),
-                    Some(format!(
-                        "UPDATE {table} SET {column_sql} = NULL WHERE {column_sql} = {owner_marker} AND {id} = {target_marker}"
-                    )),
-                    Some(format!(
-                        "UPDATE {table} SET {column_sql} = {owner_marker} WHERE {id} = {target_marker}"
-                    )),
-                )
-            }
-            Relationship::JoinTable { .. } => (None, None, None),
         };
         Association::Collection(Collection {
             field: field.id,
             path: Default::default(),
-            final_field: field.modifiers & 0x0010 != 0,
-            target,
-            select,
-            foreign,
-            unlink,
-            link,
+            final_field,
+            target: target.name,
+            eager,
+            cascade,
+            tag,
+            order,
+            mapping,
         })
     };
     for used in [Some(tag), join, table, order].into_iter().flatten() {
@@ -407,6 +537,20 @@ pub(super) fn read_collection(heap: &mut Heap, set: Value) -> JavaResult<Vec<Val
     }
 }
 
+pub(super) fn materialize(heap: &mut Heap, target: Value, values: Vec<Value>) -> JavaResult<()> {
+    for value in values {
+        heap.invoke_virtual(target, "add(java.lang.Object)", &[value])?;
+    }
+    Ok(())
+}
+
+pub(super) fn set(heap: &mut Heap) -> JavaResult {
+    ultrafast_jdk::hash::linked_set_type(heap);
+    let set = heap.object("java.util.LinkedHashSet", &[]);
+    ultrafast_jdk::hash::initialize_set(heap, set, &[])?;
+    Ok(set)
+}
+
 pub(super) fn populate(
     heap: &mut Heap,
     bean: Value,
@@ -426,16 +570,10 @@ pub(super) fn populate(
         let target = if collection.field.descriptor == LIST {
             crate::page::new_list(heap)?
         } else {
-            ultrafast_jdk::hash::linked_set_type(heap);
-            let set = heap.object("java.util.LinkedHashSet", &[]);
-            ultrafast_jdk::hash::initialize_set(heap, set, &[])?;
-            set
+            set(heap)?
         };
         heap.app_write_field(collection.field, Some(bean), target)?;
         target
     };
-    for value in values {
-        heap.invoke_virtual(target, "add(java.lang.Object)", &[value])?;
-    }
-    Ok(())
+    materialize(heap, target, values)
 }

@@ -1,8 +1,8 @@
 //! Flatten field-access components for SQL; keep the original Java objects on the heap.
 use super::{
-    AnnotationValue, Association, COLUMN, Collection, Column, DATE, EntityPlanner, FieldMetadata,
-    GENERATED, Heap, ID, JavaResult, MemberId, Origin, TEXT, Value, associations, at, column_name,
-    site, source,
+    AnnotationValue, Association, COLUMN, ClassMetadata, Collection, Column, DATE, EntityPlanner,
+    FieldMetadata, GENERATED, Heap, ID, JavaResult, MemberId, Origin, TEXT, Value, associations,
+    at, column_name, site, source,
 };
 
 const EMBEDDED: &str = "jakarta.persistence.Embedded";
@@ -25,6 +25,40 @@ impl Path {
         }
         name.push_str(leaf);
         name
+    }
+
+    pub(super) fn prefixes(&self) -> Vec<(String, &'static str, Path)> {
+        let mut name = String::new();
+        self.0
+            .iter()
+            .enumerate()
+            .map(|(i, (member, _))| {
+                if !name.is_empty() {
+                    name.push('.');
+                }
+                name.push_str(member.name);
+                (
+                    name.clone(),
+                    member.descriptor,
+                    Path(self.0[i + 1..].to_vec()),
+                )
+            })
+            .collect()
+    }
+
+    pub(super) fn owner(&self, heap: &mut Heap, mut bean: Value, create: bool) -> JavaResult {
+        for (part, class) in &self.0 {
+            let mut child = heap.app_read_field(*part, Some(bean))?;
+            if child == Value::Null {
+                if !create {
+                    return Ok(Value::Null);
+                }
+                child = heap.app_construct(class, "()V", &[])?;
+                heap.app_write_field(*part, Some(bean), child)?;
+            }
+            bean = child;
+        }
+        Ok(bean)
     }
 
     pub(super) fn read(
@@ -66,15 +100,24 @@ pub(super) fn skip(field: &FieldMetadata, context: &mut EntityPlanner<'_>) -> Re
 }
 
 pub(super) fn plan(
+    owner: &ClassMetadata,
     field: &FieldMetadata,
     columns: &mut Vec<Column>,
     collections: &mut Vec<Collection>,
     context: &mut EntityPlanner<'_>,
 ) -> Result<bool, String> {
-    flatten(field, &Path::default(), columns, collections, context)
+    flatten(
+        owner,
+        field,
+        &Path::default(),
+        columns,
+        collections,
+        context,
+    )
 }
 
 fn flatten(
+    owner: &ClassMetadata,
     field: &FieldMetadata,
     parent: &Path,
     columns: &mut Vec<Column>,
@@ -141,7 +184,7 @@ fn flatten(
     path.0.push((field.id, class.name));
     let initial_columns = columns.len();
     for leaf in class.fields {
-        if skip(leaf, context)? || flatten(leaf, &path, columns, collections, context)? {
+        if skip(leaf, context)? || flatten(owner, leaf, &path, columns, collections, context)? {
             continue;
         }
         if site(leaf.annotations, ID).is_some() || site(leaf.annotations, GENERATED).is_some() {
@@ -150,7 +193,7 @@ fn flatten(
                 "translated embeddable cannot declare an id",
             ));
         }
-        match associations::parse(leaf, context)? {
+        match associations::parse(owner, leaf, context)? {
             Some(Association::Column(mut column)) => {
                 column.path = path.clone();
                 columns.push(column);
