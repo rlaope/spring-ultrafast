@@ -1,0 +1,80 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Formatter"
+rust = "ultrafast_jdk::formatter::formatter_type"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Formattable"
+rust = "ultrafast_jdk::formatter::formattable_type"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.IllegalFormatException"
+rust = "ultrafast_jdk::formatter::exception_type"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.Formatter#<init>()"
+descriptor = "()V"
+rust = "ultrafast_jdk::formatter::initialize"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "constructor"
+symbol = "java.util.Formatter#<init>(java.util.Locale)"
+descriptor = "(Ljava/util/Locale;)V"
+rust = "ultrafast_jdk::formatter::initialize"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Formatter#format(java.lang.String,java.lang.Object[])"
+descriptor = "(Ljava/lang/String;[Ljava/lang/Object;)Ljava/util/Formatter;"
+rust = "ultrafast_jdk::formatter::format"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Formatter#locale()"
+descriptor = "()Ljava/util/Locale;"
+rust = "ultrafast_jdk::formatter::format_locale"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Formatter#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::formatter::text"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#format(java.lang.String,java.lang.Object[])"
+descriptor = "(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;"
+static = true
+rust = "ultrafast_jdk::formatter::string_format"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#format(java.util.Locale,java.lang.String,java.lang.Object[])"
+descriptor = "(Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;"
+static = true
+rust = "ultrafast_jdk::formatter::string_format"
+crate = "ultrafast-jdk"
+feature = "jdk-formatter-data"

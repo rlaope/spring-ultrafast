@@ -224,6 +224,11 @@ fn crypto_matches_openjdk() {
 }
 
 #[test]
+fn formatter_matches_openjdk() {
+    golden("FormatterProbe");
+}
+
+#[test]
 fn unsupported_crypto_algorithms_fail_closed() {
     assert_guard_rejects(
         "javax.crypto.Mac.getInstance",

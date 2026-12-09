@@ -38,6 +38,15 @@ respective factories; provider selection and other algorithms are not linked.
 The Mac key adapter accepts keys constructed by the linked `SecretKeySpec`.
 MD5 is present for Java interoperability, not for new security designs.
 
+Formatter support (`formatter.toml`) covers `%s`, `%b`, `%c`, `%h`, `%d`,
+`%x`, `%f` with `BigDecimal`, `%n`, and `%%`. `FormatterProbe` compares literal
+and computed formats, indexed arguments, flag validation, UTF-16 precision,
+locale-specific digits/grouping and reentrant `Formattable` and `toString`
+callbacks. `jdk-formatter-data` exports public `DecimalFormatSymbols` from the
+build JDK; Java is not involved at runtime. Float/double varargs require
+translator support. Date/time, octal, scientific and hexadecimal floating
+conversions are outside this subset.
+
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
 `UF0001`; no general pattern parser or locale-specific styles are linked.

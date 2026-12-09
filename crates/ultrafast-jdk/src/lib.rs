@@ -10,6 +10,8 @@ pub mod class;
 pub mod collections;
 pub mod comparator;
 pub mod crypto;
+#[cfg(feature = "jdk-formatter-data")]
+pub mod formatter;
 #[cfg(feature = "jdk-full-case")]
 pub mod full_case;
 pub mod function;

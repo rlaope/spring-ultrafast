@@ -113,6 +113,24 @@ pub fn get_default(heap: &mut Heap, _: &[Value]) -> JavaResult {
     default_for(heap, 0)
 }
 
+#[cfg(feature = "jdk-formatter-data")]
+pub(crate) fn formatting_default(heap: &mut Heap) -> JavaResult {
+    default_for(heap, 2)
+}
+
+#[cfg(feature = "jdk-formatter-data")]
+pub(crate) fn formatting_locale(heap: &mut Heap, value: Value) -> JavaResult<[String; 5]> {
+    let locale = heap.native_mut::<Locale>(value)?;
+    Ok([
+        &locale.lang,
+        &locale.script,
+        &locale.region,
+        &locale.variant,
+        &locale.extension,
+    ]
+    .map(|part| String::from_utf16_lossy(part)))
+}
+
 #[cfg(feature = "jdk-full-case")]
 fn default_for(heap: &mut Heap, category: usize) -> JavaResult {
     let slot = DEFAULTS[category];

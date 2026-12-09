@@ -3,6 +3,8 @@ fn main() {
     export("case", "case_table.rs");
     #[cfg(feature = "jdk-full-case")]
     export("full-case", "full_case_table.rs");
+    #[cfg(feature = "jdk-formatter-data")]
+    export("formatter", "formatter_table.rs");
     #[cfg(feature = "jdk-hash-data")]
     export("hash", "hash_sizing.rs");
     #[cfg(feature = "jdk-sort-data")]
@@ -13,6 +15,7 @@ fn main() {
 
 #[cfg(any(
     feature = "jdk-case-data",
+    feature = "jdk-formatter-data",
     feature = "jdk-full-case",
     feature = "jdk-hash-data",
     feature = "jdk-sort-data",
@@ -21,10 +24,10 @@ fn main() {
 fn export(mode: &str, filename: &str) {
     use std::{env, path::PathBuf, process::Command};
 
-    let source = if mode == "full-case" {
-        "build/ExportCaseData.java"
-    } else {
-        "build/ExportJdkData.java"
+    let source = match mode {
+        "full-case" => "build/ExportCaseData.java",
+        "formatter" => "build/ExportFormatData.java",
+        _ => "build/ExportJdkData.java",
     };
     println!("cargo:rerun-if-changed={source}");
     println!("cargo:rerun-if-env-changed=JAVA_HOME");
@@ -70,8 +73,13 @@ fn export(mode: &str, filename: &str) {
             println!("cargo:rerun-if-env-changed={variable}");
         }
     }
+    if mode == "formatter" {
+        println!("cargo:rerun-if-env-changed=JAVA_TOOL_OPTIONS");
+        println!("cargo:rerun-if-env-changed=JDK_JAVA_OPTIONS");
+        println!("cargo:rerun-if-env-changed=_JAVA_OPTIONS");
+    }
     command.args(["--source", "17", source]);
-    if mode != "full-case" {
+    if !matches!(mode, "full-case" | "formatter") {
         command.arg(mode);
     }
     let status = command

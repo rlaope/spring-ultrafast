@@ -203,6 +203,48 @@ pub fn scaled_decimal(heap: &mut Heap, args: &[Value]) -> JavaResult {
     decimal_value(heap, to_scale, scale)
 }
 
+#[cfg(feature = "jdk-formatter-data")]
+pub(crate) fn formatting_decimal(
+    heap: &mut Heap,
+    receiver: Value,
+) -> JavaResult<Option<(i64, i32)>> {
+    if heap.class(receiver) == Some(DECIMAL) {
+        let d = heap.native_mut::<Decimal>(receiver)?;
+        Ok(Some((d.unscaled, d.scale)))
+    } else {
+        Ok(None)
+    }
+}
+
+#[cfg(feature = "jdk-formatter-data")]
+pub(crate) fn formatting_integer(
+    heap: &mut Heap,
+    receiver: Value,
+    radix: u8,
+) -> JavaResult<Option<(bool, String)>> {
+    if heap.class(receiver) != Some(INTEGER) {
+        return Ok(None);
+    }
+    let integer = heap.native_mut::<BigInt>(receiver)?;
+    let negative = integer.sign() < 0;
+    let digits = if radix == 16 {
+        use std::fmt::Write as _;
+        let mut out = String::new();
+        if let Some((&high, low)) = integer.limbs().split_last() {
+            let _ = write!(out, "{high:x}");
+            for limb in low.iter().rev() {
+                let _ = write!(out, "{limb:08x}");
+            }
+        } else {
+            out.push('0');
+        }
+        out
+    } else {
+        integer.to_string().trim_start_matches('-').to_owned()
+    };
+    Ok(Some((negative, digits)))
+}
+
 pub fn decimal_scale(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     Ok(Value::Int(heap.native_mut::<Decimal>(receiver)?.scale))
 }
