@@ -455,8 +455,8 @@
       "license_file": "LICENSE",
       "profile": "default",
       "smoke_urls": [
-        "/api/articles?limit=1",
-        "/api/tags"
+        "/articles?limit=1",
+        "/tags"
       ],
       "status": "frontend_resolved",
       "sources": 55,

@@ -245,7 +245,7 @@ java = 25
 license = "MIT"
 license_file = "LICENSE"
 profile = "default"
-smoke_urls = ["/api/articles?limit=1", "/api/tags"]
+smoke_urls = ["/articles?limit=1", "/tags"]
 
 [[apps]]
 id = "rest-service"
