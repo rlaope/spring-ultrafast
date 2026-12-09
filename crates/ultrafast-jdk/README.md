@@ -13,6 +13,17 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `time.toml` | `TimeProbe` | ISO `LocalDate`, clock and normalized epoch `Instant`, calendar bounds, formatting, equality and hashes |
 | `locale.toml` | `LocaleProbe` | `Locale.ENGLISH` and the Java object protocol through both declared and erased receiver types |
 | `case.toml` | `CaseProbe` | Simple Unicode case equality, supplementary and unpaired UTF-16, null, version-specific mappings |
+| `zones.toml` | `ZoneProbe` | Region IDs and aliases, fixed and prefixed offsets, historical and recurring transitions, DST gaps and overlaps, epoch round trips, Object protocol and exception classes |
+
+For `ZoneId.of(String)` and `Instant.atZone(ZoneId)`, the `jdk-zone-data`
+feature exports the build JDK's IANA tzdb wall-offset history and recurring
+transition rules for every available region. The source is `ZoneRulesProvider`
+from the selected build JDK (not the OS time-zone database). Its IANA version
+is available as `ultrafast_jdk::time::zones::TZDB_VERSION`. Rebuilding with a
+patched JDK picks up that JDK's rules; the binary never launches Java or reads
+zoneinfo files. The OpenJDK 17.0.21.1 and 26.0.2.1 golden runs used tzdb
+`2026f` and `2026b`, respectively. This covers converting an instant to local
+time, not `systemDefault`, local-time resolution, or the general `ZoneRules` API.
 
 `String.equalsIgnoreCase` is locale-independent. Enabling its registry entry
 selects `jdk-case-data`, which exports simple case data from the build JDK
@@ -30,8 +41,8 @@ root. Use absolute paths when invoking the CLI elsewhere. Unknown symbols
 still fail lowering with `UF0001`. Check-only does not run generated Rust.
 
 No collection or map iteration-order guarantee is claimed. Additional
-charset producers, non-ISO chronologies, zone databases and locale-sensitive
-formatters are not linked. Locale hashes use the OpenJDK 26 algorithm; Java
+charset producers, non-ISO chronologies and locale-sensitive formatters
+are not linked. Locale hashes use the OpenJDK 26 algorithm; Java
 requires consistency and equal-object hashes, not one numeric value across
 JDK versions. `LocalDate.now()` uses the host local time zone; this is not
 evidence of parity with JVM-specific time-zone overrides.

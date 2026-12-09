@@ -1,10 +1,12 @@
 fn main() {
     #[cfg(feature = "jdk-case-data")]
-    export_jdk_data();
+    export("case", "case_table.rs");
+    #[cfg(feature = "jdk-zone-data")]
+    export("zone", "zone_table.rs");
 }
 
-#[cfg(feature = "jdk-case-data")]
-fn export_jdk_data() {
+#[cfg(any(feature = "jdk-case-data", feature = "jdk-zone-data"))]
+fn export(mode: &str, filename: &str) {
     use std::{env, path::PathBuf, process::Command};
 
     let source = "build/ExportJdkData.java";
@@ -12,21 +14,37 @@ fn export_jdk_data() {
     println!("cargo:rerun-if-env-changed=JAVA_HOME");
     println!("cargo:rerun-if-env-changed=PATH");
     let java = env::var_os("JAVA_HOME").map_or_else(
-        || PathBuf::from("java"),
-        |home| {
-            let home = PathBuf::from(home);
-            println!("cargo:rerun-if-changed={}", home.join("release").display());
-            home.join("bin").join("java")
+        || {
+            env::var_os("PATH")
+                .and_then(|path| {
+                    env::split_paths(&path)
+                        .map(|dir| dir.join("java"))
+                        .find(|binary| binary.is_file())
+                })
+                .unwrap_or_else(|| PathBuf::from("java"))
         },
+        |home| PathBuf::from(home).join("bin").join("java"),
     );
+    if let Ok(binary) = java.canonicalize() {
+        println!("cargo:rerun-if-changed={}", java.display());
+        println!("cargo:rerun-if-changed={}", binary.display());
+        if let Some(home) = binary.parent().and_then(std::path::Path::parent) {
+            for file in ["release", "lib/modules", "lib/tzdb.dat"] {
+                let path = home.join(file);
+                if path.is_file() {
+                    println!("cargo:rerun-if-changed={}", path.display());
+                }
+            }
+        }
+    }
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let status = Command::new(&java)
-        .args(["--source", "17", source])
-        .arg(out.join("case_table.rs"))
+        .args(["--source", "17", source, mode])
+        .arg(out.join(filename))
         .status()
         .unwrap_or_else(|error| panic!("could not launch {}: {error}", java.display()));
     assert!(
         status.success(),
-        "OpenJDK case data export failed: {status}"
+        "OpenJDK {mode} data export failed: {status}"
     );
 }

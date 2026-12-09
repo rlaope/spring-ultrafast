@@ -2,6 +2,9 @@
 use chrono::{Datelike, Local, Utc};
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
+#[cfg(feature = "jdk-zone-data")]
+pub mod zones;
+
 const DATE: &str = "java.time.LocalDate";
 const INSTANT: &str = "java.time.Instant";
 const TEMPORAL: &str = "java.time.temporal.Temporal";

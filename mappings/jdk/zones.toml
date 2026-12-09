@@ -1,0 +1,79 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.ZoneId"
+rust = "ultrafast_jdk::time::zones::zone_type"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.ZonedDateTime"
+rust = "ultrafast_jdk::time::zones::zoned_type"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "type"
+symbol = "java.time.zone.ZoneRulesException"
+rust = "ultrafast_jdk::time::zones::rules_error_type"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.ZoneId#of(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/time/ZoneId;"
+static = true
+rust = "ultrafast_jdk::time::zones::zone_of"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.ZoneId#getId()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::time::zones::zone_id"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.ZoneId#equals(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Z"
+rust = "ultrafast_jdk::time::zones::zone_equals"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.Instant#atZone(java.time.ZoneId)"
+descriptor = "(Ljava/time/ZoneId;)Ljava/time/ZonedDateTime;"
+rust = "ultrafast_jdk::time::zones::at_zone"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.ZonedDateTime#getZone()"
+descriptor = "()Ljava/time/ZoneId;"
+rust = "ultrafast_jdk::time::zones::get_zone"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.chrono.ChronoZonedDateTime#toInstant()"
+descriptor = "()Ljava/time/Instant;"
+rust = "ultrafast_jdk::time::zones::to_instant"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"
+
+[[mapping]]
+kind = "method"
+symbol = "java.time.ZonedDateTime#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::time::zones::zoned_text"
+crate = "ultrafast-jdk"
+feature = "jdk-zone-data"

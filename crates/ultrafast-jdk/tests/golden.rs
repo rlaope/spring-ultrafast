@@ -122,3 +122,8 @@ fn locale_matches_openjdk() {
 fn case_matches_openjdk() {
     golden("CaseProbe");
 }
+
+#[test]
+fn zones_match_openjdk() {
+    golden("ZoneProbe");
+}

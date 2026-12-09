@@ -9,6 +9,7 @@ repository.workspace = true
 
 [features]
 jdk-case-data = []
+jdk-zone-data = []
 
 [dependencies]
 # The same base64 version is already used by the Spring runtime crates.
