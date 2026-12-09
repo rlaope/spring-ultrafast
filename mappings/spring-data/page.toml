@@ -1,0 +1,125 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.domain.Page"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.domain.PageImpl"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.domain.Pageable"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::pageable_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.domain.PageRequest"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_request_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.util.Optionals"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::optionals_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.PageRequest#of(int,int)"
+descriptor = "(II)Lorg/springframework/data/domain/PageRequest;"
+static = true
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_request_of"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Pageable#getPageNumber()"
+descriptor = "()I"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_number"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Pageable#getPageSize()"
+descriptor = "()I"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_size"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Pageable#getOffset()"
+descriptor = "()J"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::offset"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.data.domain.PageImpl#<init>(java.util.List,org.springframework.data.domain.Pageable,long)"
+descriptor = "(Ljava/util/List;Lorg/springframework/data/domain/Pageable;J)V"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_initialize"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Page#empty()"
+descriptor = "()Lorg/springframework/data/domain/Page;"
+static = true
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::empty"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Page#getTotalElements()"
+descriptor = "()J"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::total_elements"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Page#getTotalPages()"
+descriptor = "()I"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::total_pages"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Page#map(java.util.function.Function)"
+descriptor = "(Ljava/util/function/Function;)Lorg/springframework/data/domain/Page;"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::page_map"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Slice#getContent()"
+descriptor = "()Ljava/util/List;"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::content"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.util.Streamable#isEmpty()"
+descriptor = "()Z"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::streamable_is_empty"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.util.Streamable#stream()"
+descriptor = "()Ljava/util/stream/Stream;"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::streamable_stream"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.util.Optionals#mapIfAllPresent(java.util.Optional,java.util.Optional,java.util.function.BiFunction)"
+descriptor = "(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/function/BiFunction;)Ljava/util/Optional;"
+static = true
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::map_if_all_present"

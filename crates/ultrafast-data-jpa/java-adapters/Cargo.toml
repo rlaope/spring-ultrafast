@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "ultrafast-data-host"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+ultrafast-jdk = { path = "../../ultrafast-jdk" }
+ultrafast-translate = { path = "../../ultrafast-translate" }
