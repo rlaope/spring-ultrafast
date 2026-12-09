@@ -1,0 +1,163 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Optional"
+rust = "ultrafast_jdk::optional::optional_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.NoSuchElementException"
+rust = "ultrafast_jdk::optional::no_such_element_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.function.Function"
+sam = { method = "apply(java.lang.Object)", parameters = ["$0"], result = "$1" }
+rust = "ultrafast_jdk::function::function_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.function.Predicate"
+sam = { method = "test(java.lang.Object)", parameters = ["$0"], result = "boolean" }
+rust = "ultrafast_jdk::function::predicate_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.function.Supplier"
+sam = { method = "get()", parameters = [], result = "$0" }
+rust = "ultrafast_jdk::function::supplier_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.function.Consumer"
+sam = { method = "accept(java.lang.Object)", parameters = ["$0"], result = "void" }
+rust = "ultrafast_jdk::function::consumer_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.Runnable"
+sam = { method = "run()", parameters = [], result = "void" }
+rust = "ultrafast_jdk::function::runnable_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#empty()"
+descriptor = "()Ljava/util/Optional;"
+static = true
+rust = "ultrafast_jdk::optional::empty"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#of(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/util/Optional;"
+static = true
+rust = "ultrafast_jdk::optional::of"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#ofNullable(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/util/Optional;"
+static = true
+rust = "ultrafast_jdk::optional::of_nullable"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#get()"
+descriptor = "()Ljava/lang/Object;"
+rust = "ultrafast_jdk::optional::get"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#isPresent()"
+descriptor = "()Z"
+rust = "ultrafast_jdk::optional::is_present"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#isEmpty()"
+descriptor = "()Z"
+rust = "ultrafast_jdk::optional::is_empty"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#filter(java.util.function.Predicate)"
+descriptor = "(Ljava/util/function/Predicate;)Ljava/util/Optional;"
+rust = "ultrafast_jdk::optional::filter"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#map(java.util.function.Function)"
+descriptor = "(Ljava/util/function/Function;)Ljava/util/Optional;"
+rust = "ultrafast_jdk::optional::map"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#flatMap(java.util.function.Function)"
+descriptor = "(Ljava/util/function/Function;)Ljava/util/Optional;"
+rust = "ultrafast_jdk::optional::flat_map"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#ifPresent(java.util.function.Consumer)"
+descriptor = "(Ljava/util/function/Consumer;)V"
+rust = "ultrafast_jdk::optional::if_present"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#ifPresentOrElse(java.util.function.Consumer,java.lang.Runnable)"
+descriptor = "(Ljava/util/function/Consumer;Ljava/lang/Runnable;)V"
+rust = "ultrafast_jdk::optional::if_present_or_else"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#orElse(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+rust = "ultrafast_jdk::optional::or_else"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#orElseGet(java.util.function.Supplier)"
+descriptor = "(Ljava/util/function/Supplier;)Ljava/lang/Object;"
+rust = "ultrafast_jdk::optional::or_else_get"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#orElseThrow()"
+descriptor = "()Ljava/lang/Object;"
+rust = "ultrafast_jdk::optional::get"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#orElseThrow(java.util.function.Supplier)"
+descriptor = "(Ljava/util/function/Supplier;)Ljava/lang/Object;"
+rust = "ultrafast_jdk::optional::or_else_throw"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::optional::text"
+crate = "ultrafast-jdk"

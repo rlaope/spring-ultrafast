@@ -6,9 +6,11 @@ pub mod base64_url;
 #[cfg(feature = "jdk-case-data")]
 pub mod case;
 pub mod charset;
+pub mod function;
 pub mod lang;
 pub mod locale;
 pub mod math;
+pub mod optional;
 pub mod time;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
