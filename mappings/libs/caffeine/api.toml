@@ -1,0 +1,77 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "com.github.benmanes.caffeine.cache.Cache"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::cache_type"
+
+[[mapping]]
+kind = "type"
+symbol = "com.github.benmanes.caffeine.cache.Caffeine"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::builder_type"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Caffeine#newBuilder()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::new_builder"
+descriptor = "()Lcom/github/benmanes/caffeine/cache/Caffeine;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Caffeine#build()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::build"
+descriptor = "()Lcom/github/benmanes/caffeine/cache/Cache;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#getIfPresent(java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::get_if_present"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#get(java.lang.Object,java.util.function.Function)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::get"
+descriptor = "(Ljava/lang/Object;Ljava/util/function/Function;)Ljava/lang/Object;"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#put(java.lang.Object,java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::put"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#invalidate(java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::invalidate"
+descriptor = "(Ljava/lang/Object;)V"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#invalidateAll()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::invalidate_all"
+descriptor = "()V"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#cleanUp()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::clean_up"
+descriptor = "()V"
+
+[[mapping]]
+kind = "method"
+symbol = "com.github.benmanes.caffeine.cache.Cache#estimatedSize()"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::caffeine::estimated_size"
+descriptor = "()J"
