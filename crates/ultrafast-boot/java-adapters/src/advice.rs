@@ -32,6 +32,7 @@ enum Behavior {
 pub(super) struct Plan {
     methods: Vec<(MemberId<'static>, Behavior)>,
     proxied: BTreeSet<&'static str>,
+    interface_proxy: Option<AnnotationSite>,
     enable: Option<AnnotationSite>,
     sites: UsedSites,
 }
@@ -180,10 +181,11 @@ impl Plan {
                     plan.proxied.insert(class.name);
                     continue;
                 }
-                // Only independent scanned concrete services can use this proxy.
+                // Boot's class proxy keeps the concrete type and its interface slots.
+                // The generated method body still uses the target for self-invocation.
                 if class.enclosing.is_some()
                     || class.modifiers & (0x0010 | 0x0200 | 0x0400) != 0
-                    || !class.interfaces.is_empty()
+                    || (cached.is_some() && !class.interfaces.is_empty())
                     || class.superclass.is_some_and(|s| s != "java.lang.Object")
                     || site(class.annotations, SERVICE).is_none()
                     || primary.name.rsplit_once('.').is_some_and(|(pkg, _)| {
@@ -207,6 +209,9 @@ impl Plan {
                     ));
                 }
                 let behavior = if tx.is_some() {
+                    if !class.interfaces.is_empty() {
+                        plan.interface_proxy.get_or_insert(*annotation);
+                    }
                     if repositories.is_empty() {
                         return Err(at(
                             annotation,
@@ -254,6 +259,17 @@ impl Plan {
         jcache: bool,
         caffeine: bool,
     ) -> Result<Option<Vec<String>>, String> {
+        if let Some(annotation) = &self.interface_proxy {
+            let class_proxy = env
+                .get_property_or("spring.aop.proxy-target-class", "true")
+                .map_err(|error| at(annotation, &error.to_string()))?;
+            if !class_proxy.eq_ignore_ascii_case("true") {
+                return Err(at(
+                    annotation,
+                    "translated transactional services with interfaces require Boot class proxies",
+                ));
+            }
+        }
         let Some(enable) = &self.enable else {
             return Ok(None);
         };
