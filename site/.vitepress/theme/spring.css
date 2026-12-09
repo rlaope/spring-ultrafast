@@ -389,6 +389,17 @@
   width: 100%;
   max-width: 760px;
 }
+/* docs/assets ships a dark-mode banner; swap it in without touching the page sources */
+.dark .vp-doc img.uf-banner {
+  content: url('/spring-ultrafast/banner-dark.svg');
+}
+/* Korean text wraps at word boundaries, not in the middle of a word */
+html[lang='ko-KR'] .vp-doc,
+html[lang='ko-KR'] .VPSidebar,
+html[lang='ko-KR'] .VPDocAside {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .vp-doc img.uf-chart {
   max-width: 100%;
   border: 1px solid var(--uf-rule);
