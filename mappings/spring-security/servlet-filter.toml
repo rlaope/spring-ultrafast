@@ -1,0 +1,14 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.filter.OncePerRequestFilter"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::once_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.web.filter.OncePerRequestFilter#<init>()"
+descriptor = "()V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::initialize_once"

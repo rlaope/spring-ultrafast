@@ -14,5 +14,15 @@ executables run the same probe. Pass `--probe PasswordHostProbe` to exercise
 `commons-logging` 1.3.6). It links `PasswordEncoder` virtual dispatch and the
 no-argument `BCryptPasswordEncoder` with Spring's default version and strength.
 The probe compares equal observable outcomes, not randomly salted hash bytes.
-The `HttpSecurity` DSL and translated filter installation are not provided by
-these bindings.
+
+`authentication.toml` links a translated token's credentials/principal dispatch
+and authentication state. Run `--probe AuthenticationHostProbe` to compare
+identity and context clearing. The default context is heap-local; the servlet
+bridge enters a fresh context for every synchronous request and restores the
+outer context even when Java throws.
+
+`servlet-filter.toml` works with [`mappings/jakarta-servlet`](../jakarta-servlet)
+for ordinary `REQUEST` dispatch. Run `servlet_host_golden.py` beside the other
+probes for JVM/native comparison of nested filters and servlet callbacks.
+`HttpSecurity`, MVC argument resolution and production filter installation are
+not provided by these bindings.

@@ -1,0 +1,61 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.servlet.FilterChain"
+sam = { method = "doFilter(jakarta.servlet.ServletRequest,jakarta.servlet.ServletResponse)", parameters = ["jakarta.servlet.ServletRequest", "jakarta.servlet.ServletResponse"], result = "void" }
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::chain_type"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.servlet.FilterChain#doFilter(jakarta.servlet.ServletRequest,jakarta.servlet.ServletResponse)"
+descriptor = "(Ljakarta/servlet/ServletRequest;Ljakarta/servlet/ServletResponse;)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.servlet.http.HttpServletRequest"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::request_type"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.servlet.http.HttpServletRequest#getHeader(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.servlet.http.HttpServletResponse"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::response_type"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.servlet.http.HttpServletResponse#getStatus()"
+descriptor = "()I"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "method"
+symbol = "jakarta.servlet.http.HttpServletResponse#setStatus(int)"
+descriptor = "(I)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "type"
+symbol = "jakarta.servlet.ServletException"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::exception_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "jakarta.servlet.ServletException#<init>(java.lang.String)"
+descriptor = "(Ljava/lang/String;)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::servlet::initialize_exception"

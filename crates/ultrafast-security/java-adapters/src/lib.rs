@@ -3,6 +3,7 @@
 
 pub mod authentication;
 pub mod password;
+pub mod servlet;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
