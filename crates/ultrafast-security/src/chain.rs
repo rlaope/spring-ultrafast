@@ -864,7 +864,8 @@ fn local_path(path: &str) -> bool {
         && !path.bytes().any(|b| b.is_ascii_control())
 }
 
-fn strict_path(path: &str) -> bool {
+/// Validate a servlet path before security matcher evaluation.
+pub fn strict_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     local_path(path)
         && !path.contains([';', '\0'])
@@ -946,7 +947,8 @@ fn login_page(
     response
 }
 
-fn add_security_headers(response: &mut Response) {
+/// Apply Spring Security's default headers without overwriting application headers.
+pub fn add_security_headers(response: &mut Response) {
     for (name, value) in [
         ("X-Content-Type-Options", "nosniff"),
         ("X-Frame-Options", "DENY"),

@@ -369,30 +369,32 @@ impl ExceptionHandlers {
     }
 
     pub fn resolve(&self, host: &mut dyn AppHost, thrown: Thrown) -> Result<Reply, HandlerError> {
+        self.resolve_in_heap(host.heap(), thrown)
+    }
+
+    pub fn resolve_in_heap(&self, heap: &mut Heap, thrown: Thrown) -> Result<Reply, HandlerError> {
         let matches = |advice: &Advice, heap: &Heap| heap.is_instance(thrown.0, advice.exception);
         let mut best: Option<&(Advice, Value)> = None;
         for entry in &self.0 {
-            if matches(&entry.0, host.heap())
-                && best.is_none_or(|(prior, _)| {
-                    host.heap()
-                        .is_assignable(entry.0.exception, prior.exception)
-                })
+            if matches(&entry.0, heap)
+                && best
+                    .is_none_or(|(prior, _)| heap.is_assignable(entry.0.exception, prior.exception))
             {
                 best = Some(entry);
             }
         }
         let Some((advice, receiver)) = best else {
-            return Err(handler_error(host.heap(), thrown));
+            return Err(handler_error(heap, thrown));
         };
         let args = [thrown.0];
-        let value = host
-            .invoke(
+        let value = heap
+            .app_invoke(
                 advice.member,
                 Some(*receiver),
                 if advice.pass_exception { &args } else { &[] },
             )
-            .map_err(|_| handler_error(host.heap(), thrown))?;
-        advice.response.reply(host.heap(), value, None)
+            .map_err(|_| handler_error(heap, thrown))?;
+        advice.response.reply(heap, value, None)
     }
 }
 

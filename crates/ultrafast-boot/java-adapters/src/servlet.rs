@@ -6,7 +6,10 @@ use std::{
 use ultrafast_boot::{
     messages::MessageSource,
     unsupported,
-    web::mvc::{Dispatcher, DispatcherBuilder, HandlerMethod, RequestMappingInfo, web::HttpMethod},
+    web::mvc::{
+        Dispatcher, DispatcherBuilder, HandlerMethod, RequestMappingInfo, Response as HttpResponse,
+        web::HttpMethod,
+    },
 };
 use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, MemberId, Value,
@@ -32,6 +35,7 @@ pub(crate) struct Routes {
     advice: Vec<Advice>,
     locale: super::locale::Plan,
     formatters: super::formatters::Plan,
+    pub(super) security: Option<super::security::Security>,
 }
 struct Route {
     bean: String,
@@ -392,6 +396,7 @@ impl Routes {
                 advice,
                 locale,
                 formatters,
+                security: None,
             },
             used,
         ))
@@ -423,6 +428,7 @@ impl Routes {
             formatters,
         }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
+        let mut secured = super::security::Handlers::new();
         if let Some(resolver) = &resolver {
             dispatcher = dispatcher.view_resolver(resolver.clone());
         }
@@ -439,13 +445,69 @@ impl Routes {
             let receiver = *beans
                 .get(&bean)
                 .ok_or_else(|| format!("unregistered controller {bean}"))?;
+            let name = format!("{}#{}{}", member.class, member.name, member.descriptor);
+            if self.security.is_some() {
+                let Return::Body(response) = response else {
+                    return Err("translated security requires a response-body route".into());
+                };
+                let advice = Arc::clone(&advice);
+                secured.entry(name.clone()).or_insert_with(|| {
+                    Box::new(move |heap, invocation| {
+                        let args = arguments
+                            .iter()
+                            .map(|argument| match argument {
+                                RouteArgument::Named(argument) => argument
+                                    .resolve(invocation)
+                                    .map(|value| value.in_heap(heap)),
+                                _ => Err(std::io::Error::other(
+                                    "translated secured route has a non-body argument",
+                                )
+                                .into()),
+                            })
+                            .collect::<Result<Vec<_>, _>>();
+                        let args = match args {
+                            Ok(args) => args,
+                            Err(error) => return Ok(Err(error)),
+                        };
+                        let result = match heap.app_invoke(member, Some(receiver), &args) {
+                            Ok(value) => response.reply(heap, value, Some(&invocation.request)),
+                            Err(thrown)
+                                if ultrafast_security_host::dsl::is_security_exception(
+                                    heap, thrown,
+                                ) =>
+                            {
+                                return Err(thrown);
+                            }
+                            Err(thrown) => advice.resolve_in_heap(heap, thrown),
+                        };
+                        Ok(result)
+                    })
+                });
+                dispatcher = dispatcher.route(
+                    info.clone(),
+                    HandlerMethod {
+                        name,
+                        mapping: info,
+                        response_status: None,
+                        invoke: Arc::new(|_| {
+                            Box::pin(async {
+                                Err(std::io::Error::other(
+                                    "secured route invoked outside the servlet chain",
+                                )
+                                .into())
+                            })
+                        }),
+                    },
+                );
+                continue;
+            }
             let execution = Arc::clone(&host);
             let advice = Arc::clone(&advice);
             let arguments = Arc::from(arguments);
             let resolver = resolver.clone();
             let messages = messages.clone();
             let handler = HandlerMethod {
-                name: format!("{}#{}{}", member.class, member.name, member.descriptor),
+                name,
                 mapping: info.clone(),
                 response_status: None,
                 invoke: Arc::new(move |invocation| {
@@ -614,6 +676,26 @@ impl Routes {
                 }),
             };
             dispatcher = dispatcher.route(info, handler);
+        }
+        if let Some(security) = self.security {
+            let secured = Arc::new(secured);
+            dispatcher = dispatcher.request_dispatch(move |dispatcher, request| {
+                tokio::task::block_in_place(|| {
+                    if let Ok(mut execution) = host.lock()
+                        && let Some(host) = execution.host.as_mut()
+                    {
+                        return security.dispatch(
+                            host.heap(),
+                            dispatcher,
+                            request,
+                            Arc::clone(&secured),
+                        );
+                    }
+                    let mut response = HttpResponse::new();
+                    response.set_status(500u16);
+                    (response, Arc::new(request))
+                })
+            });
         }
         Ok(dispatcher.build())
     }

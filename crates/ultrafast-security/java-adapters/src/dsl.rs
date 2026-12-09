@@ -1,6 +1,6 @@
-//! Experimental `HttpSecurity` policy construction. Only the DSL oracle links
-//! these entries until the Boot servlet host can install the policy fail-closed.
+//! Bounded translated `HttpSecurity` policy construction and servlet dispatch.
 
+pub use ultrafast_security::add_security_headers;
 use ultrafast_translate::runtime::{Field, Heap, JavaResult, Thrown, Value};
 use ultrafast_web::{PathContainer, PathPattern, PathPatternParser};
 
@@ -100,6 +100,7 @@ struct Policy {
     rules: Vec<(Matcher, Access)>,
     filters: Vec<Value>,
     errors: ErrorHandlers,
+    stateless: bool,
 }
 
 struct Web {
@@ -188,8 +189,26 @@ pub fn new_web(heap: &mut Heap, customizer: Value) -> JavaResult {
             ignored: Vec::new(),
         },
     )?;
-    heap.invoke_virtual(customizer, WEB_CUSTOMIZE, &[web])?;
+    if customizer != Value::Null {
+        heap.invoke_virtual(customizer, WEB_CUSTOMIZE, &[web])?;
+    }
     Ok(web)
+}
+
+/// Reject a custom or unbuilt chain before the listening socket starts serving.
+pub fn validate_chain(heap: &mut Heap, chain: Value) -> JavaResult<()> {
+    if !heap.native_mut::<Policy>(chain)?.stateless {
+        return Err(heap.throw_with_message(
+            "java.lang.IllegalStateException",
+            "translated Boot currently requires a stateless SecurityFilterChain",
+        ));
+    }
+    Ok(())
+}
+
+/// Test for exceptions handled by the translated ExceptionTranslationFilter.
+pub fn is_security_exception(heap: &Heap, thrown: Thrown) -> bool {
+    heap.is_instance(thrown.0, AUTH_EXCEPTION) || heap.is_instance(thrown.0, DENIED)
 }
 
 fn configure(heap: &mut Heap, receiver: Value, args: &[Value], index: usize) -> JavaResult {
@@ -465,6 +484,7 @@ pub fn build(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         rules: std::mem::take(&mut state.rules),
         filters: std::mem::take(&mut state.filters),
         errors: state.errors,
+        stateless: state.stateless,
     };
     let chain = heap.object(DEFAULT_CHAIN, &[]);
     heap.set_native(chain, policy)?;
@@ -537,7 +557,25 @@ fn process_security_exception(
     }
 }
 
-/// Execute the oracle's bounded policy after the host has applied its firewall.
+/// Apply the same strict servlet firewall path check as the native security chain.
+pub fn firewall(method: &str, path: &str) -> bool {
+    matches!(
+        method,
+        "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS"
+    ) && ultrafast_security::strict_path(path)
+}
+
+/// Reports whether the customizer selected an empty filter chain.
+pub fn request_ignored(heap: &mut Heap, web: Value, method: &str, path: &str) -> JavaResult<bool> {
+    let path = PathContainer::parse_path(path);
+    Ok(heap
+        .native_mut::<Web>(web)?
+        .ignored
+        .iter()
+        .any(|matcher| matcher.matches(method, &path)))
+}
+
+/// Execute the bounded policy after the host has applied its firewall.
 /// Only ordinary REQUEST dispatch is covered; no CORS, cookies, or error dispatch.
 pub fn dispatch(
     heap: &mut Heap,

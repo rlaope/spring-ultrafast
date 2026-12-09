@@ -9,7 +9,7 @@ license = "Apache-2.0"
 publish = false
 
 [features]
-dsl = ["dep:ultrafast-web"]
+dsl = ["dep:ultrafast-web", "dep:ultrafast-security"]
 
 [dependencies]
 base64 = "0.22"
@@ -18,3 +18,4 @@ blowfish = { version = "0.9", features = ["bcrypt"] }
 subtle = { version = "2.6", default-features = false }
 ultrafast-translate = { path = "../../ultrafast-translate" }
 ultrafast-web = { path = "../../ultrafast-web", optional = true }
+ultrafast-security = { path = "..", optional = true }

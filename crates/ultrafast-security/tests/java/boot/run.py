@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Run one unchanged Security-enabled Boot fixture on the JVM and native host."""
+import argparse
+import http.client
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[4]
+MINIMVC = REPO / "difftest/minimvc"
+sys.path.insert(0, str(MINIMVC))
+from compare import server
+
+TOKEN = {"Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.fixture"}
+CASES = (
+    ("anonymous public", "GET", "/public", {}, 200, b"public"),
+    ("anonymous private", "GET", "/private", {}, 401, b""),
+    ("denied route before MVC", "GET", "/denied", TOKEN, 403, b""),
+    ("invalid bearer", "GET", "/private", {"Authorization": "Bearer invalid"}, 401, b""),
+    ("valid bearer", "GET", "/private", TOKEN, 200, b"private"),
+    ("no authentication leak", "GET", "/private", {}, 401, b""),
+    ("ignored verb and path", "POST", "/ignored", {"X-Fixture": "stop"}, 200, b"ignored"),
+    ("ignored path with other verb", "GET", "/ignored", {}, 401, b""),
+    ("unmatched route still secured", "GET", "/absent", {}, 401, b""),
+    ("Java filter short circuit precedes controller", "GET", "/private", {"X-Fixture": "stop"}, 202, b""),
+    ("Java filter cannot change committed MVC response", "GET", "/private", {**TOKEN, "X-Fixture": "after"}, 200, b"private"),
+)
+TRANSPORT = {"connection", "content-length", "date", "keep-alive", "transfer-encoding"}
+
+
+def trace(command, work, name):
+    results = []
+    with server(command, work, work / f"{name}.log") as port:
+        for _, method, path, headers, _, _ in CASES:
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                connection.request(method, path, headers=headers)
+                response = connection.getresponse()
+                visible = tuple(sorted((key.lower(), value) for key, value in response.getheaders()
+                                       if key.lower() not in TRANSPORT))
+                results.append((response.status, visible, response.read()))
+            finally:
+                connection.close()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jvm-only", action="store_true")
+    args = parser.parse_args()
+    env = dict(os.environ, CARGO_TARGET_DIR=str(REPO / "target/ultrafast-gen"),
+               CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="3", PYTHONDONTWRITEBYTECODE="1")
+    java = Path(env["JAVA_HOME"]) / "bin/java" if "JAVA_HOME" in env else "java"
+    cli = Path(env.get("ULTRAFAST", REPO / "target/debug/ultrafast")).resolve()
+    with tempfile.TemporaryDirectory(prefix="security-boot-") as temp:
+        work = Path(temp)
+        app = work / "app"
+        app.mkdir()
+        shutil.copytree(HERE / "src", app / "src")
+        shutil.copytree(MINIMVC / ".mvn", app / ".mvn")
+        shutil.copy2(MINIMVC / "mvnw", app / "mvnw")
+        shutil.copy2(HERE / "pom.xml", app / "pom.xml")
+        subprocess.run(["./mvnw", "-q", "package"], cwd=app, env=env, check=True)
+        jvm = trace([java, "-jar", app / "target/security-probe-0.0.1.jar"], work, "jvm")
+        for (name, _, _, _, status, body), result in zip(CASES, jvm, strict=True):
+            if (result[0], result[2]) != (status, body):
+                raise SystemExit(f"JVM {name}: expected {(status, body)!r}, observed {result!r}")
+        print(f"JVM security oracle: {len(jvm)} cases")
+        if args.jvm_only:
+            return
+        command = [cli, "build", "--java", app]
+        native_build = subprocess.run([*command, "--out", work / "native"], cwd=work,
+                                      env=env, check=False, capture_output=True, text=True)
+        if native_build.returncode:
+            raise SystemExit(native_build.stderr)
+        native = trace([native_build.stdout.strip()], work, "native")
+        different = 0
+        for (name, *_), expected, actual in zip(CASES, jvm, native, strict=True):
+            if actual != expected:
+                different += 1
+                print(f"DIFF {name}:\n  JVM {expected!r}\n  native {actual!r}")
+            else:
+                print(f"ok {name}")
+        print(f"{len(jvm)} cases: {len(jvm) - different} identical, {different} different")
+        if different:
+            raise SystemExit((work / "native.log").read_text())
+        source = app / "src/main/java/probe/SecurityProbe.java"
+        original = source.read_text()
+        source.write_text(original.replace("http.csrf(AbstractHttpConfigurer::disable);",
+                                           "http.httpBasic(org.springframework.security.config.Customizer.withDefaults());"))
+        rejected = subprocess.run([*command, "--check-only"], cwd=work, env=env, capture_output=True, text=True)
+        if rejected.returncode != 1 or not all(part in rejected.stderr for part in (
+            "UF0001 unsupported org.springframework.security.config.annotation.web.builders.HttpSecurity#httpBasic",
+            "SecurityProbe.java:", "issues/new?template=unsupported-api.yml",
+        )):
+            raise SystemExit(f"unsupported builder call was not rejected: {rejected.stderr}")
+        print("Unsupported builder call rejected with Java location and issue URL")
+
+
+if __name__ == "__main__":
+    main()

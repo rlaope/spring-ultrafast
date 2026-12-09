@@ -19,6 +19,7 @@ mod json;
 mod locale;
 mod model;
 mod responses;
+mod security;
 mod servlet;
 pub mod validation;
 pub mod views;
@@ -175,6 +176,21 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         .transpose()?;
     let beans = beans::Beans::plan(metadata, primary, &repositories)?;
     beans.customizer()?;
+    let security_required = has_class(security::CONFIGURATION);
+    let chain = beans.security_factory(security::CHAIN)?;
+    let web_customizer = beans.security_factory(security::CUSTOMIZER)?;
+    if security_required && (!has_class("jakarta.servlet.Servlet") || chain.is_none()) {
+        return Err(unsupported_site(
+            annotation,
+            "translated Spring Security requires one servlet SecurityFilterChain bean",
+        ));
+    }
+    if !security_required && (chain.is_some() || web_customizer.is_some()) {
+        return Err(unsupported_site(
+            annotation,
+            "translated security factories require a servlet Spring Security runtime",
+        ));
+    }
     let advice = advice::Plan::build(
         metadata,
         primary,
@@ -193,6 +209,12 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             beans.locale_plan(metadata)?,
             formatters::Plan::new(metadata, beans.classes(metadata))?,
         )?;
+        if security_required && routes.has_views() {
+            return Err(unsupported_site(
+                annotation,
+                "translated security does not yet support view handlers",
+            ));
+        }
         (Some(routes), sites)
     } else {
         (None, Default::default())
@@ -231,13 +253,11 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             &format!("translated bean integration for {}", site.name),
         ));
     }
-    if let Some(web) = metadata.classpath.iter().find(|class| {
-        matches!(
-            class.binary_name,
-            "org.springframework.web.reactive.DispatcherHandler"
-                | "org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration"
-        )
-    }) {
+    if let Some(web) = metadata
+        .classpath
+        .iter()
+        .find(|class| class.binary_name == "org.springframework.web.reactive.DispatcherHandler")
+    {
         return Err(unsupported_site(
             annotation,
             &format!("translated web startup with {}", web.binary_name),
@@ -661,9 +681,26 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             }
         };
     }
+    let source_error = |heap: &mut Heap, err: String| {
+        heap.throw_with_message("java.lang.IllegalStateException", &err)
+    };
+    let chain = inputs
+        .beans
+        .security_factory(security::CHAIN)
+        .map_err(|error| source_error(heap, error))?;
+    let customizer = inputs
+        .beans
+        .security_factory(security::CUSTOMIZER)
+        .map_err(|error| source_error(heap, error))?;
+    let security = chain
+        .map(|chain| security::Plan { chain, customizer }.install(heap, &beans))
+        .transpose()?;
     let servlet = inputs
         .servlet
-        .map(|routes| BoundServlet::bind(&active_env).map(|bound| (bound, routes)))
+        .map(|mut routes| {
+            routes.security = security;
+            BoundServlet::bind(&active_env).map(|bound| (bound, routes))
+        })
         .transpose()
         .map_err(|error| {
             heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())

@@ -24,6 +24,8 @@ use crate::reply::{ModelAndView, RenderedView, Reply, ReplyBody, ViewResolver};
 use crate::request::{Request, Response};
 use crate::resource::ResourceHandler;
 
+type RequestDispatch = dyn Fn(&Dispatcher, Request) -> (Response, Arc<Request>) + Send + Sync;
+
 /// A registered mapping: the combined info plus the handler.
 #[derive(Clone, Debug)]
 pub struct Mapping {
@@ -48,6 +50,7 @@ pub struct DispatcherBuilder {
     resources: Vec<ResourceHandler>,
     view_resolvers: Vec<Arc<dyn ViewResolver>>,
     cors: Vec<(PathPattern, CorsConfiguration)>,
+    request_dispatch: Option<Arc<RequestDispatch>>,
     max_body_size: Option<usize>,
 }
 
@@ -157,6 +160,16 @@ impl DispatcherBuilder {
         self
     }
 
+    /// Install an outer synchronous dispatch owner before route lookup (including
+    /// unmatched requests and resources). `dispatch_using` continues inside it.
+    pub fn request_dispatch(
+        mut self,
+        dispatch: impl Fn(&Dispatcher, Request) -> (Response, Arc<Request>) + Send + Sync + 'static,
+    ) -> Self {
+        self.request_dispatch = Some(Arc::new(dispatch));
+        self
+    }
+
     /// Builds the dispatcher.
     pub fn build(mut self) -> Dispatcher {
         self.interceptors.sort_by_key(MappedInterceptor::get_order);
@@ -172,6 +185,7 @@ impl DispatcherBuilder {
                 resources: self.resources,
                 view_resolvers: self.view_resolvers,
                 cors: self.cors,
+                request_dispatch: self.request_dispatch,
                 max_body_size: self.max_body_size.unwrap_or(DEFAULT_MAX_BODY_SIZE),
             }),
         }
@@ -190,6 +204,7 @@ struct Inner {
     resources: Vec<ResourceHandler>,
     view_resolvers: Vec<Arc<dyn ViewResolver>>,
     cors: Vec<(PathPattern, CorsConfiguration)>,
+    request_dispatch: Option<Arc<RequestDispatch>>,
     max_body_size: usize,
 }
 
@@ -246,6 +261,19 @@ impl Dispatcher {
 
     /// Keep the dispatch request (including its resolved locale/session) for an error view.
     pub async fn dispatch_with_request(&self, req: Request) -> (Response, Arc<Request>) {
+        if let Some(dispatch) = &self.inner.request_dispatch {
+            return dispatch(self, req);
+        }
+        self.dispatch_using(req, |_, _| None).await
+    }
+
+    /// Dispatch using a request-owned synchronous translated handler. The caller
+    /// already owns the execution and the callback must not lock it again.
+    pub async fn dispatch_using(
+        &self,
+        req: Request,
+        mut invoke: impl FnMut(&HandlerMethod, &Invocation) -> Option<Result<Reply, HandlerError>>,
+    ) -> (Response, Arc<Request>) {
         let is_head = *req.method() == HttpMethod::HEAD;
         let mut res = Response::new();
         let mut req = req;
@@ -312,7 +340,8 @@ impl Dispatcher {
                 finish(res, is_head)
             }
             Target::Handler(m) => {
-                self.invoke_chain(*m, &req, &lookup, &mut res).await;
+                self.invoke_chain(*m, &req, &lookup, &mut res, &mut invoke)
+                    .await;
                 finish(res, is_head)
             }
         };
@@ -337,6 +366,7 @@ impl Dispatcher {
         req: &Arc<Request>,
         lookup: &PathContainer,
         res: &mut Response,
+        invoke: &mut impl FnMut(&HandlerMethod, &Invocation) -> Option<Result<Reply, HandlerError>>,
     ) {
         let interceptors: Vec<&MappedInterceptor> = self
             .inner
@@ -361,7 +391,10 @@ impl Dispatcher {
             }
         }
         let inv = Invocation::new(req.clone(), self.inner.codecs.clone());
-        let result = (m.handler.invoke)(inv).await;
+        let result = match invoke(&m.handler, &inv) {
+            Some(result) => result,
+            None => (m.handler.invoke)(inv).await,
+        };
         if let Some((_, cookie)) = req.new_session() {
             res.headers_mut().add("Set-Cookie", cookie);
         }

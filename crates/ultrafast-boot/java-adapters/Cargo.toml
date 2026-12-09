@@ -20,5 +20,6 @@ ultrafast-context = { path = "../../ultrafast-context" }
 ultrafast-context-support = { path = "../../ultrafast-context-support" }
 ultrafast-jdk = { path = "../../ultrafast-jdk", features = ["jdk-hash-data"] }
 ultrafast-spring-adapters = { path = "../../ultrafast-context-support/java-adapters" }
+ultrafast-security-host = { path = "../../ultrafast-security/java-adapters", features = ["dsl"] }
 ultrafast-thymeleaf = { path = "../../ultrafast-thymeleaf" }
 ultrafast-translate = { path = "../../ultrafast-translate" }

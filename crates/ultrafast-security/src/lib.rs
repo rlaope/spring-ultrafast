@@ -13,7 +13,7 @@ mod session;
 pub use chain::{
     AuthorizationRules, BasicLogin, CorsConfig, CsrfConfig, FilterChainProxy, FilterPosition,
     FilterState, FormLogin, HttpSecurity, OncePerRequestFilter, RequestMatcher, SecurityBuildError,
-    SecurityError, SecurityFilterChain, SessionCreationPolicy,
+    SecurityError, SecurityFilterChain, SessionCreationPolicy, add_security_headers, strict_path,
 };
 pub use session::{CsrfError, CsrfToken};
 

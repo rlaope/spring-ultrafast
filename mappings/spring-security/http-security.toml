@@ -1,0 +1,220 @@
+# Translated servlet security policy, mounted by the Boot host.
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity"
+rust = "ultrafast_security_host::dsl::types"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.config.annotation.web.builders.WebSecurity"
+rust = "ultrafast_security_host::dsl::types"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer"
+rust = "ultrafast_security_host::dsl::types"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.web.SecurityFilterChain"
+rust = "ultrafast_security_host::dsl::types"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter"
+rust = "ultrafast_security_host::dsl::types"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer"
+rust = "ultrafast_security_host::dsl::types"
+sam = { method = "customize(org.springframework.security.config.annotation.web.builders.WebSecurity)", parameters = ["org.springframework.security.config.annotation.web.builders.WebSecurity"], result = "void" }
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#csrf(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::csrf"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#formLogin(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::form_login"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#logout(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::logout"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#authorizeHttpRequests(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::authorize"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#addFilterBefore(jakarta.servlet.Filter,java.lang.Class)"
+descriptor = "(Ljakarta/servlet/Filter;Ljava/lang/Class;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::add_filter_before"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.AbstractSecurityBuilder#build()"
+descriptor = "()Ljava/lang/Object;"
+rust = "ultrafast_security_host::dsl::build"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer#disable()"
+descriptor = "()Lorg/springframework/security/config/annotation/web/HttpSecurityBuilder;"
+rust = "ultrafast_security_host::dsl::disable"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.WebSecurity#ignoring()"
+descriptor = "()Lorg/springframework/security/config/annotation/web/builders/WebSecurity$IgnoredRequestConfigurer;"
+rust = "ultrafast_security_host::dsl::ignoring"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.AbstractRequestMatcherRegistry#requestMatchers(org.springframework.http.HttpMethod,java.lang.String[])"
+descriptor = "(Lorg/springframework/http/HttpMethod;[Ljava/lang/String;)Ljava/lang/Object;"
+rust = "ultrafast_security_host::dsl::request_matchers"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.AbstractRequestMatcherRegistry#anyRequest()"
+descriptor = "()Ljava/lang/Object;"
+rust = "ultrafast_security_host::dsl::any_request"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer.AuthorizedUrl#permitAll()"
+descriptor = "()Lorg/springframework/security/config/annotation/web/configurers/AuthorizeHttpRequestsConfigurer$AuthorizationManagerRequestMatcherRegistry;"
+rust = "ultrafast_security_host::dsl::permit"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer.AuthorizedUrl#denyAll()"
+descriptor = "()Lorg/springframework/security/config/annotation/web/configurers/AuthorizeHttpRequestsConfigurer$AuthorizationManagerRequestMatcherRegistry;"
+rust = "ultrafast_security_host::dsl::deny"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer.AuthorizedUrl#authenticated()"
+descriptor = "()Lorg/springframework/security/config/annotation/web/configurers/AuthorizeHttpRequestsConfigurer$AuthorizationManagerRequestMatcherRegistry;"
+rust = "ultrafast_security_host::dsl::authenticated"
+crate = "ultrafast-security-host"
+feature = "dsl"
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.config.http.SessionCreationPolicy"
+rust = "ultrafast_security_host::dsl::types"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.security.config.http.SessionCreationPolicy#STATELESS"
+descriptor = "Lorg/springframework/security/config/http/SessionCreationPolicy;"
+static = true
+rust = "ultrafast_security_host::dsl::stateless"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.web.AuthenticationEntryPoint"
+rust = "ultrafast_security_host::dsl::types"
+sam = { method = "commence(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,org.springframework.security.core.AuthenticationException)", parameters = ["jakarta.servlet.http.HttpServletRequest", "jakarta.servlet.http.HttpServletResponse", "org.springframework.security.core.AuthenticationException"], result = "void" }
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.web.access.AccessDeniedHandler"
+rust = "ultrafast_security_host::dsl::types"
+sam = { method = "handle(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,org.springframework.security.access.AccessDeniedException)", parameters = ["jakarta.servlet.http.HttpServletRequest", "jakarta.servlet.http.HttpServletResponse", "org.springframework.security.access.AccessDeniedException"], result = "void" }
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#sessionManagement(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::session_management"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.builders.HttpSecurity#exceptionHandling(org.springframework.security.config.Customizer)"
+descriptor = "(Lorg/springframework/security/config/Customizer;)Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;"
+rust = "ultrafast_security_host::dsl::exception_handling"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.SessionManagementConfigurer#sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy)"
+descriptor = "(Lorg/springframework/security/config/http/SessionCreationPolicy;)Lorg/springframework/security/config/annotation/web/configurers/SessionManagementConfigurer;"
+rust = "ultrafast_security_host::dsl::session_policy"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.ExceptionHandlingConfigurer#authenticationEntryPoint(org.springframework.security.web.AuthenticationEntryPoint)"
+descriptor = "(Lorg/springframework/security/web/AuthenticationEntryPoint;)Lorg/springframework/security/config/annotation/web/configurers/ExceptionHandlingConfigurer;"
+rust = "ultrafast_security_host::dsl::entry_point"
+crate = "ultrafast-security-host"
+feature = "dsl"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.config.annotation.web.configurers.ExceptionHandlingConfigurer#accessDeniedHandler(org.springframework.security.web.access.AccessDeniedHandler)"
+descriptor = "(Lorg/springframework/security/web/access/AccessDeniedHandler;)Lorg/springframework/security/config/annotation/web/configurers/ExceptionHandlingConfigurer;"
+rust = "ultrafast_security_host::dsl::denied_handler"
+crate = "ultrafast-security-host"
+feature = "dsl"

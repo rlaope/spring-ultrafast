@@ -107,14 +107,29 @@ fn get_header(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     Ok(value.map_or(Value::Null, |units| heap.string(units)))
 }
 
+struct ResponseState {
+    status: i32,
+    committed: bool,
+}
+
 /// Read the current status without dispatching through a Java wrapper.
 pub fn response_status(heap: &mut Heap, response: Value) -> JavaResult<i32> {
-    Ok(*state::<i32>(heap, response)?)
+    Ok(state::<ResponseState>(heap, response)?.status)
 }
 
 /// Set the current status before committing the native HTTP response.
 pub fn response_set_status(heap: &mut Heap, response: Value, status: i32) -> JavaResult<()> {
-    *state::<i32>(heap, response)? = status;
+    let response = state::<ResponseState>(heap, response)?;
+    if !response.committed {
+        response.status = status;
+    }
+    Ok(())
+}
+
+/// Commit the response after MVC has written its body. Subsequent servlet
+/// `setStatus` calls have no effect on the HTTP exchange.
+pub fn response_commit(heap: &mut Heap, response: Value) -> JavaResult<()> {
+    state::<ResponseState>(heap, response)?.committed = true;
     Ok(())
 }
 
@@ -221,7 +236,13 @@ pub fn dispatch_filters(
             filtering: BTreeSet::new(),
         },
     )?;
-    heap.set_native(response, 200i32)?;
+    heap.set_native(
+        response,
+        ResponseState {
+            status: 200,
+            committed: false,
+        },
+    )?;
     heap.set_native(
         chain,
         Chain {

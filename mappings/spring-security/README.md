@@ -24,11 +24,10 @@ outer context even when Java throws.
 `servlet-filter.toml` works with [`mappings/jakarta-servlet`](../jakarta-servlet)
 for ordinary `REQUEST` dispatch. Run `servlet_host_golden.py` beside the other
 probes for JVM/native comparison of nested filters and servlet callbacks.
-`HttpSecurity` is not in the shipped registry. Run `servlet_host_golden.py
---dsl` for the isolated policy oracle: real Spring Security 7.2.0 and translated
-Java configure the same ordered route rules and customizer callbacks. It
-compares public/protected/ignored routes, the translated filter before
-authorization, stateless requests, and Java 401/403 callbacks. The fixture
-keeps `HttpSecurity` disabled in ordinary builds until the servlet host can
-install it fail-closed. CORS configuration, session-backed chains, MVC argument
-resolution and production filter installation are not provided by this oracle.
+`http-security.toml` links the bounded `HttpSecurity` DSL. Run
+`servlet_host_golden.py --dsl` for policy callbacks and `tests/java/boot/run.py`
+under `crates/ultrafast-security` for the production servlet mount over HTTP.
+The same translated factories run against the Boot-owned heap. Missing chains,
+unsupported builder methods, or unbuilt policies do not open unsecured routes.
+The supported production shape is one stateless servlet chain for response-body
+handlers. CORS and MVC principal binding are not supplied by this mapping.

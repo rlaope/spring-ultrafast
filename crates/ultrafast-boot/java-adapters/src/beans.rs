@@ -95,6 +95,7 @@ enum Input {
     Bean(String),
     Placeholder(&'static str),
     Property(String),
+    HttpSecurity,
 }
 
 #[derive(Debug)]
@@ -316,16 +317,42 @@ impl Beans {
             ));
         }
         let locale_resolver = ty == Some(LOCALE_RESOLVER) && method.id.name == "localeResolver";
-        if (!locale_resolver && !matches!(ty, Some(STRING | super::jcache::CUSTOMIZER_DESCRIPTOR)))
+        if (!locale_resolver
+            && !matches!(
+                ty,
+                Some(
+                    STRING
+                        | super::jcache::CUSTOMIZER_DESCRIPTOR
+                        | super::security::CHAIN
+                        | super::security::CUSTOMIZER
+                        | super::security::PASSWORD_ENCODER
+                )
+            ))
             || method.modifiers & (0x0002 | 0x0400) != 0
         {
             return Err(at(
                 site,
-                "@Bean requires an accessible String, JCacheManagerCustomizer or named LocaleResolver factory with default lifecycle",
+                "@Bean requires a supported accessible factory return type with default lifecycle",
             ));
         }
         self.allow(site);
-        let arguments = self.arguments(method)?;
+        let mut arguments = self.arguments(method)?;
+        if ty == Some(super::security::CHAIN) {
+            let mut count = 0;
+            for argument in &mut arguments {
+                if matches!(argument, Input::Bean(descriptor) if descriptor == super::security::HTTP)
+                {
+                    *argument = Input::HttpSecurity;
+                    count += 1;
+                }
+            }
+            if count != 1 {
+                return Err(at(
+                    site,
+                    "translated SecurityFilterChain requires one HttpSecurity factory argument",
+                ));
+            }
+        }
         self.insert(Bean {
             name: method.id.name.into(),
             ty: ty.expect("validated bean descriptor").into(),
@@ -532,6 +559,18 @@ impl Beans {
         Ok(first)
     }
 
+    pub fn security_factory(&self, ty: &str) -> Result<Option<&str>, String> {
+        let mut matches = self.definitions.values().filter(|bean| bean.ty == ty);
+        let first = matches.next();
+        if let Some(other) = matches.next() {
+            return Err(diagnostic(
+                other.method.origin,
+                &format!("multiple translated factories for {ty}"),
+            ));
+        }
+        Ok(first.map(|bean| bean.name.as_str()))
+    }
+
     pub fn create(
         &self,
         heap: &mut Heap,
@@ -545,19 +584,22 @@ impl Beans {
             let args = bean
                 .arguments
                 .iter()
-                .map(|arg| match arg {
-                    Input::Bean(dep) => Ok(values[dep]),
-                    Input::Placeholder(value) => env
-                        .resolve_placeholders(value)
-                        .map(|s| heap.string(s.encode_utf16().collect())),
-                    Input::Property(key) => env.get_property(key).map(|value| {
-                        value.map_or(Value::Null, |s| heap.string(s.encode_utf16().collect()))
-                    }),
+                .map(|arg| {
+                    match arg {
+                        Input::Bean(dep) => Ok(values[dep]),
+                        Input::Placeholder(value) => env
+                            .resolve_placeholders(value)
+                            .map(|s| heap.string(s.encode_utf16().collect())),
+                        Input::Property(key) => env.get_property(key).map(|value| {
+                            value.map_or(Value::Null, |s| heap.string(s.encode_utf16().collect()))
+                        }),
+                        Input::HttpSecurity => return ultrafast_security_host::dsl::new_http(heap),
+                    }
+                    .map_err(|err| {
+                        heap.throw_with_message("java.lang.IllegalStateException", &err.to_string())
+                    })
                 })
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|err| {
-                    heap.throw_with_message("java.lang.IllegalStateException", &err.to_string())
-                })?;
+                .collect::<JavaResult<Vec<_>>>()?;
             let method = bean.method.id;
             let value = if method.name == "<init>" {
                 heap.app_construct(method.class, method.descriptor, &args)?
