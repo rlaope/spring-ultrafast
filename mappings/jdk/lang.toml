@@ -1,0 +1,57 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.Math"
+rust = "ultrafast_jdk::lang::math_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.lang.StringIndexOutOfBoundsException"
+rust = "ultrafast_jdk::lang::index_error_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "field"
+symbol = "java.lang.Integer#MIN_VALUE"
+descriptor = "I"
+static = true
+rust = "ultrafast_jdk::lang::int_min"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.Math#max(int,int)"
+descriptor = "(II)I"
+static = true
+rust = "ultrafast_jdk::lang::int_max_of"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#concat(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+rust = "ultrafast_jdk::lang::concat"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#startsWith(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Z"
+rust = "ultrafast_jdk::lang::starts_with"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#substring(int)"
+descriptor = "(I)Ljava/lang/String;"
+rust = "ultrafast_jdk::lang::substring_from"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.lang.String#strip()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_jdk::lang::strip"
+crate = "ultrafast-jdk"

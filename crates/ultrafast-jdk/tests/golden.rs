@@ -74,3 +74,8 @@ fn golden(class: &str) {
 fn base64_matches_openjdk() {
     golden("Base64Probe");
 }
+
+#[test]
+fn lang_matches_openjdk() {
+    golden("LangProbe");
+}

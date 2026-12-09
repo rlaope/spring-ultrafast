@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod base64_url;
+pub mod lang;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
