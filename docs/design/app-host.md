@@ -280,8 +280,14 @@ normal static adapter:
 pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult;
 ```
 
-`host` binds this adapter in `mappings/spring-boot/`. It reads `app_metadata()`
-and owns the translated Boot startup and context identity. `spring2` uses the
-same heap operations and metadata for factories, MVC handlers, advice and
-formatters. `SpelObject`/live getters use the existing generated property
-bridge; a conversion to JSON is not a substitute for the live Java object.
+`mappings/spring-boot/application-host.toml` links this adapter. It reads
+`app_metadata()` and owns Boot startup and context identity. It may schedule
+one `ApplicationLaunch` in the heap using a heap-local context reference;
+the generated runner consumes that launch only on successful main return.
+The servlet handoff supplies the original host to descriptor-selected MVC
+handlers. The current HTTP golden covers no-argument, text/plain GET handlers
+and bean identity across requests; it does not establish form handling, view
+rendering from the dispatcher, transactions, or repository support.
+
+`SpelObject`/live getters use the existing generated property bridge; a
+conversion to JSON is not a substitute for the live Java object.

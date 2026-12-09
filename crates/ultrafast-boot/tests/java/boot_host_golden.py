@@ -13,7 +13,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, default=repo / "target/debug/ultrafast")
     parser.add_argument("--maven-repository", type=Path, default=Path.home() / ".m2/repository")
-    parser.add_argument("--baseline", action="store_true", help="expect unlinked Boot startup")
     args = parser.parse_args()
 
     def jar(group, artifact, version):
@@ -43,7 +42,7 @@ def main():
         resources = project / "src/main/resources"
         resources.mkdir()
         config = resources / "application.properties"
-        config.write_text("spring.main.banner-mode=off\nspring.main.log-startup-info=false\n",
+        config.write_text("spring.main.banner-mode=off\nspring.main.log-startup-info=false\nprobe.prefix=Property:\nprobe.label=Bound\n",
                           encoding="utf-8")
         cp = work / "classpath.txt"
         cp.write_text(os.pathsep.join(map(str, dependencies)), encoding="utf-8")
@@ -54,19 +53,10 @@ def main():
         expected = subprocess.check_output([java("java"), "-cp",
                                             os.pathsep.join(map(str, (classes, resources, *dependencies))),
                                             "bootgolden.BootHostProbe", *argv], cwd=work)
-        if expected != b"before=0\nconstructed=2\nnonNull=true\ndistinct=true\n":
+        if expected != b"before=0\nconstructed=2\nnonNull=true\ndistinct=true\nbean=Property:Bound\ncomponent-count=2\nsingleton=true\ncontextIdentity=true\n":
             raise SystemExit(f"unexpected JVM result: {expected!r}")
         command = [args.cli.resolve(), "build", "--java", project, "--classpath", cp,
                    "--out", work / "generated"]
-        if args.baseline:
-            red = subprocess.run([*command[:-2], "--check-only"], env=env, capture_output=True)
-            if red.returncode != 1 or b"UF0001 unsupported org.springframework.boot.SpringApplication#run" not in red.stderr:
-                raise SystemExit(f"missing regression witness: {red.returncode}: {red.stderr!r}")
-            print("RED: JVM constructs distinct contexts; native Boot startup is UF0001")
-            return
-
-        command += ["--mappings", Path(__file__).resolve().parent / "boot-mappings",
-                    "--adapter-crate", f"ultrafast-boot-host={repo / 'crates/ultrafast-boot/java-adapters'}"]
         result = subprocess.run(command, env=env, capture_output=True, text=True)
         if result.returncode:
             raise SystemExit(result.stderr)
@@ -84,10 +74,12 @@ def main():
                 "issues/new?template=unsupported-api.yml")):
             raise SystemExit(f"expected origin-aware Boot preflight error: {failure.stderr}")
         print("Unsupported banner configuration rejected by native build preflight")
-        config.write_text("spring.main.banner-mode=off\nspring.main.log-startup-info=false\n",
+        config.write_text("spring.main.banner-mode=off\nspring.main.log-startup-info=false\nprobe.prefix=Property:\nprobe.label=Bound\n",
                           encoding="utf-8")
         original = source.read_text(encoding="utf-8")
-        location = "bootgolden/BootHostProbe.java:18"
+        second_line = next(i for i, line in enumerate(original.splitlines(), 1)
+                           if "second = SpringApplication.run" in line)
+        location = f"bootgolden/BootHostProbe.java:{second_line}"
         for label, argument, diagnostic in (
                 ("dynamic", "first.getClass()", "requires a direct call with a primary class literal"),
                 ("wrong", "String.class", "expected a translated @SpringBootApplication")):
@@ -102,6 +94,19 @@ def main():
             if label == "dynamic" and (work / f"{label}-primary").exists():
                 raise SystemExit("dynamic primary emitted a workspace")
             print(f"{label} primary rejected at {location}")
+        for label, replacement, expected in (
+                ("duplicate", '@Component("probeService")', "duplicate translated bean probeService"),
+                ("proxy", '@Configuration(proxyBeanMethods = true)',
+                 "@Bean requires @Configuration(proxyBeanMethods = false)")):
+            needle = "@Component" if label == "duplicate" else "@Configuration(proxyBeanMethods = false)"
+            source.write_text(original.replace(needle, replacement), encoding="utf-8")
+            command[command.index("--out") + 1] = work / f"{label}-beans"
+            failure = subprocess.run(command, env=env, capture_output=True, text=True)
+            if failure.returncode == 0 or not all(token in failure.stderr for token in (
+                    "UF0100 unsupported", expected, "bootgolden/BootHostProbe.java:",
+                    "issues/new?template=unsupported-api.yml")):
+                raise SystemExit(f"expected {label} bean rejection: {failure.stderr}")
+            print(f"{label} bean definition rejected in static preflight")
 
 
 if __name__ == "__main__":

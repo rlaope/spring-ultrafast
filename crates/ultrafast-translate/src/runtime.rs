@@ -312,9 +312,31 @@ pub struct Heap {
     abstract_handlers: BTreeMap<String, AbstractHandler>,
     abstract_slots: BTreeMap<&'static str, Vec<MemberId<'static>>>,
     interceptors: BTreeMap<String, Interceptor>,
+    application_launch: Option<(Value, ApplicationLaunch)>,
 }
 
+/// A pending, same-execution launch after translated Java main succeeds.
+pub type ApplicationLaunch = fn(Box<dyn AppHost>, Value) -> Result<(), String>;
+
 impl Heap {
+    /// A startup adapter may schedule one launch using its heap-local context.
+    pub fn schedule_launch(&mut self, context: Value, launch: ApplicationLaunch) -> JavaResult<()> {
+        self.checked_index(context)?;
+        if self.application_launch.is_some() {
+            return Err(self.throw_with_message(
+                "java.lang.IllegalStateException",
+                "an application is already scheduled",
+            ));
+        }
+        self.application_launch = Some((context, launch));
+        Ok(())
+    }
+
+    #[doc(hidden)]
+    pub fn take_launch(&mut self) -> Option<(Value, ApplicationLaunch)> {
+        self.application_launch.take()
+    }
+
     #[doc(hidden)]
     pub fn install_app_dispatch(
         &mut self,

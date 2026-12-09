@@ -16,6 +16,7 @@ use hyper::{body::Incoming, server::conn::http1, service::service_fn};
 use hyper_util::{rt::TokioIo, server::graceful::GracefulShutdown};
 use tokio::net::TcpListener;
 use ultrafast_context::{ApplicationContext, BeanDefinition, BeansError, StandardEnvironment};
+pub use ultrafast_webmvc as mvc;
 use ultrafast_webmvc::{
     Dispatcher, WebMvcConfigurer, build_dispatcher,
     handler::ResourceHandlerRegistry,
@@ -211,7 +212,7 @@ pub struct ServletApplication {
 }
 
 struct Serving {
-    context: ApplicationContext,
+    context: Arc<ApplicationContext>,
     dispatcher: Dispatcher,
     options: ServerProperties,
 }
@@ -248,7 +249,7 @@ impl SpringApplication {
             Ok((listener, dispatcher)) => Ok(ServletApplication {
                 listener,
                 app: Arc::new(Serving {
-                    context,
+                    context: Arc::new(context),
                     dispatcher,
                     options,
                 }),
@@ -258,6 +259,50 @@ impl SpringApplication {
                 Err(error)
             }
         }
+    }
+}
+
+/// A listener prepared during translated Boot startup. It does not own Java
+/// references and can be moved into the runtime after the Java frame returns.
+pub struct BoundServlet {
+    listener: std::net::TcpListener,
+    options: ServerProperties,
+}
+
+impl BoundServlet {
+    pub fn validate(environment: &StandardEnvironment) -> Result<(), BootError> {
+        ServerProperties::from_environment(environment).map(|_| ())
+    }
+
+    pub fn bind(environment: &StandardEnvironment) -> Result<Self, BootError> {
+        let options = ServerProperties::from_environment(environment)?;
+        let listener = std::net::TcpListener::bind(options.address)?;
+        listener.set_nonblocking(true)?;
+        Ok(Self { listener, options })
+    }
+
+    /// Run the normal Boot servlet transport and MVC dispatcher on this thread.
+    pub fn serve(
+        self,
+        context: Arc<ApplicationContext>,
+        dispatcher: Dispatcher,
+    ) -> Result<(), BootError> {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?
+            .block_on(async {
+                let listener = TcpListener::from_std(self.listener)?;
+                ServletApplication {
+                    listener,
+                    app: Arc::new(Serving {
+                        context,
+                        dispatcher,
+                        options: self.options,
+                    }),
+                }
+                .serve(std::future::pending())
+                .await
+            })
     }
 }
 

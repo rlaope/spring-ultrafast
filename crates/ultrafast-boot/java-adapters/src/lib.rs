@@ -1,19 +1,23 @@
 //! Same-heap Spring Boot startup for a primary configuration class.
 //!
-//! The executable golden opts in to these bindings. The shipped registry does
-//! not select this launcher until build preflight can verify every call site
-//! and the generated servlet/bean integrations are available.
+//! Startup and metadata-selected servlet dispatch use the original Java heap.
+//! Unsupported startup, bean, and handler shapes are rejected in preflight.
 #![forbid(unsafe_code)]
 
+mod beans;
+mod servlet;
 pub mod validation;
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 use ultrafast_boot::{
-    AutoConfiguration, BootEnvironment, Condition, Plan, SpringApplication, unsupported,
+    AutoConfiguration, BootEnvironment, Condition, Plan, SpringApplication, WebApplication,
+    unsupported, web::BoundServlet,
 };
-use ultrafast_context::{ApplicationContext, BeanDefinition, DefaultListableBeanFactory};
+use ultrafast_context::{
+    ApplicationContext, BeanDefinition, DefaultListableBeanFactory, StandardEnvironment,
+};
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, Heap, JavaResult, Origin,
+    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, Heap, JavaResult, Origin,
     PackedResource, Retention, Value,
 };
 
@@ -70,10 +74,17 @@ pub fn boot_application(heap: &mut Heap, site: AnnotationSite) -> JavaResult<()>
         .map_err(|err| heap.throw_with_message("java.lang.IllegalStateException", &err))
 }
 
+/// Bean annotations are validated and consumed by the metadata plan, not by
+/// a per-object hook during generated heap initialization.
+pub fn bean_annotation(_: &mut Heap, _: AnnotationSite) -> JavaResult<()> {
+    Ok(())
+}
+
 struct Inputs {
     primary: &'static ClassMetadata,
     annotation: &'static AnnotationSite,
-    bean_name: String,
+    beans: beans::Beans,
+    servlet: Option<servlet::Routes>,
     banner_origin: Option<(&'static PackedResource, usize)>,
     environment: BootEnvironment,
     plan: Plan,
@@ -131,6 +142,20 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             "primary configuration requires a top-level non-final class with a no-argument constructor",
         ));
     }
+    let beans = beans::Beans::plan(metadata, primary)?;
+    let has_class = |binary_name| {
+        metadata
+            .classpath
+            .iter()
+            .any(|c| c.binary_name == binary_name)
+    };
+    let servlet_enabled = has_class("jakarta.servlet.Servlet");
+    let (servlet, route_sites) = if servlet_enabled {
+        let (routes, sites) = servlet::Routes::plan(beans.controllers())?;
+        (Some(routes), sites)
+    } else {
+        (None, Default::default())
+    };
     if let Some(site) = metadata
         .classes
         .iter()
@@ -140,11 +165,19 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 .annotations
                 .iter()
                 .chain(class.methods.iter().flat_map(|method| method.annotations))
+                .chain(
+                    class
+                        .methods
+                        .iter()
+                        .flat_map(|method| method.parameters.iter().flat_map(|p| p.annotations)),
+                )
                 .chain(class.fields.iter().flat_map(|field| field.annotations))
         })
         .find(|site| {
             site.retention == Retention::Runtime
                 && site.name != BOOT_APP
+                && !beans.handles(site)
+                && !route_sites.contains(&(site.target, site.name))
                 && (site.name.starts_with("org.springframework.")
                     || site.name.starts_with("jakarta."))
         })
@@ -157,7 +190,11 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     if let Some(web) = metadata.classpath.iter().find(|class| {
         matches!(
             class.binary_name,
-            "jakarta.servlet.Servlet" | "org.springframework.web.reactive.DispatcherHandler"
+            "org.springframework.web.reactive.DispatcherHandler"
+                | "org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration"
+                | "org.springframework.data.jpa.repository.JpaRepository"
+                | "org.springframework.boot.actuate.endpoint.EndpointId"
+                | "org.thymeleaf.spring6.SpringTemplateEngine"
         )
     }) {
         return Err(unsupported_site(
@@ -165,17 +202,6 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             &format!("translated web startup with {}", web.binary_name),
         ));
     }
-    let simple = primary.name.rsplit('.').next().unwrap_or(primary.name);
-    let mut letters = simple.chars();
-    let first = letters
-        .next()
-        .ok_or_else(|| unsupported_site(annotation, "empty primary class name"))?;
-    let bean_name =
-        if first.is_uppercase() && letters.clone().next().is_some_and(char::is_uppercase) {
-            simple.to_owned()
-        } else {
-            first.to_lowercase().chain(letters).collect()
-        };
     let mut environment = BootEnvironment::new();
     let mut banner_origin = None;
     for resource in metadata.resources {
@@ -204,6 +230,11 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             (resource.origin, line)
         });
     let plan = Plan::new()
+        .web(if servlet_enabled {
+            WebApplication::Servlet
+        } else {
+            WebApplication::None
+        })
         .classpath(
             metadata
                 .classpath
@@ -223,11 +254,43 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     Ok(Inputs {
         primary,
         annotation,
-        bean_name,
+        beans,
+        servlet,
         banner_origin,
         environment,
         plan,
     })
+}
+
+fn validate_environment(
+    annotation: &AnnotationSite,
+    servlet: bool,
+    env: &StandardEnvironment,
+) -> Result<(), String> {
+    let setting_error = |what: &str| unsupported_site(annotation, what);
+    let web = if servlet { "servlet" } else { "none" };
+    let selected = env
+        .get_property_or("spring.main.web-application-type", web)
+        .map_err(|e| setting_error(&e.to_string()))?;
+    if !selected.eq_ignore_ascii_case(web) {
+        return Err(setting_error(&format!(
+            "spring.main.web-application-type={selected} does not match the linked {web} application"
+        )));
+    }
+    for key in [
+        "spring.main.lazy-initialization",
+        "spring.main.allow-bean-definition-overriding",
+    ] {
+        if env
+            .get_property_as_or(key, false)
+            .map_err(|e| setting_error(&e.to_string()))?
+        {
+            return Err(setting_error(&format!(
+                "translated Boot does not support {key}=true"
+            )));
+        }
+    }
+    Ok(())
 }
 
 pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
@@ -266,18 +329,20 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         .without_system_environment()
         .build()
         .map_err(|error| source_error(&error))?;
+    validate_environment(inputs.annotation, inputs.servlet.is_some(), &env)?;
     let factory = DefaultListableBeanFactory::new();
-    factory
-        .register_bean_definition(
-            BeanDefinition::builder::<Value>(&inputs.bean_name)
-                .stereotype(BOOT_APP)
-                .build(),
-        )
-        .map_err(|error| source_error(&error))?;
+    for name in inputs.beans.names() {
+        factory
+            .register_bean_definition(BeanDefinition::builder::<Value>(name).build())
+            .map_err(|error| source_error(&error))?;
+    }
     inputs
         .plan
         .evaluate_build(&env, &factory)
         .map_err(|error| source_error(&error))?;
+    if inputs.servlet.is_some() {
+        BoundServlet::validate(&env).map_err(|error| source_error(&error))?;
+    }
     let mode = env
         .get_property_or(BANNER_MODE, "console")
         .map_err(|error| source_error(&error))?;
@@ -296,11 +361,43 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
     Ok(())
 }
 
-struct JavaContext(ApplicationContext);
+struct JavaContext {
+    context: Arc<ApplicationContext>,
+    beans: BTreeMap<String, Value>,
+    servlet: Option<(BoundServlet, servlet::Routes)>,
+}
+
+pub fn get_bean_named(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [name] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    if name == Value::Null {
+        return Err(heap.throw_with_message(
+            "java.lang.IllegalArgumentException",
+            "Name must not be null",
+        ));
+    }
+    let Some(units) = heap.string_units(name) else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let name = String::from_utf16(units).map_err(|e| {
+        heap.throw_with_message("java.lang.IllegalArgumentException", &e.to_string())
+    })?;
+    let result = heap
+        .native_mut::<JavaContext>(receiver)?
+        .context
+        .get_bean_named::<Value>(&name);
+    result.map(|value| *value).map_err(|_| {
+        heap.throw_with_message(
+            "org.springframework.beans.factory.NoSuchBeanDefinitionException",
+            &format!("No bean named '{name}' available"),
+        )
+    })
+}
 
 impl Drop for JavaContext {
     fn drop(&mut self) {
-        self.0.close();
+        self.context.close();
     }
 }
 
@@ -334,10 +431,13 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
         arguments.push(arg);
     }
     let environment = inputs.environment.args(arguments);
-    let active = environment
-        .clone()
-        .build()
-        .and_then(|env| Ok(env.get_property_or(BANNER_MODE, "console")?))
+    let active_env = environment.clone().build().map_err(|error| {
+        heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
+    })?;
+    validate_environment(inputs.annotation, inputs.servlet.is_some(), &active_env)
+        .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
+    let active = active_env
+        .get_property_or(BANNER_MODE, "console")
         .map_err(|error| {
             heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
         })?;
@@ -347,19 +447,54 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             "translated Boot banner mode must be off",
         ));
     }
-    let source = Arc::new(heap.app_construct(inputs.primary.name, "()V", &[])?);
-    let definition = BeanDefinition::builder::<Value>(inputs.bean_name)
-        .stereotype(BOOT_APP)
-        .supplier(move || Arc::clone(&source))
-        .build();
+    let beans = inputs.beans.create(heap, &active_env)?;
+    let context_beans = beans.clone();
     let context = SpringApplication::new(inputs.plan)
         .environment(environment)
-        .configure(move |builder| Ok(builder.register_definition(definition)))
+        .configure(move |mut builder| {
+            for (name, bean) in context_beans {
+                let source = Arc::new(bean);
+                let definition = BeanDefinition::builder::<Value>(&name)
+                    .supplier(move || Arc::clone(&source))
+                    .build();
+                builder = builder.register_definition(definition);
+            }
+            Ok(builder)
+        })
         .run_blocking()
         .map_err(|error| {
             heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
         })?;
+    let servlet = inputs
+        .servlet
+        .map(|routes| BoundServlet::bind(&active_env).map(|bound| (bound, routes)))
+        .transpose()
+        .map_err(|error| {
+            heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
+        })?;
     let reference = heap.object(CONCRETE_CONTEXT, &[]);
-    heap.set_native(reference, JavaContext(context))?;
+    if servlet.is_some() {
+        heap.schedule_launch(reference, launch_servlet)?;
+    }
+    heap.set_native(
+        reference,
+        JavaContext {
+            context: Arc::new(context),
+            beans,
+            servlet,
+        },
+    )?;
     Ok(reference)
+}
+
+fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), String> {
+    let state = host
+        .heap()
+        .native_mut::<JavaContext>(reference)
+        .map_err(|e| format!("invalid Boot context: {e:?}"))?;
+    let context = Arc::clone(&state.context);
+    let (bound, routes) = state.servlet.take().ok_or("no prepared servlet")?;
+    let beans = std::mem::take(&mut state.beans);
+    let dispatcher = routes.build(host, &beans)?;
+    bound.serve(context, dispatcher).map_err(|e| e.to_string())
 }

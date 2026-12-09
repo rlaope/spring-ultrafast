@@ -997,7 +997,9 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
         h.array_put(argv,i as i32,v).map_err(|e| format!("{{:?}}",e))?;
     }}
     let result = match class {{ {starts} _ => return Err(format!("No translated main class: {{class}}")) }};
-    result.map(|_| ()).map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))
+    result.map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))?;
+    if let Some((context, launch)) = h.take_launch() {{ launch(host, context)?; }}
+    Ok(())
 }}
 "#));
         out.push_str(&app_metadata::emit(&self, program, diagnostics));

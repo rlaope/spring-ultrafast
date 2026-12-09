@@ -1,0 +1,471 @@
+//! Static bean selection and same-heap singleton construction.
+use std::collections::{BTreeMap, BTreeSet};
+use ultrafast_boot::unsupported;
+use ultrafast_context::StandardEnvironment;
+use ultrafast_translate::runtime::{
+    AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, Heap, JavaResult, MethodMetadata,
+    Origin, ParameterMetadata, Retention, Value,
+};
+
+const CONFIGURATION: &str = "org.springframework.context.annotation.Configuration";
+const BEAN: &str = "org.springframework.context.annotation.Bean";
+const VALUE: &str = "org.springframework.beans.factory.annotation.Value";
+const PROPERTIES: &str = "org.springframework.boot.context.properties.ConfigurationProperties";
+const ENABLE_PROPERTIES: &str =
+    "org.springframework.boot.context.properties.EnableConfigurationProperties";
+const COMPONENT: &str = "org.springframework.stereotype.Component";
+const SERVICE: &str = "org.springframework.stereotype.Service";
+const STRING: &str = "Ljava/lang/String;";
+
+pub(crate) fn site<'a>(
+    annotations: &'a [AnnotationSite],
+    name: &str,
+) -> Option<&'a AnnotationSite> {
+    annotations
+        .iter()
+        .find(|a| a.retention == Retention::Runtime && a.name == name)
+}
+
+fn argument<'a>(site: &'a AnnotationSite, name: &str) -> Option<&'a AnnotationValue> {
+    site.arguments
+        .iter()
+        .find(|(k, _)| *k == name)
+        .map(|(_, value)| value)
+}
+
+fn text(value: Option<&AnnotationValue>) -> Option<&'static str> {
+    match value? {
+        AnnotationValue::Constant("STRING", value) => Some(value),
+        _ => None,
+    }
+}
+
+fn diagnostic(origin: Origin, what: &str) -> String {
+    let Origin::Source { file, line } = origin else {
+        return unsupported("UF0100", what, "src/main/java", 1);
+    };
+    unsupported("UF0100", what, file, line)
+}
+
+fn at(site: &AnnotationSite, what: &str) -> String {
+    diagnostic(
+        Origin::Source {
+            file: site.file,
+            line: site.line,
+        },
+        what,
+    )
+}
+
+fn constructor(class: &ClassMetadata) -> Result<&'static MethodMetadata, String> {
+    let mut candidates = class.methods.iter().filter(|m| m.id.name == "<init>");
+    if class.enclosing.is_none()
+        && class.modifiers & (0x0200 | 0x0400) == 0
+        && let Some(method) = candidates.next()
+        && candidates.next().is_none()
+    {
+        return Ok(method);
+    }
+    Err(diagnostic(
+        class.origin,
+        &format!(
+            "{} requires one top-level singleton constructor",
+            class.name
+        ),
+    ))
+}
+
+fn bean_name(class: &ClassMetadata) -> String {
+    let simple = class.name.rsplit('.').next().unwrap_or(class.name);
+    let mut letters = simple.chars();
+    match letters.next() {
+        Some(first)
+            if !(first.is_uppercase()
+                && letters.clone().next().is_some_and(char::is_uppercase)) =>
+        {
+            first.to_lowercase().chain(letters).collect()
+        }
+        _ => simple.into(),
+    }
+}
+
+#[derive(Debug)]
+enum Input {
+    Bean(String),
+    Placeholder(&'static str),
+    Property(String),
+}
+
+#[derive(Debug)]
+struct Bean {
+    name: String,
+    ty: String,
+    method: &'static MethodMetadata,
+    receiver: Option<String>,
+    arguments: Vec<Input>,
+}
+
+#[derive(Default)]
+pub(super) struct Beans {
+    definitions: BTreeMap<String, Bean>,
+    controllers: BTreeMap<String, &'static ClassMetadata>,
+    order: Vec<String>,
+    sites: BTreeSet<(&'static str, &'static str)>,
+}
+
+impl Beans {
+    pub fn plan(metadata: &AppMetadata, primary: &'static ClassMetadata) -> Result<Self, String> {
+        let mut beans = Self::default();
+        let package = primary.name.rsplit_once('.').map(|(p, _)| p);
+        let enable = site(primary.annotations, ENABLE_PROPERTIES);
+        let mut properties = BTreeSet::new();
+        if let Some(enable) = enable {
+            let Some(AnnotationValue::Array(classes)) = argument(enable, "value") else {
+                return Err(at(
+                    enable,
+                    "@EnableConfigurationProperties requires attributed class literals",
+                ));
+            };
+            for class in *classes {
+                let AnnotationValue::Class(class) = class else {
+                    return Err(at(
+                        enable,
+                        "@EnableConfigurationProperties requires attributed class literals",
+                    ));
+                };
+                properties.insert(*class);
+            }
+            beans.allow(enable);
+        }
+        for class in metadata
+            .classes
+            .iter()
+            .filter(|c| matches!(c.origin, Origin::Source { .. }))
+        {
+            if properties.remove(class.name) {
+                beans.properties(class)?;
+                continue;
+            }
+            let scanned = package.is_none_or(|p| {
+                class
+                    .name
+                    .strip_prefix(p)
+                    .is_some_and(|n| n.starts_with('.'))
+            });
+            if !scanned && class.name != primary.name {
+                continue;
+            }
+            let configuration = site(class.annotations, CONFIGURATION);
+            let stereotype = configuration
+                .or_else(|| site(class.annotations, COMPONENT))
+                .or_else(|| site(class.annotations, SERVICE))
+                .or_else(|| site(class.annotations, super::servlet::REST));
+            if class.name != primary.name && stereotype.is_none() {
+                continue;
+            }
+            let name = if let Some(site) = stereotype {
+                beans.allow(site);
+                match text(argument(site, "value")) {
+                    Some(value) if !value.is_empty() => value.to_owned(),
+                    _ => bean_name(class),
+                }
+            } else {
+                bean_name(class)
+            };
+            if site(class.annotations, super::servlet::REST).is_some() {
+                beans.controllers.insert(name.clone(), class);
+            }
+            let ctor = constructor(class)?;
+            let arguments = beans.arguments(ctor)?;
+            beans.insert(Bean {
+                name: name.clone(),
+                ty: format!("L{};", class.binary_name.replace('.', "/")),
+                method: ctor,
+                receiver: None,
+                arguments,
+            })?;
+            for method in class.methods {
+                if let Some(bean) = site(method.annotations, BEAN) {
+                    if configuration.is_none_or(|cfg| {
+                        !matches!(
+                            argument(cfg, "proxyBeanMethods"),
+                            Some(AnnotationValue::Constant("BOOLEAN", "false"))
+                        )
+                    }) {
+                        return Err(at(
+                            bean,
+                            "@Bean requires @Configuration(proxyBeanMethods = false)",
+                        ));
+                    }
+                    beans.factory(bean, method, &name)?;
+                }
+            }
+        }
+        if let Some(class) = properties.first() {
+            return Err(at(
+                enable.expect("property names require @EnableConfigurationProperties"),
+                &format!("@ConfigurationProperties type {class} was not translated"),
+            ));
+        }
+        beans.link()?;
+        Ok(beans)
+    }
+
+    fn allow(&mut self, annotation: &AnnotationSite) {
+        self.sites.insert((annotation.target, annotation.name));
+    }
+
+    pub fn handles(&self, annotation: &AnnotationSite) -> bool {
+        self.sites.contains(&(annotation.target, annotation.name))
+    }
+
+    fn insert(&mut self, bean: Bean) -> Result<(), String> {
+        if self.definitions.contains_key(&bean.name) {
+            return Err(diagnostic(
+                bean.method.origin,
+                &format!("duplicate translated bean {}", bean.name),
+            ));
+        }
+        self.definitions.insert(bean.name.clone(), bean);
+        Ok(())
+    }
+
+    fn arguments(&mut self, method: &MethodMetadata) -> Result<Vec<Input>, String> {
+        method
+            .parameters
+            .iter()
+            .map(|arg| {
+                let Some(annotation) = site(arg.annotations, VALUE) else {
+                    return Ok(Input::Bean(arg.descriptor.into()));
+                };
+                let Some(value) = text(argument(annotation, "value")) else {
+                    return Err(at(annotation, "@Value requires a string literal"));
+                };
+                if arg.descriptor != STRING
+                    || !value.starts_with("${")
+                    || !value.ends_with('}')
+                    || value.contains("#{")
+                {
+                    return Err(at(
+                        annotation,
+                        "@Value requires a String property placeholder",
+                    ));
+                }
+                self.allow(annotation);
+                Ok(Input::Placeholder(value))
+            })
+            .collect()
+    }
+
+    fn factory(
+        &mut self,
+        site: &AnnotationSite,
+        method: &'static MethodMetadata,
+        owner: &str,
+    ) -> Result<(), String> {
+        let invalid = site.arguments.iter().find(|(name, value)| {
+            !matches!(
+                (*name, value),
+                ("value" | "name", AnnotationValue::Array([]))
+                    | (
+                        "autowireCandidate" | "defaultCandidate",
+                        AnnotationValue::Constant("BOOLEAN", "true")
+                    )
+                    | (
+                        "bootstrap",
+                        AnnotationValue::Enum(
+                            "org.springframework.context.annotation.Bean.Bootstrap#DEFAULT"
+                        )
+                    )
+                    | ("initMethod", AnnotationValue::Constant("STRING", ""))
+                    | (
+                        "destroyMethod",
+                        AnnotationValue::Constant("STRING", "(inferred)" | "")
+                    )
+            )
+        });
+        let ty = method.id.descriptor.rsplit_once(')').map(|(_, ty)| ty);
+        if let Some((name, value)) = invalid {
+            return Err(at(
+                site,
+                &format!("@Bean unsupported option {name}={value:?}"),
+            ));
+        }
+        if ty != Some(STRING) || method.modifiers & (0x0002 | 0x0400) != 0 {
+            return Err(at(
+                site,
+                "@Bean requires an ordinary accessible String factory with default lifecycle",
+            ));
+        }
+        self.allow(site);
+        let arguments = self.arguments(method)?;
+        self.insert(Bean {
+            name: method.id.name.into(),
+            ty: STRING.into(),
+            method,
+            receiver: (method.modifiers & 0x0008 == 0).then(|| owner.into()),
+            arguments,
+        })
+    }
+
+    fn properties(&mut self, class: &'static ClassMetadata) -> Result<(), String> {
+        let Some(site) = site(class.annotations, PROPERTIES) else {
+            return Err(diagnostic(
+                class.origin,
+                "registered type lacks @ConfigurationProperties",
+            ));
+        };
+        let left = text(argument(site, "prefix")).unwrap_or("");
+        let right = text(argument(site, "value")).unwrap_or("");
+        let prefix = if left.is_empty() { right } else { left };
+        if prefix.is_empty()
+            || (!left.is_empty() && !right.is_empty() && left != right)
+            || class.superclass != Some("java.lang.Record")
+            || !matches!(
+                argument(site, "ignoreInvalidFields"),
+                Some(AnnotationValue::Constant("BOOLEAN", "false"))
+            )
+            || !matches!(
+                argument(site, "ignoreUnknownFields"),
+                Some(AnnotationValue::Constant("BOOLEAN", "true"))
+            )
+        {
+            return Err(at(
+                site,
+                "@ConfigurationProperties requires a record, canonical prefix, and default flags",
+            ));
+        }
+        let method = constructor(class)?;
+        let arguments = method
+            .parameters
+            .iter()
+            .map(|parameter: &ParameterMetadata| {
+                let name = parameter
+                    .name
+                    .filter(|n| n.bytes().all(|c| c.is_ascii_lowercase()));
+                if let Some(name) = name
+                    && parameter.descriptor == STRING
+                {
+                    Ok(Input::Property(format!("{prefix}.{name}")))
+                } else {
+                    Err(at(
+                        site,
+                        "@ConfigurationProperties requires simple String record components",
+                    ))
+                }
+            })
+            .collect::<Result<_, _>>()?;
+        self.allow(site);
+        self.insert(Bean {
+            name: format!("{prefix}-{}", class.binary_name),
+            ty: format!("L{};", class.binary_name.replace('.', "/")),
+            method,
+            receiver: None,
+            arguments,
+        })
+    }
+
+    fn link(&mut self) -> Result<(), String> {
+        let mut by_type = BTreeMap::<String, Vec<String>>::new();
+        for bean in self.definitions.values() {
+            by_type
+                .entry(bean.ty.clone())
+                .or_default()
+                .push(bean.name.clone());
+        }
+        for bean in self.definitions.values_mut() {
+            for arg in &mut bean.arguments {
+                if let Input::Bean(ty) = arg {
+                    let Some([name]) = by_type.get(ty).map(Vec::as_slice) else {
+                        return Err(diagnostic(
+                            bean.method.origin,
+                            &format!("bean {} does not have one candidate for {ty}", bean.name),
+                        ));
+                    };
+                    *ty = name.clone();
+                }
+            }
+        }
+        let mut ready = BTreeSet::new();
+        while ready.len() != self.definitions.len() {
+            let mut progressed = false;
+            for (name, bean) in &self.definitions {
+                if !ready.contains(name)
+                    && bean.receiver.as_ref().is_none_or(|n| ready.contains(n))
+                    && bean
+                        .arguments
+                        .iter()
+                        .all(|a| !matches!(a, Input::Bean(dep) if !ready.contains(dep)))
+                {
+                    progressed = true;
+                    ready.insert(name.clone());
+                    self.order.push(name.clone());
+                }
+            }
+            if !progressed {
+                let bean = self
+                    .definitions
+                    .values()
+                    .find(|b| !ready.contains(&b.name))
+                    .expect("loop requires a remaining bean");
+                return Err(diagnostic(
+                    bean.method.origin,
+                    &format!("circular dependency for bean {}", bean.name),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn controllers(&self) -> impl Iterator<Item = (&str, &'static ClassMetadata)> {
+        self.controllers
+            .iter()
+            .map(|(name, class)| (name.as_str(), *class))
+    }
+
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.order.iter().map(String::as_str)
+    }
+
+    pub fn create(
+        &self,
+        heap: &mut Heap,
+        env: &StandardEnvironment,
+    ) -> JavaResult<BTreeMap<String, Value>> {
+        let mut values = BTreeMap::new();
+        for name in &self.order {
+            let bean = &self.definitions[name];
+            let args = bean
+                .arguments
+                .iter()
+                .map(|arg| match arg {
+                    Input::Bean(dep) => Ok(values[dep]),
+                    Input::Placeholder(value) => env
+                        .resolve_placeholders(value)
+                        .map(|s| heap.string(s.encode_utf16().collect())),
+                    Input::Property(key) => env.get_property(key).map(|value| {
+                        value.map_or(Value::Null, |s| heap.string(s.encode_utf16().collect()))
+                    }),
+                })
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|err| {
+                    heap.throw_with_message("java.lang.IllegalStateException", &err.to_string())
+                })?;
+            let method = bean.method.id;
+            let value = if method.name == "<init>" {
+                heap.app_construct(method.class, method.descriptor, &args)?
+            } else {
+                let recv = bean.receiver.as_ref().map(|n| values[n]);
+                heap.app_invoke(method, recv, &args)?
+            };
+            if value == Value::Null {
+                return Err(heap.throw_with_message(
+                    "java.lang.IllegalStateException",
+                    "translated @Bean returned null",
+                ));
+            }
+            values.insert(name.clone(), value);
+        }
+        Ok(values)
+    }
+}

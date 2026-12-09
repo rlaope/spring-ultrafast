@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Compare a real Boot servlet's first requests and same-heap identity."""
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parents[4]
+MINIMVC = REPO / "difftest/minimvc"
+sys.path.insert(0, str(MINIMVC))
+from compare import Case, exchange, server
+
+
+def main():
+    java_home = os.environ.get("JAVA_HOME")
+    java = str(pathlib.Path(java_home) / "bin/java") if java_home else "java"
+    cli = pathlib.Path(os.environ.get("ULTRAFAST", REPO / "target/debug/ultrafast")).resolve()
+    env = dict(os.environ, CARGO_BUILD_JOBS="3", CARGO_INCREMENTAL="0",
+               CARGO_TARGET_DIR=str(REPO / "target/ultrafast-gen/boot-host"))
+    with tempfile.TemporaryDirectory(prefix="boot-servlet-golden-") as temp:
+        work = pathlib.Path(temp)
+        app = work / "app"
+        app.mkdir()
+        shutil.copytree(HERE / "src", app / "src")
+        shutil.copytree(MINIMVC / ".mvn", app / ".mvn")
+        shutil.copy2(HERE / "pom.xml", app / "pom.xml")
+        shutil.copy2(MINIMVC / "mvnw", app / "mvnw")
+        subprocess.run(["./mvnw", "-q", "package"], cwd=app, check=True)
+        command = [cli, "build", "--java", app, "--out", work / "native"]
+        result = subprocess.run(command, cwd=work, env=env, capture_output=True, text=True)
+        if result.returncode:
+            raise SystemExit(result.stderr)
+        paths = ("/probe/echo", "/probe/alias", "/probe/echo", "/probe/alias")
+        with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
+            jvm = [exchange(port, Case(path, path), {}) for path in paths]
+        with server([result.stdout.strip()], work, work / "native.log") as port:
+            native = [exchange(port, Case(path, path), {}) for path in paths]
+        expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
+        if [(status, body) for status, _, _, body in jvm] != expected:
+            raise SystemExit(f"JVM did not observe the expected startup state: {jvm!r}")
+        if native != jvm:
+            raise SystemExit(f"Servlet differential failed:\nJVM: {jvm!r}\nNative: {native!r}")
+        print(f"{len(paths)} servlet cases identical: named bean identity and live state after main")
+
+        source = app / "src/main/java/servletprobe/ServletProbe.java"
+        original = source.read_text(encoding="utf-8")
+        source.write_text(original.replace("String echo()", "String echo(int argument)"), encoding="utf-8")
+        rejected = subprocess.run([*command[:-1], work / "invalid-native"], cwd=work, env=env,
+                                  capture_output=True, text=True)
+        if rejected.returncode == 0 or not all(token in rejected.stderr for token in (
+                "UF0100 unsupported translated @GetMapping requires a String handler with no arguments",
+                "servletprobe/ServletProbe.java:", "issues/new?template=unsupported-api.yml")):
+            raise SystemExit(f"unsupported servlet handler was not rejected: {rejected.stderr}")
+        print("Unsupported servlet handler rejected at its annotation before final build")
+
+
+if __name__ == "__main__":
+    main()

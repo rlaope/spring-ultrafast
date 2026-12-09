@@ -1,0 +1,108 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.boot.SpringApplication"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::application_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.context.ConfigurableApplicationContext"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::context_type"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.boot.autoconfigure.SpringBootApplication"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::boot_application"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.boot.SpringApplication#run(java.lang.Class,java.lang.String[])"
+descriptor = "(Ljava/lang/Class;[Ljava/lang/String;)Lorg/springframework/context/ConfigurableApplicationContext;"
+static = true
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::run"
+preflight = "ultrafast_boot_host::preflight"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.beans.factory.annotation.Value"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.boot.context.properties.ConfigurationProperties"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.boot.context.properties.EnableConfigurationProperties"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.context.annotation.Bean"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.context.annotation.Configuration"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.stereotype.Component"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.stereotype.Service"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.beans.factory.BeanFactory#getBean(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Ljava/lang/Object;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::get_bean_named"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.GetMapping"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.RestController"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
