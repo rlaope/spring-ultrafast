@@ -10,6 +10,7 @@ use ultrafast_javac::hir::{Node, Program, Symbol};
 mod adapter;
 mod expr;
 mod functional;
+mod record;
 mod stmt;
 mod switch;
 
@@ -154,7 +155,7 @@ impl<'a> Codegen<'a> {
     }
 
     fn add_class(&mut self, node: &'a Node, file: &'a str, nested: bool) -> Lower<()> {
-        if !matches!(node.kind.as_str(), "CLASS" | "INTERFACE")
+        if !matches!(node.kind.as_str(), "CLASS" | "INTERFACE" | "RECORD")
             || nested && node.kind == "CLASS" && !flags(node, "static")
         {
             return Err(Diagnostic::at(
@@ -175,7 +176,11 @@ impl<'a> Codegen<'a> {
         }
         let class =
             id(node).ok_or_else(|| Diagnostic::at(node, file, "unbound class declaration"))?;
-        let parent = node.child("ExtendsClause").map(ty);
+        let parent = if node.kind == "RECORD" {
+            Some("java.lang.Record")
+        } else {
+            node.child("ExtendsClause").map(ty)
+        };
         let interfaces = kids(node, "ImplementsClause").map(ty).collect();
         let mut def = Class {
             node,
@@ -253,6 +258,7 @@ impl<'a> Codegen<'a> {
                 && !matches!(
                     parent,
                     "java.lang.Object"
+                        | "java.lang.Record"
                         | "java.lang.Throwable"
                         | "java.lang.Exception"
                         | "java.lang.RuntimeException"
@@ -394,6 +400,9 @@ impl<'a> Codegen<'a> {
                     ),
                 );
             }
+            if class.node.kind == "RECORD" {
+                record::implicit(&emitter, class, &mut methods, &mut virtuals)?;
+            }
             for method in &class.methods {
                 let key = id(method).unwrap_or_default();
                 let (_, number) = self.members[key];
@@ -416,6 +425,11 @@ impl<'a> Codegen<'a> {
                     if flags(method, "static") {
                         add(&mut setup, format_args!("initialize(h,{name:?})?;\n"));
                     }
+                    let stores = if class.node.kind == "RECORD" {
+                        record::compact(&mut emitter, class, method, body, &mut setup)?
+                    } else {
+                        String::new()
+                    };
                     let body = if constructor(method) {
                         emitter.ctor_body(body, class.parent.unwrap_or("java.lang.Object"), inum)?
                     } else {
@@ -434,7 +448,7 @@ impl<'a> Codegen<'a> {
                     add(
                         &mut out,
                         format_args!(
-                            "fn method_{number}(h:&mut Heap,this:Value,args:&[Value])->JavaResult {{\n{setup}\nmatch {body}? {{ Flow::Next=>Ok(Value::Void), Flow::Return(v)=>Ok(v), _=>Err(h.throw(\"java.lang.VerifyError\")) }}\n}}\n"
+                            "fn method_{number}(h:&mut Heap,this:Value,args:&[Value])->JavaResult {{\n{setup}\nmatch {body}? {{ Flow::Next=>{{ {stores} Ok(Value::Void) }}, Flow::Return(v)=>Ok(v), _=>Err(h.throw(\"java.lang.VerifyError\")) }}\n}}\n"
                         ),
                     );
                     add(
@@ -484,7 +498,7 @@ impl<'a> Codegen<'a> {
                     );
                 }
             }
-            if class.node.kind == "CLASS" {
+            if matches!(class.node.kind.as_str(), "CLASS" | "RECORD") {
                 for (sig, implementation) in self.virtual_table(name)? {
                     add(
                         &mut virtuals,

@@ -223,6 +223,56 @@ fn java_string(h: &mut Heap, v: Value) -> JavaResult<Vec<u16>> {
     };
     Ok(text.encode_utf16().collect())
 }
+fn record_equals(h: &mut Heap, this: Value, other: Value, class: &str, fields: &[&str]) -> JavaResult {
+    if this == other { return Ok(Value::Boolean(true)); }
+    if h.class(other) != Some(class) { return Ok(Value::Boolean(false)); }
+    for key in fields {
+        let a = h.get(this,key)?;
+        let b = h.get(other,key)?;
+        if a == b { continue; }
+        let equal = if matches!(a, Value::Ref(_)) {
+            let value = call(h,a,"java.lang.Object#equals(java.lang.Object)",&[b],true)?;
+            condition(h,value)?
+        } else {
+            false
+        };
+        if !equal { return Ok(Value::Boolean(false)); }
+    }
+    Ok(Value::Boolean(true))
+}
+fn record_hash(h: &mut Heap, this: Value, fields: &[&str], kinds: &[&str]) -> JavaResult {
+    let mut hash = 0_i32;
+    for (key,kind) in fields.iter().zip(kinds) {
+        let v = h.get(this,key)?;
+        let value = match (v,*kind) {
+            (Value::Null,_) => 0,
+            (Value::Boolean(true),"boolean") => 1231,
+            (Value::Boolean(false),"boolean") => 1237,
+            (Value::Long(n),"long") => (n ^ ((n as u64 >> 32) as i64)) as i32,
+            (Value::Ref(_),_) => {
+                let v = call(h,v,"java.lang.Object#hashCode()",&[],true)?;
+                integer(h,v)?
+            }
+            _ => integer(h,v)?,
+        };
+        hash = hash.wrapping_mul(31).wrapping_add(value);
+    }
+    Ok(Value::Int(hash))
+}
+fn record_string(h: &mut Heap, this: Value, class: &str, fields: &[&str], names: &[&str]) -> JavaResult {
+    let mut units = class.encode_utf16().collect::<Vec<_>>();
+    units.push(u16::from(b'['));
+    for (i, (key,name)) in fields.iter().zip(names).enumerate() {
+        if i != 0 { units.extend(", ".encode_utf16()); }
+        units.extend(name.encode_utf16());
+        units.push(u16::from(b'='));
+        let v = h.get(this,key)?;
+        units.extend(java_string(h,v)?);
+    }
+    units.push(u16::from(b']'));
+    Ok(h.string(units))
+}
+
 fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> JavaResult {
     let arg = args.first().copied().unwrap_or(Value::Void);
     if let Some(value) = h.boxed_value(receiver) {

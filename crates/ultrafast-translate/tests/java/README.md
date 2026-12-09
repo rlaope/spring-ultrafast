@@ -16,7 +16,9 @@ arrays, exception timing, structured flow, source-defined functional interfaces,
 and single-thread Java monitor reentrancy. `BindingPatterns.java` covers
 `instanceof` bindings through negation, abrupt completion and short-circuiting.
 `Switches.java` covers UTF-16 String selection (including colliding hashes),
-fallthrough, null, arrow rules and `yield`. Regenerate the checked-in
+fallthrough, null, arrow rules and `yield`. `Records.java` covers implicit,
+canonical and compact constructors, constructor delegation, accessors and
+virtual record `equals`, `hashCode` and `toString`. Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 
 Coverage of all constructs in the object model design is a separate gate from
