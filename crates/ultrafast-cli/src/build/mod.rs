@@ -168,7 +168,7 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let result = Command::new(cargo)
         .current_dir(&destination)
-        .args(["build", "--release", "--offline", "--target-dir"])
+        .args(["build", "--release", "--target-dir"])
         .arg(&target)
         .output()?;
     if !result.status.success() {

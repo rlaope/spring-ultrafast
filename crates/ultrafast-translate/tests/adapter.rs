@@ -62,6 +62,11 @@ fn registry_adapters_match_the_jvm() {
     let generated = generate(&program, &registry).unwrap();
     let workspace = scratch.path().join("gen");
     generated.write(&workspace, Some("AdapterProbe")).unwrap();
+    assert_eq!(
+        std::fs::read(workspace.join("Cargo.lock")).unwrap(),
+        std::fs::read(root.join("../../Cargo.lock")).unwrap(),
+        "generated adapter builds must start from workspace-pinned versions"
+    );
     let target = root.join("../../target/ultrafast-gen");
     let native = checked(
         Command::new(env!("CARGO"))

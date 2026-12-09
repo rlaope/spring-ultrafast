@@ -60,6 +60,15 @@ impl Generated {
                     self.dependencies
                 ),
             )?;
+            // Keep the workspace's vetted dependency versions, including any
+            // now-yanked versions Cargo still permits from an existing lock.
+            // Cargo prunes unrelated workspace entries when it first builds.
+            let seed = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
+            match fs::read(&seed) {
+                Ok(bytes) => fs::write(path.join("Cargo.lock"), bytes)?,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+                Err(error) => return Err(error),
+            }
             if !self.shared_runtime {
                 fs::write(path.join("src/runtime.rs"), RUNTIME)?;
             }
