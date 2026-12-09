@@ -1,0 +1,391 @@
+# Pin source projects, not wrapper distributions. See README.md.
+
+[[apps]]
+id = "accessing-data-jpa"
+repo = "https://github.com/spring-guides/gs-accessing-data-jpa"
+commit = "1f837fc6dc9b08bbe84df9785859bc08e2e6b544"
+project = "complete"
+build_tool = "gradle"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "accessing-data-mongodb"
+repo = "https://github.com/spring-guides/gs-accessing-data-mongodb"
+commit = "d03d12197df48839db2710137a1ef8d754674427"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "accessing-data-mysql"
+repo = "https://github.com/spring-guides/gs-accessing-data-mysql"
+commit = "030388341cf1ec0b1b21fde15801f9d26fb27748"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/demo/all"]
+
+[[apps]]
+id = "accessing-data-rest"
+repo = "https://github.com/spring-guides/gs-accessing-data-rest"
+commit = "2c57f8a985ce2a0fc254c2c8f08f01efca4ce4b9"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/people"]
+
+[[apps]]
+id = "actuator-service"
+repo = "https://github.com/spring-guides/gs-actuator-service"
+commit = "788012e6cb679cb36bfd15c4debc3eeb88554dc1"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/actuator/health"]
+
+[[apps]]
+id = "authenticating-ldap"
+repo = "https://github.com/spring-guides/gs-authenticating-ldap"
+commit = "1400edd31cd3d2f6dfe6059ab9fa68c751215ab2"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]
+
+[[apps]]
+id = "batch-processing"
+repo = "https://github.com/spring-guides/gs-batch-processing"
+commit = "03103917548789dd6837fefed9362fa9f6dc0e4c"
+project = "complete"
+build_tool = "maven"
+boot = "4.2.0"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "caching"
+repo = "https://github.com/spring-guides/gs-caching"
+commit = "b7180debd0aaf336d7d1b05028d4ef5edf729dd4"
+project = "complete"
+build_tool = "gradle"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "consuming-rest"
+repo = "https://github.com/spring-guides/gs-consuming-rest"
+commit = "1c5513b8b39805cb4d72d15d359b57cc33bcda89"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "consuming-web-service"
+repo = "https://github.com/spring-guides/gs-consuming-web-service"
+commit = "54286776d81374a2afaf2e681aa9a9f73b88f4a4"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "gateway"
+repo = "https://github.com/spring-guides/gs-gateway"
+commit = "5f984661c4cd9a670b16ea269f49d3ca3c216a34"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/fallback"]
+
+[[apps]]
+id = "handling-form-submission"
+repo = "https://github.com/spring-guides/gs-handling-form-submission"
+commit = "8e6c4aa8e2b65acb80936341f8e536a5fcea1ab2"
+project = "complete"
+build_tool = "gradle"
+boot = "4.1.3"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/greeting"]
+
+[[apps]]
+id = "managing-transactions"
+repo = "https://github.com/spring-guides/gs-managing-transactions"
+commit = "e026425c7bfedb611ceef87fa80cbae3fb2398c1"
+project = "complete"
+build_tool = "gradle"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "messaging-jms"
+repo = "https://github.com/spring-guides/gs-messaging-jms"
+commit = "a773b2ce163bcd6b0f41350e5b132a5b160baea3"
+project = "complete"
+build_tool = "maven"
+boot = "3.5.16"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "messaging-rabbitmq"
+repo = "https://github.com/spring-guides/gs-messaging-rabbitmq"
+commit = "9e29b1e784948cc3fc86a02dab5b45f9b3ad9940"
+project = "complete"
+build_tool = "maven"
+boot = "3.5.16"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "messaging-redis"
+repo = "https://github.com/spring-guides/gs-messaging-redis"
+commit = "e5cfc4826a339c159213350a35280e344c3419e3"
+project = "complete"
+build_tool = "maven"
+boot = "3.5.16"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = []
+
+[[apps]]
+id = "producing-web-service"
+repo = "https://github.com/spring-guides/gs-producing-web-service"
+commit = "28e084cc38c13db95bdb2d1336246f8937b8566f"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/ws/countries.wsdl"]
+
+[[apps]]
+id = "reactive-rest-service"
+repo = "https://github.com/spring-guides/gs-reactive-rest-service"
+commit = "36cd9634f03bfd16dfbb1d1454c5497ebedf409f"
+project = "complete"
+build_tool = "gradle"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/hello"]
+
+[[apps]]
+id = "realworld"
+repo = "https://github.com/raeperd/realworld-springboot-java"
+commit = "c3db51391d5365ad2795dff4a38f9ab3da1775df"
+project = "."
+build_tool = "gradle"
+boot = "4.1.2"
+java = 25
+license = "MIT"
+license_file = "LICENSE"
+profile = "default"
+smoke_urls = ["/api/articles?limit=1", "/api/tags"]
+
+[[apps]]
+id = "rest-service"
+repo = "https://github.com/spring-guides/gs-rest-service"
+commit = "331517b6d0d187f470523a4386d3ad915cdd5408"
+project = "complete"
+build_tool = "gradle"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/greeting"]
+
+[[apps]]
+id = "securing-web"
+repo = "https://github.com/spring-guides/gs-securing-web"
+commit = "0f515e06bb91b33df58be3f2ea739c6d486718cb"
+project = "complete"
+build_tool = "gradle"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/home"]
+
+[[apps]]
+id = "serving-web-content"
+repo = "https://github.com/spring-guides/gs-serving-web-content"
+commit = "0f15686e569dd80a0629e3666c619e67e1ee6599"
+project = "complete"
+build_tool = "maven"
+boot = "4.1.3"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/greeting?name=Corpus"]
+
+[[apps]]
+id = "spring-boot"
+repo = "https://github.com/spring-guides/gs-spring-boot"
+commit = "38a8f98982d8055279709e1db1278d48be562412"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]
+
+[[apps]]
+id = "spring-boot-docker"
+repo = "https://github.com/spring-guides/gs-spring-boot-docker"
+commit = "f6e96e447d8e1e36086ffb8cb3564c19e26674a4"
+project = "complete"
+build_tool = "maven"
+boot = "4.1.1"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]
+
+[[apps]]
+id = "spring-boot-kubernetes"
+repo = "https://github.com/spring-guides/gs-spring-boot-kubernetes"
+commit = "be7cb29c41b4bbd0d9538b22c28891fd8da52010"
+project = "complete"
+build_tool = "maven"
+boot = "3.5.16"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]
+
+[[apps]]
+id = "petclinic"
+repo = "https://github.com/spring-projects/spring-petclinic"
+commit = "1a87d2987d2cb7bd4247859db286b068cad1c40c"
+project = "."
+build_tool = "maven"
+boot = "4.2.0"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/", "/vets.html"]
+
+[[apps]]
+id = "petclinic-rest"
+repo = "https://github.com/spring-petclinic/spring-petclinic-rest"
+commit = "476026ae8bc519b197bc70d55f936b3c6449972d"
+project = "."
+build_tool = "maven"
+boot = "4.2.0"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/petclinic/api/vets"]
+
+[[apps]]
+id = "testing-web"
+repo = "https://github.com/spring-guides/gs-testing-web"
+commit = "59fdb257403b4aea13c254bfbbe6fca7794483b8"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]
+
+[[apps]]
+id = "uploading-files"
+repo = "https://github.com/spring-guides/gs-uploading-files"
+commit = "2ba3e872d3abd905481a9970d375d17f0ef86672"
+project = "complete"
+build_tool = "maven"
+boot = "4.0.10"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]
+
+[[apps]]
+id = "validating-form-input"
+repo = "https://github.com/spring-guides/gs-validating-form-input"
+commit = "1bde007f44727f3c21a9882f1c3435ea51de95ad"
+project = "complete"
+build_tool = "maven"
+boot = "3.5.16"
+java = 17
+license = "Apache-2.0"
+license_file = "LICENSE.txt"
+profile = "default"
+smoke_urls = ["/"]

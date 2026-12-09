@@ -4486,7 +4486,9 @@ version = "0.0.1"
 dependencies = [
  "serde",
  "serde_json",
+ "tempfile",
  "toml 0.8.23",
+ "ultrafast-javac",
 ]
 
 [[package]]

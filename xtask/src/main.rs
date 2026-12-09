@@ -3,7 +3,10 @@ use std::process::ExitCode;
 
 use xtask::{compat_command, totals_command};
 
+mod corpus;
+
 const USAGE: &str = "usage:
+  cargo xtask corpus [--app <id>] [--root <dir>]
   cargo xtask compat [--check] [--root <dir>]
   cargo xtask compat totals [--spring-src <path>] [--project <name>=<path>]... [--root <dir>]";
 
@@ -47,6 +50,8 @@ fn main() -> ExitCode {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["corpus"] => corpus::run(&root, None).map_err(|error| error.to_string()),
+        ["corpus", "--app", id] => corpus::run(&root, Some(id)).map_err(|error| error.to_string()),
         ["compat"] => compat_command(&root, false),
         ["compat", "--check"] => compat_command(&root, true),
         ["compat", "totals", options @ ..] => {
