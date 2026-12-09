@@ -7,6 +7,7 @@
 mod actuator;
 mod advice;
 mod arguments;
+mod banner;
 mod beans;
 pub mod flash;
 mod formatters;
@@ -23,8 +24,7 @@ pub mod views;
 
 use std::{collections::BTreeMap, sync::Arc};
 use ultrafast_boot::{
-    AutoConfiguration, BootEnvironment, Condition, Plan, SpringApplication, WebApplication,
-    unsupported,
+    BootEnvironment, Plan, SpringApplication, WebApplication, unsupported,
     web::{BlockingRuntime, BoundServlet},
 };
 use ultrafast_context::{
@@ -33,7 +33,7 @@ use ultrafast_context::{
 use ultrafast_data_host::repository;
 use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, Heap, JavaResult, Origin,
-    PackedResource, Retention, Value,
+    Retention, Value,
 };
 
 const BOOT_APP: &str = "org.springframework.boot.autoconfigure.SpringBootApplication";
@@ -41,7 +41,6 @@ const APPLICATION: &str = "org.springframework.boot.SpringApplication";
 const CONTEXT: &str = "org.springframework.context.ConfigurableApplicationContext";
 const CONCRETE_CONTEXT: &str =
     "org.springframework.context.annotation.AnnotationConfigApplicationContext";
-const BANNER_MODE: &str = "spring.main.banner-mode";
 
 pub fn application_type(heap: &mut Heap) {
     heap.set_parents(APPLICATION, &["java.lang.Object"]);
@@ -106,7 +105,7 @@ struct Inputs {
     caffeine: bool,
     servlet: Option<servlet::Routes>,
     jdbc: jdbc::Drivers,
-    banner_origin: Option<(&'static PackedResource, usize)>,
+    banner: banner::Plan,
     environment: BootEnvironment,
     plan: Plan,
 }
@@ -244,7 +243,6 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         ));
     }
     let mut environment = BootEnvironment::new();
-    let mut banner_origin = None;
     for resource in metadata.resources {
         let name = resource.path.rsplit('/').next().unwrap_or(resource.path);
         if !(name.starts_with("application.") || name.starts_with("application-"))
@@ -256,20 +254,8 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         }
         let content = std::str::from_utf8(resource.bytes)
             .map_err(|error| unsupported("UF0100", &error.to_string(), resource.origin, 1))?;
-        if resource.path == "application.properties" {
-            banner_origin = content
-                .lines()
-                .enumerate()
-                .filter(|(_, line)| line.trim_start().starts_with(BANNER_MODE))
-                .map(|(line, _)| (resource, line + 1))
-                .last();
-        }
         environment = environment.embedded(resource.path, content);
     }
-    let (file, line) = banner_origin
-        .map_or((annotation.file, annotation.line), |(resource, line)| {
-            (resource.origin, line)
-        });
     let plan = Plan::new()
         .web(if servlet_enabled {
             WebApplication::Servlet
@@ -283,15 +269,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 .map(|class| class.binary_name)
                 .chain([primary.binary_name]),
         )
-        .resources(metadata.resources.iter().map(|resource| resource.path))
-        .configuration(
-            AutoConfiguration::new("native.boot.Banner", Vec::new)
-                .when(Condition::Classes(vec![primary.binary_name.to_owned()]))
-                .validate_at_build(|env| {
-                    SpringApplication::new(Plan::new()).write_banner(env, std::io::sink())
-                })
-                .origin(file, line),
-        );
+        .resources(metadata.resources.iter().map(|resource| resource.path));
     let (plan, jdbc) = jdbc::add_jdbc(plan, metadata, annotation)?;
     if has_class(repository::JPA) && (repositories.is_empty() || !jdbc.available()) {
         return Err(unsupported_site(
@@ -331,7 +309,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         caffeine,
         servlet,
         jdbc,
-        banner_origin,
+        banner: banner::Plan::new(metadata, annotation),
         environment,
         plan,
     })
@@ -458,21 +436,7 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
     if inputs.servlet.is_some() {
         BoundServlet::validate(&env).map_err(|error| source_error(&error))?;
     }
-    let mode = env
-        .get_property_or(BANNER_MODE, "console")
-        .map_err(|error| source_error(&error))?;
-    if !mode.trim().eq_ignore_ascii_case("off") {
-        let (file, line) = inputs.banner_origin.map_or(
-            (inputs.annotation.file, inputs.annotation.line),
-            |(resource, line)| (resource.origin, line),
-        );
-        return Err(unsupported(
-            "UF0100",
-            "translated Boot banner; only 'off' is implemented",
-            file,
-            line,
-        ));
-    }
+    inputs.banner.text(&env)?;
     Ok(())
 }
 
@@ -566,17 +530,10 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
         &active_env,
     )
     .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
-    let active = active_env
-        .get_property_or(BANNER_MODE, "console")
-        .map_err(|error| {
-            heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
-        })?;
-    if !active.trim().eq_ignore_ascii_case("off") {
-        return Err(heap.throw_with_message(
-            "java.lang.IllegalStateException",
-            "translated Boot banner mode must be off",
-        ));
-    }
+    let banner = inputs
+        .banner
+        .text(&active_env)
+        .map_err(|error| heap.throw_with_message("java.lang.IllegalStateException", &error))?;
     let jcache = inputs
         .advice
         .validate(&active_env, inputs.jcache, inputs.caffeine)
@@ -599,6 +556,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     };
     let context_beans = beans.clone();
     let app = SpringApplication::new(plan)
+        .banner(banner)
         .environment(environment)
         .configure(move |mut builder| {
             if let Some(manager) = native_jcache {

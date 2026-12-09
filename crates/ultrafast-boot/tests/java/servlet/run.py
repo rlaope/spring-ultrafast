@@ -162,6 +162,10 @@ def main():
             native = [exchange(port, case, cookies) for case in cases]
             native_locale = locale_trace(port)
             native_body = body_trace(port)
+        marker = b"servlet-probe on Boot 4.2.0\n\n"
+        if not all((work / name).read_bytes().startswith(marker) for name in ("jvm.log", "native.log")):
+            raise SystemExit("Default console mode did not print matching packed banners")
+        print("Default console mode matched the JVM packed text banner")
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
         expected += [(200, value.encode()) for value in (
             "42:10:false:null", "7:10:true:Spring Boot", "9223372036854775807:3:true:null",
