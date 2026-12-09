@@ -1,0 +1,31 @@
+name: Bug report
+description: Report incorrect behavior, a regression, or an unexpected error (not an unsupported-API diagnostic).
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the spring-ultrafast version or commit, OS and architecture, plus the relevant Java, Spring Boot, build tool, or Rust versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Steps to reproduce
+      description: Include the command and a minimal example or public reproduction repository. Remove any secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: If this is a compatibility bug, describe what the unchanged application does on the JVM.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the observed output, error, or HTTP response. Remove any secrets.
+    validations:
+      required: true

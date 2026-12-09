@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><b>Spring-style dependency injection, transactions and web APIs in Rust, without a JVM.</b></p>
+<p align="center"><b>The goal: turn an unchanged Spring Boot app into a native Rust binary by swapping one build plugin line.</b></p>
 
 <p align="center">
   <a href="https://github.com/rlaope/spring-ultrafast/actions/workflows/ci.yml"><img src="https://github.com/rlaope/spring-ultrafast/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
@@ -15,17 +15,40 @@
   <a href="https://github.com/rlaope/spring-ultrafast"><img src="https://img.shields.io/github/stars/rlaope/spring-ultrafast?style=social" alt="GitHub stars"></a>
 </p>
 
-> **Status: pre-alpha.** All 22 Spring Framework modules are represented: 20 have partial
-> Rust implementations and 2 are absorbed into compile-time tooling. The audited snapshot
-> has **3,716 of 24,741** upstream tests ported and passing (15.0%).
-> The hand-ported PetClinic matched Java in all 92 differential cases under the suite's
-> comparison rules. [`ultrafast new`](docs/getting-started.md) generates a starter;
-> [`ultrafast migrate`](docs/migrate.md) generates a compilable starting point and a review
-> list, not a drop-in port. See the [module map](#module-map) and
-> [compatibility ledger](#compatibility-ledger) for coverage and limits. Not for production use.
+## The one-line swap
+
+```diff
+# Maven plugin (then mvn package)
+- spring-boot-maven-plugin
++ io.github.rlaope:ultrafast-maven-plugin
+
+# Gradle plugin ID (then ./gradlew build)
+- org.springframework.boot
++ io.github.rlaope.ultrafast
+```
+
+The target build uses the same Java sources and resources and produces a native Rust
+binary with the same HTTP behavior, checked against the JVM by differential tests.
+The goal is Rust-level startup and memory use without rewriting the app. Unsupported
+constructs must fail the build with a diagnostic and a prefilled issue link; they must
+never produce a binary that silently behaves differently.
+
+> **Status: pre-alpha. The drop-in plugins are under construction.** The swap above is
+> the goal, not a working installation path. See the [drop-in roadmap and coverage](docs/dropin.md#roadmap-and-coverage)
+> for the PetClinic and RealWorld milestones. Today's benchmarks and 92-case PetClinic
+> comparison use a hand-written Rust port, not a translated app.
+>
+> All 22 Spring Framework modules are represented: 20 have partial Rust implementations
+> and 2 are absorbed into compile-time tooling. The audited snapshot has **3,716 of
+> 24,741** upstream tests ported and passing (15.0%). See the [module map](#module-map)
+> and [compatibility ledger](#compatibility-ledger) for coverage and limits.
+> [`ultrafast new`](docs/getting-started.md) generates a Rust starter project;
+> [`ultrafast migrate`](docs/migrate.md) generates a starting point and review list, not
+> a drop-in port. Not for production use.
 
 ## Contents
 
+- [The one-line swap](#the-one-line-swap)
 - [What is this?](#what-is-this)
 - [Getting started](#getting-started)
 - [Benchmarks](#benchmarks)
@@ -44,12 +67,12 @@
 
 ## What is this?
 
-spring-ultrafast re-implements the Spring Framework in Rust, aiming at all 22 modules of
-Spring Framework 7. It is not "a web framework inspired by Spring". It is the Spring
-programming model itself: components and services wired by an inversion-of-control
-container, `@Configuration` classes with `@Bean` methods, profiles and `@Value` properties,
-aspects, declarative transactions, `JdbcTemplate`, annotated MVC controllers, WebFlux,
-WebSocket/STOMP, messaging, R2DBC, OXM and JMS.
+The native build needs a runtime that preserves Spring behavior. spring-ultrafast
+re-implements Spring Framework 7 in Rust: components and services wired by an
+inversion-of-control container, `@Configuration` classes with `@Bean` methods, profiles and
+`@Value` properties, aspects, declarative transactions, `JdbcTemplate`, annotated MVC
+controllers, WebFlux, WebSocket/STOMP, messaging, R2DBC, OXM and JMS. This runtime is the
+foundation for the drop-in build, not the limit of the project.
 
 A Spring developer should recognise every concept. Annotations become attribute macros with
 the same names in `snake_case` (`@Service` → `#[service]`, `@GetMapping("/x")` →
@@ -84,6 +107,9 @@ Second, [spring-petclinic](https://github.com/spring-projects/spring-petclinic) 
 locally, not in CI).
 
 ## Getting started
+
+Try the Rust runtime and hand-written examples today. For the planned plugin swap, see the
+[drop-in guide](docs/dropin.md).
 
 You need a Rust toolchain (stable, edition 2024, Rust 1.88 or newer) and, for the database
 examples, PostgreSQL. The crates are not published to crates.io yet, so clone the repository.
@@ -133,7 +159,8 @@ More examples. Each explains itself in its source header:
 ## Benchmarks
 
 Four builds of the same application were measured on one machine (Apple M4 Pro, 14 cores,
-48 GiB RAM), 3 repeats each. Every number in this section is copied from
+48 GiB RAM), 3 repeats each. The Rust build is the hand-written port; these are not
+measurements of the planned drop-in plugin. Every number in this section is copied from
 [`bench/results/2026-12-08-apple-m4-pro-14c.md`](bench/results/2026-12-08-apple-m4-pro-14c.md).
 `bench/report.py` generates that summary from the raw
 [`2026-12-08-apple-m4-pro-14c.json`](bench/results/2026-12-08-apple-m4-pro-14c.json). The
@@ -641,8 +668,8 @@ starts, and the error names the Spring exception.
   help.
 - **Warmed JIT hot loops.** Tight numeric or string loops reach similar speed on HotSpot C2
   and in Rust. The difference is warm-up time, not peak speed.
-- **Ecosystem.** Spring Boot, Data, Security and Cloud are far larger than this project,
-  which covers only the Spring *Framework*.
+- **Ecosystem.** The existing module map covers Spring *Framework*. The drop-in roadmap
+  adds Spring Boot, Data JPA, Security, and other APIs used by real applications.
 
 ## Module map
 
@@ -730,6 +757,9 @@ and passing" counts ledger entries whose Rust test passes under `cargo test`. A 
 missing test makes `cargo xtask compat --check` fail.
 
 ## Roadmap
+
+The [drop-in roadmap](docs/dropin.md#roadmap-and-coverage) tracks the plugin builds,
+application parity, and coverage beyond the Rust runtime milestones below.
 
 1. **Foundation**: workspace, CI, crate skeletons, license, compatibility ledger tool. *Done.*
 2. **Core container**: DI (`core`, `beans`, `context`), `Environment` and property sources, SpEL. *Working; porting continues.*
@@ -832,10 +862,10 @@ Rust:
 ## FAQ
 
 **Can I run my existing Spring jar on it?**
-No. spring-ultrafast is not a JVM and does not load bytecode. It offers the same programming
-model in Rust. The [migration tool](docs/migrate.md) works from Java sources, not jars.
-Everything that makes it fast depends on knowing the program at compile time, which a jar
-loaded at run time cannot give.
+No. spring-ultrafast is not a JVM. The planned [drop-in build](docs/dropin.md) takes Java
+sources and resources, and reads dependency signatures from the build classpath; it does
+not run an existing jar. The separate [migration tool](docs/migrate.md) also works from
+Java sources, but generates Rust for manual review rather than an equivalent binary.
 
 **Is this affiliated with Spring, VMware or Broadcom?**
 No. It is an independent community project. See [Trademarks](#trademarks).
@@ -849,19 +879,18 @@ and used 150.3 MB idle. The same app on the JVM took 3,358 ms and 509.1 MB.
 Its costs are long builds, reachability metadata for reflection and proxies, and a garbage
 collector at run time. The native build took 341 s in that run, against 10 s for the jar
 (both recorded in the [results JSON](bench/results/2026-12-08-apple-m4-pro-14c.json)).
-spring-ultrafast gives up Java compatibility. In return it gets compile-time checking of the
-whole bean graph, no GC, and Rust's memory layout. Which trade-off is better depends on your
-team and your codebase.
+The drop-in goal is to preserve application behavior through translation to Rust, not to
+run arbitrary JVM bytecode. Java APIs without a faithful Rust implementation fail the
+build. The benchmark above measures a hand-written port, not that translation path.
 
 **What is the license?**
 Apache License 2.0, the same as Spring Framework. See [License](#license).
 
 ## Contributing
 
-Contributions are welcome. The most valuable contribution is a ported Spring test that
-passes. Read [CONTRIBUTING.md](CONTRIBUTING.md) for how to port a test into the
-compatibility ledger and for the commit conventions (Conventional Commits, signed off with
-`git commit -s`).
+Help close a drop-in coverage gap or port an upstream test. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) for the mapping and compatibility ledger workflows and
+for commit conventions (Conventional Commits, signed off with `git commit -s`).
 
 ## License
 

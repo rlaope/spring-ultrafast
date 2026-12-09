@@ -1,0 +1,34 @@
+name: Unsupported Java API or construct
+description: Report a coverage gap that stops a drop-in build.
+body:
+  - type: input
+    id: fqn
+    attributes:
+      label: Fully qualified Java symbol
+      description: Include the declaring type, member, and parameter types if known. For a language construct, enter the construct instead.
+      placeholder: java.util.List#add(Object)
+    validations:
+      required: true
+  - type: input
+    id: library
+    attributes:
+      label: Library and version
+      description: Include dependency coordinates and the exact version, or the Java version for a JDK API or language construct.
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Sample code
+      description: Share the smallest Java example that triggers the diagnostic. Remove secrets and private source.
+      render: java
+    validations:
+      required: true
+  - type: input
+    id: uf-code
+    attributes:
+      label: UF diagnostic code
+      description: Copy the exact code from the build error.
+      placeholder: UF0001
+    validations:
+      required: true

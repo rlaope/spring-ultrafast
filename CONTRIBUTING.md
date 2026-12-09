@@ -1,8 +1,8 @@
 # Contributing to spring-ultrafast
 
-Thank you for helping. spring-ultrafast re-implements the Spring Framework in Rust, and its
-correctness is measured by Spring's own JUnit tests. The most useful contribution is a
-ported Spring test that passes.
+spring-ultrafast aims to build unchanged Spring Boot apps as native Rust binaries with one
+build plugin swap. Useful contributions close a coverage gap and show that the translated
+behavior matches Java, or port an upstream test to check the Rust runtime.
 
 ## Setup
 
@@ -22,6 +22,27 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
+
+## Contributing a mapping
+
+The [drop-in guide](docs/dropin.md#contribute-a-mapping) explains how the registry fits into
+translation. Start from an [unsupported API report](https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml)
+or a diagnostic with a minimal reproduction.
+
+1. Record the fully qualified Java symbol and overload, library version, minimal source,
+   and UF code. Run the same case on the JVM or identify the upstream test that defines
+   the behavior.
+2. Add the mapping under `mappings/jdk/`, `mappings/spring/`, or
+   `mappings/libs/<library>/`, including the Rust target, required crate feature, and any
+   runtime implementation it needs. Do not hide gaps with no-ops or approximations:
+   if behavior cannot be preserved yet, the native build must still fail.
+3. Add a translation regression test and compare its observable result with Java. Cover
+   error paths as well as successful calls. For application behavior, include an HTTP
+   differential case where applicable; do not edit the app to work around a missing mapping.
+4. For Spring behavior, port the relevant upstream test as described below. Run the
+   affected crate tests and `cargo xtask compat --check`; if ledger entries changed,
+   regenerate the results first with `cargo xtask compat`. Include the reproduction,
+   upstream reference, and test results in the contribution.
 
 ## Porting a Spring test
 
@@ -49,8 +70,10 @@ cargo test --workspace
    class loading, Java object serialization) go in the ledger with
    `status = "not-applicable"` and a one-line `reason`. They are counted separately and
    never as passed.
-5. **No fake green.** Never `#[ignore]` or skip a test to make a run look green, and never
-   leave `todo!()` or `unimplemented!()` in a code path that a passing test claims to cover.
+5. **No fake green.** Never `#[ignore]` or skip a test to make a run look green. Do not use
+   `assert!(true)`, `todo!()`, or `unimplemented!()` in paths a passing test claims to cover.
+   If a ported test asserts less than upstream, keep it `ported` and record the original
+   test ID and omitted assertion in `docs/compat/gaps-<module>.md`.
 6. **Run the ledger.** `cargo xtask compat` runs every ledgered test and updates
    `compat/compat.json`; `cargo xtask compat --check` fails if the ledger and the results
    disagree.
