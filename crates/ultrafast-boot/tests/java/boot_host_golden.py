@@ -84,6 +84,24 @@ def main():
                 "issues/new?template=unsupported-api.yml")):
             raise SystemExit(f"expected origin-aware Boot preflight error: {failure.stderr}")
         print("Unsupported banner configuration rejected by native build preflight")
+        config.write_text("spring.main.banner-mode=off\nspring.main.log-startup-info=false\n",
+                          encoding="utf-8")
+        original = source.read_text(encoding="utf-8")
+        location = "bootgolden/BootHostProbe.java:18"
+        for label, argument, diagnostic in (
+                ("dynamic", "first.getClass()", "requires a direct call with a primary class literal"),
+                ("wrong", "String.class", "expected a translated @SpringBootApplication")):
+            source.write_text(original.replace(
+                "second = SpringApplication.run(BootHostProbe.class, args)",
+                f"second = SpringApplication.run({argument}, args)"), encoding="utf-8")
+            command[command.index("--out") + 1] = work / f"{label}-primary"
+            failure = subprocess.run(command, env=env, capture_output=True, text=True)
+            if failure.returncode == 0 or not all(token in failure.stderr for token in (
+                    "UF0001 unsupported", diagnostic, location, "issues/new?template=unsupported-api.yml")):
+                raise SystemExit(f"expected {label} primary rejection: {failure.stderr}")
+            if label == "dynamic" and (work / f"{label}-primary").exists():
+                raise SystemExit("dynamic primary emitted a workspace")
+            print(f"{label} primary rejected at {location}")
 
 
 if __name__ == "__main__":

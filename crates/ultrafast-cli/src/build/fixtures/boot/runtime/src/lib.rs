@@ -6,7 +6,31 @@ use ultrafast_translate::runtime::{AppMetadata, Heap, JavaResult, Value};
 
 pub fn setup(_: &mut Heap) {}
 
+static ASSET_CHECKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+
+pub fn check_assets(input: &AppMetadata) -> Result<(), String> {
+    let asset = input
+        .resources
+        .iter()
+        .find(|r| r.path == "META-INF/resources/webjars/oracle/asset.bin")
+        .ok_or_else(|| unsupported("UF0100", "missing fixture WebJar asset", "Launch.java", 4))?;
+    if asset.bytes != [0xff, 0, 1, 0x0d, 0x0a] {
+        return Err(unsupported(
+            "UF0100",
+            "fixture WebJar bytes changed",
+            asset.origin,
+            1,
+        ));
+    }
+    ASSET_CHECKED
+        .set(())
+        .map_err(|()| "asset hook ran twice".to_owned())
+}
+
 pub fn preflight(input: &AppMetadata) -> Result<(), String> {
+    if ASSET_CHECKED.get().is_none() {
+        return Err("asset hook did not run first".into());
+    }
     let resource = input
         .resources
         .iter()

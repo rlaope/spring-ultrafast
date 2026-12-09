@@ -39,7 +39,7 @@ pub struct Generated {
     dependencies: String,
     shared_runtime: bool,
     classpath: BTreeMap<String, String>,
-    preflight: Option<String>,
+    preflight: Vec<String>,
 }
 
 impl Generated {
@@ -55,7 +55,7 @@ impl Generated {
     }
 
     pub fn needs_preflight(&self) -> bool {
-        self.preflight.is_some()
+        !self.preflight.is_empty()
     }
 
     /// Write application resources alongside the generated library and embed
@@ -103,12 +103,24 @@ impl Generated {
             fs::write(path.join("src/lib.rs"), &self.lib)?;
             self.write_inputs(path, resources, classpath)?;
             if let Some(entry) = entry {
-                if let Some(preflight) = &self.preflight {
+                if self.needs_preflight() {
                     fs::create_dir(path.join("src/bin"))?;
+                    let hooks = self.preflight.join(", ");
                     fs::write(
                         path.join("src/bin/ultrafast-preflight.rs"),
                         format!(
-                            "fn main() -> std::process::ExitCode {{\n match {preflight}(&ultrafast_generated::APP_METADATA) {{ Ok(()) => std::process::ExitCode::SUCCESS, Err(message) => {{ eprintln!(\"{{message}}\"); std::process::ExitCode::FAILURE }} }}\n}}\n"
+                            r#"use ultrafast_generated::{{APP_METADATA, runtime::AppMetadata}};
+fn main() -> std::process::ExitCode {{
+    let hooks: &[fn(&AppMetadata) -> Result<(), String>] = &[{hooks}];
+    for hook in hooks {{
+        if let Err(message) = hook(&APP_METADATA) {{
+            eprintln!("{{message}}");
+            return std::process::ExitCode::FAILURE;
+        }}
+    }}
+    std::process::ExitCode::SUCCESS
+}}
+"#
                         ),
                     )?;
                 }
@@ -988,7 +1000,7 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
     result.map(|_| ()).map_err(|Thrown(e)| format!("Uncaught Java exception: {{}}", h.class(e).unwrap_or("java.lang.Throwable")))
 }}
 "#));
-        out.push_str(&app_metadata::emit(&self, program));
+        out.push_str(&app_metadata::emit(&self, program, diagnostics));
         out.push_str(&app_host.emit());
         Ok(Generated {
             lib: out,
@@ -1007,7 +1019,7 @@ pub fn run(class:&str,args:&[String]) -> Result<(),String> {{
                     Some((class.binary_name.clone(), entry.clone()))
                 })
                 .collect(),
-            preflight: links.preflight.map(str::to_owned),
+            preflight: links.preflight.into_iter().map(str::to_owned).collect(),
         })
     }
 

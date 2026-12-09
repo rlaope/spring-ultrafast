@@ -1,10 +1,70 @@
-use super::{Codegen, add};
-use crate::{Key, Kind, Registry};
+use super::{Codegen, add, kids, ty};
+use crate::{Diagnostic, Key, Kind, Registry};
 use ultrafast_javac::hir::{
-    AnnotationArgument, Declaration, DeclarationOrigin, Program, ResolvedAnnotation,
+    AnnotationArgument, Declaration, DeclarationOrigin, Node, Program, ResolvedAnnotation,
 };
 
-pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
+pub(super) const BOOT_RUN: &str = "org.springframework.boot.SpringApplication#run(";
+const BOOT_DESCRIPTOR: &str = "(Ljava/lang/Class;[Ljava/lang/String;)Lorg/springframework/context/ConfigurableApplicationContext;";
+
+fn class_literal(mut node: &Node) -> Option<&str> {
+    while node.kind == "PARENTHESIZED" {
+        node = node.child("Expression")?;
+    }
+    (node.kind == "MEMBER_SELECT" && node.name.as_deref() == Some("class"))
+        .then(|| node.child("Expression").map(ty))
+        .flatten()
+}
+
+fn boot_calls(cg: &Codegen<'_>, program: &Program, errors: &mut Vec<Diagnostic>) -> String {
+    let mut calls = String::new();
+    for unit in &program.units {
+        for node in unit
+            .tree
+            .walk()
+            .filter(|node| matches!(node.kind.as_str(), "METHOD_INVOCATION" | "MEMBER_REFERENCE"))
+        {
+            let Some(symbol) = &node.symbol else { continue };
+            if !symbol.id.starts_with(BOOT_RUN) {
+                continue;
+            }
+            let Some(key) = Key::from_node(node, symbol) else {
+                continue;
+            };
+            if cg.unlinked.contains(&key) || cg.registry.get(&key).is_none() {
+                continue;
+            }
+            let primary = kids(node, "Arguments").next().and_then(class_literal);
+            let issue = if symbol.descriptor.as_deref() != Some(BOOT_DESCRIPTOR) {
+                "unsupported Spring Boot startup overload"
+            } else if primary.is_none() {
+                "Spring Boot startup requires a direct call with a primary class literal"
+            } else {
+                let primary = primary.unwrap_or_default();
+                let file = &unit.path;
+                let line = node.span.line;
+                add(
+                    &mut calls,
+                    format_args!(
+                        "runtime::BootCall {{member:runtime::MemberId {{class:\"org.springframework.boot.SpringApplication\",name:\"run\",descriptor:{BOOT_DESCRIPTOR:?}}},primary:{primary:?},file:{file:?},line:{line}}},\n"
+                    ),
+                );
+                continue;
+            };
+            let mut diagnostic = Diagnostic::external(
+                node,
+                &unit.path,
+                Kind::Method,
+                format!("{} ({issue})", key.symbol),
+            );
+            diagnostic.descriptor = key.descriptor;
+            errors.push(diagnostic);
+        }
+    }
+    calls
+}
+
+pub(super) fn emit(cg: &Codegen<'_>, program: &Program, errors: &mut Vec<Diagnostic>) -> String {
     let mut classes = String::new();
     for class in &program.declarations {
         let name = &class.name;
@@ -76,8 +136,9 @@ pub(super) fn emit(cg: &Codegen<'_>, program: &Program) -> String {
         }
         classes.push_str("]},\n");
     }
+    let boot_calls = boot_calls(cg, program, errors);
     format!(
-        "include!(\"app-inputs.rs\");\n/// Declarations and classpath facts captured at translation time.\npub static APP_METADATA: runtime::AppMetadata = runtime::AppMetadata {{ classes:&[{classes}],classpath:APP_CLASSPATH,resources:PACKED_RESOURCES }};\n"
+        "include!(\"app-inputs.rs\");\n/// Declarations and classpath facts captured at translation time.\npub static APP_METADATA: runtime::AppMetadata = runtime::AppMetadata {{ classes:&[{classes}],classpath:APP_CLASSPATH,resources:PACKED_RESOURCES,boot_calls:&[{boot_calls}] }};\n"
     )
 }
 

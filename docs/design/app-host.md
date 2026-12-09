@@ -103,6 +103,13 @@ pub struct AppMetadata {
     pub classes: &'static [ClassMetadata],
     pub classpath: &'static [ClasspathClass],
     pub resources: &'static [PackedResource],
+    pub boot_calls: &'static [BootCall],
+}
+pub struct BootCall {
+    pub member: MemberId<'static>,
+    pub primary: &'static str,
+    pub file: &'static str,
+    pub line: usize,
 }
 pub enum Origin {
     Source { file: &'static str, line: usize },

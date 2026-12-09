@@ -57,6 +57,7 @@ fn boot_preflight_rejects_bad_config_then_launches_the_translated_main() {
     public static void main(String[] args) {
         System.out.println("before:" + args[0]);
         System.out.println(oracle.BootLib.run());
+        System.out.println(oracle.BootLib.assetSize());
         System.out.println("after");
     }
 }"#,
@@ -115,6 +116,40 @@ fn boot_preflight_rejects_bad_config_then_launches_the_translated_main() {
     let stderr = String::from_utf8_lossy(&rejected.stderr);
     assert!(stderr.contains("UF0100 unsupported spring.main.banner-mode must be off, console or log at src/main/resources/application.properties:2"), "{stderr}");
     assert!(stderr.contains("issues/new?template=unsupported-api.yml"));
+    // The same asset hook is linked by two keys. Verify lexical order,
+    // deduplication, and that its own failure prevents the Boot hook.
+    let helper = fs::read_to_string(root.join("rejected/src/bin/ultrafast-preflight.rs")).unwrap();
+    assert_eq!(helper.matches("host_boot_fixture::check_assets").count(), 1);
+    assert!(helper.contains("&[host_boot_fixture::check_assets, host_boot_fixture::preflight]"));
+    fs::write(&asset, [0]).unwrap();
+    checked(
+        java("jar")
+            .args(["--create", "--file"])
+            .arg(&jar)
+            .arg("-C")
+            .arg(&jar_root)
+            .arg("."),
+    );
+    let bad_asset = compile("bad-asset").output().unwrap();
+    assert!(!bad_asset.status.success());
+    let bad_asset = String::from_utf8_lossy(&bad_asset.stderr);
+    assert!(
+        bad_asset.contains("UF0100 unsupported fixture WebJar bytes changed"),
+        "{bad_asset}"
+    );
+    assert!(
+        !bad_asset.contains("spring.main.banner-mode must be"),
+        "{bad_asset}"
+    );
+    fs::write(&asset, [0xff, 0, 1, 0x0d, 0x0a]).unwrap();
+    checked(
+        java("jar")
+            .args(["--create", "--file"])
+            .arg(&jar)
+            .arg("-C")
+            .arg(&jar_root)
+            .arg("."),
+    );
     fs::write(&properties, "spring.main.banner-mode=off\n").unwrap();
     let success = checked(&mut compile("native"));
     let executable = String::from_utf8(success.stdout).unwrap();

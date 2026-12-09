@@ -154,6 +154,16 @@ pub struct AppMetadata {
     pub classes: &'static [ClassMetadata],
     pub classpath: &'static [ClasspathClass],
     pub resources: &'static [PackedResource],
+    pub boot_calls: &'static [BootCall],
+}
+
+/// A statically selected call to the linked Boot startup adapter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BootCall {
+    pub member: MemberId<'static>,
+    pub primary: &'static str,
+    pub file: &'static str,
+    pub line: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -5,6 +5,7 @@ kind = "type"
 symbol = "oracle.BootLib"
 crate = "host-boot-fixture"
 rust = "host_boot_fixture::setup"
+preflight = "host_boot_fixture::check_assets"
 
 [[mapping]]
 kind = "method"
@@ -14,3 +15,12 @@ static = true
 crate = "host-boot-fixture"
 rust = "host_boot_fixture::run"
 preflight = "host_boot_fixture::preflight"
+
+[[mapping]]
+kind = "method"
+symbol = "oracle.BootLib#assetSize()"
+descriptor = "()I"
+static = true
+crate = "host-boot-fixture"
+rust = "host_boot_fixture::run"
+preflight = "host_boot_fixture::check_assets"

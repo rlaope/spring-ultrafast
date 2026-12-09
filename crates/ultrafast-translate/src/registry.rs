@@ -281,9 +281,7 @@ impl Registry {
                     && (key.kind != Kind::Annotation
                         || entry.retention.as_deref() != Some("RUNTIME"))
                 || entry.preflight.as_deref().is_some_and(|hook| {
-                    key.kind != Kind::Method
-                        || !entry.is_static
-                        || !rust_path(hook)
+                    !rust_path(hook)
                         || entry.package.as_deref().is_none_or(|package| {
                             !hook.starts_with(&format!("{}::", package.replace('-', "_")))
                         })

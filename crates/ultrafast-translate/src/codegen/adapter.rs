@@ -15,7 +15,7 @@ pub(super) struct Links<'a> {
     packages: BTreeMap<&'a str, (&'a CargoSource, BTreeSet<&'a str>)>,
     pub(super) methods: String,
     pub(super) setup: String,
-    pub(super) preflight: Option<&'a str>,
+    pub(super) preflight: BTreeSet<&'a str>,
 }
 
 impl<'a> Links<'a> {
@@ -34,9 +34,7 @@ impl<'a> Links<'a> {
                 if intrinsics::abi(registry, &builtins, &key) {
                     continue;
                 }
-                if key
-                    .symbol
-                    .starts_with("org.springframework.boot.SpringApplication#run(")
+                if key.symbol.starts_with(super::app_metadata::BOOT_RUN)
                     && mapping.preflight.is_none()
                 {
                     diagnostic
@@ -46,18 +44,7 @@ impl<'a> Links<'a> {
                     errors.push(diagnostic);
                     continue;
                 }
-                if let Some(hook) = mapping.preflight.as_deref()
-                    && out.preflight.is_some_and(|current| current != hook)
-                {
-                    diagnostic
-                        .what
-                        .push_str(" (conflicting application build preflight)");
-                    unlinked.insert(key);
-                    errors.push(diagnostic);
-                    continue;
-                }
                 if out.bind(registry, mapping) {
-                    out.preflight = out.preflight.or(mapping.preflight.as_deref());
                     if key.kind == Kind::Type {
                         mapped_types.insert(key.symbol.clone(), diagnostic);
                         add(&mut out.setup, format_args!("({})(h);\n", mapping.rust));
@@ -117,6 +104,7 @@ impl<'a> Links<'a> {
             .entry(package)
             .or_insert_with(|| (source, BTreeSet::new()));
         features.extend(mapping.feature.as_deref());
+        self.preflight.extend(mapping.preflight.as_deref());
         true
     }
 

@@ -231,6 +231,27 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
 }
 
 pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
+    for call in metadata.boot_calls {
+        let is_configuration = metadata.classes.iter().any(|class| {
+            class.name == call.primary
+                && matches!(class.origin, Origin::Source { .. })
+                && class
+                    .annotations
+                    .iter()
+                    .any(|site| site.name == BOOT_APP && site.retention == Retention::Runtime)
+        });
+        if !is_configuration {
+            return Err(unsupported(
+                "UF0001",
+                &format!(
+                    "{}#{}{} with primary {} (expected a translated @SpringBootApplication)",
+                    call.member.class, call.member.name, call.member.descriptor, call.primary
+                ),
+                call.file,
+                call.line,
+            ));
+        }
+    }
     let inputs = inputs(metadata)?;
     let source_error = |error: &dyn std::fmt::Display| {
         let what = error.to_string();

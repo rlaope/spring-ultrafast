@@ -184,7 +184,7 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         if !result.status.success() {
             let diagnostic = String::from_utf8_lossy(&result.stderr);
             return Err(io::Error::other(format!(
-                "Boot preflight failed ({}):\n{diagnostic}",
+                "Application preflight failed ({}):\n{diagnostic}",
                 result.status
             ))
             .into());
