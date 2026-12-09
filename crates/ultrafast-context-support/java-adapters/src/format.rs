@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use ultrafast_translate::runtime::{
     AppMetadata, ClassMetadata, Heap, JavaResult, MemberId, Origin, Value,
 };
+use ultrafast_translate::{Diagnostic, Kind};
 
 const FORMATTER: &str = "org.springframework.format.Formatter";
 const LOCALE: &str = "Ljava/util/Locale;";
@@ -59,20 +60,35 @@ impl FormatterPlan {
                 print: print.id,
             })
         });
-        let plan = plans.next().filter(|_| plans.next().is_none()).ok_or_else(|| {
-            located(class.origin, "Formatter<T> requires one concrete matching print/parse pair declared on the bean")
-        })?;
+        let plan = plans
+            .next()
+            .filter(|_| plans.next().is_none())
+            .ok_or_else(|| {
+                located(
+                    class.origin,
+                    FORMATTER,
+                    "requires one concrete matching print/parse pair declared on the bean",
+                )
+            })?;
         Ok(Some(plan))
     }
 }
 
-pub(crate) fn located(origin: Origin, message: &str) -> String {
+pub(crate) fn located(origin: Origin, symbol: &str, message: &str) -> String {
     let (file, line) = match origin {
         Origin::Source { file, line } => (file, line),
         Origin::Classpath { entry } => (entry, 1),
         Origin::Platform => ("<platform>", 1),
     };
-    format!("UF0001 unsupported {message} at {file}:{line}")
+    let diagnostic = Diagnostic {
+        what: symbol.to_owned(),
+        file: file.to_owned(),
+        line,
+        column: 1,
+        kind: Some(Kind::Type),
+        descriptor: None,
+    };
+    format!("{diagnostic}\n{message}")
 }
 
 /// Until Boot mounts the formatter registry, do not emit an app that would ignore it.
@@ -87,6 +103,7 @@ pub fn require_mount(metadata: &AppMetadata) -> Result<(), String> {
         FormatterPlan::from_class(class)?;
         return Err(located(
             class.origin,
+            FORMATTER,
             "translated Formatter bean without MVC conversion mount",
         ));
     }
@@ -154,5 +171,36 @@ impl Formatters {
             return Some(Ok(heap.string(Vec::new())));
         }
         Some(heap.app_invoke(plan.print, Some(*bean), &[value, locale]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FORMATTER, Origin, located};
+
+    #[test]
+    fn preflight_error_includes_the_symbol_and_prefilled_issue() {
+        let diagnostic = located(
+            Origin::Source {
+                file: "app/ChoiceFormatter.java",
+                line: 19,
+            },
+            FORMATTER,
+            "requires the MVC conversion mount",
+        );
+        let mut lines = diagnostic.lines();
+        assert_eq!(
+            lines.next(),
+            Some(
+                "UF0001 unsupported org.springframework.format.Formatter at app/ChoiceFormatter.java:19"
+            ),
+        );
+        let url = lines.next().unwrap();
+        assert!(url.starts_with(
+            "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml&"
+        ));
+        assert!(url.contains("&fqn=org.springframework.format.Formatter&uf-code=UF0001&"));
+        assert!(url.contains("app%2FChoiceFormatter.java%3A19%3A1"));
+        assert_eq!(lines.next(), Some("requires the MVC conversion mount"));
     }
 }

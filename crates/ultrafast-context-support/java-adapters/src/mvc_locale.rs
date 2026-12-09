@@ -146,7 +146,8 @@ pub fn configurer_callback(class: &ClassMetadata) -> Result<Option<MemberId<'sta
             | "configureApiVersioning" => {
                 return Err(located(
                     method.origin,
-                    "translated WebMvcConfigurer callback",
+                    CONFIGURER,
+                    "callback is not implemented by the translated servlet adapter",
                 ));
             }
             _ => {}
@@ -176,6 +177,7 @@ pub fn require_mount(metadata: &AppMetadata) -> Result<(), String> {
     }
     Err(located(
         origin,
+        CONFIGURER,
         "translated servlet locale/interceptors without MVC mount",
     ))
 }
