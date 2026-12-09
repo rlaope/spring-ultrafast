@@ -1,0 +1,71 @@
+    /** Delombok is an explicit build-time exception to the processor-free attribution pass. */
+    private static final class Lombok {
+        private static Position firstUse(List<Snapshot> sources) {
+            var scanner = new TreeScanner<Tree, Void>() {
+                @Override public Tree reduce(Tree a, Tree b) { return b == null ? a : b; }
+                @Override public Tree visitMemberSelect(MemberSelectTree tree, Void unused) {
+                    if (tree.getExpression() instanceof IdentifierTree id && id.getName().contentEquals("lombok")) {
+                        return tree;
+                    }
+                    return super.visitMemberSelect(tree, unused);
+                }
+            };
+            for (var source : sources) {
+                var use = scanner.scan(source.unit, null);
+                if (use != null) return source.position(source.positions.getStartPosition(source.unit, use));
+            }
+            return null;
+        }
+
+        private static Path jar(List<Path> classpath) throws IOException {
+            for (var entry : classpath) {
+                if (!Files.isRegularFile(entry) || !entry.toString().endsWith(".jar")) continue;
+                try (var archive = new java.util.jar.JarFile(entry.toFile())) {
+                    if (archive.getJarEntry("lombok/launch/Main.class") == null) continue;
+                    var manifest = archive.getManifest();
+                    if (manifest == null) continue;
+                    var attributes = manifest.getMainAttributes();
+                    if ("lombok.launch.Main".equals(attributes.getValue("Main-Class")) &&
+                            "lombok".equals(attributes.getValue("Automatic-Module-Name")) &&
+                            attributes.getValue("Class-Path") == null) return entry;
+                }
+            }
+            return null;
+        }
+
+        private static List<Path> expand(Path jar, Path root, List<Path> paths, List<Path> classpath,
+                                         Path output, DiagnosticCollector<JavaFileObject> diagnostics)
+                throws IOException, ReflectiveOperationException {
+            Files.createDirectory(output);
+            // Only the declared Lombok archive is executable. All other project dependencies
+            // go to Delombok's javac file manager; it installs only its own processor.
+            try (var loader = new java.net.URLClassLoader(new java.net.URL[]{jar.toUri().toURL()},
+                    UltrafastFrontend.class.getClassLoader())) {
+                var launcher = loader.loadClass("lombok.launch.Main");
+                var shadowLoader = launcher.getDeclaredMethod("getShadowClassLoader");
+                shadowLoader.setAccessible(true);
+                var api = ((ClassLoader) shadowLoader.invoke(null)).loadClass("lombok.delombok.Delombok");
+                var delombok = api.getConstructor().newInstance();
+                api.getMethod("setCharset", String.class).invoke(delombok, "UTF-8");
+                api.getMethod("setDisablePreview", boolean.class).invoke(delombok, true);
+                api.getMethod("setNoCopy", boolean.class).invoke(delombok, true);
+                api.getMethod("setOnlyChanged", boolean.class).invoke(delombok, true);
+                api.getMethod("setOutput", File.class).invoke(delombok, output.toFile());
+                api.getMethod("setSourcepath", String.class).invoke(delombok, output.toString());
+                api.getMethod("setClasspath", String.class).invoke(delombok,
+                        String.join(File.pathSeparator, classpath.stream().map(Path::toString).toList()));
+                api.getMethod("setDiagnosticsListener", DiagnosticListener.class).invoke(delombok, diagnostics);
+                // Suppress only source-level warning annotations and the nonreproducible header.
+                api.getMethod("setFormatPreferences", Map.class).invoke(delombok,
+                        Map.of("suppressWarnings", "skip", "generateDelombokComment", "skip"));
+                var add = api.getMethod("addFile", File.class, String.class);
+                for (var path : paths) add.invoke(delombok, root.toFile(), root.relativize(path).toString());
+                boolean success = (boolean) api.getMethod("delombok").invoke(delombok);
+                if (!success || hasErrors(diagnostics)) return null;
+            }
+            return paths.stream().map(path -> {
+                var expanded = output.resolve(root.relativize(path));
+                return Files.isRegularFile(expanded) ? expanded : path;
+            }).toList();
+        }
+    }

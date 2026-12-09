@@ -33,37 +33,71 @@ class UltrafastFrontend {
                 .filter(x -> !x.isEmpty()).map(Path::of).toList();
     }
 
+    private record Result(List<Map<String, Object>> units, List<Map<String, Object>> declarations) {}
+
     public static void main(String[] args) throws Exception {
-        Path root = Path.of(args[1]);
+        var errors = new ArrayList<Map<String, Object>>();
+        var result = analyze(Path.of(args[1]), paths(args[2]), paths(args[3]), args[0],
+                Path.of(args[2]).resolveSibling("delombok"), null, errors);
+        errors.forEach(error -> error.put("release", Integer.parseInt(args[0])));
+        var output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
+        json(output, errors.isEmpty() ? obj("program", obj("units", result.units, "declarations", result.declarations)) : obj("diagnostics", errors));
+        output.flush();
+    }
+
+    private static Result analyze(Path root, List<Path> inputs, List<Path> classpath,
+                                  String release, Path expandedRoot, Map<String, Snapshot> originals,
+                                  List<Map<String, Object>> errors) throws IOException {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
-        List<Map<String, Object>> errors = new ArrayList<>();
         List<Map<String, Object>> units = new ArrayList<>();
         List<Map<String, Object>> declarations = List.of();
         try (var files = compiler.getStandardFileManager(diagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {
-            files.setLocationFromPaths(StandardLocation.CLASS_PATH, paths(args[3]));
+            files.setLocationFromPaths(StandardLocation.CLASS_PATH, classpath);
             files.setLocationFromPaths(StandardLocation.SOURCE_PATH, List.of());
             var task = (JavacTask) compiler.getTask(null, files, diagnostics,
-                    List.of("--release", args[0], "-proc:none", "-implicit:none", "-parameters", "-Xmaxerrs", "1000"),
-                    null, files.getJavaFileObjectsFromPaths(paths(args[2])));
+                    List.of("--release", release, "-proc:none", "-implicit:none", "-parameters", "-Xmaxerrs", "1000"),
+                    null, files.getJavaFileObjectsFromPaths(inputs));
             List<Snapshot> sources = new ArrayList<>();
+            Map<JavaFileObject, Snapshot> snapshots = new IdentityHashMap<>();
             Trees trees = Trees.instance(task);
             for (var unit : task.parse()) {
-                sources.add(new Snapshot(root, unit, trees.getSourcePositions()));
+                var file = unit.getSourceFile();
+                boolean expanded = originals != null && Path.of(file.toUri()).startsWith(expandedRoot);
+                var path = relative(expanded ? expandedRoot : root, file);
+                var source = new Snapshot(path, unit, trees.getSourcePositions(), expanded ? originals.get(path) : null);
+                sources.add(source);
+                snapshots.put(file, source);
             }
-            if (diagnostics.getDiagnostics().stream().noneMatch(d -> d.getKind() == Diagnostic.Kind.ERROR)) {
+            var lombokUse = originals == null && !classpath.isEmpty() && !hasErrors(diagnostics) ? Lombok.firstUse(sources) : null;
+            if (lombokUse != null) {
+                Path jar = null;
+                try {
+                    jar = Lombok.jar(classpath);
+                    if (jar != null) {
+                        var expansionDiagnostics = new DiagnosticCollector<JavaFileObject>();
+                        var expanded = Lombok.expand(jar, root, inputs, classpath, expandedRoot, expansionDiagnostics);
+                        collectDiagnostics(root, Map.of(), expansionDiagnostics, errors);
+                        if (expanded == null && errors.isEmpty()) throw new IOException("Delombok returned failure");
+                        if (expanded != null && errors.isEmpty() && !expanded.equals(inputs)) {
+                            var before = new HashMap<String, Snapshot>();
+                            sources.forEach(source -> before.put(source.path, source));
+                            return analyze(root, expanded, classpath, release, expandedRoot, before, errors);
+                        }
+                    }
+                } catch (ReflectiveOperationException | IOException | LinkageError failure) {
+                    var cause = failure instanceof java.lang.reflect.InvocationTargetException target ? target.getCause() : failure;
+                    errors.add(obj("code", ATTRIBUTION, "what", "Lombok expansion" +
+                            (jar == null ? "" : " (" + jar.getFileName() + ")") + ": " + cause,
+                            "file", lombokUse.file, "line", lombokUse.line, "column", lombokUse.column));
+                }
+            }
+            if (errors.isEmpty() && !hasErrors(diagnostics)) {
                 for (var ignored : task.analyze()) { /* force all attribution */ }
             }
-            for (var diagnostic : diagnostics.getDiagnostics()) {
-                if (diagnostic.getKind() != Diagnostic.Kind.ERROR) continue;
-                var source = diagnostic.getSource();
-                errors.add(obj("code", ATTRIBUTION, "what", diagnostic.getMessage(Locale.ROOT),
-                        "file", source == null ? "<javac>" : relative(root, source),
-                        "line", Math.max(1, diagnostic.getLineNumber()),
-                        "column", Math.max(1, diagnostic.getColumnNumber())));
-            }
+            collectDiagnostics(root, snapshots, diagnostics, errors);
             if (errors.isEmpty()) {
-                var hir = new Hir(trees, task.getTypes(), task.getElements(), errors);
+                var hir = new Hir(trees, task.getTypes(), task.getElements(), errors, snapshots);
                 for (var source : sources) {
                     units.add(obj("path", source.path, "package", source.unit.getPackageName() == null ? "" :
                             source.unit.getPackageName().toString(), "tree", hir.unit(source)));
@@ -75,11 +109,29 @@ class UltrafastFrontend {
         } catch (IllegalArgumentException error) {
             errors.add(obj("code", ATTRIBUTION, "what", error.getMessage(), "file", "<javac>", "line", 1, "column", 1));
         }
-        errors.forEach(error -> error.put("release", Integer.parseInt(args[0])));
-        var output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
-        json(output, errors.isEmpty() ? obj("program", obj("units", units, "declarations", declarations)) : obj("diagnostics", errors));
-        output.flush();
+        return new Result(units, declarations);
     }
+
+    private static boolean hasErrors(DiagnosticCollector<JavaFileObject> diagnostics) {
+        return diagnostics.getDiagnostics().stream().anyMatch(d -> d.getKind() == Diagnostic.Kind.ERROR);
+    }
+
+    private static void collectDiagnostics(Path root, Map<JavaFileObject, Snapshot> sources,
+                                           DiagnosticCollector<JavaFileObject> diagnostics,
+                                           List<Map<String, Object>> errors) {
+        for (var diagnostic : diagnostics.getDiagnostics()) {
+            if (diagnostic.getKind() != Diagnostic.Kind.ERROR) continue;
+            var file = diagnostic.getSource();
+            var source = sources.get(file);
+            var position = source != null && source.original != null ? source.position(diagnostic.getPosition()) : null;
+            errors.add(obj("code", ATTRIBUTION, "what", diagnostic.getMessage(Locale.ROOT),
+                    "file", source != null ? source.path : file == null ? "<javac>" : relative(root, file),
+                    "line", position != null ? position.line : Math.max(1, diagnostic.getLineNumber()),
+                    "column", position != null ? position.column : Math.max(1, diagnostic.getColumnNumber())));
+        }
+    }
+
+    /* ULTRAFAST_LOMBOK */
 
     private static String relative(Path root, JavaFileObject file) {
         return root.relativize(Path.of(file.toUri())).toString().replace(File.separatorChar, '/');
@@ -88,6 +140,7 @@ class UltrafastFrontend {
     private record Edge(String role, Ast child) {}
     private record Ast(Tree tree, TreePath path, int start, int end, List<Edge> children,
                        Map<String, String> properties) {}
+    private record Position(String file, int start, int end, long line, long column) {}
 
     /** Preserve source syntax before javac inserts implicit constructors, casts and var trees. */
     private static final class Snapshot {
@@ -96,11 +149,14 @@ class UltrafastFrontend {
         final Ast ast;
         final int[] utf8;
         final SourcePositions positions;
+        final Snapshot original;
+        final Map<Tree, Ast> origins = new IdentityHashMap<>();
 
-        Snapshot(Path root, CompilationUnitTree unit, SourcePositions positions) throws IOException {
+        Snapshot(String path, CompilationUnitTree unit, SourcePositions positions, Snapshot original) throws IOException {
             this.unit = unit;
             this.positions = positions;
-            this.path = relative(root, unit.getSourceFile());
+            this.path = path;
+            this.original = original;
             CharSequence source = unit.getSourceFile().getCharContent(false);
             utf8 = new int[source.length() + 1];
             for (int i = 0, bytes = 0; i < source.length();) {
@@ -113,6 +169,67 @@ class UltrafastFrontend {
                 utf8[i] = bytes;
             }
             ast = snapshot(new TreePath(unit));
+            if (original != null) match(ast, original.ast, original.ast);
+        }
+
+        private record ChildKey(String role, Tree.Kind kind, String name) {
+            ChildKey(Edge edge) { this(edge.role, edge.child.tree.getKind(), key(edge.child.tree)); }
+
+            private static String key(Tree tree) {
+                if (tree instanceof ClassTree cls) return cls.getSimpleName().toString();
+                if (tree instanceof MethodTree method) {
+                    return method.getName() + "(" + String.join(",", method.getParameters().stream()
+                            .map(parameter -> String.valueOf(parameter.getType())).toList()) + ")";
+                }
+                if (tree instanceof VariableTree variable) return variable.getName().toString();
+                if (tree instanceof BlockTree) return "";
+                if (tree instanceof ModifiersTree) return "";
+                if (tree instanceof TryTree) return "";
+                if (tree instanceof CatchTree catcher) return catcher.getParameter().getName().toString();
+                return tree.toString();
+            }
+        }
+
+        // Delombok reformats changed units. Match syntax within the same source declaration,
+        // not by text or a fixed line offset across the file. New syntax points at its nearest
+        // surviving ancestor (typically the annotated class, field, or method).
+        private void match(Ast expanded, Ast before, Ast anchor) {
+            var origin = before == null ? anchor : before;
+            origins.put(expanded.tree, origin);
+            var candidates = new HashMap<ChildKey, ArrayDeque<Ast>>();
+            if (before != null) {
+                for (var edge : before.children) {
+                    candidates.computeIfAbsent(new ChildKey(edge), unused -> new ArrayDeque<>()).add(edge.child);
+                }
+            }
+            for (var edge : expanded.children) {
+                var queue = before == null ? null : candidates.get(new ChildKey(edge));
+                match(edge.child, queue == null ? null : queue.pollFirst(), origin);
+            }
+        }
+
+        Position position(Ast node) {
+            var source = original == null ? this : original;
+            var origin = origins.getOrDefault(node.tree, node);
+            var map = source.unit.getLineMap();
+            return new Position(path, source.utf8[origin.start], source.utf8[origin.end],
+                    map.getLineNumber(origin.start), map.getColumnNumber(origin.start));
+        }
+
+        Position position(long offset) {
+            var node = ast;
+            if (offset >= 0) {
+                outer: while (true) {
+                    for (var edge : node.children) {
+                        if (edge.child.start <= offset && offset < edge.child.end) {
+                            node = edge.child;
+                            continue outer;
+                        }
+                    }
+                    break;
+                }
+            }
+            return position(node);
         }
 
         private Ast snapshot(TreePath path) {
@@ -176,12 +293,15 @@ class UltrafastFrontend {
         final Elements elements;
         final List<Map<String, Object>> errors;
         final Map<String, TypeElement> observed = new TreeMap<>();
+        final Map<JavaFileObject, Snapshot> sources;
 
-        Hir(Trees trees, Types types, Elements elements, List<Map<String, Object>> errors) {
+        Hir(Trees trees, Types types, Elements elements, List<Map<String, Object>> errors,
+            Map<JavaFileObject, Snapshot> sources) {
             this.trees = trees;
             this.types = types;
             this.elements = elements;
             this.errors = errors;
+            this.sources = sources;
         }
 
         Map<String, Object> unit(Snapshot source) { return node(source, source.ast, false); }
@@ -228,8 +348,9 @@ class UltrafastFrontend {
                             "owner", owner.toString(), "declaration_type", type == null ? null : type.toString());
                 }
             }
-            long line = source.unit.getLineMap().getLineNumber(ast.start);
-            long column = source.unit.getLineMap().getColumnNumber(ast.start);
+            var position = source.position(ast);
+            long line = position.line;
+            long column = position.column;
             if (reference && symbol == null && alternatives.isEmpty()) {
                 errors.add(obj("code", BINDING, "what", "unbound Java " + kind + " " + tree,
                         "file", source.path, "line", line, "column", column));
@@ -238,7 +359,7 @@ class UltrafastFrontend {
             for (var edge : ast.children) {
                 children.add(obj("role", edge.role, "node", node(source, edge.child, inImport)));
             }
-            return obj("kind", kind, "span", obj("start", source.utf8[ast.start], "end", source.utf8[ast.end],
+            return obj("kind", kind, "span", obj("start", position.start, "end", position.end,
                             "line", line, "column", column), "name", name,
                     "ty", usable(type) ? type.toString() : null, "erased_type", erased(type),
                     "symbol", symbol, "alternatives", alternatives.isEmpty() ? null : alternatives,

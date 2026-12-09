@@ -15,6 +15,7 @@ use serde::Deserialize;
 
 const BRIDGE: &str = include_str!("../bridge/UltrafastFrontend.java");
 const METADATA: &str = include_str!("../bridge/UltrafastMetadata.java.in");
+const LOMBOK: &str = include_str!("../bridge/UltrafastLombok.java.in");
 const ISSUE: &str =
     "https://github.com/rlaope/spring-ultrafast/issues/new?template=unsupported-api.yml";
 
@@ -177,7 +178,9 @@ impl Frontend {
         let bridge = directory.path().join("UltrafastFrontend.java");
         fs::write(
             &bridge,
-            BRIDGE.replace("/* ULTRAFAST_METADATA */", METADATA),
+            BRIDGE
+                .replace("/* ULTRAFAST_METADATA */", METADATA)
+                .replace("/* ULTRAFAST_LOMBOK */", LOMBOK),
         )?;
         let paths = directory.path().join("inputs");
         write_paths(&paths, canonical_sources.iter().map(PathBuf::as_path))?;
