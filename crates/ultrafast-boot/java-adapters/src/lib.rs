@@ -23,6 +23,7 @@ use ultrafast_boot::{
 use ultrafast_context::{
     ApplicationContext, BeanDefinition, DefaultListableBeanFactory, StandardEnvironment,
 };
+use ultrafast_data_host::repository;
 use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, Heap, JavaResult, Origin,
     PackedResource, Retention, Value,
@@ -91,6 +92,7 @@ struct Inputs {
     primary: &'static ClassMetadata,
     annotation: &'static AnnotationSite,
     beans: beans::Beans,
+    repositories: repository::Plan,
     servlet: Option<servlet::Routes>,
     jdbc: bool,
     banner_origin: Option<(&'static PackedResource, usize)>,
@@ -150,7 +152,8 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             "primary configuration requires a top-level non-final class with a no-argument constructor",
         ));
     }
-    let beans = beans::Beans::plan(metadata, primary)?;
+    let repositories = repository::Plan::build(metadata, primary)?;
+    let beans = beans::Beans::plan(metadata, primary, &repositories)?;
     let has_class = |binary_name| {
         metadata
             .classpath
@@ -185,6 +188,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             site.retention == Retention::Runtime
                 && site.name != BOOT_APP
                 && !beans.handles(site)
+                && !repositories.handles(site)
                 && !route_sites.contains(&(site.target, site.name))
                 && (site.name.starts_with("org.springframework.")
                     || site.name.starts_with("jakarta."))
@@ -200,7 +204,6 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
             class.binary_name,
             "org.springframework.web.reactive.DispatcherHandler"
                 | "org.springframework.security.config.annotation.web.configuration.WebSecurityConfiguration"
-                | "org.springframework.data.jpa.repository.JpaRepository"
                 | "org.springframework.boot.actuate.endpoint.EndpointId"
         )
     }) {
@@ -259,6 +262,12 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
                 .origin(file, line),
         );
     let (plan, jdbc) = jdbc::add_jdbc(plan, metadata, annotation)?;
+    if has_class(repository::JPA) && (repositories.is_empty() || !jdbc) {
+        return Err(unsupported_site(
+            annotation,
+            "translated Spring Data JPA requires a translated repository and Boot's H2 JDBC DataSource",
+        ));
+    }
     let plan = if servlet.as_ref().is_some_and(servlet::Routes::has_views) {
         if !ultrafast_thymeleaf::spring::REQUIRED_CLASSES
             .into_iter()
@@ -277,6 +286,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         primary,
         annotation,
         beans,
+        repositories,
         servlet,
         jdbc,
         banner_origin,
@@ -290,6 +300,7 @@ fn validate_environment(
     servlet: bool,
     jdbc: bool,
     thymeleaf: bool,
+    jpa: bool,
     env: &StandardEnvironment,
 ) -> Result<(), String> {
     let setting_error = |what: &str| unsupported_site(annotation, what);
@@ -322,6 +333,19 @@ fn validate_environment(
                     "{key} must be an H2 in-memory JDBC URL"
                 )));
             }
+        }
+    }
+    if jpa {
+        let ddl = env
+            .get_property_or("spring.jpa.hibernate.ddl-auto", "")
+            .map_err(|e| setting_error(&e.to_string()))?;
+        let open = env
+            .get_property_as_or("spring.jpa.open-in-view", true)
+            .map_err(|e| setting_error(&e.to_string()))?;
+        if ddl != "none" || open {
+            return Err(setting_error(
+                "translated JPA requires spring.jpa.hibernate.ddl-auto=none and spring.jpa.open-in-view=false",
+            ));
         }
     }
     for key in [
@@ -385,6 +409,7 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
             .servlet
             .as_ref()
             .is_some_and(servlet::Routes::has_views),
+        !inputs.repositories.is_empty(),
         &env,
     )?;
     let factory = DefaultListableBeanFactory::new();
@@ -504,6 +529,7 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             .servlet
             .as_ref()
             .is_some_and(servlet::Routes::has_views),
+        !inputs.repositories.is_empty(),
         &active_env,
     )
     .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
@@ -518,7 +544,11 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             "translated Boot banner mode must be off",
         ));
     }
-    let beans = inputs.beans.create(heap, &active_env)?;
+    let mut beans = if inputs.repositories.is_empty() {
+        inputs.beans.create(heap, &active_env, BTreeMap::new())?
+    } else {
+        BTreeMap::new()
+    };
     let context_beans = beans.clone();
     let app = SpringApplication::new(inputs.plan)
         .environment(environment)
@@ -545,6 +575,42 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     .map_err(|error| {
         heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
     })?;
+    if !inputs.repositories.is_empty() {
+        let initialize = |heap: &mut Heap| -> JavaResult<_> {
+            let source = context
+                .get_bean::<repository::DataSource>()
+                .map_err(|error| {
+                    heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
+                })?;
+            let handle = runtime
+                .as_ref()
+                .map(BlockingRuntime::handle)
+                .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?;
+            let repositories = inputs.repositories.install(heap, &source, handle)?;
+            let beans = inputs.beans.create(heap, &active_env, repositories)?;
+            for (name, &bean) in &beans {
+                context
+                    .bean_factory()
+                    .register_singleton(name, Arc::new(bean))
+                    .map_err(|error| {
+                        heap.throw_with_message(
+                            "java.lang.IllegalStateException",
+                            &error.to_string(),
+                        )
+                    })?;
+            }
+            Ok(beans)
+        };
+        beans = match initialize(heap) {
+            Ok(beans) => beans,
+            Err(thrown) => {
+                if let Some(runtime) = &runtime {
+                    runtime.block_on(context.close_async());
+                }
+                return Err(thrown);
+            }
+        };
+    }
     let servlet = inputs
         .servlet
         .map(|routes| BoundServlet::bind(&active_env).map(|bound| (bound, routes)))

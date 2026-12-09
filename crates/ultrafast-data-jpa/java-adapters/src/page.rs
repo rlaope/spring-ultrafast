@@ -156,6 +156,7 @@ pub fn page_type(heap: &mut Heap) {
     list::array_list_type(heap);
     let methods: &[(&str, VirtualAdapter)] = &[
         ("getTotalElements()", total_elements),
+        ("getNumberOfElements()", number_of_elements),
         ("getTotalPages()", total_pages),
         ("getContent()", content),
         ("iterator()", page_iterator),
@@ -272,6 +273,28 @@ pub fn empty(heap: &mut Heap, _: &[Value]) -> JavaResult {
         },
     )?;
     Ok(receiver)
+}
+
+pub(crate) fn page_from_values(
+    heap: &mut Heap,
+    values: &[Value],
+    pageable: Value,
+    total: i64,
+) -> JavaResult {
+    page_type(heap);
+    let content = new_list(heap)?;
+    for &value in values {
+        heap.invoke_virtual(content, "add(java.lang.Object)", &[value])?;
+    }
+    let count = i32::try_from(values.len()).map_err(|_| heap.throw("java.lang.VerifyError"))?;
+    let chunk = state(heap, content, count, pageable, total)?;
+    let reference = heap.object(IMPL, &[]);
+    heap.set_native(reference, chunk)?;
+    Ok(reference)
+}
+
+pub fn number_of_elements(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    Ok(Value::Int(heap.native_mut::<Chunk>(receiver)?.count))
 }
 
 pub fn total_elements(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {

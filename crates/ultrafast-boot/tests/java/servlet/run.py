@@ -61,6 +61,17 @@ def main():
             Case("different query does not consume flash", "/probe/model/notice?once=no"),
             Case("redirect target consumes flash", "/probe/model/notice?once=yes", witness="2024-02-29"),
             Case("flash is not replayed", "/probe/model/notice?once=yes"),
+            Case("repository found", "/probe/repo/find/1", witness="Apple"),
+            Case("repository absent", "/probe/repo/find/99", witness="absent"),
+            Case("JPQL scalar", "/probe/repo/label/2", witness="label=Apricot"),
+            Case("derived page", "/probe/repo/starts?prefix=Ap&page=0", witness="2:1"),
+            Case("outside derived page", "/probe/repo/starts?prefix=Ap&page=2", witness="2:0"),
+            Case("case-sensitive prefix", "/probe/repo/starts?prefix=ap&page=0", witness="0:0"),
+            Case("literal LIKE wildcard", "/probe/repo/starts?prefix=%25&page=0", witness="0:0"),
+            Case("save assigned key", "/probe/repo/store/10", witness="true:Cherry", form={"label": "Cherry"}),
+            Case("read back assigned key", "/probe/repo/find/10", witness="Cherry"),
+            Case("update assigned key", "/probe/repo/store/10", witness="true:Berry", form={"label": "Berry"}),
+            Case("read updated key", "/probe/repo/label/10", witness="label=Berry"),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
             cookies = {}

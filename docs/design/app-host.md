@@ -310,8 +310,14 @@ same object. `BindingResult` and invalid submitted values are supplied to the
 Spring dialect; failures are neither written to storage nor replaced by null.
 A redirect's flash values stay heap-local and are matched and consumed once
 by session, target path and target query. The transport applies the servlet
-context prefix once. The standalone HTTP golden does not establish
-transaction or repository support.
+context prefix once. The repository plan registers one runtime proxy per
+scanned interface and validates field, table, id and query metadata before
+build. The Boot-owned H2 pool is ready before repository injection. A
+translated request enters a blocking region for JDBC work, avoiding a nested
+async executor; the serialized application still owns every Java reference.
+JPQL and PartTree produce bound SQL, and rows hydrate declared fields on
+that same heap. The standalone HTTP golden proves repository read, save,
+update and page results; transaction and cache advice have a separate gate.
 
 `SpelObject`/live getters use the existing generated property bridge; a
 conversion to JSON is not a substitute for the live Java object.

@@ -1,0 +1,36 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.data.jpa.repository.JpaRepository"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::repository_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.repository.CrudRepository#findById(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/util/Optional;"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::find_by_id"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.repository.CrudRepository#save(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::repository::save"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.data.domain.Slice#getNumberOfElements()"
+descriptor = "()I"
+crate = "ultrafast-data-host"
+rust = "ultrafast_data_host::number_of_elements"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.data.jpa.repository.Query"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"

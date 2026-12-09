@@ -276,6 +276,10 @@ impl BlockingRuntime {
         ))
     }
 
+    pub fn handle(&self) -> tokio::runtime::Handle {
+        self.0.handle().clone()
+    }
+
     pub fn block_on<F: Future>(&self, future: F) -> F::Output {
         self.0.block_on(future)
     }

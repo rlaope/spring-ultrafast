@@ -108,14 +108,25 @@ struct Bean {
 #[derive(Default)]
 pub(super) struct Beans {
     definitions: BTreeMap<String, Bean>,
+    repositories: BTreeMap<String, String>,
     controllers: BTreeMap<String, &'static ClassMetadata>,
     order: Vec<String>,
     sites: BTreeSet<(&'static str, &'static str)>,
 }
 
 impl Beans {
-    pub fn plan(metadata: &AppMetadata, primary: &'static ClassMetadata) -> Result<Self, String> {
-        let mut beans = Self::default();
+    pub fn plan(
+        metadata: &AppMetadata,
+        primary: &'static ClassMetadata,
+        repositories: &ultrafast_data_host::repository::Plan,
+    ) -> Result<Self, String> {
+        let mut beans = Self {
+            repositories: repositories
+                .names()
+                .map(|(name, ty)| (name.into(), ty))
+                .collect(),
+            ..Self::default()
+        };
         let package = primary.name.rsplit_once('.').map(|(p, _)| p);
         let enable = site(primary.annotations, ENABLE_PROPERTIES);
         let mut properties = BTreeSet::new();
@@ -232,7 +243,7 @@ impl Beans {
     }
 
     fn insert(&mut self, bean: Bean) -> Result<(), String> {
-        if self.definitions.contains_key(&bean.name) {
+        if self.definitions.contains_key(&bean.name) || self.repositories.contains_key(&bean.name) {
             return Err(diagnostic(
                 bean.method.origin,
                 &format!("duplicate translated bean {}", bean.name),
@@ -379,6 +390,9 @@ impl Beans {
 
     fn link(&mut self) -> Result<(), String> {
         let mut by_type = BTreeMap::<String, Vec<String>>::new();
+        for (name, ty) in &self.repositories {
+            by_type.entry(ty.clone()).or_default().push(name.clone());
+        }
         for bean in self.definitions.values() {
             by_type
                 .entry(bean.ty.clone())
@@ -398,8 +412,8 @@ impl Beans {
                 }
             }
         }
-        let mut ready = BTreeSet::new();
-        while ready.len() != self.definitions.len() {
+        let mut ready = self.repositories.keys().cloned().collect::<BTreeSet<_>>();
+        while self.order.len() != self.definitions.len() {
             let mut progressed = false;
             for (name, bean) in &self.definitions {
                 if !ready.contains(name)
@@ -436,15 +450,18 @@ impl Beans {
     }
 
     pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.order.iter().map(String::as_str)
+        self.order
+            .iter()
+            .chain(self.repositories.keys())
+            .map(String::as_str)
     }
 
     pub fn create(
         &self,
         heap: &mut Heap,
         env: &StandardEnvironment,
+        mut values: BTreeMap<String, Value>,
     ) -> JavaResult<BTreeMap<String, Value>> {
-        let mut values = BTreeMap::new();
         for name in &self.order {
             let bean = &self.definitions[name];
             let args = bean

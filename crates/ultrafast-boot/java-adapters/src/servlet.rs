@@ -339,108 +339,112 @@ impl Routes {
                     let resolver = resolver.clone();
                     let form = form.clone();
                     Box::pin(async move {
-                        let mut execution = execution.lock().map_err(|_| {
-                            std::io::Error::other("translated application heap poisoned")
-                        })?;
-                        let Execution {
-                            host: owner,
-                            sessions,
-                        } = &mut *execution;
-                        let host = owner.as_mut().ok_or_else(|| {
-                            std::io::Error::other("missing translated application heap")
-                        })?;
-                        let model = if matches!(response, Return::View { .. }) {
-                            views::new_model(host.heap())
-                                .map_err(|thrown| handler_error(host.heap(), thrown))?
-                        } else {
-                            Value::Null
-                        };
-                        let flash = sessions.consume(&invocation.request);
-                        if model != Value::Null {
-                            views::merge(host.heap(), model, flash)
-                                .map_err(|thrown| handler_error(host.heap(), thrown))?;
-                        }
-                        let redirect = if arguments
-                            .iter()
-                            .any(|arg| matches!(arg, RouteArgument::Redirect))
-                        {
-                            flash::new_redirect(host.heap())
-                                .map_err(|thrown| handler_error(host.heap(), thrown))?
-                        } else {
-                            Value::Null
-                        };
-                        let form_values = if let Some(form) = &form {
-                            match form.resolve(host.heap(), receiver, &invocation.request) {
-                                Ok((value, errors)) => {
-                                    views::put(host.heap(), model, form.name.clone(), value)
-                                        .map_err(|thrown| handler_error(host.heap(), thrown))?;
-                                    if form.errors.is_none()
-                                        && forms::has_errors(host.heap(), errors, &[])
-                                            .map_err(|thrown| handler_error(host.heap(), thrown))?
-                                            == Value::Boolean(true)
-                                    {
-                                        return Err(
-                                            ultrafast_boot::web::mvc::MvcError::TypeMismatch {
-                                                name: form.name.clone(),
-                                                value: "invalid model attribute".into(),
-                                            }
-                                            .into(),
+                        tokio::task::block_in_place(move || {
+                            let mut execution = execution.lock().map_err(|_| {
+                                std::io::Error::other("translated application heap poisoned")
+                            })?;
+                            let Execution {
+                                host: owner,
+                                sessions,
+                            } = &mut *execution;
+                            let host = owner.as_mut().ok_or_else(|| {
+                                std::io::Error::other("missing translated application heap")
+                            })?;
+                            let model = if matches!(response, Return::View { .. }) {
+                                views::new_model(host.heap())
+                                    .map_err(|thrown| handler_error(host.heap(), thrown))?
+                            } else {
+                                Value::Null
+                            };
+                            let flash = sessions.consume(&invocation.request);
+                            if model != Value::Null {
+                                views::merge(host.heap(), model, flash)
+                                    .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                            }
+                            let redirect = if arguments
+                                .iter()
+                                .any(|arg| matches!(arg, RouteArgument::Redirect))
+                            {
+                                flash::new_redirect(host.heap())
+                                    .map_err(|thrown| handler_error(host.heap(), thrown))?
+                            } else {
+                                Value::Null
+                            };
+                            let form_values = if let Some(form) = &form {
+                                match form.resolve(host.heap(), receiver, &invocation.request) {
+                                    Ok((value, errors)) => {
+                                        views::put(host.heap(), model, form.name.clone(), value)
+                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                        if form.errors.is_none()
+                                            && forms::has_errors(host.heap(), errors, &[]).map_err(
+                                                |thrown| handler_error(host.heap(), thrown),
+                                            )? == Value::Boolean(true)
+                                        {
+                                            return Err(
+                                                ultrafast_boot::web::mvc::MvcError::TypeMismatch {
+                                                    name: form.name.clone(),
+                                                    value: "invalid model attribute".into(),
+                                                }
+                                                .into(),
+                                            );
+                                        }
+                                        (value, errors)
+                                    }
+                                    Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                                }
+                            } else {
+                                (Value::Null, Value::Null)
+                            };
+                            let args = arguments
+                                .iter()
+                                .map(|arg| match arg {
+                                    RouteArgument::Named(arg) => arg
+                                        .resolve(&invocation)
+                                        .map(|value| value.in_heap(host.heap())),
+                                    RouteArgument::Model => Ok(model),
+                                    RouteArgument::Form => Ok(form_values.0),
+                                    RouteArgument::Errors => Ok(form_values.1),
+                                    RouteArgument::Redirect => Ok(redirect),
+                                })
+                                .collect::<Result<Vec<_>, _>>()?;
+                            let value = match host.invoke(member, Some(receiver), &args) {
+                                Ok(value) => value,
+                                Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                            };
+                            match response {
+                                Return::Body(response) => response.reply(host.heap(), value),
+                                Return::View { model_and_view } => {
+                                    let mut render = views::Render::extract(
+                                        host.heap(),
+                                        model,
+                                        value,
+                                        model_and_view,
+                                    )
+                                    .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                    if let Some(target) = render.name.strip_prefix("redirect:") {
+                                        let outgoing = flash::take(host.heap(), redirect)
+                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                        return sessions.redirect(
+                                            target,
+                                            outgoing,
+                                            &invocation.request,
                                         );
                                     }
-                                    (value, errors)
+                                    let resolver = resolver.as_deref().ok_or_else(|| {
+                                        std::io::Error::other("missing Thymeleaf view resolver")
+                                    })?;
+                                    if let Some(form) = &form {
+                                        let binding =
+                                            forms::binding_copy(host.heap(), form_values.1)
+                                                .map_err(|thrown| {
+                                                    handler_error(host.heap(), thrown)
+                                                })?;
+                                        render.binding = Some((form.name.clone(), binding));
+                                    }
+                                    render.reply(owner, resolver, &invocation.request)
                                 }
-                                Err(thrown) => return advice.resolve(host.as_mut(), thrown),
                             }
-                        } else {
-                            (Value::Null, Value::Null)
-                        };
-                        let args = arguments
-                            .iter()
-                            .map(|arg| match arg {
-                                RouteArgument::Named(arg) => arg
-                                    .resolve(&invocation)
-                                    .map(|value| value.in_heap(host.heap())),
-                                RouteArgument::Model => Ok(model),
-                                RouteArgument::Form => Ok(form_values.0),
-                                RouteArgument::Errors => Ok(form_values.1),
-                                RouteArgument::Redirect => Ok(redirect),
-                            })
-                            .collect::<Result<Vec<_>, _>>()?;
-                        let value = match host.invoke(member, Some(receiver), &args) {
-                            Ok(value) => value,
-                            Err(thrown) => return advice.resolve(host.as_mut(), thrown),
-                        };
-                        match response {
-                            Return::Body(response) => response.reply(host.heap(), value),
-                            Return::View { model_and_view } => {
-                                let mut render = views::Render::extract(
-                                    host.heap(),
-                                    model,
-                                    value,
-                                    model_and_view,
-                                )
-                                .map_err(|thrown| handler_error(host.heap(), thrown))?;
-                                if let Some(target) = render.name.strip_prefix("redirect:") {
-                                    let outgoing = flash::take(host.heap(), redirect)
-                                        .map_err(|thrown| handler_error(host.heap(), thrown))?;
-                                    return sessions.redirect(
-                                        target,
-                                        outgoing,
-                                        &invocation.request,
-                                    );
-                                }
-                                let resolver = resolver.as_deref().ok_or_else(|| {
-                                    std::io::Error::other("missing Thymeleaf view resolver")
-                                })?;
-                                if let Some(form) = &form {
-                                    let binding =
-                                        forms::binding_copy(host.heap(), form_values.1)
-                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
-                                    render.binding = Some((form.name.clone(), binding));
-                                }
-                                render.reply(owner, resolver, &invocation.request)
-                            }
-                        }
+                        })
                     })
                 }),
             };

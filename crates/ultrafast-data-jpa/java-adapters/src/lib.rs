@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod page;
+pub mod repository;
 pub use page::*;
 
 use ultrafast_jdk::optional;

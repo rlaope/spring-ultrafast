@@ -89,7 +89,8 @@ impl Error {
     }
 }
 
-pub(crate) fn diagnostic(code: &str, what: &str, file: &str, line: usize) -> String {
+/// Format a source-located build diagnostic for an unsupported data query or repository.
+pub fn diagnostic(code: &str, what: &str, file: &str, line: usize) -> String {
     fn encode(input: &str) -> String {
         input
             .bytes()
