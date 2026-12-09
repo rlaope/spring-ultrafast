@@ -77,6 +77,34 @@ fn invalid(message: &str) -> DataAccessError {
     DataAccessError::InvalidDataAccessResourceUsage(message.into())
 }
 
+/// Decode query keys like SQLx's form-urlencoded parser. Do not inspect the fragment (or
+/// decode values here): pass the original URL to the driver for typed value validation.
+fn option_keys(target: &str) -> impl Iterator<Item = Option<String>> + '_ {
+    let target = target.split_once('#').map_or(target, |(base, _)| base);
+    target
+        .split_once('?')
+        .map(|(_, query)| query)
+        .into_iter()
+        .flat_map(|query| query.split('&').filter(|pair| !pair.is_empty()))
+        .map(|pair| {
+            let (key, _) = pair.split_once('=')?;
+            let mut input = key.bytes();
+            let mut decoded = Vec::with_capacity(key.len());
+            while let Some(byte) = input.next() {
+                decoded.push(match byte {
+                    b'+' => b' ',
+                    b'%' => {
+                        let upper = char::from(input.next()?).to_digit(16)? as u8;
+                        let lower = char::from(input.next()?).to_digit(16)? as u8;
+                        upper << 4 | lower
+                    }
+                    byte => byte,
+                });
+            }
+            String::from_utf8(decoded).ok()
+        })
+}
+
 impl FromStr for DatabaseUrl {
     type Err = DataAccessError;
 
@@ -180,28 +208,26 @@ impl DatabaseUrl {
                 "This DataSource API requires a MySQL or MariaDB URL",
             ));
         }
-        if let Some((_, query)) = self.target.split_once('?') {
-            for part in query.split('&') {
-                let key = part.split_once('=').map(|(k, _)| k);
-                if !matches!(
-                    key,
-                    Some(
-                        "ssl-mode"
-                            | "sslmode"
-                            | "ssl-ca"
-                            | "sslca"
-                            | "ssl-cert"
-                            | "sslcert"
-                            | "ssl-key"
-                            | "sslkey"
-                            | "charset"
-                            | "collation"
-                            | "socket"
-                            | "statement-cache-capacity"
-                    )
-                ) {
-                    return Err(invalid("Unsupported MySQL connection URL option"));
-                }
+        for key in option_keys(&self.target) {
+            let Some(key) = key else {
+                return Err(invalid("Invalid MySQL connection URL option"));
+            };
+            if !matches!(
+                key.as_str(),
+                "ssl-mode"
+                    | "sslmode"
+                    | "ssl-ca"
+                    | "sslca"
+                    | "ssl-cert"
+                    | "sslcert"
+                    | "ssl-key"
+                    | "sslkey"
+                    | "charset"
+                    | "collation"
+                    | "socket"
+                    | "statement-cache-capacity"
+            ) {
+                return Err(invalid("Unsupported MySQL connection URL option"));
             }
         }
         self.target
@@ -214,38 +240,37 @@ impl DatabaseUrl {
         if self.driver != DatabaseDriver::PostgreSql {
             return Err(invalid("This DataSource API requires a PostgreSQL URL"));
         }
-        if let Some((_, query)) = self.target.split_once('?') {
-            for part in query.split('&') {
-                let Some((key, _)) = part.split_once('=') else {
-                    return Err(invalid("Invalid PostgreSQL connection URL option"));
-                };
-                if !(matches!(
-                    key,
-                    "sslmode"
-                        | "ssl-mode"
-                        | "sslrootcert"
-                        | "ssl-root-cert"
-                        | "ssl-ca"
-                        | "sslcert"
-                        | "ssl-cert"
-                        | "sslkey"
-                        | "ssl-key"
-                        | "statement-cache-capacity"
-                        | "host"
-                        | "hostaddr"
-                        | "port"
-                        | "dbname"
-                        | "user"
-                        | "password"
-                        | "application_name"
-                        | "options"
-                ) || key
-                    .strip_prefix("options[")
-                    .and_then(|key| key.strip_suffix(']'))
-                    .is_some_and(|key| !key.is_empty()))
-                {
-                    return Err(invalid("Unsupported PostgreSQL connection URL option"));
-                }
+        for key in option_keys(&self.target) {
+            let Some(key) = key else {
+                return Err(invalid("Invalid PostgreSQL connection URL option"));
+            };
+            let key = key.as_str();
+            if !(matches!(
+                key,
+                "sslmode"
+                    | "ssl-mode"
+                    | "sslrootcert"
+                    | "ssl-root-cert"
+                    | "ssl-ca"
+                    | "sslcert"
+                    | "ssl-cert"
+                    | "sslkey"
+                    | "ssl-key"
+                    | "statement-cache-capacity"
+                    | "host"
+                    | "hostaddr"
+                    | "port"
+                    | "dbname"
+                    | "user"
+                    | "password"
+                    | "application_name"
+                    | "options"
+            ) || key
+                .strip_prefix("options[")
+                .and_then(|key| key.strip_suffix(']'))
+                .is_some_and(|key| !key.is_empty()))
+            {
+                return Err(invalid("Unsupported PostgreSQL connection URL option"));
             }
         }
         self.target
@@ -284,6 +309,23 @@ mod tests {
         let options = postgres.postgres_options().unwrap();
         assert_eq!(options.get_host(), "localhost");
         assert_eq!(options.get_database(), Some("pets"));
+    }
+
+    #[test]
+    fn validates_decoded_option_names_without_parsing_fragments_as_query_parameters() {
+        let pg: DatabaseUrl =
+            "postgres://localhost/db?options%5Bsearch_path%5D=petclinic#test?not_an_option=x"
+                .parse()
+                .unwrap();
+        assert!(pg.postgres_options().is_ok());
+        let pg: DatabaseUrl = "postgres://localhost/db?%75nknown=1".parse().unwrap();
+        assert!(pg.postgres_options().is_err());
+        let mysql: DatabaseUrl = "jdbc:mysql://localhost/db?%73sl-mode=DISABLED"
+            .parse()
+            .unwrap();
+        assert!(mysql.mysql_options().is_ok());
+        let mysql: DatabaseUrl = "jdbc:mysql://localhost/db?%75nknown=1".parse().unwrap();
+        assert!(mysql.mysql_options().is_err());
     }
 
     #[test]
