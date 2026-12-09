@@ -1,0 +1,14 @@
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#propertyValueEqualsFALSE"
+rust = "ultrafast-boot::boot_conditions::property_value_equals_false_ignoring_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#caseInsensitive"
+rust = "ultrafast-boot::boot_conditions::case_insensitive"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureAfter"
+rust = "ultrafast-boot::boot_conditions::by_auto_configure_after"
+status = "ported"

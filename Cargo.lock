@@ -3487,6 +3487,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-boot"
+version = "0.0.1"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "ultrafast-context",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "ultrafast-cli"
 version = "0.0.1"
 dependencies = [

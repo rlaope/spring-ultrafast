@@ -1,0 +1,4 @@
+[[test]]
+spring = "org.springframework.boot.context.config.ConfigDataEnvironmentTests#processAndApplySetsActiveProfilesAndProfileGroups"
+rust = "ultrafast-boot::boot_config::process_and_apply_sets_active_profiles_and_profile_groups"
+status = "ported"
