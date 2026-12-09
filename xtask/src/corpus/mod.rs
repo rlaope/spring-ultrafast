@@ -271,6 +271,10 @@ fn probe(app: &App, work: &Path, cli: Option<&Path>) -> Result<Row> {
         .prefix(&format!("{}-", app.id))
         .tempdir_in(work)?;
     let dir = scratch.path();
+    // Keep generated native inputs outside the pinned source tree. Upstream
+    // build checks (such as PetClinic's NoHttp lint) can scan the whole checkout.
+    let source = dir.join("source");
+    fs::create_dir(&source)?;
     let mut row = Row {
         app: app.clone(),
         status: Status::CheckoutError,
@@ -280,7 +284,7 @@ fn probe(app: &App, work: &Path, cli: Option<&Path>) -> Result<Row> {
         detail: None,
         smoke: smoke::Smoke::NotRun,
     };
-    let project = match checkout(app, dir) {
+    let project = match checkout(app, &source) {
         Ok(project) => project,
         Err(error) => {
             row.error(Status::CheckoutError, &error, dir);
