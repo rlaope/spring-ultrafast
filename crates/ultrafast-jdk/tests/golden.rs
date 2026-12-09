@@ -79,3 +79,8 @@ fn base64_matches_openjdk() {
 fn lang_matches_openjdk() {
     golden("LangProbe");
 }
+
+#[test]
+fn utf8_matches_openjdk() {
+    golden("CharsetProbe");
+}
