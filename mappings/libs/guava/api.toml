@@ -1,0 +1,123 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "com.google.common.base.Strings"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::strings_type"
+
+[[mapping]]
+kind = "type"
+symbol = "com.google.common.base.Preconditions"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::preconditions_type"
+
+[[mapping]]
+kind = "type"
+symbol = "com.google.common.base.MoreObjects"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::more_objects_type"
+
+[[mapping]]
+kind = "type"
+symbol = "com.google.common.primitives.Ints"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::ints_type"
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Strings#isNullOrEmpty(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::is_null_or_empty"
+descriptor = "(Ljava/lang/String;)Z"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Strings#nullToEmpty(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::null_to_empty"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Strings#emptyToNull(java.lang.String)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::empty_to_null"
+descriptor = "(Ljava/lang/String;)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Strings#repeat(java.lang.String,int)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::repeat"
+descriptor = "(Ljava/lang/String;I)Ljava/lang/String;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Strings#commonPrefix(java.lang.CharSequence,java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::common_prefix"
+descriptor = "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;"
+static = true
+typed_arguments = [{ index = 0, exact_type = "java.lang.String" }, { index = 1, exact_type = "java.lang.String" }]
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Strings#commonSuffix(java.lang.CharSequence,java.lang.CharSequence)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::common_suffix"
+descriptor = "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;"
+static = true
+typed_arguments = [{ index = 0, exact_type = "java.lang.String" }, { index = 1, exact_type = "java.lang.String" }]
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.MoreObjects#firstNonNull(java.lang.Object,java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::first_non_null"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Preconditions#checkArgument(boolean,java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::check_argument"
+descriptor = "(ZLjava/lang/Object;)V"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Preconditions#checkState(boolean,java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::check_state"
+descriptor = "(ZLjava/lang/Object;)V"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.base.Preconditions#checkNotNull(java.lang.Object)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::check_not_null"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.primitives.Ints#checkedCast(long)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::checked_cast"
+descriptor = "(J)I"
+static = true
+
+[[mapping]]
+kind = "method"
+symbol = "com.google.common.primitives.Ints#saturatedCast(long)"
+crate = "ultrafast-lib-adapters"
+rust = "ultrafast_lib_adapters::guava::saturated_cast"
+descriptor = "(J)I"
+static = true
