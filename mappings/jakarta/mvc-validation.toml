@@ -1,0 +1,25 @@
+version = 1
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.Valid"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.NotBlank"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.validation.constraints.Size"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::validation::annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"

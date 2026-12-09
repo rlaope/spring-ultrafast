@@ -49,11 +49,25 @@ def main():
             Case("view with ModelAndView", "/probe/model/map"),
             Case("view with Model", "/probe/model/name"),
             Case("view retains the original heap", "/probe/model/map"),
+            Case("form prefill", "/probe/model/form", witness='value="seed"'),
+            Case("blank constrained field", "/probe/model/form", witness="Title is required",
+                 form={"title": "  ", "secret": "forbidden"}),
+            Case("long constrained field", "/probe/model/form", witness="Title is long",
+                 form={"title": "a" * 6}),
+            Case("date binding failure", "/probe/model/form", witness='value="2025-02-29"',
+                 form={"title": "safe", "date": "2025-02-29"}),
+            Case("redirect saves flash", "/probe/model/form", 302,
+                 form={"title": "safe", "date": "2024-02-29"}),
+            Case("different query does not consume flash", "/probe/model/notice?once=no"),
+            Case("redirect target consumes flash", "/probe/model/notice?once=yes", witness="2024-02-29"),
+            Case("flash is not replayed", "/probe/model/notice?once=yes"),
         ]
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
-            jvm = [exchange(port, case, {}) for case in cases]
+            cookies = {}
+            jvm = [exchange(port, case, cookies) for case in cases]
         with server([result.stdout.strip()], work, work / "native.log") as port:
-            native = [exchange(port, case, {}) for case in cases]
+            cookies = {}
+            native = [exchange(port, case, cookies) for case in cases]
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
         expected += [(200, value.encode()) for value in (
             "42:10:false:null", "7:10:true:Spring Boot", "9223372036854775807:3:true:null",
@@ -63,10 +77,22 @@ def main():
         expected += [(200, b"found"), (404, b""), (404, b"not found"),
                      (201, b"7:<New & Name>:query,body")]
         expected += [(200, f"<!DOCTYPE html>\n<p>{index}</p>\n".encode()) for index in range(1, 4)]
-        if [(status, body) for status, _, _, body in jvm] != expected:
+        if [(status, body) for status, _, _, body in jvm[:len(expected)]] != expected:
             raise SystemExit(f"JVM did not observe the expected startup state: {jvm!r}")
+        form_start = len(expected)
+        for case, actual in zip(cases[form_start:], jvm[form_start:], strict=True):
+            if actual[0] != case.status or case.witness.encode() not in actual[3]:
+                raise SystemExit(f"JVM form oracle error: {case.name}: {actual!r}")
+        assert b"<span>kept</span>" in jvm[form_start + 1][3]
+        assert jvm[form_start + 4][1][1] == "/probe/model/notice;jsessionid=<session>?once=yes"
+        assert jvm[form_start + 4][2]
+        assert b"2024-02-29" not in jvm[form_start + 5][3] and b"2024-02-29" not in jvm[form_start + 7][3]
         if native != jvm:
-            raise SystemExit(f"Servlet differential failed:\nJVM: {jvm!r}\nNative: {native!r}")
+            mismatch = "\n".join(f"{case.name}:\nJVM: {expected!r}\nNative: {actual!r}"
+                                 for case, expected, actual in zip(cases, jvm, native)
+                                 if expected != actual)
+            raise SystemExit(f"Servlet differential failed:\n{mismatch}\n"
+                             f"Native log:\n{(work / 'native.log').read_text()}")
         print(f"{len(cases)} servlet cases identical: live models, form POST, responses and typed advice")
 
         source = app / "src/main/java/servletprobe/ServletProbe.java"
@@ -95,6 +121,19 @@ def main():
             raise SystemExit(f"unsupported model constructor argument was not rejected: {bad_map.stderr}")
         print("Unsupported model constructor argument rejected at its call site")
         view_source.write_text(view_original, encoding="utf-8")
+        form_source = source.with_name("FormPages.java")
+        form_original = form_source.read_text(encoding="utf-8")
+        form_source.write_text(form_original.replace('iso = DateTimeFormat.ISO.DATE',
+                                                      'iso = DateTimeFormat.ISO.DATE, pattern = "dd/MM/uuuu"'),
+                               encoding="utf-8")
+        bad_formatter = subprocess.run([*command[:-1], work / "invalid-formatter"], cwd=work, env=env,
+                                       capture_output=True, text=True)
+        if bad_formatter.returncode == 0 or not all(token in bad_formatter.stderr for token in (
+                "UF0100 unsupported translated LocalDate field only supports the ISO DATE formatter",
+                "servletprobe/FormPages.java:", "issues/new?template=unsupported-api.yml")):
+            raise SystemExit(f"unsupported formatter was not rejected: {bad_formatter.stderr}")
+        print("Unsupported formatter rejected at the field annotation")
+        form_source.write_text(form_original, encoding="utf-8")
         schema = app / "src/main/resources/schema.sql"
         schema.write_text("-- original schema origin\nCREATE VIEW unsupported AS SELECT 1;\n", encoding="utf-8")
         invalid_sql = subprocess.run([*command[:-1], work / "invalid-sql"], cwd=work, env=env,

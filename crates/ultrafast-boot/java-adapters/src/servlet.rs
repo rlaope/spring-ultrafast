@@ -8,12 +8,14 @@ use ultrafast_boot::{
     web::mvc::{Dispatcher, DispatcherBuilder, HandlerMethod, RequestMappingInfo, web::HttpMethod},
 };
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, AppHost, ClassMetadata, MemberId, Value,
+    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, MemberId, Value,
 };
 
 use super::{
     arguments::Argument,
     beans::site,
+    flash::{self, Sessions},
+    forms::{self, Form},
     responses::{ADVICE, Advice, ExceptionHandlers, Response, handler_error},
     views::{self, CONTROLLER},
 };
@@ -33,12 +35,21 @@ struct Route {
     info: RequestMappingInfo,
     arguments: Box<[RouteArgument]>,
     response: Return,
+    form: Option<Arc<Form>>,
 }
 
 #[derive(Clone, Copy)]
 enum RouteArgument {
     Named(Argument),
     Model,
+    Form,
+    Errors,
+    Redirect,
+}
+
+struct Execution {
+    host: Option<Box<dyn AppHost>>,
+    sessions: Sessions,
 }
 
 #[derive(Clone, Copy)]
@@ -134,6 +145,7 @@ impl Routes {
     }
 
     pub fn plan<'a>(
+        metadata: &AppMetadata,
         controllers: impl Iterator<Item = (&'a str, &'static ClassMetadata)>,
     ) -> Result<(Self, UsedSites), String> {
         let mut used = BTreeSet::new();
@@ -227,10 +239,30 @@ impl Routes {
                     }
                     Return::View { model_and_view }
                 };
+                let form = if matches!(response, Return::View { .. }) {
+                    Form::plan(metadata, class, method, &mut used)?.map(Arc::new)
+                } else {
+                    None
+                };
                 let arguments = method
                     .parameters
                     .iter()
-                    .map(|parameter| {
+                    .enumerate()
+                    .map(|(index, parameter)| {
+                        if let Some(form) = &form {
+                            if index == form.index {
+                                return Ok(RouteArgument::Form);
+                            }
+                            if Some(index) == form.errors {
+                                return Ok(RouteArgument::Errors);
+                            }
+                        }
+                        if matches!(response, Return::View { .. })
+                            && parameter.annotations.is_empty()
+                            && parameter.descriptor == flash::DESCRIPTOR
+                        {
+                            return Ok(RouteArgument::Redirect);
+                        }
                         if matches!(response, Return::View { .. })
                             && parameter.annotations.is_empty()
                             && matches!(
@@ -256,6 +288,7 @@ impl Routes {
                         info,
                         arguments: arguments.clone(),
                         response,
+                        form: form.clone(),
                     });
                 }
                 used.insert((mapping.target, mapping.name));
@@ -269,10 +302,14 @@ impl Routes {
         host: Box<dyn AppHost>,
         beans: &BTreeMap<String, Value>,
         resolver: Option<Arc<ultrafast_thymeleaf::spring::ThymeleafViewResolver>>,
+        context_path: String,
     ) -> Result<Dispatcher, String> {
         // A view temporarily takes the same owner while this request lock is held.
         // Java references and the lock never cross an async I/O boundary.
-        let host = Arc::new(Mutex::new(Some(host)));
+        let host = Arc::new(Mutex::new(Execution {
+            host: Some(host),
+            sessions: Sessions::new(context_path),
+        }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
         let mut dispatcher = DispatcherBuilder::new();
         for Route {
@@ -281,6 +318,7 @@ impl Routes {
             info,
             arguments,
             response,
+            form,
         } in self.routes
         {
             let receiver = *beans
@@ -299,10 +337,15 @@ impl Routes {
                     let advice = Arc::clone(&advice);
                     let arguments: Arc<[RouteArgument]> = Arc::clone(&arguments);
                     let resolver = resolver.clone();
+                    let form = form.clone();
                     Box::pin(async move {
-                        let mut owner = execution.lock().map_err(|_| {
+                        let mut execution = execution.lock().map_err(|_| {
                             std::io::Error::other("translated application heap poisoned")
                         })?;
+                        let Execution {
+                            host: owner,
+                            sessions,
+                        } = &mut *execution;
                         let host = owner.as_mut().ok_or_else(|| {
                             std::io::Error::other("missing translated application heap")
                         })?;
@@ -312,6 +355,45 @@ impl Routes {
                         } else {
                             Value::Null
                         };
+                        let flash = sessions.consume(&invocation.request);
+                        if model != Value::Null {
+                            views::merge(host.heap(), model, flash)
+                                .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                        }
+                        let redirect = if arguments
+                            .iter()
+                            .any(|arg| matches!(arg, RouteArgument::Redirect))
+                        {
+                            flash::new_redirect(host.heap())
+                                .map_err(|thrown| handler_error(host.heap(), thrown))?
+                        } else {
+                            Value::Null
+                        };
+                        let form_values = if let Some(form) = &form {
+                            match form.resolve(host.heap(), receiver, &invocation.request) {
+                                Ok((value, errors)) => {
+                                    views::put(host.heap(), model, form.name.clone(), value)
+                                        .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                    if form.errors.is_none()
+                                        && forms::has_errors(host.heap(), errors, &[])
+                                            .map_err(|thrown| handler_error(host.heap(), thrown))?
+                                            == Value::Boolean(true)
+                                    {
+                                        return Err(
+                                            ultrafast_boot::web::mvc::MvcError::TypeMismatch {
+                                                name: form.name.clone(),
+                                                value: "invalid model attribute".into(),
+                                            }
+                                            .into(),
+                                        );
+                                    }
+                                    (value, errors)
+                                }
+                                Err(thrown) => return advice.resolve(host.as_mut(), thrown),
+                            }
+                        } else {
+                            (Value::Null, Value::Null)
+                        };
                         let args = arguments
                             .iter()
                             .map(|arg| match arg {
@@ -319,6 +401,9 @@ impl Routes {
                                     .resolve(&invocation)
                                     .map(|value| value.in_heap(host.heap())),
                                 RouteArgument::Model => Ok(model),
+                                RouteArgument::Form => Ok(form_values.0),
+                                RouteArgument::Errors => Ok(form_values.1),
+                                RouteArgument::Redirect => Ok(redirect),
                             })
                             .collect::<Result<Vec<_>, _>>()?;
                         let value = match host.invoke(member, Some(receiver), &args) {
@@ -328,17 +413,32 @@ impl Routes {
                         match response {
                             Return::Body(response) => response.reply(host.heap(), value),
                             Return::View { model_and_view } => {
-                                let render = views::Render::extract(
+                                let mut render = views::Render::extract(
                                     host.heap(),
                                     model,
                                     value,
                                     model_and_view,
                                 )
                                 .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                if let Some(target) = render.name.strip_prefix("redirect:") {
+                                    let outgoing = flash::take(host.heap(), redirect)
+                                        .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                    return sessions.redirect(
+                                        target,
+                                        outgoing,
+                                        &invocation.request,
+                                    );
+                                }
                                 let resolver = resolver.as_deref().ok_or_else(|| {
                                     std::io::Error::other("missing Thymeleaf view resolver")
                                 })?;
-                                render.reply(&mut owner, resolver, &invocation.request)
+                                if let Some(form) = &form {
+                                    let binding =
+                                        forms::binding_copy(host.heap(), form_values.1)
+                                            .map_err(|thrown| handler_error(host.heap(), thrown))?;
+                                    render.binding = Some((form.name.clone(), binding));
+                                }
+                                render.reply(owner, resolver, &invocation.request)
                             }
                         }
                     })

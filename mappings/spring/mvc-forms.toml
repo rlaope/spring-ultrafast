@@ -1,0 +1,71 @@
+version = 1
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.ModelAttribute"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.InitBinder"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.format.annotation.DateTimeFormat"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.format.annotation.DateTimeFormat"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::date_annotation_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.format.annotation.DateTimeFormat.ISO"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::date_iso_type"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.format.annotation.DateTimeFormat.ISO#DATE"
+descriptor = "Lorg/springframework/format/annotation/DateTimeFormat$ISO;"
+static = true
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::date_iso_date"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.bind.WebDataBinder"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::binder_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.validation.BindingResult"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::binding_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.DataBinder#setAllowedFields(java.lang.String[])"
+descriptor = "([Ljava/lang/String;)V"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::set_allowed_fields"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.validation.Errors#hasErrors()"
+descriptor = "()Z"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::forms::has_errors"

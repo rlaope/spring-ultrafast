@@ -304,8 +304,14 @@ the generated runner consumes that launch only on successful main return.
 The servlet handoff supplies the original host to descriptor-selected MVC
 handlers. The HTTP golden covers scalar path/query/form values, status and
 exception advice, `Model`/`ModelMap`/`ModelAndView`, and live view getter side
-effects across requests. This does not establish full form bean binding,
-transactions, or repository support.
+effects across requests. Form binding invokes the controller's `@InitBinder`,
+sets supported Bean properties through translated setters, and validates that
+same object. `BindingResult` and invalid submitted values are supplied to the
+Spring dialect; failures are neither written to storage nor replaced by null.
+A redirect's flash values stay heap-local and are matched and consumed once
+by session, target path and target query. The transport applies the servlet
+context prefix once. The standalone HTTP golden does not establish
+transaction or repository support.
 
 `SpelObject`/live getters use the existing generated property bridge; a
 conversion to JSON is not a substitute for the live Java object.

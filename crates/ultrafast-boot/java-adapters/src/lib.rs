@@ -6,6 +6,8 @@
 
 mod arguments;
 mod beans;
+pub mod flash;
+pub mod forms;
 mod jdbc;
 mod responses;
 mod servlet;
@@ -157,7 +159,7 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     };
     let servlet_enabled = has_class("jakarta.servlet.Servlet");
     let (servlet, route_sites) = if servlet_enabled {
-        let (routes, sites) = servlet::Routes::plan(beans.controllers())?;
+        let (routes, sites) = servlet::Routes::plan(metadata, beans.controllers())?;
         (Some(routes), sites)
     } else {
         (None, Default::default())
@@ -361,6 +363,7 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         }
     }
     let inputs = inputs(metadata)?;
+    validation::preflight(metadata)?;
     let source_error = |error: &dyn std::fmt::Display| {
         let what = error.to_string();
         if what.starts_with("UF0100 unsupported ") {
@@ -583,7 +586,11 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
     } else {
         None
     };
-    let dispatcher = routes.build(host, &beans, resolver)?;
+    let context_path = context
+        .get_environment()
+        .get_property_or("server.servlet.context-path", "")
+        .map_err(|error| error.to_string())?;
+    let dispatcher = routes.build(host, &beans, resolver, context_path)?;
     bound
         .serve(&runtime, context, dispatcher)
         .map_err(|e| e.to_string())

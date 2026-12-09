@@ -347,6 +347,9 @@ class UltrafastFrontend {
                 return type.getQualifiedName().length() == 0 ? mirror.toString() : type.getQualifiedName().toString();
             }
             if (mirror instanceof ArrayType array) return sourceType(array.getComponentType()) + "[]";
+            if (mirror.getKind().isPrimitive() || mirror.getKind() == TypeKind.VOID) {
+                return mirror.getKind().name().toLowerCase(java.util.Locale.ROOT);
+            }
             return mirror.toString();
         }
 
@@ -381,7 +384,14 @@ class UltrafastFrontend {
         }
 
         private String erased(TypeMirror type) {
-            if (!usable(type) || type.getKind() == TypeKind.ERROR || type.getKind() == TypeKind.EXECUTABLE) return null;
+            if (!usable(type) || type.getKind() == TypeKind.ERROR) return null;
+            if (type instanceof javax.lang.model.type.ExecutableType method) {
+                // Retain javac's resolved specialization, not the declaration's
+                // type variables or the type-use annotations from toString().
+                return "(" + String.join(",", method.getParameterTypes().stream()
+                        .map(parameter -> sourceType(types.erasure(parameter))).toList()) + ")"
+                        + sourceType(types.erasure(method.getReturnType()));
+            }
             return sourceType(types.erasure(type));
         }
 

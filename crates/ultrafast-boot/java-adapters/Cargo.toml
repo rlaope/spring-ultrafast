@@ -9,8 +9,10 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
+uuid = { version = "1", default-features = false, features = ["v4"] }
 ultrafast-boot = { path = "..", default-features = false, features = ["jdbc", "webmvc"] }
 ultrafast-context = { path = "../../ultrafast-context" }
+ultrafast-jdk = { path = "../../ultrafast-jdk" }
 ultrafast-spring-adapters = { path = "../../ultrafast-context-support/java-adapters" }
 ultrafast-thymeleaf = { path = "../../ultrafast-thymeleaf" }
 ultrafast-translate = { path = "../../ultrafast-translate" }

@@ -5,7 +5,7 @@ use ultrafast_boot::{
     web::mvc::{HandlerError, Reply, Request, dispatcher::request_locale},
 };
 use ultrafast_thymeleaf::{
-    Model, Resources, Value as SpelValue,
+    Binding, Model, Resources, Value as SpelValue,
     spring::{self, ThymeleafViewResolver},
 };
 use ultrafast_translate::runtime::{AppHost, AppMetadata, Heap, JavaResult, Value};
@@ -84,9 +84,20 @@ pub(super) fn attributes(heap: &mut Heap, model: Value) -> JavaResult<&mut Attri
     heap.native_mut::<Attributes>(model)
 }
 
+pub(super) fn merge(heap: &mut Heap, model: Value, values: Attributes) -> JavaResult<()> {
+    attributes(heap, model)?.extend(values);
+    Ok(())
+}
+
+pub(super) fn put(heap: &mut Heap, model: Value, name: String, value: Value) -> JavaResult<()> {
+    attributes(heap, model)?.insert(name, value);
+    Ok(())
+}
+
 pub(super) struct Render {
     pub(super) name: String,
     pub(super) model: Attributes,
+    pub(super) binding: Option<(String, Binding)>,
 }
 
 impl Render {
@@ -102,11 +113,19 @@ impl Render {
             let overrides = view.model.clone();
             let mut model = attributes(heap, model)?.clone();
             model.extend(overrides);
-            Ok(Self { name, model })
+            Ok(Self {
+                name,
+                model,
+                binding: None,
+            })
         } else {
             let name = string(heap, value)?;
             let model = attributes(heap, model)?.clone();
-            Ok(Self { name, model })
+            Ok(Self {
+                name,
+                model,
+                binding: None,
+            })
         }
     }
 
@@ -132,6 +151,9 @@ impl Render {
                     .downcast::<SpelValue>()
                     .map_err(|_| io::Error::other("mismatched generated expression ABI"))?;
                 model = model.with(key, *view);
+            }
+            if let Some((name, binding)) = self.binding {
+                model = model.with_binding(name, binding);
             }
             let rendered = resolver.render_model(&self.name, request, model)?;
             Ok::<_, HandlerError>(Reply::bytes(rendered.body, Some(rendered.content_type)))

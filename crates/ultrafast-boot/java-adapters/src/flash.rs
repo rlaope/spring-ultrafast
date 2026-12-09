@@ -1,0 +1,188 @@
+//! One-use, target-matched flash attributes on the same application execution.
+use std::{
+    collections::HashMap,
+    io,
+    time::{Duration, Instant},
+};
+use ultrafast_boot::web::mvc::{
+    HandlerError, Reply, Request,
+    dispatcher::request_locale,
+    web::{MultiValueMap, util::parse_query_string},
+};
+use ultrafast_translate::runtime::{Heap, JavaResult, Value};
+
+use super::views::{self, Attributes};
+
+const REDIRECT: &str = "org.springframework.web.servlet.mvc.support.RedirectAttributes";
+const CONCRETE: &str = "org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap";
+pub(super) const DESCRIPTOR: &str =
+    "Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;";
+const SESSION: &str = "JSESSIONID";
+const FLASH_LIFETIME: Duration = Duration::from_secs(180);
+const SESSION_LIFETIME: Duration = Duration::from_secs(1800);
+
+pub fn redirect_type(heap: &mut Heap) {
+    views::model_type(heap);
+    heap.set_parents(REDIRECT, &["org.springframework.ui.Model"]);
+    heap.set_parents(CONCRETE, &["org.springframework.ui.ModelMap", REDIRECT]);
+    heap.register_virtual(
+        CONCRETE,
+        "addFlashAttribute(java.lang.String,java.lang.Object)",
+        add_flash,
+    );
+}
+
+pub fn add_flash(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+    let [name, value] = *args else {
+        return Err(heap.throw("java.lang.VerifyError"));
+    };
+    let key = views::string(heap, name)?;
+    heap.native_mut::<Attributes>(receiver)?.insert(key, value);
+    Ok(receiver)
+}
+
+pub(super) fn new_redirect(heap: &mut Heap) -> JavaResult {
+    redirect_type(heap);
+    let result = heap.object(CONCRETE, &[]);
+    heap.set_native(result, Attributes::new())?;
+    Ok(result)
+}
+
+pub(super) fn take(heap: &mut Heap, receiver: Value) -> JavaResult<Attributes> {
+    if receiver == Value::Null {
+        return Ok(Attributes::new());
+    }
+    Ok(std::mem::take(heap.native_mut::<Attributes>(receiver)?))
+}
+
+struct Target {
+    path: String,
+    query: MultiValueMap,
+    flash: Attributes,
+    expires: Instant,
+}
+
+struct Session {
+    expires: Instant,
+    targets: Vec<Target>,
+}
+
+pub(super) struct Sessions {
+    context: String,
+    sessions: HashMap<String, Session>,
+}
+
+impl Sessions {
+    pub fn new(context: String) -> Self {
+        Self {
+            context,
+            sessions: HashMap::new(),
+        }
+    }
+
+    pub fn consume(&mut self, request: &Request) -> Attributes {
+        let now = Instant::now();
+        self.sessions.retain(|_, session| session.expires > now);
+        let Some(session) = request
+            .cookie(SESSION)
+            .and_then(|id| self.sessions.get_mut(id))
+        else {
+            return Attributes::new();
+        };
+        session.expires = now + SESSION_LIFETIME;
+        session.targets.retain(|target| target.expires > now);
+        let params = request.query().map(parse_query_string).unwrap_or_default();
+        let path = request.path();
+        let matched = session
+            .targets
+            .iter()
+            .enumerate()
+            .filter(|(_, target)| {
+                target.path == path
+                    && target.query.iter().all(|(key, values)| {
+                        params
+                            .get(key)
+                            .is_some_and(|actual| values.iter().all(|v| actual.contains(v)))
+                    })
+            })
+            .max_by_key(|(index, target)| (target.query.iter().count(), std::cmp::Reverse(*index)))
+            .map(|(index, _)| index);
+        matched.map_or_else(Attributes::new, |index| session.targets.remove(index).flash)
+    }
+
+    pub fn redirect(
+        &mut self,
+        target: &str,
+        flash: Attributes,
+        request: &Request,
+    ) -> Result<Reply, HandlerError> {
+        if !target.starts_with('/')
+            || target.starts_with("//")
+            || target.contains(['\\', '{', '}'])
+            || target.bytes().any(|ch| ch.is_ascii_control() || ch == b' ')
+        {
+            return Err(io::Error::other(
+                "translated redirect requires a local absolute URL without templates",
+            )
+            .into());
+        }
+        let (base, fragment) = target
+            .split_once('#')
+            .map_or((target, None), |(base, fragment)| (base, Some(fragment)));
+        let (path, query) = base
+            .split_once('?')
+            .map_or((base, None), |(path, query)| (path, Some(query)));
+        // The Boot servlet transport adds the context prefix to Location.
+        let mut location = path.to_owned();
+        let mut reply = Reply::empty().with_status(302u16).with_header(
+            "Content-Language",
+            request_locale(request).unwrap_or_else(|| "en".into()),
+        );
+        if !flash.is_empty() {
+            let now = Instant::now();
+            let deadline = now + SESSION_LIFETIME;
+            let target = Target {
+                path: path.into(),
+                query: query.map(parse_query_string).unwrap_or_default(),
+                flash,
+                expires: now + FLASH_LIFETIME,
+            };
+            if let Some(session) = request
+                .cookie(SESSION)
+                .and_then(|id| self.sessions.get_mut(id))
+            {
+                session.expires = deadline;
+                session.targets.push(target);
+            } else {
+                let id = uuid::Uuid::new_v4().simple().to_string();
+                let cookie_path = if self.context.is_empty() {
+                    "/"
+                } else {
+                    &self.context
+                };
+                reply = reply.with_header(
+                    "Set-Cookie",
+                    format!("{SESSION}={id}; Path={cookie_path}; HttpOnly"),
+                );
+                self.sessions.insert(
+                    id.clone(),
+                    Session {
+                        expires: deadline,
+                        targets: vec![target],
+                    },
+                );
+                location.push_str(";jsessionid=");
+                location.push_str(&id);
+            }
+        }
+        if let Some(query) = query {
+            location.push('?');
+            location.push_str(query);
+        }
+        if let Some(fragment) = fragment {
+            location.push('#');
+            location.push_str(fragment);
+        }
+        Ok(reply.with_header("Location", location))
+    }
+}

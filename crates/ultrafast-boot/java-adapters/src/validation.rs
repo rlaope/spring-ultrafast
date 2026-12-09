@@ -172,7 +172,15 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
                 method
                     .annotations
                     .iter()
-                    .chain(method.parameters.iter().flat_map(|param| param.annotations))
+                    .chain(method.parameters.iter().flat_map(|param| {
+                        let mvc_form = !metadata.boot_calls.is_empty()
+                            && super::beans::site(param.annotations, super::forms::MODEL_ATTRIBUTE)
+                                .is_some();
+                        param
+                            .annotations
+                            .iter()
+                            .filter(move |site| !(mvc_form && site.name == VALID))
+                    }))
             }));
         if let Some(site) = other.find(|site| is_validation(site)) {
             return Err(reject(site, "validation outside a field"));

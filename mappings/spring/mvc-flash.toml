@@ -1,0 +1,14 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.web.servlet.mvc.support.RedirectAttributes"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::flash::redirect_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.web.servlet.mvc.support.RedirectAttributes#addFlashAttribute(java.lang.String,java.lang.Object)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Object;)Lorg/springframework/web/servlet/mvc/support/RedirectAttributes;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::flash::add_flash"

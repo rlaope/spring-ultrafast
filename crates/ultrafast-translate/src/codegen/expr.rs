@@ -587,7 +587,7 @@ impl Emitter<'_, '_> {
             // exposes the instantiated array in the attributed method select.
             let component = n
                 .child("MethodSelect")
-                .and_then(|select| select.ty.as_deref())
+                .and_then(|select| select.erased_type.as_deref())
                 .and_then(|sig| sig.split_once(')'))
                 .and_then(|(params, _)| params.rsplit(',').next())
                 .map(|param| param.trim_start_matches('('))
