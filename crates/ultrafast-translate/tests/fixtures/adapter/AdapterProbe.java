@@ -14,6 +14,42 @@ public class AdapterProbe {
 
     static String format(String input) { return "mapped:" + input; }
 
+    static final class K implements Comparable<K> {
+        final int key;
+        K(int key) { this.key = key; }
+        public boolean equals(Object other) {
+            return other instanceof K k && java.util.Objects.equals("k", "k") && key == k.key;
+        }
+        public int hashCode() { return key; }
+        public String toString() { return "key=" + key; }
+        public int compareTo(K other) { return key - other.key; }
+    }
+
+    enum Ordered { FIRST { public int marker() { return 1; } }, SECOND }
+
+    static void callbacks() {
+        System.out.println(java.util.Optional.ofNullable("a").map(s -> s + "!").orElse(""));
+        System.out.println(java.util.Optional.ofNullable("b").map(AdapterProbe::format).orElse(""));
+        System.out.println(java.util.Optional.<String>ofNullable(null).map(AdapterProbe::format).orElse("empty"));
+        K first = new K(5);
+        K second = new K(5);
+        System.out.println(java.util.Objects.equals(first, second));
+        System.out.println(java.util.Objects.hashCode(first));
+        System.out.println(java.util.Objects.toString(first));
+        System.out.println(java.util.Comparator.<K>naturalOrder().compare(first, new K(8)));
+        System.out.println(java.util.Comparator.<String>naturalOrder().compare("a", "f"));
+        System.out.println(java.util.Comparator.<Integer>naturalOrder().compare(100, 20));
+        System.out.println(java.util.Comparator.<Ordered>naturalOrder().compare(Ordered.FIRST, Ordered.SECOND));
+        java.util.Comparator raw = java.util.Comparator.<K>naturalOrder();
+        try { raw.compare(first, "wrong type"); }
+        catch (ClassCastException expected) { System.out.println("erased bridge cast"); }
+        RuntimeException failure = new RuntimeException();
+        try { java.util.Optional.ofNullable("x").map(s -> { throw failure; }); }
+        catch (RuntimeException expected) { System.out.println(expected == failure); }
+        try { java.util.Optional.ofNullable("x").map(s -> java.util.Objects.requireNonNull(null)); }
+        catch (NullPointerException expected) { System.out.println("mapped failure"); }
+    }
+
     public static void main(String[] args) {
         System.out.println(qualifier().abs(argument()));
         System.out.println(order);
@@ -28,6 +64,7 @@ public class AdapterProbe {
         java.util.function.Function<String, String> reference = AdapterProbe::format;
         java.util.function.Function<String, String> lambda = text -> text + "!";
         System.out.println(reference.apply(lambda.apply("SAM")));
+        callbacks();
         counter = null;
         try { counter.addAndGet(argument()); }
         catch (NullPointerException expected) { System.out.println(order); }

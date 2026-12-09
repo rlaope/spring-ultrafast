@@ -44,6 +44,20 @@ pub struct Thrown(pub Value);
 pub type JavaResult<T = Value> = Result<T, Thrown>;
 pub type VirtualAdapter = fn(&mut Heap, Value, &[Value]) -> JavaResult;
 
+/// A generated program's re-entrant virtual dispatch table. Implementations
+/// borrow the execution's heap only for the duration of the call, so callbacks
+/// can invoke adapters again and throw the original Java exception reference.
+pub trait JavaDispatch: std::fmt::Debug + Sync {
+    /// Invoke an erased slot, e.g. `apply(java.lang.Object)` (no owner).
+    fn invoke_virtual(
+        &self,
+        heap: &mut Heap,
+        receiver: Value,
+        slot: &str,
+        args: &[Value],
+    ) -> JavaResult;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Retention {
     Class,
@@ -117,9 +131,29 @@ pub struct Heap {
     suppressed: BTreeMap<usize, Vec<Value>>,
     native: BTreeMap<usize, Box<dyn Any + Send>>,
     native_virtual: BTreeMap<String, BTreeMap<String, VirtualAdapter>>,
+    dispatch: Option<&'static dyn JavaDispatch>,
 }
 
 impl Heap {
+    /// Install the generated program's vtable before executing Java code.
+    pub fn with_dispatch(dispatch: &'static dyn JavaDispatch) -> Self {
+        Self {
+            dispatch: Some(dispatch),
+            ..Self::default()
+        }
+    }
+
+    /// Call an erased generated or native virtual/interface slot on this heap.
+    pub fn invoke_virtual(&mut self, receiver: Value, slot: &str, args: &[Value]) -> JavaResult {
+        self.checked_index(receiver)?;
+        if let Some(dispatch) = self.dispatch {
+            dispatch.invoke_virtual(self, receiver, slot, args)
+        } else if let Some(adapter) = self.native_virtual(receiver, slot) {
+            adapter(self, receiver, args)
+        } else {
+            Err(self.throw("java.lang.NoSuchMethodError"))
+        }
+    }
     /// Attach runtime crate state without replacing a Java object or its identity.
     pub fn set_native<T: Any + Send>(&mut self, receiver: Value, state: T) -> JavaResult<()> {
         let index = self.checked_index(receiver)?;
@@ -366,6 +400,20 @@ impl Heap {
             Value::Ref(Reference(i)) => (i as i32).wrapping_add(1),
             _ => 0,
         }
+    }
+
+    /// Return the declaring enum, including for a constant-specific subclass.
+    pub fn enum_declaring_class<'a>(&'a self, mut class: &'a str) -> Option<&'a str> {
+        let mut remaining = self.parents.len();
+        while remaining > 0 {
+            remaining -= 1;
+            let direct = self.parents.get(class)?;
+            if direct.iter().any(|p| p == "java.lang.Enum") {
+                return Some(class);
+            }
+            class = direct.first()?;
+        }
+        None
     }
 
     pub fn is_instance(&self, value: Value, target: &str) -> bool {

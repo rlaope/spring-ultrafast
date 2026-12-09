@@ -78,6 +78,38 @@ impl<'a> Codegen<'a> {
         let mut inherited = Vec::new();
         self.generic_ancestors(name, &BTreeMap::new(), &mut BTreeSet::new(), &mut inherited);
         let mut bridges = BTreeSet::new();
+        // Comparable is an intrinsic external interface: unlike source
+        // interfaces its erased contract is not present in the class table.
+        let comparable = std::iter::once((&self.classes[name], BTreeMap::new()))
+            .chain(
+                inherited
+                    .iter()
+                    .map(|(class, types)| (*class, types.clone())),
+            )
+            .find_map(|(class, types)| {
+                kids(class.node, "ImplementsClause")
+                    .find(|edge| ty(edge) == "java.lang.Comparable")
+                    .and_then(|edge| kids(edge, "TypeArguments").next())
+                    .map(|arg| specialized(arg, &types))
+            });
+        if let Some(ty) = comparable {
+            let slot = "compareTo(java.lang.Object)";
+            let specialized = format!("compareTo({ty})");
+            if specialized != slot
+                && let Some(&target) = declared.get(specialized.as_str())
+            {
+                let key = format!("{name}#<bridge>:{slot}");
+                add(
+                    methods,
+                    format_args!(
+                        "{key:?} => {{ let arg = adapt(h,args[0],{ty:?})?; call(h,this,{target:?},&[arg],false) }},\n"
+                    ),
+                );
+                add(virtuals, format_args!("({name:?},{slot:?}) => {key:?},\n"));
+                bridges.insert(slot);
+                declared.remove(slot);
+            }
+        }
         for (ancestor, types) in inherited {
             if types.is_empty() {
                 continue;

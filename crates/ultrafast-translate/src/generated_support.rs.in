@@ -320,10 +320,41 @@ fn intrinsic_call(h: &mut Heap, receiver: Value, id: &str, args: &[Value]) -> Ja
                     other => integer(h, other)?,
                 }));
             }
+            "compareTo(java.lang.Object)" => {
+                if arg == Value::Null { return Err(h.throw("java.lang.NullPointerException")); }
+                if h.class(receiver) != h.class(arg) { return Err(h.throw("java.lang.ClassCastException")); }
+                let order = match (value, h.boxed_value(arg)) {
+                    (Value::Byte(a), Some(Value::Byte(b))) => i32::from(a) - i32::from(b),
+                    (Value::Short(a), Some(Value::Short(b))) => i32::from(a) - i32::from(b),
+                    (Value::Char(a), Some(Value::Char(b))) => i32::from(a) - i32::from(b),
+                    (Value::Boolean(a), Some(Value::Boolean(b))) => a.cmp(&b) as i32,
+                    (Value::Int(a), Some(Value::Int(b))) => a.cmp(&b) as i32,
+                    (Value::Long(a), Some(Value::Long(b))) => a.cmp(&b) as i32,
+                    _ => return Err(h.throw("java.lang.ClassCastException")),
+                };
+                return Ok(Value::Int(order));
+            }
             _ => (),
         }
     }
     match id {
+        "java.lang.Comparable#compareTo(java.lang.Object)" if h.class(receiver) == Some("java.lang.String") => {
+            if arg == Value::Null { return Err(h.throw("java.lang.NullPointerException")); }
+            let Some(a) = h.string_units(receiver) else { return Err(h.throw("java.lang.VerifyError")); };
+            let Some(b) = h.string_units(arg) else { return Err(h.throw("java.lang.ClassCastException")); };
+            let difference = a.iter().zip(b).find_map(|(&a,&b)| (a != b).then(|| i32::from(a) - i32::from(b)));
+            Ok(Value::Int(difference.unwrap_or_else(|| a.len() as i32 - b.len() as i32)))
+        }
+        "java.lang.Comparable#compareTo(java.lang.Object)" if h.is_instance(receiver,"java.lang.Enum") => {
+            if arg == Value::Null { return Err(h.throw("java.lang.NullPointerException")); }
+            let declaring = h.class(receiver).and_then(|class| h.enum_declaring_class(class));
+            let other = h.class(arg).and_then(|class| h.enum_declaring_class(class));
+            if declaring.is_none() || declaring != other { return Err(h.throw("java.lang.ClassCastException")); }
+            let (Value::Int(a), Value::Int(b)) = (h.get(receiver,"$enum_ordinal")?, h.get(arg,"$enum_ordinal")?) else {
+                return Err(h.throw("java.lang.VerifyError"));
+            };
+            Ok(Value::Int(a - b))
+        }
         "java.lang.Object#<init>()" => Ok(Value::Void),
         "java.lang.Throwable#getSuppressed()" => h.get_suppressed(receiver),
         "java.lang.Enum#ordinal()" => h.get(receiver,"$enum_ordinal"),

@@ -97,3 +97,90 @@ symbol = "java.util.function.Function#apply(java.lang.Object)"
 descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
 rust = "adapter_fixture::apply_abstract"
 crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Optional"
+rust = "adapter_fixture::reference_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#ofNullable(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/util/Optional;"
+static = true
+rust = "adapter_fixture::optional_new"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#map(java.util.function.Function)"
+descriptor = "(Ljava/util/function/Function;)Ljava/util/Optional;"
+rust = "adapter_fixture::optional_map"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Optional#orElse(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+rust = "adapter_fixture::optional_or_else"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Objects"
+rust = "adapter_fixture::reference_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#equals(java.lang.Object,java.lang.Object)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)Z"
+static = true
+rust = "adapter_fixture::object_equals"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#hashCode(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)I"
+static = true
+rust = "adapter_fixture::object_hash"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#toString(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/String;"
+static = true
+rust = "adapter_fixture::object_string"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Objects#requireNonNull(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/Object;"
+static = true
+rust = "adapter_fixture::require_non_null"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.Comparator"
+rust = "adapter_fixture::comparator_type"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Comparator#naturalOrder()"
+descriptor = "()Ljava/util/Comparator;"
+static = true
+rust = "adapter_fixture::natural_order"
+crate = "adapter-fixture"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Comparator#compare(java.lang.Object,java.lang.Object)"
+descriptor = "(Ljava/lang/Object;Ljava/lang/Object;)I"
+rust = "adapter_fixture::natural_compare"
+crate = "adapter-fixture"

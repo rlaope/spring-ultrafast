@@ -701,30 +701,54 @@ fn allocate(h: &mut Heap, class: &str) -> JavaResult {{
     Ok(match class {{ {layouts} _ => h.object(class,&[]) }})
 }}
 fn call(h: &mut Heap, this: Value, id: &str, args: &[Value], virtual_call: bool) -> JavaResult {{
-    if virtual_call && this == Value::Null {{ return Err(h.throw("java.lang.NullPointerException")); }}
-    let id = if virtual_call {{
+    if virtual_call {{
         let sig = id.split_once('#').map_or(id, |(_,sig)| sig);
-        match (h.class(this).unwrap_or(""), sig) {{
-            {virtuals}
-            ("java.lang.String", "equals(java.lang.Object)") => "java.lang.String#equals(java.lang.Object)",
-            ("java.lang.String", "hashCode()") => "java.lang.String#hashCode()",
-            ("java.lang.String", "toString()") => "java.lang.String#toString()",
-            _ => id,
-        }}
+        dispatch_virtual(h, this, sig, id, args)
     }} else {{
-        // A direct instance call still null-checks, after evaluating arguments.
-        id
+        call_direct(h, this, id, args)
+    }}
+}}
+fn call_direct(h: &mut Heap, this: Value, id: &str, args: &[Value]) -> JavaResult {{
+    match id {{ {methods} _ => intrinsic_call(h,this,id,args) }}
+}}
+fn dispatch_virtual(h: &mut Heap, this: Value, sig: &str, fallback: &str, args: &[Value]) -> JavaResult {{
+    if this == Value::Null {{ return Err(h.throw("java.lang.NullPointerException")); }}
+    let Some(class) = h.class(this) else {{ return Err(h.throw("java.lang.VerifyError")); }};
+    let id = match (class, sig) {{
+        {virtuals}
+        ("java.lang.String", "equals(java.lang.Object)") => "java.lang.String#equals(java.lang.Object)",
+        ("java.lang.String", "hashCode()") => "java.lang.String#hashCode()",
+        ("java.lang.String", "toString()") => "java.lang.String#toString()",
+        _ => {{
+            if let Some(native) = h.native_virtual(this,sig) {{ return native(h,this,args); }}
+            fallback
+        }},
     }};
-    match id {{ {methods} _ => {{
-        if virtual_call && let Some((_,sig)) = id.split_once('#')
-            && let Some(native) = h.native_virtual(this,sig) {{ return native(h,this,args); }}
-        intrinsic_call(h,this,id,args)
-    }} }}
+    call_direct(h, this, id, args)
+}}
+/// Object-safe dispatch for runtime crates that hold an execution's heap.
+#[derive(Debug)]
+pub struct GeneratedDispatch;
+impl runtime::JavaDispatch for GeneratedDispatch {{
+    fn invoke_virtual(&self, h: &mut Heap, receiver: Value, slot: &str, args: &[Value]) -> JavaResult {{
+        let parameters = slot.split_once('(').and_then(|(_, tail)| tail.strip_suffix(')'));
+        if parameters.is_none_or(|p| (if p.is_empty() {{ 0 }} else {{ p.split(',').count() }}) != args.len()) {{
+            return Err(h.throw("java.lang.VerifyError"));
+        }}
+        let fallback = match slot {{
+            "equals(java.lang.Object)" => "java.lang.Object#equals(java.lang.Object)",
+            "hashCode()" => "java.lang.Object#hashCode()",
+            "toString()" => "java.lang.Object#toString()",
+            "compareTo(java.lang.Object)" => "java.lang.Comparable#compareTo(java.lang.Object)",
+            _ => slot,
+        }};
+        dispatch_virtual(h, receiver, slot, fallback, args)
+    }}
 }}
 /// Class-file-equivalent declaration metadata, tagged with its retention.
 pub const ANNOTATIONS: &[runtime::AnnotationSite] = &[{annotations}];
 fn new_heap() -> JavaResult<Heap> {{
-    let mut heap = Heap::default();
+    let mut heap = Heap::with_dispatch(&GeneratedDispatch);
     let h = &mut heap;
     {parents}
     {annotation_hooks}

@@ -27,6 +27,17 @@ Use the actual receiver class and erased method signature. These slots are
 consulted for virtual calls not already resolved by generated dispatch, and
 are invoked with the same instance-method adapter signature.
 
+Adapters call back through `heap.invoke_virtual(receiver, "apply(java.lang.Object)", args)`.
+Pass the erased slot without the declaring class and pass values from the same
+heap. This dispatches interface methods, including generated SAM objects and
+checked bridges, as well as `equals(java.lang.Object)`, `hashCode()`,
+`toString()` and `compareTo(java.lang.Object)` on comparable objects. Release
+any borrow of native payload state before calling back. Propagate `JavaResult`
+with `?` to preserve the thrown Java object across both boundaries. For a host
+that holds a dispatch trait object, the generated library exports
+`GeneratedDispatch: runtime::JavaDispatch`; generated heaps install it before
+running setup hooks.
+
 Use `Value::Void` for Java `void`. Return Java exceptions via `Err(heap.throw("java.lang.…"))` or propagate the original `Thrown`. Do not use a Rust panic for a Java exception.
 
 ## Worked example
