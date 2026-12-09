@@ -1,10 +1,20 @@
 //! Build-time metadata and native bootstrap for Spring Boot applications.
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "cache")]
+pub mod cache;
 mod condition;
 mod config;
+#[cfg(feature = "webmvc")]
+pub mod jackson;
 #[cfg(feature = "jdbc")]
 pub mod jdbc;
+pub mod logging;
+pub mod messages;
+#[cfg(feature = "validation")]
+pub mod validation;
+#[cfg(feature = "webmvc")]
+pub mod web;
 
 use condition::{Configure, apply_plan};
 use std::{io::Write, sync::Arc};
@@ -141,6 +151,7 @@ impl SpringApplication {
 
     pub async fn run(self) -> Result<ApplicationContext, BootError> {
         let early = self.environment.load(false)?;
+        logging::LoggingLevels::from_environment(&early)?.initialize()?;
         let env = Arc::new(self.environment.build()?);
         let mut builder = ApplicationContextBuilder::new().shared_environment(Arc::clone(&env));
         for configure in self.configure {

@@ -67,3 +67,29 @@ and a prefilled upstream issue URL. Runtime-dependent inputs that cannot be
 honored fail startup; they must not create a differently behaving service.
 Passing the hand-ported PetClinic suite is a regression check, not evidence of
 the Java plugin swap.
+
+## Runtime coverage in this crate
+
+- Generated launchers compose `Plan` with `jdbc::register`, `web::register`,
+  `messages::register`, `cache::register`, and `validation::register` when selected.
+  Pass a factory seeded with user definitions to `Plan::evaluate_build` and use the
+  same descriptor and resource inputs when calling `SpringApplication::run` or
+  `run_servlet`. These calls are not translator wiring.
+- The native servlet adapter serves HTTP/1.1, supports context paths and gzip,
+  and adapts the MVC dispatcher fallback to Boot error attributes. It rejects
+  nondefault exception/error details, TLS and HTTP/2 rather than claiming those
+  options work. Static and webjar roots are supplied by the launcher; this crate
+  does not extract classpath JARs itself. Error dispatch and content negotiation
+  still need direct Java parity tests beyond the covered defaults.
+- JDBC auto-configuration is PostgreSQL-only; the database node owns other
+  drivers. SQL initialization supports UTF-8, the default separator, and
+  fail-fast schema/data scripts. This does not implement every Hikari option.
+- Native message bundles support UTF-8, locale/parent/default lookup and
+  positional string arguments; Java `MessageFormat` date/number/choice types
+  are not provided here. Jackson supports indentation and non-null inclusion;
+  other configured options error. Cache uses native moka and does not implement
+  every JCache/Jakarta API or Caffeine eviction rule.
+- Boot source order is available for injected sources. JVM-only sources are
+  not discovered natively. Additional work remains on config-data wildcards,
+  profile/binder parity, and extracting origin locations for the translator's
+  build diagnostics. A successful native smoke test is not drop-in parity.

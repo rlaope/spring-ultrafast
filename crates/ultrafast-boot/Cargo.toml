@@ -9,17 +9,33 @@ repository.workspace = true
 authors.workspace = true
 
 [features]
-default = ["jdbc"]
+default = ["jdbc", "webmvc", "cache", "validation"]
 jdbc = ["dep:ultrafast-jdbc", "dep:ultrafast-tx", "dep:sqlx"]
+cache = ["dep:ultrafast-context-support"]
+validation = ["dep:validator"]
+webmvc = ["dep:ultrafast-webmvc", "dep:ultrafast-web", "dep:ultrafast-tx", "dep:http", "dep:hyper", "dep:hyper-util", "dep:http-body-util", "dep:bytes", "dep:flate2", "dep:chrono", "dep:erased-serde", "dep:tokio"]
 
 [dependencies]
 ultrafast-boot-macros = { path = "../ultrafast-boot-macros" }
 ultrafast-jdbc = { path = "../ultrafast-jdbc", optional = true }
 ultrafast-tx = { path = "../ultrafast-tx", optional = true }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"], optional = true }
+ultrafast-webmvc = { path = "../ultrafast-webmvc", optional = true }
+ultrafast-web = { path = "../ultrafast-web", optional = true }
+ultrafast-context-support = { path = "../ultrafast-context-support", optional = true }
+validator = { version = "0.20", default-features = false, optional = true }
+http = { version = "1", optional = true }
+hyper = { version = "1", features = ["server", "http1"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio", "server-graceful"], optional = true }
+http-body-util = { version = "0.1", optional = true }
+bytes = { version = "1", optional = true }
+flate2 = { version = "1", optional = true }
+chrono = { version = "0.4", default-features = false, features = ["clock"], optional = true }
+erased-serde = { version = "0.4", optional = true }
+tokio = { version = "1", features = ["net", "macros", "rt", "time"], optional = true }
 ultrafast-context = { path = "../ultrafast-context" }
 thiserror = "2"
-log = "0.4"
+log = { version = "0.4", features = ["std"] }
 serde = "1"
 serde_json = "1"
 yaml-rust2 = "0.10"
@@ -32,3 +48,4 @@ getrandom = "0.2"
 url = "2"
 ultrafast-webmvc = { path = "../ultrafast-webmvc" }
 bytes = "1"
+reqwest = { version = "0.12", default-features = false }

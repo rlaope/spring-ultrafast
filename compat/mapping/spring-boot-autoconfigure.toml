@@ -12,3 +12,8 @@ status = "ported"
 spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureAfter"
 rust = "ultrafast-boot::boot_conditions::by_auto_configure_after"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.context.MessageSourceAutoConfigurationTests#testDefaultMessageSource"
+rust = "ultrafast-boot::boot_support::test_default_message_source"
+status = "ported"
