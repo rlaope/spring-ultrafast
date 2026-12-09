@@ -610,7 +610,12 @@ impl Renderer<'_> {
                         )));
                     }
                     attrs.field_names(field);
-                    attrs.set("value", Some(text(&value)), None);
+                    attrs.set_with_escape(
+                        "value",
+                        Some(text(&value)),
+                        None,
+                        crate::form_escapes::escape,
+                    );
                 }
                 "select" => {
                     attrs.field_names(field);
@@ -773,6 +778,15 @@ impl Attributes {
             .and_then(|a| a.value.as_deref())
     }
     fn set(&mut self, name: &str, value: Option<String>, slot: Option<usize>) {
+        self.set_with_escape(name, value, slot, escape);
+    }
+    fn set_with_escape(
+        &mut self,
+        name: &str,
+        value: Option<String>,
+        slot: Option<usize>,
+        escape: fn(&str) -> String,
+    ) {
         let existing = self.index(name);
         if let (Some(existing), Some(directive)) = (existing, slot)
             && existing != directive

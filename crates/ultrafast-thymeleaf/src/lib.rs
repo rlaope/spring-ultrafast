@@ -1,5 +1,6 @@
 //! Native Thymeleaf HTML rendering and the Spring dialect.
 mod expr;
+mod form_escapes;
 mod html;
 #[cfg(test)]
 mod link_tests;
