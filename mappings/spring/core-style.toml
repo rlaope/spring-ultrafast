@@ -1,0 +1,42 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.core.style.ToStringCreator"
+rust = "ultrafast_spring_adapters::style::creator_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.core.style.ToStringCreator#<init>(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)V"
+rust = "ultrafast_spring_adapters::style::creator_init"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.core.style.ToStringCreator#append(java.lang.String,java.lang.Object)"
+descriptor = "(Ljava/lang/String;Ljava/lang/Object;)Lorg/springframework/core/style/ToStringCreator;"
+rust = "ultrafast_spring_adapters::style::creator_append"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.core.style.ToStringCreator#append(java.lang.String,boolean)"
+descriptor = "(Ljava/lang/String;Z)Lorg/springframework/core/style/ToStringCreator;"
+rust = "ultrafast_spring_adapters::style::creator_append"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.core.style.ToStringCreator#append(java.lang.String,int)"
+descriptor = "(Ljava/lang/String;I)Lorg/springframework/core/style/ToStringCreator;"
+rust = "ultrafast_spring_adapters::style::creator_append"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.core.style.ToStringCreator#toString()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_spring_adapters::style::creator_to_string"
+crate = "ultrafast-spring-adapters"

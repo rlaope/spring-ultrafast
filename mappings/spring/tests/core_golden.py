@@ -4,6 +4,7 @@
 import argparse
 import difflib
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -48,13 +49,20 @@ def compare(cli, jars, probe, normalize=lambda output: output, java_flags=()):
         print(f"{probe}: {len(actual.splitlines())} JVM/native lines identical")
 
 
+def identity_hashes(output):
+    # Only identity tokens at the start of a rendered object vary across VMs.
+    return re.sub(rb"(?m)^(\[(?:SpringCoreStyleProbe\.Owner)?@)[0-9a-f]+", rb"\g<1><identity>", output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spring_core_jar", type=Path)
     parser.add_argument("--cli", type=Path, default=REPO / "target/debug/ultrafast")
-    parser.add_argument("--probe", choices=("SpringAssertProbe", "SpringHintsProbe"), default="SpringAssertProbe")
+    parser.add_argument("--probe", choices=("SpringAssertProbe", "SpringHintsProbe", "SpringCoreStyleProbe"),
+                        default="SpringAssertProbe")
     args = parser.parse_args()
-    compare(args.cli.resolve(), [args.spring_core_jar.resolve(strict=True)], args.probe)
+    normalize = identity_hashes if args.probe == "SpringCoreStyleProbe" else lambda output: output
+    compare(args.cli.resolve(), [args.spring_core_jar.resolve(strict=True)], args.probe, normalize)
 
 
 if __name__ == "__main__":

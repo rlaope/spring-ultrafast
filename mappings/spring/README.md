@@ -10,11 +10,14 @@ spring_core="$HOME/.m2/repository/org/springframework/spring-core/7.0.11/spring-
 python3 mappings/spring/tests/text_golden.py "$spring_core"
 python3 mappings/spring/tests/core_golden.py "$spring_core"
 python3 mappings/spring/tests/core_golden.py "$spring_core" --probe SpringHintsProbe
+python3 mappings/spring/tests/core_golden.py "$spring_core" --probe SpringCoreStyleProbe
 python3 mappings/spring/tests/http_golden.py "$spring_core" \
   "$HOME/.m2/repository/org/springframework/spring-web/7.0.11/spring-web-7.0.11.jar"
 ```
 
 `core.toml` maps `StringUtils.hasText(String)`. `assert.toml` maps `Assert.state(boolean,String)` and `Assert.notNull(Object,String)`, including the correct Java exception class and the original (possibly null) message. Other overloads are unlinked.
+
+`core-style.toml` maps the default `ToStringCreator` and the boolean, int and object field overloads. Map styling walks live entries without rehashing the keys. The golden normalizes only the identity hash tokens; it checks chaining, arrays, null, mixed collections, callback exceptions and the builder state after an exception.
 
 `aot.toml` links explicit runtime-hint registration: Java `Consumer` callbacks, reflection method signatures and modes, the serialization flag, and resource patterns with their ancestor directories. The golden queries the resulting hints and checks callback exception identity. `@ImportRuntimeHints` is not yet linked to Boot's build lifecycle.
 
