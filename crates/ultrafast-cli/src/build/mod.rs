@@ -19,7 +19,7 @@ pub struct Args {
     /// Project root containing src/main/java.
     #[arg(long, value_name = "ROOT")]
     java: PathBuf,
-    /// New output workspace (default: <root>/target/ultrafast/gen).
+    /// New output workspace (default: target/ultrafast/gen under the Java root).
     #[arg(long, value_name = "DIRECTORY")]
     out: Option<PathBuf>,
     /// Attribute and validate all lowering without writing output or compiling Rust.
