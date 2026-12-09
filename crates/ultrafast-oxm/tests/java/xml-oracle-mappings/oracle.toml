@@ -1,0 +1,15 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.samples.petclinic.xml.XmlOracle"
+crate = "ultrafast-oxm-host"
+rust = "ultrafast_oxm_host::oracle_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.samples.petclinic.xml.XmlOracle#marshal(java.lang.Object)"
+descriptor = "(Ljava/lang/Object;)Ljava/lang/String;"
+crate = "ultrafast-oxm-host"
+rust = "ultrafast_oxm_host::oracle"
+static = true

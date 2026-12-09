@@ -1,0 +1,17 @@
+version = 1
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.xml.bind.annotation.XmlRootElement"
+crate = "ultrafast-oxm-host"
+rust = "ultrafast_oxm_host::annotation"
+preflight = "ultrafast_oxm_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "jakarta.xml.bind.annotation.XmlElement"
+crate = "ultrafast-oxm-host"
+rust = "ultrafast_oxm_host::annotation"
+preflight = "ultrafast_oxm_host::preflight"
+retention = "RUNTIME"
