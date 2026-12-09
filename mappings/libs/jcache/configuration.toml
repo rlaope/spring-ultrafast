@@ -1,0 +1,72 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "javax.cache.CacheManager"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::manager_type"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.cache.Cache"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::cache_type"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.cache.CacheException"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::exception_type"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.cache.configuration.Configuration"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::configuration_type"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.cache.configuration.CompleteConfiguration"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::complete_configuration_type"
+
+[[mapping]]
+kind = "type"
+symbol = "javax.cache.configuration.MutableConfiguration"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::mutable_configuration_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "javax.cache.configuration.MutableConfiguration#<init>()"
+descriptor = "()V"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::configuration_init"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.cache.configuration.MutableConfiguration#setStatisticsEnabled(boolean)"
+descriptor = "(Z)Ljavax/cache/configuration/MutableConfiguration;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::set_statistics_enabled"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.cache.CacheManager#createCache(java.lang.String,javax.cache.configuration.Configuration)"
+descriptor = "(Ljava/lang/String;Ljavax/cache/configuration/Configuration;)Ljavax/cache/Cache;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::create_cache"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.cache.Cache#getConfiguration(java.lang.Class)"
+descriptor = "(Ljava/lang/Class;)Ljavax/cache/configuration/Configuration;"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::get_configuration"
+
+[[mapping]]
+kind = "method"
+symbol = "javax.cache.configuration.CompleteConfiguration#isStatisticsEnabled()"
+descriptor = "()Z"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::is_statistics_enabled"

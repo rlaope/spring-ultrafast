@@ -314,17 +314,19 @@ impl Beans {
                 &format!("@Bean unsupported option {name}={value:?}"),
             ));
         }
-        if ty != Some(STRING) || method.modifiers & (0x0002 | 0x0400) != 0 {
+        if !matches!(ty, Some(STRING | super::jcache::CUSTOMIZER_DESCRIPTOR))
+            || method.modifiers & (0x0002 | 0x0400) != 0
+        {
             return Err(at(
                 site,
-                "@Bean requires an ordinary accessible String factory with default lifecycle",
+                "@Bean requires an accessible String or JCacheManagerCustomizer factory with default lifecycle",
             ));
         }
         self.allow(site);
         let arguments = self.arguments(method)?;
         self.insert(Bean {
             name: method.id.name.into(),
-            ty: STRING.into(),
+            ty: ty.expect("validated bean descriptor").into(),
             method,
             receiver: (method.modifiers & 0x0008 == 0).then(|| owner.into()),
             arguments,
@@ -456,12 +458,61 @@ impl Beans {
             .map(String::as_str)
     }
 
+    pub fn enable_caching(
+        &self,
+        primary: &ClassMetadata,
+        metadata: &AppMetadata,
+    ) -> Result<Option<AnnotationSite>, String> {
+        let mut found = None;
+        for class in metadata.classes {
+            let Some(enable) = site(class.annotations, super::advice::ENABLE) else {
+                continue;
+            };
+            if !self
+                .definitions
+                .values()
+                .any(|bean| bean.method.id.class == class.name && bean.method.id.name == "<init>")
+            {
+                continue;
+            }
+            if class.name != primary.name && site(class.annotations, CONFIGURATION).is_none() {
+                return Err(at(
+                    enable,
+                    "translated @EnableCaching requires a configuration class",
+                ));
+            }
+            if found.replace(*enable).is_some() {
+                return Err(at(
+                    enable,
+                    "multiple translated @EnableCaching declarations",
+                ));
+            }
+        }
+        Ok(found)
+    }
+
+    pub fn customizer(&self) -> Result<Option<&str>, String> {
+        let mut candidates = self
+            .definitions
+            .values()
+            .filter(|bean| bean.ty == super::jcache::CUSTOMIZER_DESCRIPTOR);
+        let first = candidates.next().map(|bean| bean.name.as_str());
+        if let Some(other) = candidates.next() {
+            return Err(diagnostic(
+                other.method.origin,
+                "multiple translated JCacheManagerCustomizer beans",
+            ));
+        }
+        Ok(first)
+    }
+
     pub fn create(
         &self,
         heap: &mut Heap,
         env: &StandardEnvironment,
         mut values: BTreeMap<String, Value>,
         advice: &super::advice::Plan,
+        customizer: Option<(&str, Value)>,
     ) -> JavaResult<BTreeMap<String, Value>> {
         for name in &self.order {
             let bean = &self.definitions[name];
@@ -499,6 +550,11 @@ impl Beans {
             } else {
                 value
             };
+            if let Some((customizer_name, manager)) = customizer
+                && name == customizer_name
+            {
+                super::jcache::customize(heap, value, manager)?;
+            }
             values.insert(name.clone(), value);
         }
         Ok(values)

@@ -9,6 +9,7 @@ mod arguments;
 mod beans;
 pub mod flash;
 pub mod forms;
+pub mod jcache;
 mod jdbc;
 mod responses;
 mod servlet;
@@ -96,6 +97,8 @@ struct Inputs {
     repositories: repository::Plan,
     postgres_repositories: Option<repository::Plan>,
     advice: advice::Plan,
+    jcache: bool,
+    caffeine: bool,
     servlet: Option<servlet::Routes>,
     jdbc: jdbc::Drivers,
     banner_origin: Option<(&'static PackedResource, usize)>,
@@ -165,8 +168,18 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     let postgres_repositories = has_class(jdbc::POSTGRES)
         .then(|| repository::Plan::build(metadata, primary, repository::DatabaseDriver::PostgreSql))
         .transpose()?;
-    let advice = advice::Plan::build(metadata, primary, !repositories.is_empty())?;
     let beans = beans::Beans::plan(metadata, primary, &repositories)?;
+    beans.customizer()?;
+    let advice = advice::Plan::build(
+        metadata,
+        primary,
+        !repositories.is_empty(),
+        beans.enable_caching(primary, metadata)?,
+    )?;
+    let jcache = has_class(jcache::PROVIDER)
+        && has_class("javax.cache.Caching")
+        && has_class("org.springframework.cache.jcache.JCacheCacheManager");
+    let caffeine = has_class(jcache::CAFFEINE);
     let servlet_enabled = has_class("jakarta.servlet.Servlet");
     let (servlet, route_sites) = if servlet_enabled {
         let (routes, sites) = servlet::Routes::plan(metadata, beans.controllers())?;
@@ -291,11 +304,6 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
     } else {
         plan
     };
-    let plan = if advice.has_cache() {
-        ultrafast_boot::cache::register(plan)
-    } else {
-        plan
-    };
     Ok(Inputs {
         primary,
         annotation,
@@ -303,6 +311,8 @@ fn inputs(metadata: &AppMetadata) -> Result<Inputs, String> {
         repositories,
         postgres_repositories,
         advice,
+        jcache,
+        caffeine,
         servlet,
         jdbc,
         banner_origin,
@@ -416,7 +426,9 @@ pub fn preflight(metadata: &AppMetadata) -> Result<(), String> {
         !inputs.repositories.is_empty(),
         &env,
     )?;
-    inputs.advice.validate(&env)?;
+    inputs
+        .advice
+        .validate(&env, inputs.jcache, inputs.caffeine)?;
     let factory = DefaultListableBeanFactory::new();
     for name in inputs.beans.names() {
         factory
@@ -549,22 +561,38 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
             "translated Boot banner mode must be off",
         ));
     }
-    inputs
+    let jcache = inputs
         .advice
-        .validate(&active_env)
-        .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?;
+        .validate(&active_env, inputs.jcache, inputs.caffeine)
+        .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?
+        .map(|names| jcache::Manager::new(heap, names))
+        .transpose()?;
+    let plan = if inputs.advice.has_cache() && jcache.is_none() {
+        ultrafast_boot::cache::register(inputs.plan)
+    } else {
+        inputs.plan
+    };
+    let (native_jcache, java_jcache) = jcache.unzip();
     let needs_runtime_beans = !inputs.repositories.is_empty() || inputs.advice.has_cache();
     let mut beans = if !needs_runtime_beans {
         inputs
             .beans
-            .create(heap, &active_env, BTreeMap::new(), &inputs.advice)?
+            .create(heap, &active_env, BTreeMap::new(), &inputs.advice, None)?
     } else {
         BTreeMap::new()
     };
     let context_beans = beans.clone();
-    let app = SpringApplication::new(inputs.plan)
+    let app = SpringApplication::new(plan)
         .environment(environment)
         .configure(move |mut builder| {
+            if let Some(manager) = native_jcache {
+                builder = builder.register_definition(
+                    BeanDefinition::builder::<jcache::Manager>("cacheManager")
+                        .supplier(move || Arc::clone(&manager))
+                        .provides::<dyn ultrafast_context_support::CacheManager>(|value| value)
+                        .build(),
+                );
+            }
             for (name, bean) in context_beans {
                 let source = Arc::new(bean);
                 let definition = BeanDefinition::builder::<Value>(&name)
@@ -622,9 +650,15 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
                     heap.throw_with_message("java.lang.IllegalStateException", &error.to_string())
                 })?;
             inputs.advice.install(heap, cache)?;
-            let beans = inputs
+            let customizer = inputs
                 .beans
-                .create(heap, &active_env, repositories, &inputs.advice)?;
+                .customizer()
+                .map_err(|e| heap.throw_with_message("java.lang.IllegalStateException", &e))?
+                .zip(java_jcache);
+            let beans =
+                inputs
+                    .beans
+                    .create(heap, &active_env, repositories, &inputs.advice, customizer)?;
             for (name, &bean) in &beans {
                 context
                     .bean_factory()

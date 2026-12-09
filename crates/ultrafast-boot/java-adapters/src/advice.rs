@@ -16,7 +16,7 @@ use super::{
 const SERVICE: &str = "org.springframework.stereotype.Service";
 const TRANSACTIONAL: &str = "org.springframework.transaction.annotation.Transactional";
 const CACHEABLE: &str = "org.springframework.cache.annotation.Cacheable";
-const ENABLE: &str = "org.springframework.cache.annotation.EnableCaching";
+pub(super) const ENABLE: &str = "org.springframework.cache.annotation.EnableCaching";
 const STATE: &str = "ultrafast.boot.Advice#state";
 
 #[derive(Clone, Copy)]
@@ -108,8 +108,8 @@ impl Plan {
         metadata: &AppMetadata,
         primary: &ClassMetadata,
         jpa: bool,
+        enable: Option<AnnotationSite>,
     ) -> Result<Self, String> {
-        let enable = site(primary.annotations, ENABLE).copied();
         let mut plan = Self {
             enable,
             ..Self::default()
@@ -209,14 +209,31 @@ impl Plan {
         self.proxied.contains(class)
     }
 
-    pub(super) fn validate(&self, env: &StandardEnvironment) -> Result<(), String> {
+    pub(super) fn validate(
+        &self,
+        env: &StandardEnvironment,
+        jcache: bool,
+        caffeine: bool,
+    ) -> Result<Option<Vec<String>>, String> {
         let Some(enable) = &self.enable else {
-            return Ok(());
+            return Ok(None);
         };
         let mode = env
-            .get_property_or("spring.cache.type", "simple")
+            .get_property_or(
+                "spring.cache.type",
+                if jcache {
+                    "jcache"
+                } else if caffeine {
+                    "caffeine"
+                } else {
+                    "simple"
+                },
+            )
             .map_err(|e| at(enable, &e.to_string()))?;
-        if !mode.eq_ignore_ascii_case("simple")
+        let mode = mode.to_ascii_lowercase();
+        if !matches!(mode.as_str(), "simple" | "caffeine" | "jcache")
+            || (mode == "jcache" && !jcache)
+            || (mode == "caffeine" && !caffeine)
             || [
                 "spring.cache.jcache.config",
                 "spring.cache.jcache.provider",
@@ -227,13 +244,24 @@ impl Plan {
         {
             return Err(at(
                 enable,
-                "translated caching requires the Boot simple cache manager",
+                "translated caching supports simple, default Caffeine or the default Caffeine JCache provider",
             ));
         }
-        if let Some(names) = env
+        let names = env
             .get_property_vec::<String>("spring.cache.cache-names")
-            .map_err(|e| at(enable, &e.to_string()))?
-        {
+            .map_err(|e| at(enable, &e.to_string()))?;
+        if mode == "jcache" {
+            let names: Vec<_> = names
+                .unwrap_or_default()
+                .into_iter()
+                .map(|name| name.trim().to_owned())
+                .collect();
+            if names.iter().collect::<BTreeSet<_>>().len() != names.len() {
+                return Err(at(enable, "duplicate names in spring.cache.cache-names"));
+            }
+            return Ok(Some(names));
+        }
+        if let Some(names) = names {
             for (_, method) in &self.methods {
                 if let Behavior::Cache { name } = method
                     && !names.iter().any(|configured| configured.trim() == *name)
@@ -245,7 +273,7 @@ impl Plan {
                 }
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     pub(super) fn install(

@@ -1,0 +1,8 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.boot.cache.autoconfigure.JCacheManagerCustomizer"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::jcache::customizer_type"
+sam = { method = "customize(javax.cache.CacheManager)", parameters = ["javax.cache.CacheManager"], result = "void" }
