@@ -168,6 +168,8 @@ struct Session {
 }
 
 struct SavedRequest {
+    method: ultrafast_boot::web::mvc::web::HttpMethod,
+    host: Option<String>,
     path: String,
     query: Option<String>,
     headers: HttpHeaders,
@@ -238,6 +240,8 @@ impl Sessions {
         let now = Instant::now();
         self.sessions.retain(|_, session| session.expires > now);
         let target = SavedRequest {
+            method: request.method().clone(),
+            host: request.header("Host").map(str::to_owned),
             path: request.path().to_owned(),
             query: request.query().map(str::to_owned),
             headers: request.headers().clone(),
@@ -278,10 +282,12 @@ impl Sessions {
         let raw = (!raw.is_empty()).then_some(raw.as_str());
         if let Some(session) = Self::session_id(request).and_then(|id| self.sessions.get_mut(id))
             && session.expires > Instant::now()
-            && session
-                .saved_request
-                .as_ref()
-                .is_some_and(|saved| saved.path == request.path() && saved.query.as_deref() == raw)
+            && session.saved_request.as_ref().is_some_and(|saved| {
+                saved.method == *request.method()
+                    && saved.host.as_deref() == request.header("Host")
+                    && saved.path == request.path()
+                    && saved.query.as_deref() == raw
+            })
         {
             return session.saved_request.take().map(|saved| saved.headers);
         }

@@ -98,8 +98,7 @@ class ProbeCorsProperties {
 @Component
 class TokenVerifier {
     boolean accepts(String header) {
-        // An opaque fixture credential shaped like a compact JWT. Never accepted by RealWorld.
-        return "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.fixture".equals(header);
+        return FixtureJwtMac.accepts(header);
     }
 }
 
@@ -140,6 +139,15 @@ record FixturePrincipal(String name) {}
 
 @RestController
 class ProbeController {
+    private final FixtureRecords records;
+
+    ProbeController(FixtureRecords records) { this.records = records; }
+
+    @GetMapping("/secured-record")
+    String securedRecord(@AuthenticationPrincipal FixturePrincipal principal) {
+        return principal.name().concat(":").concat(records.labelFor(1L));
+    }
+
     @GetMapping("/public")
     String publicRoute() { return "public"; }
 

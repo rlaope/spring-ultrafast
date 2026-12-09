@@ -27,6 +27,9 @@ probes for JVM/native comparison of nested filters and servlet callbacks.
 `http-security.toml` links the bounded `HttpSecurity` DSL. Run
 `servlet_host_golden.py --dsl` for policy callbacks and `tests/java/boot/run.py`
 under `crates/ultrafast-security` for the production servlet mount over HTTP.
+Run `run.py --boot-version 4.1.2` to exercise the legacy MVC CORS phase; the
+fixture's translated Java verifies test-only HS256 bearer signatures on both
+runtimes. It does not substitute for RealWorld's JWT parser.
 The same translated factories run against the Boot-owned heap. Missing chains,
 unsupported builder methods, or unbuilt policies do not open unsecured routes.
 The supported production shape is one servlet chain for response-body handlers.

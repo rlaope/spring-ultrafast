@@ -97,13 +97,21 @@ fn mvc(heap: &mut Heap, _: Value, servlet_response: Value, binding: Value) -> Ja
         dispatcher.dispatch_using(request, |handler, invocation| {
             handlers
                 .get(&handler.name)
-                .map(|route| match route(heap, invocation) {
-                    Ok(reply) => reply,
-                    Err(thrown) => {
-                        unhandled = Some(thrown);
-                        Err(std::io::Error::other("unhandled translated security exception").into())
-                    }
-                })
+                // MVC's dispatcher is async, but translated Java and its JDBC
+                // adapters are synchronous. Reenter the blocking region with
+                // the borrowed heap, not the original execution lock.
+                .map(
+                    |route| match tokio::task::block_in_place(|| route(heap, invocation)) {
+                        Ok(reply) => reply,
+                        Err(thrown) => {
+                            unhandled = Some(thrown);
+                            Err(
+                                std::io::Error::other("unhandled translated security exception")
+                                    .into(),
+                            )
+                        }
+                    },
+                )
         }),
     );
     let outcome = (dsl::http_cors::apply(response, cors_headers), request);

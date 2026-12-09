@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run one unchanged Security-enabled Boot fixture on the JVM and native host."""
 import argparse
+import base64
+import hmac
 import http.client
 import os
 from pathlib import Path
@@ -15,13 +17,21 @@ MINIMVC = REPO / "difftest/minimvc"
 sys.path.insert(0, str(MINIMVC))
 from compare import server
 
-TOKEN = {"Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.fixture"}
+KEY = b"ultrafast-http-security-fixture-key"
+SIGNING_INPUT = b"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9"
+SIGNATURE = base64.urlsafe_b64encode(hmac.digest(KEY, SIGNING_INPUT, "sha256")).rstrip(b"=").decode()
+SIGNED = f"{SIGNING_INPUT.decode()}.{SIGNATURE}"
+BAD_SIGNATURE = ("A" if SIGNATURE[0] != "A" else "B") + SIGNATURE[1:]
+TOKEN = {"Authorization": f"Bearer {SIGNED}"}
 CASES = (
     ("anonymous public", "GET", "/public", {}, 200, b"public"),
     ("anonymous private", "GET", "/private", {}, 401, b""),
     ("denied route before MVC", "GET", "/denied", TOKEN, 403, b""),
     ("invalid bearer", "GET", "/private", {"Authorization": "Bearer invalid"}, 401, b""),
-    ("valid bearer", "GET", "/private", TOKEN, 200, b"alice"),
+    ("wrong JWT signature", "GET", "/private", {"Authorization": f"Bearer {SIGNING_INPUT.decode()}.{BAD_SIGNATURE}"}, 401, b""),
+    ("JWT with extra segment", "GET", "/private", {"Authorization": f"Bearer {SIGNED}."}, 401, b""),
+    ("valid signed bearer", "GET", "/private", TOKEN, 200, b"alice"),
+    ("authenticated MVC can use a real repository", "GET", "/secured-record", TOKEN, 200, b"alice:stored"),
     ("no authentication leak", "GET", "/private", {}, 401, b""),
     ("ignored verb and path", "POST", "/ignored", {"X-Fixture": "stop"}, 200, b"ignored"),
     ("ignored path with other verb", "GET", "/ignored", {}, 401, b""),
@@ -43,6 +53,7 @@ DEFAULT_CASES = (
     ("XHR is not cached", "GET", "/private", {"Accept": "text/html", "X-Requested-With": "XMLHttpRequest"}, 401, b""),
     ("authenticated bearer is not saved as a session", "GET", "/private", TOKEN, 200, b"alice"),
     ("browser request is cached", "GET", "/private", {"Accept": "text/html"}, 401, b""),
+    ("saved cookie does not resume on another Host", "GET", "/private?continue", {**TOKEN, "Host": "other.invalid"}, 200, b"alice"),
     ("resume with saved cookie and bearer", "GET", "/private?continue", TOKEN, 200, b"alice"),
     ("saved cookie alone does not authenticate", "GET", "/private?continue", {"Accept": "application/json"}, 401, b""),
 )
@@ -80,6 +91,7 @@ def trace(command, work, name, cases=CASES):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jvm-only", action="store_true")
+    parser.add_argument("--boot-version", default="4.2.0", choices=("4.1.2", "4.2.0"))
     args = parser.parse_args()
     env = dict(os.environ, CARGO_TARGET_DIR=str(REPO / "target/ultrafast-gen"),
                CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="3", PYTHONDONTWRITEBYTECODE="1")
@@ -92,7 +104,8 @@ def main():
         shutil.copytree(HERE / "src", app / "src")
         shutil.copytree(MINIMVC / ".mvn", app / ".mvn")
         shutil.copy2(MINIMVC / "mvnw", app / "mvnw")
-        shutil.copy2(HERE / "pom.xml", app / "pom.xml")
+        (app / "pom.xml").write_text((HERE / "pom.xml").read_text().replace(
+            "<version>4.2.0</version>", f"<version>{args.boot_version}</version>", 1))
         subprocess.run(["./mvnw", "-q", "package"], cwd=app, env=env, check=True)
         jvm = trace([java, "-jar", app / "target/security-probe-0.0.1.jar"], work, "jvm")
         for (name, _, _, _, status, body), result in zip(CASES, jvm, strict=True):
@@ -103,7 +116,7 @@ def main():
             cookie = any(header == "set-cookie" for header, _ in result[1])
             if (result[0], result[2], cookie) != (status, body, name == "browser request is cached"):
                 raise SystemExit(f"JVM {name}: unexpected status, body or session: {result!r}")
-        print(f"JVM security oracle: {len(jvm) + len(jvm_default)} cases")
+        print(f"JVM Boot {args.boot_version} security oracle: {len(jvm) + len(jvm_default)} cases")
         if args.jvm_only:
             return
         command = [cli, "build", "--java", app]
@@ -153,6 +166,15 @@ def main():
         )):
             raise SystemExit(f"proxied bean factory call was not rejected: {rejected.stderr}")
         print("Proxied bean factory call rejected with Java location and issue URL")
+        source.write_text(original.replace("    @Bean\n    SecurityFilterChain", "    SecurityFilterChain")
+                          .replace("@Configuration\n", "@Configuration(proxyBeanMethods = false)\n"))
+        rejected = subprocess.run([*command, "--out", work / "missing-chain"], cwd=work, env=env, capture_output=True, text=True)
+        if rejected.returncode != 1 or not all(part in rejected.stderr for part in (
+            "UF0100 unsupported translated Spring Security requires one servlet SecurityFilterChain bean",
+            "SecurityProbe.java:", "issues/new?template=unsupported-api.yml",
+        )):
+            raise SystemExit(f"missing filter chain was not rejected: {rejected.stderr}")
+        print("Missing filter chain rejected before building the executable")
 
 
 if __name__ == "__main__":

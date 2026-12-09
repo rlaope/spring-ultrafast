@@ -1,0 +1,1 @@
+CREATE TABLE fixture_records (id BIGINT PRIMARY KEY, name VARCHAR(25) NOT NULL);
