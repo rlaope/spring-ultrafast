@@ -52,8 +52,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spring_core_jar", type=Path)
     parser.add_argument("--cli", type=Path, default=REPO / "target/debug/ultrafast")
+    parser.add_argument("--probe", choices=("SpringAssertProbe", "SpringHintsProbe"), default="SpringAssertProbe")
     args = parser.parse_args()
-    compare(args.cli.resolve(), [args.spring_core_jar.resolve(strict=True)], "SpringAssertProbe")
+    compare(args.cli.resolve(), [args.spring_core_jar.resolve(strict=True)], args.probe)
 
 
 if __name__ == "__main__":

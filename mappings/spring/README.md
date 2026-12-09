@@ -9,10 +9,13 @@ cargo build --locked -p ultrafast-cli
 spring_core="$HOME/.m2/repository/org/springframework/spring-core/7.0.11/spring-core-7.0.11.jar"
 python3 mappings/spring/tests/text_golden.py "$spring_core"
 python3 mappings/spring/tests/core_golden.py "$spring_core"
+python3 mappings/spring/tests/core_golden.py "$spring_core" --probe SpringHintsProbe
 python3 mappings/spring/tests/http_golden.py "$spring_core" \
   "$HOME/.m2/repository/org/springframework/spring-web/7.0.11/spring-web-7.0.11.jar"
 ```
 
 `core.toml` maps `StringUtils.hasText(String)`. `assert.toml` maps `Assert.state(boolean,String)` and `Assert.notNull(Object,String)`, including the correct Java exception class and the original (possibly null) message. Other overloads are unlinked.
+
+`aot.toml` links explicit runtime-hint registration: Java `Consumer` callbacks, reflection method signatures and modes, the serialization flag, and resource patterns with their ancestor directories. The golden queries the resulting hints and checks callback exception identity. `@ImportRuntimeHints` is not yet linked to Boot's build lifecycle.
 
 `http.toml` links the `ResponseEntity.of(Optional)` path (200 with the original body reference or 404 with no body), its body and status accessors, and the HTTP method, status and header constants used by the apps. MVC can read the status and live body with `http::response_parts` on the same heap. Other `ResponseEntity` constructors and builders remain unlinked. The goldens compare standard output with the real Spring jars; they do not claim translated MVC or application startup support.

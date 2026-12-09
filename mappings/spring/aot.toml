@@ -1,0 +1,153 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.aot.hint.RuntimeHints"
+rust = "ultrafast_spring_adapters::aot::hints_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.aot.hint.RuntimeHintsRegistrar"
+rust = "ultrafast_spring_adapters::aot::registrar_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.aot.hint.TypeReference"
+rust = "ultrafast_spring_adapters::aot::reference_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.aot.hint.ExecutableMode"
+rust = "ultrafast_spring_adapters::aot::mode_type"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.aot.hint.RuntimeHints#<init>()"
+descriptor = "()V"
+rust = "ultrafast_spring_adapters::aot::hints_init"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "field"
+symbol = "org.springframework.aot.hint.ExecutableMode#INVOKE"
+descriptor = "Lorg/springframework/aot/hint/ExecutableMode;"
+static = true
+rust = "ultrafast_spring_adapters::aot::invoke_mode"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.RuntimeHints#reflection()"
+descriptor = "()Lorg/springframework/aot/hint/ReflectionHints;"
+rust = "ultrafast_spring_adapters::aot::reflection"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.RuntimeHints#resources()"
+descriptor = "()Lorg/springframework/aot/hint/ResourceHints;"
+rust = "ultrafast_spring_adapters::aot::resources"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ReflectionHints#registerType(java.lang.Class,java.util.function.Consumer)"
+descriptor = "(Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/springframework/aot/hint/ReflectionHints;"
+rust = "ultrafast_spring_adapters::aot::register_class"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ReflectionHints#registerType(org.springframework.aot.hint.TypeReference,java.util.function.Consumer)"
+descriptor = "(Lorg/springframework/aot/hint/TypeReference;Ljava/util/function/Consumer;)Lorg/springframework/aot/hint/ReflectionHints;"
+rust = "ultrafast_spring_adapters::aot::register_reference"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ReflectionHints#getTypeHint(java.lang.Class)"
+descriptor = "(Ljava/lang/Class;)Lorg/springframework/aot/hint/TypeHint;"
+rust = "ultrafast_spring_adapters::aot::get_type_hint"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.TypeReference#of(java.lang.Class)"
+descriptor = "(Ljava/lang/Class;)Lorg/springframework/aot/hint/TypeReference;"
+static = true
+rust = "ultrafast_spring_adapters::aot::type_reference"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.TypeHint.Builder#withJavaSerialization(boolean)"
+descriptor = "(Z)Lorg/springframework/aot/hint/TypeHint$Builder;"
+rust = "ultrafast_spring_adapters::aot::java_serialization"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.TypeHint.Builder#withMethod(java.lang.String,java.util.List,org.springframework.aot.hint.ExecutableMode)"
+descriptor = "(Ljava/lang/String;Ljava/util/List;Lorg/springframework/aot/hint/ExecutableMode;)Lorg/springframework/aot/hint/TypeHint$Builder;"
+rust = "ultrafast_spring_adapters::aot::with_method"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.TypeHint#hasJavaSerialization()"
+descriptor = "()Z"
+rust = "ultrafast_spring_adapters::aot::has_serialization"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.TypeHint#methods()"
+descriptor = "()Ljava/util/stream/Stream;"
+rust = "ultrafast_spring_adapters::aot::hint_methods"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.MemberHint#getName()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_spring_adapters::aot::member_name"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ExecutableHint#getMode()"
+descriptor = "()Lorg/springframework/aot/hint/ExecutableMode;"
+rust = "ultrafast_spring_adapters::aot::executable_mode"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ResourceHints#registerPattern(java.lang.String)"
+descriptor = "(Ljava/lang/String;)Lorg/springframework/aot/hint/ResourceHints;"
+rust = "ultrafast_spring_adapters::aot::register_pattern"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ResourceHints#resourcePatternHints()"
+descriptor = "()Ljava/util/stream/Stream;"
+rust = "ultrafast_spring_adapters::aot::pattern_hints"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ResourcePatternHints#getIncludes()"
+descriptor = "()Ljava/util/List;"
+rust = "ultrafast_spring_adapters::aot::get_includes"
+crate = "ultrafast-spring-adapters"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.aot.hint.ResourcePatternHint#getPattern()"
+descriptor = "()Ljava/lang/String;"
+rust = "ultrafast_spring_adapters::aot::get_pattern"
+crate = "ultrafast-spring-adapters"

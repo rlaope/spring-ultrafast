@@ -2,6 +2,7 @@
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
+pub mod aot;
 pub mod core;
 pub mod http;
 
