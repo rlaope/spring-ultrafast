@@ -1,16 +1,33 @@
 #!/usr/bin/env python3
 """Run the ordered extra RealWorld cases (one independent client per side)."""
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 import http.client
 from http.cookies import SimpleCookie
 import json
 from pathlib import Path
+import re
 from urllib.parse import urlencode
 
 from compare import jwt, response
 
 AUDIT_CASES = {'create first Alice article', 'get first slug', 'update article as owner'}
+AUDIT_INSTANT = re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)')
+
+
+def audit_instant(value):
+    match = AUDIT_INSTANT.fullmatch(value)
+    if not match:
+        raise ValueError(f'invalid article audit timestamp: {value!r}')
+    seconds, fraction, offset = match.groups()
+    # datetime alone would silently drop the digits that distinguish rounding from truncation.
+    return datetime.fromisoformat(seconds + offset.replace('Z', '+00:00')), int((fraction or '').ljust(9, '0'))
+
+
+def h2_timestamp(instant):
+    seconds, nanos = instant
+    carry, micros = divmod((nanos + 500) // 1000, 1_000_000)
+    return seconds + timedelta(seconds=carry), micros * 1000
 
 
 class Trace:
@@ -153,14 +170,17 @@ def cases(trace):
         data={'article': {**article, 'title': 'Trace Second'}})
     hit('create Bob article', 'POST', '/articles', actor=bob, status=200,
         data={'article': {**article, 'title': 'Trace Third', 'tagList': ['trace-red']}})
-    hit('get first slug', 'GET', first, status=200)
+    persisted = hit('get first slug', 'GET', first, status=200)
     revised = hit('update article as owner', 'PUT', first, actor=alice, status=200,
                   data={'article': {'description': 'Revised by Alice'}})
-    if created and revised:
-        a, b = created['article'], revised['article']
+    if created and persisted and revised:
+        posted, stored, updated = (result['article'] for result in (created, persisted, revised))
+        trace.check('article audit fields did not round to H2 storage precision on reload',
+                    all(h2_timestamp(audit_instant(posted[field])) == audit_instant(stored[field])
+                        for field in ('createdAt', 'updatedAt')))
         trace.check('article audit fields did not preserve creation and update in order',
-                    a['createdAt'] == b['createdAt'] and
-                    datetime.fromisoformat(b['updatedAt']) >= datetime.fromisoformat(a['updatedAt']))
+                    audit_instant(stored['createdAt']) == audit_instant(updated['createdAt']) and
+                    audit_instant(updated['updatedAt']) >= audit_instant(stored['updatedAt']))
     hit('cannot update Alice article as Bob', 'PUT', first, actor=bob,
         data={'article': {'description': 'Not authorized'}}, status=403)
     hit('read first article after denied change', 'GET', first, status=200)
