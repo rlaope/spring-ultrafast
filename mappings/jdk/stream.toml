@@ -1,0 +1,69 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.stream.Stream"
+rust = "ultrafast_jdk::stream::stream_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.stream.Collector"
+rust = "ultrafast_jdk::stream::collector_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "type"
+symbol = "java.util.stream.Collectors"
+rust = "ultrafast_jdk::stream::collectors_type"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.Collection#stream()"
+descriptor = "()Ljava/util/stream/Stream;"
+rust = "ultrafast_jdk::stream::collection_stream"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.stream.Collectors#toList()"
+descriptor = "()Ljava/util/stream/Collector;"
+static = true
+rust = "ultrafast_jdk::stream::collector_to_list"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.stream.Stream#filter(java.util.function.Predicate)"
+descriptor = "(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.stream.Stream#map(java.util.function.Function)"
+descriptor = "(Ljava/util/function/Function;)Ljava/util/stream/Stream;"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.stream.Stream#findFirst()"
+descriptor = "()Ljava/util/Optional;"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.stream.Stream#toList()"
+descriptor = "()Ljava/util/List;"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"
+
+[[mapping]]
+kind = "method"
+symbol = "java.util.stream.Stream#collect(java.util.stream.Collector)"
+descriptor = "(Ljava/util/stream/Collector;)Ljava/lang/Object;"
+rust = "ultrafast_jdk::collections::abstract_slot"
+crate = "ultrafast-jdk"

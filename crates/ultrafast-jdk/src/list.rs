@@ -6,6 +6,8 @@ use super::{collections as protocol, objects};
 const ARRAY: &str = "java.util.ArrayList";
 const LIST: &str = "java.util.List";
 const FIXED: &str = "java.util.ImmutableCollections$List12";
+const LIST_N: &str = "java.util.ImmutableCollections$ListN";
+const EMPTY_NULLABLE: &str = "java.util.ImmutableCollections#EMPTY_LIST_NULLS";
 const ARRAY_ITERATOR: &str = "java.util.ArrayList$Itr";
 const FIXED_ITERATOR: &str = "java.util.ImmutableCollections$ListItr";
 const OBJECT: &str = "java.lang.Object";
@@ -36,6 +38,11 @@ pub fn list_type(heap: &mut Heap) {
         &[LIST, "java.util.RandomAccess", "java.io.Serializable"],
     );
     register(heap, FIXED, FIXED_ITERATOR, immutable, immutable);
+    heap.set_parents(
+        LIST_N,
+        &[LIST, "java.util.RandomAccess", "java.io.Serializable"],
+    );
+    register(heap, LIST_N, FIXED_ITERATOR, immutable, immutable);
 }
 
 pub fn array_list_type(heap: &mut Heap) {
@@ -122,6 +129,69 @@ pub fn of_two(heap: &mut Heap, args: &[Value]) -> JavaResult {
     Ok(list)
 }
 
+pub(super) fn new_array_list(heap: &mut Heap) -> JavaResult {
+    array_list_type(heap);
+    let list = heap.object(ARRAY, &[]);
+    initialize(heap, list, &[])?;
+    Ok(list)
+}
+
+pub(super) fn unmodifiable_nullable(heap: &mut Heap, items: &[Value]) -> JavaResult {
+    if items.is_empty()
+        && let Ok(empty) = heap.get_static(EMPTY_NULLABLE)
+    {
+        return Ok(empty);
+    }
+    let len = i32::try_from(items.len()).map_err(|_| heap.throw("java.lang.OutOfMemoryError"))?;
+    let backing = heap.array(OBJECT, len)?;
+    for (i, &item) in items.iter().enumerate() {
+        heap.array_put(backing, i as i32, item)?;
+    }
+    let list = heap.object(LIST_N, &[]);
+    heap.set_native(
+        list,
+        State {
+            backing,
+            capacity: len,
+            len,
+            modifications: 0,
+        },
+    )?;
+    if items.is_empty() {
+        heap.set_static(EMPTY_NULLABLE, list);
+    }
+    Ok(list)
+}
+
+pub(super) fn is_array_list(heap: &Heap, receiver: Value) -> bool {
+    heap.is_instance(receiver, ARRAY)
+}
+
+/// ArrayList's late-binding spliterator checks modCount after each advance
+/// in short-circuit mode, or once after the entire bulk traversal.
+pub(super) fn traverse_array_list(
+    heap: &mut Heap,
+    receiver: Value,
+    short_circuit: bool,
+    mut visit: impl FnMut(&mut Heap, Value) -> JavaResult<bool>,
+) -> JavaResult<()> {
+    let snapshot = state(heap, receiver)?;
+    for i in 0..snapshot.len {
+        let item = heap.array_get(snapshot.backing, i)?;
+        let stop = visit(heap, item)?;
+        if short_circuit {
+            check_revision(heap, receiver, snapshot)?;
+        }
+        if stop {
+            break;
+        }
+    }
+    if !short_circuit {
+        check_revision(heap, receiver, snapshot)?;
+    }
+    Ok(())
+}
+
 fn state(heap: &mut Heap, receiver: Value) -> JavaResult<State> {
     Ok(*heap.native_mut::<State>(receiver)?)
 }
@@ -164,7 +234,7 @@ fn grow(heap: &mut Heap, state: &mut State, minimum: i32) -> JavaResult<()> {
     Ok(())
 }
 
-fn add(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
+pub(super) fn add(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     let item = single(heap, args)?;
     let mut current = state(heap, receiver)?;
     let wanted = current
@@ -205,9 +275,12 @@ fn contains(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
         return Err(heap.throw("java.lang.NullPointerException"));
     }
     let current = state(heap, receiver)?;
+    let structural_identity = heap.class(receiver) == Some(LIST_N);
     for i in 0..current.len {
         let item = heap.array_get(current.backing, i)?;
-        let found = if target == Value::Null {
+        let found = if structural_identity {
+            objects::equal(heap, target, item)? == Value::Boolean(true)
+        } else if target == Value::Null {
             item == Value::Null
         } else {
             heap.invoke_virtual(target, "equals(java.lang.Object)", &[item])?
@@ -229,6 +302,9 @@ fn get(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
         return Err(heap.throw("java.lang.VerifyError"));
     };
     let current = state(heap, receiver)?;
+    if heap.class(receiver) == Some(LIST_N) {
+        return heap.array_get(current.backing, index);
+    }
     if !(0..current.len).contains(&index) {
         let message = if heap.class(receiver) == Some(FIXED) {
             format!("Index: {index} Size: {}", current.len)
@@ -280,7 +356,7 @@ fn copy_to(heap: &mut Heap, current: State, array: Value) -> JavaResult<()> {
 
 fn iterator(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let current = state(heap, receiver)?;
-    let class = if heap.class(receiver) == Some(FIXED) {
+    let class = if matches!(heap.class(receiver), Some(FIXED | LIST_N)) {
         FIXED_ITERATOR
     } else {
         ARRAY_ITERATOR
@@ -338,7 +414,7 @@ fn equals(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     }
     let current = state(heap, receiver)?;
     let mut equal = true;
-    if heap.class(other) == Some(ARRAY) && heap.class(receiver) != Some(FIXED) {
+    if heap.class(other) == Some(ARRAY) && is_array_list(heap, receiver) {
         let rhs = state(heap, other)?;
         equal = current.len == rhs.len;
         if equal {
