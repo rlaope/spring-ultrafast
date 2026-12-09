@@ -87,7 +87,9 @@ impl Emitter<'_, '_> {
                 self.sequence(kids(n, "Statements"), &mut body)?;
                 scope(&body)
             }
-            "EMPTY_STATEMENT" => "Ok::<Flow,Thrown>(Flow::Next)".into(),
+            "EMPTY_STATEMENT" | "CLASS" | "RECORD" | "ENUM" | "INTERFACE" => {
+                "Ok::<Flow,Thrown>(Flow::Next)".into()
+            }
             "EXPRESSION_STATEMENT" => {
                 let expr = self.expr(self.required(n, "Expression")?)?;
                 scope(&format!("let _ = {expr}; Ok(Flow::Next)"))

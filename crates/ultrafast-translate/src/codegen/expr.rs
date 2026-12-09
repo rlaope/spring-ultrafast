@@ -134,6 +134,9 @@ impl Emitter<'_, '_> {
         Ok(match n.kind.as_str() {
             "PARENTHESIZED" => self.expr(self.required(n, "Expression")?)?,
             "IDENTIFIER" if is_receiver(n) => "this".into(),
+            "MEMBER_SELECT" if n.name.as_deref() == Some("this") => {
+                self.enclosing(n, ty(n), false)?
+            }
             "MEMBER_SELECT" if n.name.as_deref() == Some("class") => {
                 let target = self.required(n, "Expression")?;
                 format!("h.class_object({:?})", ty(target))
@@ -331,19 +334,13 @@ impl Emitter<'_, '_> {
             "NEW_ARRAY" => self.new_array(n)?,
             "METHOD_INVOCATION" => self.invocation(n)?,
             "NEW_CLASS" => {
-                if n.child("ClassBody").is_some() || n.child("EnclosingExpression").is_some() {
-                    return Err(self.unsupported(n, "anonymous or inner construction"));
-                }
                 let symbol = sym(n).ok_or_else(|| self.unsupported(n, "unbound constructor"))?;
                 let owner = symbol
                     .owner
                     .as_deref()
                     .ok_or_else(|| self.unsupported(n, "constructor without class"))?;
                 let args = self.arguments(n, symbol)?;
-                format!(
-                    "{{ let object = allocate(h,{owner:?})?; let arguments = {args}; call(h,object,{:?},&arguments,false)?; object }}",
-                    symbol.id
-                )
+                self.construct_nested(n, owner, &symbol.id, &args)?
             }
             _ => return Err(self.unsupported(n, format!("expression {}", n.kind))),
         })
@@ -385,6 +382,14 @@ impl Emitter<'_, '_> {
                 setup: String::new(),
                 read: local.clone(),
                 write: Some(format!("{local} = assigned;")),
+                ty: target,
+            });
+        }
+        if let Some(read) = self.captured_from_this(key) {
+            return Ok(Place {
+                setup: String::new(),
+                read,
+                write: None,
                 ty: target,
             });
         }
@@ -451,9 +456,11 @@ impl Emitter<'_, '_> {
             });
         }
         let recv = self.fresh();
-        let actual = n
-            .child("Expression")
-            .map_or_else(|| Ok("this".into()), |x| self.expr(x))?;
+        let actual = if let Some(expression) = n.child("Expression") {
+            self.value_as(expression, owner)?
+        } else {
+            self.enclosing(n, owner, true)?
+        };
         Ok(Place {
             setup: format!("let {recv} = {actual};"),
             read: format!("h.get({recv},{key:?})?"),
@@ -497,8 +504,12 @@ impl Emitter<'_, '_> {
             } else {
                 self.value_as(q, symbol.owner.as_deref().unwrap_or_else(|| ty(q)))?
             }
-        } else {
+        } else if ctor {
             "this".into()
+        } else if let Some(owner) = symbol.owner.as_deref() {
+            self.enclosing(n, owner, true)?
+        } else {
+            return Err(self.unsupported(n, "implicit receiver without an owner"));
         };
         let args = self.arguments(n, symbol)?;
         let check = if direct && !static_call && !ctor {

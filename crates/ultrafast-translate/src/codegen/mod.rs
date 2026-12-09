@@ -12,6 +12,7 @@ mod enum_class;
 mod expr;
 mod functional;
 mod generic;
+mod nested;
 mod record;
 mod stmt;
 mod switch;
@@ -94,6 +95,9 @@ struct Class<'a> {
     fields: Vec<&'a Node>,
     blocks: Vec<&'a Node>,
     enum_body: bool,
+    outer: Option<&'a str>,
+    captures: BTreeMap<&'a str, &'a str>,
+    anonymous: bool,
 }
 
 struct Codegen<'a> {
@@ -147,7 +151,7 @@ impl<'a> Codegen<'a> {
         for unit in &program.units {
             for n in kids(&unit.tree, "TypeDecls") {
                 if n.kind != "EMPTY_STATEMENT" {
-                    this.add_class(n, &unit.path, false, None)?;
+                    this.add_class(n, &unit.path, nested::Context::Top)?;
                 }
             }
             if let Some(module) = unit.tree.child("Module") {
@@ -161,14 +165,12 @@ impl<'a> Codegen<'a> {
         &mut self,
         node: &'a Node,
         file: &'a str,
-        nested: bool,
-        enum_owner: Option<&'a str>,
+        context: nested::Context<'a>,
     ) -> Lower<()> {
         if !matches!(
             node.kind.as_str(),
             "CLASS" | "INTERFACE" | "RECORD" | "ENUM"
-        ) || nested && node.kind == "CLASS" && !flags(node, "static")
-        {
+        ) {
             return Err(Diagnostic::at(
                 node,
                 file,
@@ -180,12 +182,33 @@ impl<'a> Codegen<'a> {
         }
         let class =
             id(node).ok_or_else(|| Diagnostic::at(node, file, "unbound class declaration"))?;
-        let parent = match node.kind.as_str() {
-            "RECORD" => Some("java.lang.Record"),
-            "ENUM" => enum_owner.or(Some("java.lang.Enum")),
-            _ => node.child("ExtendsClause").map(ty),
+        let enum_body = matches!(context, nested::Context::EnumConstant(_));
+        let anonymous = matches!(context, nested::Context::Anonymous { .. });
+        let parent = match context {
+            nested::Context::EnumConstant(parent) => Some(parent),
+            nested::Context::Anonymous {
+                interface: false,
+                base,
+                ..
+            } => Some(base),
+            nested::Context::Anonymous {
+                interface: true, ..
+            } => Some("java.lang.Object"),
+            _ => match node.kind.as_str() {
+                "RECORD" => Some("java.lang.Record"),
+                "ENUM" => Some("java.lang.Enum"),
+                _ => node.child("ExtendsClause").map(ty),
+            },
         };
-        let interfaces = kids(node, "ImplementsClause").map(ty).collect();
+        let mut interfaces: Vec<_> = kids(node, "ImplementsClause").map(ty).collect();
+        if let nested::Context::Anonymous {
+            interface: true,
+            base,
+            ..
+        } = context
+        {
+            interfaces.push(base);
+        }
         let mut def = Class {
             node,
             file,
@@ -194,13 +217,29 @@ impl<'a> Codegen<'a> {
             methods: Vec::new(),
             fields: Vec::new(),
             blocks: Vec::new(),
-            enum_body: enum_owner.is_some(),
+            enum_body,
+            outer: context.outer(node),
+            captures: if matches!(
+                context,
+                nested::Context::Local(_) | nested::Context::Anonymous { .. }
+            ) {
+                nested::capture_set(node)
+            } else {
+                BTreeMap::new()
+            },
+            anonymous,
         };
         for m in kids(node, "Members") {
             match m.kind.as_str() {
                 "EMPTY_STATEMENT" => (),
-                "BLOCK" => def.blocks.push(m),
-                _ if declaration_kind(m) => self.add_class(m, file, true, None)?,
+                "BLOCK" => {
+                    let is_static = m.properties.get("Static").is_some_and(|s| s == "true");
+                    self.discover_nested(m, file, (!is_static).then_some(class))?;
+                    def.blocks.push(m);
+                }
+                _ if declaration_kind(m) => {
+                    self.add_class(m, file, nested::Context::Member(class))?
+                }
                 "VARIABLE" | "METHOD" => {
                     let key = id(m)
                         .ok_or_else(|| Diagnostic::at(m, file, "unbound member declaration"))?;
@@ -209,6 +248,13 @@ impl<'a> Codegen<'a> {
                         return Err(Diagnostic::at(m, file, "duplicate erased member"));
                     }
                     if m.kind == "METHOD" {
+                        if let Some(body) = m.child("Body") {
+                            self.discover_nested(
+                                body,
+                                file,
+                                (!flags(m, "static")).then_some(class),
+                            )?;
+                        }
                         def.methods.push(m);
                     } else {
                         if enum_class::is_constant(m)
@@ -216,7 +262,14 @@ impl<'a> Codegen<'a> {
                                 .child("Initializer")
                                 .and_then(|init| init.child("ClassBody"))
                         {
-                            self.add_class(body, file, true, Some(class))?;
+                            self.add_class(body, file, nested::Context::EnumConstant(class))?;
+                        } else if let Some(init) = m.child("Initializer") {
+                            self.discover_nested(
+                                init,
+                                file,
+                                (!enum_class::static_field(m) && node.kind != "INTERFACE")
+                                    .then_some(class),
+                            )?;
                         }
                         def.fields.push(m);
                     }
@@ -224,7 +277,13 @@ impl<'a> Codegen<'a> {
                 _ => return Err(Diagnostic::at(m, file, format!("class member {}", m.kind))),
             }
         }
-        self.classes.insert(class, def);
+        if self.classes.insert(class, def).is_some() {
+            return Err(Diagnostic::at(
+                node,
+                file,
+                "non-unique attributed local class identity",
+            ));
+        }
         Ok(())
     }
 
@@ -293,6 +352,15 @@ impl<'a> Codegen<'a> {
                     );
                 }
             }
+            if class
+                .parent
+                .and_then(|parent| self.classes.get(parent))
+                .is_some_and(|parent| parent.outer.is_some() || !parent.captures.is_empty())
+            {
+                return Err(
+                    emitter.unsupported(class.node, "subclass of a captured or enclosing class")
+                );
+            }
             let direct_parents = class
                 .parent
                 .into_iter()
@@ -305,6 +373,8 @@ impl<'a> Codegen<'a> {
             let mut fields = Vec::new();
             let mut lineage = Some(name);
             while let Some(current) = lineage.and_then(|p| self.classes.get(p)) {
+                let declaration = id(current.node).unwrap_or_default();
+                nested::fields(declaration, current, &mut fields);
                 if current.node.kind == "ENUM" && !current.enum_body {
                     fields.push("runtime::Field::new(\"$enum_name\", \"java.lang.String\")".into());
                     fields.push("runtime::Field::new(\"$enum_ordinal\", \"int\")".into());
@@ -415,7 +485,7 @@ impl<'a> Codegen<'a> {
             if enum_base {
                 enum_class::methods(class, name, &mut methods);
             }
-            if (class.node.kind == "CLASS" || enum_base)
+            if (class.node.kind == "CLASS" && !class.anonymous || enum_base)
                 && !class.methods.iter().any(|m| constructor(m))
             {
                 let key = format!("{name}#<init>()");

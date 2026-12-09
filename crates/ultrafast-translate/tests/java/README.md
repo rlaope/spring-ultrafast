@@ -23,6 +23,8 @@ virtual record `equals`, `hashCode` and `toString`. `Enums.java` covers
 constant-specific bodies and enum static initialization. `Generics.java`
 covers erased class/method state, bridge casts, checked generic field and
 method results, and specialized generic lambdas and method references.
+`NestedObjects.java` covers captured locals, outer `this`, enclosing
+instance allocation/null checking, and local and anonymous class dispatch.
 Regenerate the checked-in
 boundary cases with `python3 crates/ultrafast-translate/tests/java/generate_boundaries.py`.
 
