@@ -8,6 +8,8 @@ pub use ultrafast_orm_macros::{entity, repository_trait};
 extern crate self as ultrafast_orm;
 
 mod page;
+mod persistence;
+pub use persistence::{ContextEntity, ContextError, ContextFuture, Managed, PersistenceContext};
 mod query;
 mod repository;
 pub use page::{Page, Pageable};
