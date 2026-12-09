@@ -4,6 +4,7 @@ use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
 pub mod aot;
 pub mod core;
+pub mod format;
 pub mod http;
 pub mod style;
 

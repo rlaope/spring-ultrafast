@@ -1,0 +1,8 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.format.Formatter"
+rust = "ultrafast_spring_adapters::format::formatter_type"
+crate = "ultrafast-spring-adapters"
+preflight = "ultrafast_spring_adapters::format::require_mount"
