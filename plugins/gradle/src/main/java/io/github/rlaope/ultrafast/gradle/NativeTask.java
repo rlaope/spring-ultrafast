@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
@@ -34,26 +33,27 @@ public abstract class NativeTask extends DefaultTask {
     @Input public abstract Property<String> getExecutable();
     @Input @Optional public abstract Property<String> getMainClass();
 
+    private static Path writeClasspath(Path output, Iterable<File> entries) throws IOException {
+        var paths = new ArrayList<String>();
+        for (var entry : entries) {
+            paths.add(entry.getAbsolutePath());
+        }
+        return Files.writeString(output, String.join(File.pathSeparator, paths));
+    }
+
     @TaskAction
     public final void buildNative() throws IOException, InterruptedException {
         var root = getProjectDirectory().get().getAsFile().toPath();
         var binary = getBinary().get().getAsFile().toPath();
         Files.deleteIfExists(binary);
         var work = Files.createDirectories(getWorkDirectory().get().getAsFile().toPath());
-        var runtime = getRuntimeClasspath().getFiles();
-        // With one explicit CLI classpath, do not promote Gradle's compile-only
-        // artifacts to runtime facts. Missing source symbols fail in attribution.
-        var entries = new LinkedHashSet<>(getCompileClasspath().getFiles());
-        entries.retainAll(runtime);
-        entries.addAll(runtime);
-        var classpath = work.resolve("classpath.txt");
-        Files.writeString(classpath, String.join(File.pathSeparator,
-                entries.stream().map(File::getAbsolutePath).toList()));
+        var compile = writeClasspath(work.resolve("classpath.txt"), getCompileClasspath().getFiles());
+        var runtime = writeClasspath(work.resolve("runtime-classpath.txt"), getRuntimeClasspath().getFiles());
         var stdout = work.resolve("cli.stdout");
         var stderr = work.resolve("cli.stderr");
         var args = new ArrayList<>(List.of(executable(root), "build", "--java", root.toString(),
-                "--out", work.resolve("gen").toString(), "--classpath", classpath.toString(),
-                "--java-release", getJavaRelease().get()));
+                "--out", work.resolve("gen").toString(), "--classpath", compile.toString(),
+                "--runtime-classpath", runtime.toString(), "--java-release", getJavaRelease().get()));
         if (getMainClass().isPresent()) {
             args.addAll(List.of("--main-class", getMainClass().get()));
         }

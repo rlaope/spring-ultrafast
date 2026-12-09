@@ -33,9 +33,13 @@ pub struct Args {
     /// Java source release supported by the build-time JDK.
     #[arg(long, default_value_t = 17, value_parser = clap::value_parser!(u8).range(17..=25))]
     java_release: u8,
-    /// Classpath file from the invoking build plugin; otherwise use its wrapper.
+    /// Compile classpath file from the invoking build plugin; otherwise use its wrapper.
+    /// Also supplies runtime inputs unless --runtime-classpath is present.
     #[arg(long, value_name = "FILE")]
     classpath: Option<PathBuf>,
+    /// Runtime classpath file for Boot conditions and classpath resources.
+    #[arg(long, value_name = "FILE")]
+    runtime_classpath: Option<PathBuf>,
     /// Trusted version-1 mapping directory (repeatable).
     #[arg(long, value_name = "DIRECTORY")]
     mappings: Vec<PathBuf>,
@@ -147,9 +151,10 @@ pub fn run(args: Args) -> Result<String, Box<dyn Error>> {
         || Ok(root.join("target/ultrafast/gen")),
         std::path::absolute,
     )?;
-    let runtime_cp = match (args.classpath.is_some(), maven, gradle) {
-        (false, true, _) => Classpath::maven_runtime(&root)?,
-        (false, false, true) => Classpath::gradle_runtime(&root, ":")?,
+    let runtime_cp = match (&args.runtime_classpath, args.classpath.is_some(), maven, gradle) {
+        (Some(file), _, _, _) => Classpath::read_file(file)?,
+        (None, false, true, _) => Classpath::maven_runtime(&root)?,
+        (None, false, false, true) => Classpath::gradle_runtime(&root, ":")?,
         _ => cp,
     };
     let inputs = runtime_cp.application_inputs(&frontend)?;

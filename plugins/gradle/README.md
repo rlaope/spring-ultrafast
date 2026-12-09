@@ -25,11 +25,10 @@ The plugin imports the Spring Boot 4.1.2 dependency BOM so the existing,
 unversioned starter and runtime dependencies keep resolving. Set
 `-Pultrafast.bootVersion=...` only when intentionally choosing another Boot
 BOM; only 4.1.2 is verified here. Sources and resources use `src/main/java`
-and `src/main/resources`. The CLI currently accepts one explicit classpath;
-the task uses the runtime artifacts (including runtime-only JDBC drivers),
-retains javac's order for shared entries, and does not promote compile-only
-artifacts into native runtime facts. Java source references that need a missing
-compile-only dependency fail during attribution. The CLI is found
+and `src/main/resources`. The task passes Gradle's compile classpath for Java
+attribution and its runtime classpath separately for Boot conditions and
+resources. Compile-only dependencies do not become runtime classes; runtime-only
+JDBC drivers remain visible to Boot. The CLI is found
 on `PATH` or via `ULTRAFAST` / `-Pultrafast.executable=/path/to/ultrafast`;
 `-Pultrafast.mainClass=...` selects a main class if needed. Leave the CLI's
 native Cargo target local to the app, or serialize builders that share a

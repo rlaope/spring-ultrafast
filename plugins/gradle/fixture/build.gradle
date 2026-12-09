@@ -8,5 +8,6 @@ java { sourceCompatibility = JavaVersion.VERSION_25 }
 repositories { mavenCentral() }
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    compileOnly 'org.springframework:spring-tx'
     runtimeOnly 'com.h2database:h2'
 }

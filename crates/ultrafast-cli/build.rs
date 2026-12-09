@@ -48,6 +48,7 @@ fn main() -> io::Result<()> {
     let mut output =
         format!("const RELEASE: bool = {release};\nconst SHIPPED: &[(&str, &str)] = &[\n");
     for path in files {
+        println!("cargo:rerun-if-changed={}", path.display());
         let name = path.strip_prefix(&root).expect("mapping in its root");
         let name = name
             .to_str()

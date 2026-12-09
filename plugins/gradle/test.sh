@@ -26,11 +26,16 @@ PY
 (cd "$work" && ./gradlew --no-daemon --include-build "$here" build) 2>&1 | tee "$work/build.log"
 binary="$work/build/native/ultrafast-gradle-fixture"
 test -x "$binary"
-# The H2 driver is runtimeOnly: a compile-classpath shortcut would miss it.
-if ! grep -Eq '(^|/)h2-[^/:]+[.]jar(:|$)' "$work/build/ultrafast/classpath.txt"; then
-  echo 'Runtime-only H2 driver missing from CLI classpath' >&2
-  exit 1
-fi
+# Check both build-tool inputs and the actual generated runtime facts.
+compile="$work/build/ultrafast/classpath.txt"
+runtime="$work/build/ultrafast/runtime-classpath.txt"
+inputs="$work/build/ultrafast/gen/src/app-inputs.rs"
+grep -Eq '(^|/)spring-tx-[^/:]+[.]jar(:|$)' "$compile"
+! grep -Eq '(^|/)spring-tx-[^/:]+[.]jar(:|$)' "$runtime" || exit 1
+grep -Eq '(^|/)h2-[^/:]+[.]jar(:|$)' "$runtime"
+! grep -Eq '(^|/)h2-[^/:]+[.]jar(:|$)' "$compile" || exit 1
+grep -q '"org.h2.Driver"' "$inputs"
+! grep -q '"org.springframework.transaction.PlatformTransactionManager"' "$inputs" || exit 1
 port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 "$binary" --server.address=127.0.0.1 "--server.port=$port" >"$work/native.log" 2>&1 &
 pid=$!
