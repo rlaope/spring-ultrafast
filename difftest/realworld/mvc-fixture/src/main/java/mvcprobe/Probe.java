@@ -112,6 +112,9 @@ class Endpoints {
         if (name.value.equals("missing")) throw new NoSuchElementException();
     }
 
+    @DeleteMapping("/implicit-status")
+    public void deleteWithoutResponseStatus() {}
+
     @ExceptionHandler(NoSuchElementException.class)
     @ResponseStatus(NOT_FOUND)
     void missing() {}

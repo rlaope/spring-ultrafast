@@ -208,7 +208,9 @@ impl Response {
         };
         let object = match returns {
             STRING if entity || default_body || body.is_some() => None,
-            "V" if site(method.annotations, STATUS).is_some() && !entity => None,
+            "V" if default_body || body.is_some() || site(method.annotations, STATUS).is_some() => {
+                None
+            }
             _ if entity || default_body || body.is_some() => {
                 let metadata = metadata
                     .ok_or_else(|| at(annotated, "unsupported translated advice body type"))?;

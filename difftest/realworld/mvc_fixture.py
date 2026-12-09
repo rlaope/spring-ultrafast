@@ -33,6 +33,7 @@ CASES = (
     ("wrong wrapper", "PUT", "/items/Alice", b'{"other":{"label":"live"}}', 400, None),
     ("original FieldError in typed advice", "PUT", "/validated",
      b'{"item":{"label":"valid","email":"broken"}}', 400, b"email:must be a well-formed email address"),
+    ("void implicit 200", "DELETE", "/implicit-status", None, 200, b""),
     ("void 204", "DELETE", "/items/Alice", None, 204, b""),
     ("controller-local exception", "DELETE", "/items/missing", None, 404, b""),
 )
