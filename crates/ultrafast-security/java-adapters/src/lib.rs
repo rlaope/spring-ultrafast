@@ -1,6 +1,7 @@
 //! Heap-backed Spring Security adapters.
 #![forbid(unsafe_code)]
 
+pub mod authentication;
 pub mod password;
 
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
@@ -12,8 +13,12 @@ const DEFAULTS: &str = "org.springframework.security.config.Customizer$$Lambda";
 const DEFAULT_INSTANCE: &str = "org.springframework.security.config.Customizer#defaultCustomizer";
 const CUSTOMIZE_SLOT: &str = "customize(java.lang.Object)";
 
-pub fn authority_type(heap: &mut Heap) {
+pub fn granted_authority_type(heap: &mut Heap) {
     heap.set_parents(AUTHORITY, &["java.io.Serializable"]);
+}
+
+pub fn authority_type(heap: &mut Heap) {
+    granted_authority_type(heap);
     heap.set_parents(SIMPLE, &["java.lang.Object", AUTHORITY]);
     heap.register_virtual(SIMPLE, "getAuthority()", authority);
     heap.register_virtual(SIMPLE, "equals(java.lang.Object)", equals);

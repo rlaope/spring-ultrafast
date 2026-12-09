@@ -1,0 +1,104 @@
+version = 1
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.authentication.AbstractAuthenticationToken"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::token_type"
+
+[[mapping]]
+kind = "constructor"
+symbol = "org.springframework.security.authentication.AbstractAuthenticationToken#<init>(java.util.Collection)"
+descriptor = "(Ljava/util/Collection;)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::initialize_token"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.authentication.AbstractAuthenticationToken#setAuthenticated(boolean)"
+descriptor = "(Z)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::set_authenticated"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.authentication.AbstractAuthenticationToken#isAuthenticated()"
+descriptor = "()Z"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::is_authenticated"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.core.Authentication"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::authentication_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.Authentication#getCredentials()"
+descriptor = "()Ljava/lang/Object;"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.Authentication#getPrincipal()"
+descriptor = "()Ljava/lang/Object;"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.Authentication#isAuthenticated()"
+descriptor = "()Z"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.Authentication#setAuthenticated(boolean)"
+descriptor = "(Z)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.core.context.SecurityContext"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::context_type"
+
+[[mapping]]
+kind = "type"
+symbol = "org.springframework.security.core.context.SecurityContextHolder"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::holder_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.context.SecurityContextHolder#getContext()"
+descriptor = "()Lorg/springframework/security/core/context/SecurityContext;"
+static = true
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::get_context"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.context.SecurityContextHolder#clearContext()"
+descriptor = "()V"
+static = true
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::clear_context"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.context.SecurityContext#getAuthentication()"
+descriptor = "()Lorg/springframework/security/core/Authentication;"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.context.SecurityContext#setAuthentication(org.springframework.security.core.Authentication)"
+descriptor = "(Lorg/springframework/security/core/Authentication;)V"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"

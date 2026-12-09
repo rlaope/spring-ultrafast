@@ -2,6 +2,19 @@ version = 1
 
 [[mapping]]
 kind = "type"
+symbol = "org.springframework.security.core.GrantedAuthority"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::granted_authority_type"
+
+[[mapping]]
+kind = "method"
+symbol = "org.springframework.security.core.GrantedAuthority#getAuthority()"
+descriptor = "()Ljava/lang/String;"
+crate = "ultrafast-security-host"
+rust = "ultrafast_security_host::authentication::abstract_method"
+
+[[mapping]]
+kind = "type"
 symbol = "org.springframework.security.core.authority.SimpleGrantedAuthority"
 crate = "ultrafast-security-host"
 rust = "ultrafast_security_host::authority_type"

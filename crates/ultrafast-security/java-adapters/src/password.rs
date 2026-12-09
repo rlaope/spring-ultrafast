@@ -179,14 +179,14 @@ fn matches_legacy(mut key: Vec<u8>, legacy: bool, cost: u32, body: &[u8]) -> boo
         let mut cipher = Blowfish::bc_init_state();
         cipher.salted_expand_key(&salt, &key);
         for (input, block) in b"OrpheanBeholderScryDoubt"
-            .chunks_exact(8)
-            .zip(output.chunks_exact_mut(8))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .zip(output.as_chunks_mut::<8>().0)
         {
             let mut halves = [0; 2];
-            for (word, bytes) in halves.iter_mut().zip(input.chunks_exact(4)) {
-                *word = bytes
-                    .iter()
-                    .fold(0, |word, byte| (word << 8) | u32::from(*byte));
+            for (word, bytes) in halves.iter_mut().zip(input.as_chunks::<4>().0) {
+                *word = u32::from_be_bytes(*bytes);
             }
             for _ in 0..64 {
                 halves = cipher.bc_encrypt(halves);

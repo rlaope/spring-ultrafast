@@ -14,7 +14,7 @@ def main():
     parser.add_argument("--cli", type=Path, default=repo / "target/debug/ultrafast")
     parser.add_argument("--maven-repository", type=Path, default=Path.home() / ".m2/repository")
     parser.add_argument("--baseline", action="store_true")
-    parser.add_argument("--probe", choices=("SecurityHostProbe", "PasswordHostProbe"),
+    parser.add_argument("--probe", choices=("SecurityHostProbe", "PasswordHostProbe", "AuthenticationHostProbe"),
                         default="SecurityHostProbe")
     args = parser.parse_args()
     dep = args.maven_repository / "org/springframework"
@@ -48,9 +48,11 @@ def main():
         command = [args.cli.resolve(), "build", "--java", app, "--classpath", cp]
         if args.baseline:
             red = subprocess.run([*command, "--check-only"], env=env, capture_output=True)
-            missing = ("org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder"
-                       if args.probe == "PasswordHostProbe"
-                       else "org.springframework.security.core.authority.SimpleGrantedAuthority")
+            missing = {
+                "SecurityHostProbe": "org.springframework.security.core.authority.SimpleGrantedAuthority",
+                "PasswordHostProbe": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+                "AuthenticationHostProbe": "org.springframework.security.core.context.SecurityContextHolder",
+            }[args.probe]
             if red.returncode != 1 or f"UF0001 unsupported {missing}".encode() not in red.stderr:
                 raise SystemExit(f"missing regression witness: {red.returncode}: {red.stderr!r}")
             print(f"RED: JVM runs {args.probe}; native {missing} is UF0001")
