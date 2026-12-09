@@ -71,9 +71,24 @@ jobs:
       - name: JDBC, R2DBC, ORM and JPA suites with database probes
         run: >-
           cargo test --locked
-          -p ultrafast-jdbc -p ultrafast-r2dbc -p ultrafast-orm -p ultrafast-data-jpa
+          -p ultrafast-jdbc -p ultrafast-r2dbc -p ultrafast-orm -p ultrafast-data-jpa -p ultrafast-boot
           --features ultrafast-jdbc/db-integration,ultrafast-r2dbc/db-integration
           -- --nocapture
+      - name: Allow audit triggers in the disposable MySQL database
+        if: matrix.scheme == 'mysql'
+        env:
+          DB_CONTAINER: ${{ job.services.mysql.id }}
+        run: docker exec "$DB_CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --user=root --execute="SET GLOBAL log_bin_trust_function_creators = 1"'
+      - name: Run the same ORM and Data JPA contracts on ${{ matrix.engine }}
+        run: |
+          set -euo pipefail
+          export DATABASE_URL="$DB_MATRIX_MYSQL_URL"
+          cargo test --locked -p ultrafast-orm \
+            --test generated_repository --test repository_postgres --test relations_postgres \
+            --test persistence_context -- --nocapture
+          cargo test --locked -p ultrafast-data-jpa --test jpql --test derived -- --nocapture
+          cargo test --locked -p ultrafast-boot --test jdbc_databases \
+            server_init_applies_separate_credentials_and_runs_only_in_always_mode -- --nocapture
       - uses: actions/setup-java@v4
         if: matrix.scheme == 'mysql'
         with:

@@ -1,5 +1,5 @@
-use sqlx::postgres::PgPoolOptions;
-use ultrafast_orm::jdbc::{DEFAULT_URL, DataAccessError, DataSource, JdbcTemplate, Row, SqlValue};
+mod common;
+use ultrafast_orm::jdbc::{DataAccessError, FromSql, Row, SqlValue};
 use ultrafast_orm::{Entity, EntityMapping, Repository};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,24 +29,24 @@ impl Entity for Record {
 }
 
 #[tokio::test]
-async fn generated_key_round_trip_on_postgres() -> Result<(), Box<dyn std::error::Error>> {
-    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
-    let pool = PgPoolOptions::new()
-        .min_connections(1)
-        .max_connections(1)
-        .connect(&url)
-        .await?;
-    sqlx::query("CREATE TEMP TABLE uf_orm_crud (id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name TEXT NOT NULL)")
-        .execute(&pool).await?;
-    let repo = Repository::<Record>::new(JdbcTemplate::new(DataSource::from_pool(pool)))?;
+async fn generated_key_round_trip() -> Result<(), Box<dyn std::error::Error>> {
+    let (jdbc, dialect) = common::open().await?;
+    jdbc.execute(&format!(
+        "CREATE TEMPORARY TABLE uf_orm_crud (id {}, name TEXT NOT NULL)",
+        dialect.identity()
+    ))
+    .await?;
+    let repo = Repository::<Record>::new(jdbc)?;
     let mut record = Record {
         id: None,
         name: "O'Neill".into(),
     };
     let key = repo.insert(&record).await?;
-    let SqlValue::I32(id) = key else {
-        panic!("expected an integer identity, got {key:?}");
-    };
+    assert!(
+        matches!(key, SqlValue::I32(_) | SqlValue::I64(_)),
+        "expected an integer identity, got {key:?}"
+    );
+    let id = i32::from_sql(key)?;
     record.id = Some(id);
     assert_eq!(repo.find_by_id(id).await?.as_ref(), Some(&record));
     record.name = "Smith".into();

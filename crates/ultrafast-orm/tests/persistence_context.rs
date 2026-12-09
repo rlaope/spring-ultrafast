@@ -1,5 +1,5 @@
-use sqlx::postgres::PgPoolOptions;
-use ultrafast_orm::jdbc::{DEFAULT_URL, DataAccessError, DataSource, JdbcTemplate, Row, SqlValue};
+mod common;
+use ultrafast_orm::jdbc::{DataAccessError, JdbcTemplate, Row, SqlValue};
 use ultrafast_orm::{
     ContextEntity, ContextError, Entity, EntityMapping, MappedEntity, PersistenceContext,
 };
@@ -54,9 +54,10 @@ impl ContextEntity for Item {
 
 #[tokio::test]
 async fn identity_dirty_check_and_flush_order() -> Result<(), Box<dyn std::error::Error>> {
-    let ds = fixture().await?;
-    let jdbc = JdbcTemplate::new(ds.clone());
-    let (old, new) = PersistenceContext::<Item>::transaction(&ds, |context| {
+    let db = fixture().await?;
+    let jdbc = &db.jdbc;
+    let ds = jdbc.data_source();
+    let (old, new) = PersistenceContext::<Item>::transaction(ds, |context| {
         Box::pin(async move {
             let original = context.find(1).await?.expect("seed row");
             let same = context.find(1).await?.expect("managed row");
@@ -100,23 +101,24 @@ async fn identity_dirty_check_and_flush_order() -> Result<(), Box<dyn std::error
         1,
         "commit flush does not write the clean row twice"
     );
-    let reloaded = PersistenceContext::<Item>::transaction(&ds, |context| {
+    let reloaded = PersistenceContext::<Item>::transaction(ds, |context| {
         Box::pin(async move { Ok(context.find(1).await?.unwrap()) })
     })
     .await?;
     assert!(!old.same_instance(&reloaded));
     assert!(!old.same_instance(&new));
     assert_eq!(reloaded.read(|item| item.name.clone())?, "dirty");
-    Ok(())
+    db.close().await
 }
 
 #[tokio::test]
 async fn stale_version_marks_whole_transaction_for_rollback()
 -> Result<(), Box<dyn std::error::Error>> {
-    let ds = fixture().await?;
-    let jdbc = JdbcTemplate::new(ds.clone());
+    let db = fixture().await?;
+    let jdbc = &db.jdbc;
+    let ds = jdbc.data_source();
     let inside = jdbc.clone();
-    let result = PersistenceContext::<Item>::transaction(&ds, move |context| {
+    let result = PersistenceContext::<Item>::transaction(ds, move |context| {
         Box::pin(async move {
             let original = context.find(1).await?.expect("seed row");
             context
@@ -151,21 +153,55 @@ async fn stale_version_marks_whole_transaction_for_rollback()
             .await?,
         0
     );
-    Ok(())
+    db.close().await
 }
 
-async fn fixture() -> Result<DataSource, Box<dyn std::error::Error>> {
-    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
-    let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&url)
-        .await?;
-    sqlx::raw_sql("CREATE TEMP TABLE uf_jpa_pc_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
-        INSERT INTO uf_jpa_pc_items VALUES (1, 'original', 0), (2, 'remove', 0);
-        CREATE TEMP TABLE uf_jpa_pc_log (sequence BIGINT GENERATED ALWAYS AS IDENTITY, kind TEXT NOT NULL);
-        CREATE FUNCTION pg_temp.uf_jpa_pc_audit() RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN INSERT INTO uf_jpa_pc_log (kind) VALUES (TG_OP); RETURN NULL; END; $$;
-        CREATE TRIGGER uf_jpa_pc_audit AFTER INSERT OR UPDATE OR DELETE ON uf_jpa_pc_items
-        FOR EACH ROW EXECUTE FUNCTION pg_temp.uf_jpa_pc_audit();").execute(&pool).await?;
-    Ok(DataSource::from_pool(pool))
+struct Fixture {
+    jdbc: JdbcTemplate,
+    mysql: bool,
+    _serial: tokio::sync::MutexGuard<'static, ()>,
+}
+
+impl Fixture {
+    async fn close(self) -> Result<(), Box<dyn std::error::Error>> {
+        if self.mysql {
+            self.jdbc
+                .execute("DROP TABLE uf_jpa_pc_items, uf_jpa_pc_log")
+                .await?;
+        }
+        Ok(())
+    }
+}
+
+async fn fixture() -> Result<Fixture, Box<dyn std::error::Error>> {
+    // MySQL triggers require real tables. Only the two tests in this binary share these
+    // test-only table names, and Database CI supplies a dedicated server and database.
+    static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let serial = SERIAL.lock().await;
+    let (jdbc, dialect) = common::open().await?;
+    if dialect.is_mysql() {
+        for sql in [
+            "CREATE TABLE uf_jpa_pc_items (id INT PRIMARY KEY, name TEXT NOT NULL, version INT NOT NULL) ENGINE=InnoDB",
+            "INSERT INTO uf_jpa_pc_items VALUES (1, 'original', 0), (2, 'remove', 0)",
+            "CREATE TABLE uf_jpa_pc_log (sequence BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, kind TEXT NOT NULL) ENGINE=InnoDB",
+            "CREATE TRIGGER uf_jpa_pc_insert AFTER INSERT ON uf_jpa_pc_items FOR EACH ROW INSERT INTO uf_jpa_pc_log (kind) VALUES ('INSERT')",
+            "CREATE TRIGGER uf_jpa_pc_update AFTER UPDATE ON uf_jpa_pc_items FOR EACH ROW INSERT INTO uf_jpa_pc_log (kind) VALUES ('UPDATE')",
+            "CREATE TRIGGER uf_jpa_pc_delete AFTER DELETE ON uf_jpa_pc_items FOR EACH ROW INSERT INTO uf_jpa_pc_log (kind) VALUES ('DELETE')",
+        ] {
+            jdbc.execute(sql).await?;
+        }
+    } else {
+        jdbc.execute("CREATE TEMP TABLE uf_jpa_pc_items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL);
+            INSERT INTO uf_jpa_pc_items VALUES (1, 'original', 0), (2, 'remove', 0);
+            CREATE TEMP TABLE uf_jpa_pc_log (sequence BIGINT GENERATED ALWAYS AS IDENTITY, kind TEXT NOT NULL);
+            CREATE FUNCTION pg_temp.uf_jpa_pc_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN INSERT INTO uf_jpa_pc_log (kind) VALUES (TG_OP); RETURN NULL; END; $$;
+            CREATE TRIGGER uf_jpa_pc_audit AFTER INSERT OR UPDATE OR DELETE ON uf_jpa_pc_items
+            FOR EACH ROW EXECUTE FUNCTION pg_temp.uf_jpa_pc_audit();").await?;
+    }
+    Ok(Fixture {
+        jdbc,
+        mysql: dialect.is_mysql(),
+        _serial: serial,
+    })
 }

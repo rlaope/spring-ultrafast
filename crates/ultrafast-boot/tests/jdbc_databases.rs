@@ -128,3 +128,64 @@ fn preflight_validates_urls_options_and_sql_at_their_original_locations() -> Res
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn server_init_applies_separate_credentials_and_runs_only_in_always_mode()
+-> Result<(), BoxError> {
+    use ultrafast_jdbc::{DEFAULT_URL, DatabaseUrl};
+
+    let target = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.to_owned());
+    let driver = target.parse::<DatabaseUrl>()?.driver();
+    let (prefix, raw) = target
+        .strip_prefix("jdbc:")
+        .map_or(("", target.as_str()), |url| ("jdbc:", url));
+    let mut url: url::Url = raw.parse()?;
+    // These are dedicated test-service accounts; fixtures use plain ASCII credentials.
+    let username = url.username().to_owned();
+    let password = url
+        .password()
+        .ok_or("Test URL must have separate username and password")?
+        .to_owned();
+    assert!(!username.is_empty());
+    url.set_username("invalid_fixture_user")
+        .map_err(|_| "Test URL requires an authority")?;
+    url.set_password(Some("invalid_fixture_password"))
+        .map_err(|_| "Test URL requires an authority")?;
+    for mode in ["embedded", "always"] {
+        let env = BootEnvironment::new().without_system_environment().args([
+            format!("--spring.datasource.url={prefix}{url}"),
+            format!("--spring.datasource.username={username}"),
+            format!("--spring.datasource.password={password}"),
+            "--spring.datasource.hikari.maximum-pool-size=1".into(),
+            format!("--spring.sql.init.mode={mode}"),
+            "--spring.main.banner-mode=off".into(),
+        ]);
+        let plan = register(
+            Plan::new(),
+            SqlResources::new()
+                .packaged(
+                    "schema.sql",
+                    "CREATE TEMPORARY TABLE uf_boot_credential_check (id INT PRIMARY KEY);",
+                )
+                .packaged(
+                    "data.sql",
+                    "INSERT INTO uf_boot_credential_check VALUES (7);",
+                ),
+        );
+        let ctx = SpringApplication::new(plan).environment(env).run().await?;
+        let jdbc = ctx.get_bean_named::<JdbcTemplate>("jdbcTemplate")?;
+        assert_eq!(jdbc.data_source().driver(), driver);
+        let server: String = jdbc.query_for_value("SELECT VERSION()", &[]).await?;
+        println!("Boot JDBC server: {server}");
+        let row = jdbc
+            .query_for_i64("SELECT id FROM uf_boot_credential_check", &[])
+            .await;
+        if mode == "always" {
+            assert_eq!(row?, 7);
+        } else {
+            assert!(row.is_err());
+        }
+        ctx.close_async().await;
+    }
+    Ok(())
+}

@@ -1,5 +1,5 @@
 owners|select o from Owner o where o.lastName like :pattern order by o.lastName
 groups|select o.lastName as surname, count(p.id) as n from Owner o left join o.pets p on p.name <> :skip where o.lastName <> :skip group by o.lastName having count(p.id) >= :min order by n desc, surname asc
-genres-page|select distinct m.genre from Media m where m.user = ?1 order by m.genre asc
+genres-page|select distinct m.genre from Media m where m.user = ?1 order by m.genre asc nulls last
 genres-count|select count(distinct m.genre) from Media m where m.user = ?1
 fetch|select o from Owner o left join fetch o.pets order by o.id

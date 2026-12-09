@@ -649,14 +649,6 @@ impl<'entities, 'meta> Compiler<'entities, 'meta> {
         let not = if negated { " NOT" } else { "" };
         if input.keyword("like") {
             let rhs = self.scalar(input)?;
-            if self.dialect.is_mysql()
-                && !matches!(input.0.first(), Some(Token::Word(w)) if w.eq_ignore_ascii_case("escape"))
-            {
-                // JPQL has no implicit escape. A per-dialect nonempty escape would change results.
-                return Err(Error::new(
-                    "MySQL JPQL LIKE requires an explicit ESCAPE character",
-                ));
-            }
             let escape = if input.keyword("escape") {
                 self.scalar(input)?
             } else {

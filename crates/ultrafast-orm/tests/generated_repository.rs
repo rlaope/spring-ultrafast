@@ -1,5 +1,5 @@
-use sqlx::postgres::PgPoolOptions;
-use ultrafast_orm::jdbc::{DEFAULT_URL, DataAccessError, DataSource, JdbcTemplate};
+mod common;
+use ultrafast_orm::jdbc::DataAccessError;
 use ultrafast_orm::{Page, Pageable, entity, repository_trait};
 
 #[entity(table = "uf_orm_people")]
@@ -32,14 +32,13 @@ trait People {
 
 #[tokio::test]
 async fn generated_repository_round_trip() -> Result<(), Box<dyn std::error::Error>> {
-    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
-    let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&url)
-        .await?;
-    sqlx::query("CREATE TEMP TABLE uf_orm_people (id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, family_name TEXT NOT NULL)")
-        .execute(&pool).await?;
-    let repo = PeopleImpl::new(JdbcTemplate::new(DataSource::from_pool(pool)))?;
+    let (jdbc, dialect) = common::open().await?;
+    jdbc.execute(&format!(
+        "CREATE TEMPORARY TABLE uf_orm_people (id {}, family_name TEXT NOT NULL)",
+        dialect.identity()
+    ))
+    .await?;
+    let repo = PeopleImpl::new(jdbc)?;
     for last_name in ["%a", "%z", "Alpha"] {
         let mut row = Person {
             id: None,

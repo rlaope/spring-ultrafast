@@ -1,7 +1,7 @@
-use sqlx::postgres::PgPoolOptions;
+mod common;
 use ultrafast_data_jpa::jpql::{self, Association, Entity, Parameter};
 use ultrafast_orm::Pageable;
-use ultrafast_orm::jdbc::{DEFAULT_URL, DataSource, JdbcTemplate, SqlValue};
+use ultrafast_orm::jdbc::SqlValue;
 
 const ENTITIES: &[Entity<'_>] = &[
     Entity {
@@ -168,23 +168,23 @@ fn rejects_fetch_shapes_that_would_drop_or_duplicate_entities() {
 }
 
 #[tokio::test]
-async fn matches_hibernate_postgres() -> Result<(), Box<dyn std::error::Error>> {
-    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
-    let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&url)
-        .await?;
-    // The connection owns the temp tables. Parallel tests and the JVM use separate sessions.
-    sqlx::raw_sql(include_str!("hibernate/fixture.sql"))
-        .execute(&pool)
-        .await?;
-    let jdbc = JdbcTemplate::new(DataSource::from_pool(pool));
+async fn matches_hibernate_results() -> Result<(), Box<dyn std::error::Error>> {
+    let (jdbc, dialect) = common::open().await?;
+    // MySQL does not support foreign keys on temporary tables; no constraint is tested here.
+    let scripts = include_str!("hibernate/fixture.sql")
+        .replace("CREATE TEMP TABLE", "CREATE TEMPORARY TABLE");
+    let scripts = if dialect.is_mysql() {
+        scripts.replace(" REFERENCES owners(id)", "")
+    } else {
+        scripts
+    };
+    jdbc.execute(&scripts).await?;
     let mut results = Vec::new();
     let mut genres_count = None;
     for line in include_str!("hibernate/queries.txt").lines() {
         let (case, text) = line.split_once('|').expect("case|JPQL");
         if case == "fetch" {
-            let query = jpql::compile_fetch(text, ENTITIES)?;
+            let query = jpql::compile_fetch_for_dialect(text, ENTITIES, dialect)?;
             assert_eq!(query.association(), "pets");
             let rows = query.load(&jdbc, &Default::default()).await?;
             let mut capped = jdbc.clone();
@@ -211,7 +211,7 @@ async fn matches_hibernate_postgres() -> Result<(), Box<dyn std::error::Error>> 
             results.push(format!("{case}={}", rows.join(";")));
             continue;
         }
-        let query = jpql::compile(text, ENTITIES)?;
+        let query = jpql::compile_for_dialect(text, ENTITIES, dialect)?;
         let actual = match case {
             "owners" => {
                 let args = query

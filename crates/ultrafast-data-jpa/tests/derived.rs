@@ -1,9 +1,10 @@
-use sqlx::postgres::PgPoolOptions;
+mod common;
 use ultrafast_data_jpa::derived::{Argument, DerivedQuery, Field, FieldKind};
 use ultrafast_data_jpa::jpql::Entity;
 use ultrafast_orm::{
     Pageable,
-    jdbc::{DEFAULT_URL, DataSource, JdbcTemplate, SqlValue},
+    dialect::Dialect,
+    jdbc::{JdbcTemplate, SqlValue},
 };
 
 const USER: Entity<'_> = Entity {
@@ -31,11 +32,12 @@ const FIELDS: &[Field<'_>] = &[
 #[tokio::test]
 async fn renders_case_insensitive_prefix_disjunction_and_literal_wildcards()
 -> Result<(), Box<dyn std::error::Error>> {
-    let jdbc = fixture().await?;
-    let query = DerivedQuery::compile(
+    let (jdbc, dialect) = fixture().await?;
+    let query = DerivedQuery::compile_for_dialect(
         "findByLastnameStartingWithIgnoreCaseAndActiveTrueOrIdOrderByIdDesc",
         &USER,
         FIELDS,
+        dialect,
     )?;
     let statement = query.bind(
         &[
@@ -61,8 +63,9 @@ async fn renders_case_insensitive_prefix_disjunction_and_literal_wildcards()
 
 #[tokio::test]
 async fn spring_null_parameter_and_collection_binding() -> Result<(), Box<dyn std::error::Error>> {
-    let jdbc = fixture().await?;
-    let query = DerivedQuery::compile("findByLastnameOrderById", &USER, FIELDS)?;
+    let (jdbc, dialect) = fixture().await?;
+    let query =
+        DerivedQuery::compile_for_dialect("findByLastnameOrderById", &USER, FIELDS, dialect)?;
     let statement = query.bind(&[Argument::Scalar(SqlValue::Null)], None)?;
     assert!(statement.args.is_empty());
     let values = jdbc
@@ -73,7 +76,8 @@ async fn spring_null_parameter_and_collection_binding() -> Result<(), Box<dyn st
         )
         .await?;
     assert_eq!(values, [5]);
-    let query = DerivedQuery::compile("countDistinctUserByIdIn", &USER, FIELDS)?;
+    let query =
+        DerivedQuery::compile_for_dialect("countDistinctUserByIdIn", &USER, FIELDS, dialect)?;
     let statement = query.bind(
         &[Argument::Collection(vec![
             1_i32.into(),
@@ -106,13 +110,9 @@ fn rejects_unlowered_repository_operations_before_binding() {
     }
 }
 
-async fn fixture() -> Result<JdbcTemplate, Box<dyn std::error::Error>> {
-    let url = std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_URL.into());
-    let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&url)
-        .await?;
-    sqlx::raw_sql("CREATE TEMP TABLE uf_data_jpa_user (id INT PRIMARY KEY, surname TEXT, active BOOL NOT NULL);
-        INSERT INTO uf_data_jpa_user VALUES (1, 'O%Neil', TRUE), (2, 'Smith', TRUE), (3, 'OCasey', TRUE), (4, 'O%Connor', FALSE), (5, NULL, FALSE);").execute(&pool).await?;
-    Ok(JdbcTemplate::new(DataSource::from_pool(pool)))
+async fn fixture() -> Result<(JdbcTemplate, Dialect), Box<dyn std::error::Error>> {
+    let (jdbc, dialect) = common::open().await?;
+    jdbc.execute("CREATE TEMPORARY TABLE uf_data_jpa_user (id INT PRIMARY KEY, surname TEXT, active BOOL NOT NULL)").await?;
+    jdbc.execute("INSERT INTO uf_data_jpa_user VALUES (1, 'O%Neil', TRUE), (2, 'Smith', TRUE), (3, 'OCasey', TRUE), (4, 'O%Connor', FALSE), (5, NULL, FALSE)").await?;
+    Ok((jdbc, dialect))
 }
