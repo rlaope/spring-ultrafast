@@ -1,0 +1,14 @@
+[[test]]
+spring = "org.springframework.boot.actuate.info.InfoEndpointTests#info"
+rust = "ultrafast-actuator::endpoints::info"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.actuate.info.InfoEndpointTests#infoWithNoContributorsProducesEmptyMap"
+rust = "ultrafast-actuator::endpoints::info_with_no_contributors_produces_empty_map"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.actuate.web.mappings.MappingsEndpointTests#mappingsParentIdMatchesParentContextId"
+rust = "ultrafast-actuator::endpoints::mappings_parent_id_matches_parent_context_id"
+status = "ported"

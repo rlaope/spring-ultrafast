@@ -1,0 +1,29 @@
+[package]
+name = "ultrafast-actuator"
+description = "Spring Boot Actuator endpoints and native process observability"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+otel = ["dep:opentelemetry"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+opentelemetry = { version = "0.31", default-features = false, features = ["trace"], optional = true }
+rustix = { version = "1", features = ["fs"] }
+serde_json = "1"
+tokio = { version = "1", features = ["net", "rt", "time"] }
+ultrafast-boot = { path = "../ultrafast-boot", features = ["webmvc"] }
+ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-jdbc = { path = "../ultrafast-jdbc" }
+ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+
+[dev-dependencies]
+petclinic = { path = "../../apps/petclinic" }
+tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread"] }

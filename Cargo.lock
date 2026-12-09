@@ -1970,6 +1970,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "opentelemetry"
+version = "0.31.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b84bcd6ae87133e903af7ef497404dda70c60d0ea14895fc8a5e6722754fc2a0"
+dependencies = [
+ "futures-core",
+ "futures-sink",
+ "js-sys",
+ "pin-project-lite",
+ "thiserror",
+]
+
+[[package]]
 name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3547,6 +3560,24 @@ dependencies = [
  "ultrafast-webflux",
  "ultrafast-webmvc",
  "ultrafast-websocket",
+]
+
+[[package]]
+name = "ultrafast-actuator"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "hyper",
+ "hyper-util",
+ "opentelemetry",
+ "petclinic",
+ "rustix",
+ "serde_json",
+ "tokio",
+ "ultrafast-boot",
+ "ultrafast-context",
+ "ultrafast-jdbc",
+ "ultrafast-webmvc",
 ]
 
 [[package]]
