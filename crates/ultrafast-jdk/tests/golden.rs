@@ -199,6 +199,11 @@ fn singleton_sets_match_openjdk() {
 }
 
 #[test]
+fn bi_functions_match_openjdk() {
+    golden("BiFunctionProbe");
+}
+
+#[test]
 fn unsupported_date_patterns_fail_closed() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mappings = here

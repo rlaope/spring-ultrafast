@@ -27,6 +27,7 @@ exercised in `tests/java` by comparing actual JVM and native stdout.
 | `class.toml` | `ClassProbe` | Canonical class tokens, assignability, names, and the default application class-loader token (no dynamic loading) |
 | `string_bridge.toml` | `StringBridgeProbe` | UTF-16 substring search via CharSequence callbacks; byte/char construction into the original receiver, with UTF-8 as the default charset |
 | `collections.toml` | `SingletonProbe` | Set singleton factories, null members, immutability, iteration and reentrant Object methods |
+| `function.toml` | `BiFunctionProbe` | Erased BiFunction dispatch for lambdas and method references, including boxing, null and Java exception identity |
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with
