@@ -1,8 +1,12 @@
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -147,7 +151,92 @@ public class ExportRegexData {
         writer.write("];\n");
     }
 
-    private void write(Path output) throws Exception {
+    private static MethodHandle accessor(Class<?> owner, String name) throws Exception {
+        Method method = owner.getDeclaredMethod(name, int.class);
+        method.setAccessible(true);
+        return MethodHandles.lookup().unreflect(method);
+    }
+
+    // Grapheme properties are not exposed by Character. Export classifications
+    // only; the Rust implementation applies the Unicode boundary rules.
+    private static void graphemes(BufferedWriter writer) throws Throwable {
+        Class<?> gcb;
+        Class<?> incb = null;
+        try {
+            gcb = Class.forName("jdk.internal.util.regex.Grapheme");
+            try {
+                incb = Class.forName("jdk.internal.util.regex.IndicConjunctBreak");
+            } catch (ClassNotFoundException ignored) {
+                // This JDK predates the Indic conjunct boundary rule.
+            }
+        } catch (ClassNotFoundException ignored) {
+            gcb = Class.forName("java.util.regex.Grapheme");
+        }
+        String[] types = ("OTHER CR LF CONTROL EXTEND ZWJ RI PREPEND SPACINGMARK L V T LV LVT EXTENDED_PICTOGRAPHIC").split(" ");
+        int[] translation = new int[types.length];
+        for (int i = 0; i < types.length; i++) {
+            Field field = gcb.getDeclaredField(types[i]);
+            field.setAccessible(true);
+            translation[field.getInt(null)] = i;
+        }
+        MethodHandle grapheme = accessor(gcb, "getType");
+        MethodHandle consonant = incb == null ? null : accessor(incb, "isConsonant");
+        MethodHandle extend = incb == null ? null : accessor(incb, "isExtend");
+        MethodHandle linker = incb == null ? null : accessor(incb, "isLinker");
+        writer.write("pub(super) static GRAPHEME: &[(u32,u32,u8)] = &[\n");
+        int start = 0, previous = 0;
+        for (int cp = 0; cp <= LIMIT; cp++) {
+            int value = 0;
+            if (cp < LIMIT) {
+                value = translation[(int) grapheme.invokeExact(cp)];
+                if (consonant != null) {
+                    if ((boolean) consonant.invokeExact(cp)) value |= 16;
+                    if ((boolean) extend.invokeExact(cp)) value |= 32;
+                    if ((boolean) linker.invokeExact(cp)) value |= 64;
+                }
+            }
+            if (value != previous) {
+                if (previous != 0) writer.write("(" + start + "," + (cp - 1) + "," + previous + "),\n");
+                previous = value;
+                start = cp;
+            }
+        }
+        writer.write("];\n");
+    }
+
+    private static void normalization(BufferedWriter writer) throws Throwable {
+        MethodHandle combiningClass = accessor(Class.forName("jdk.internal.icu.lang.UCharacter"), "getCombiningClass");
+        writer.write("pub(super) static COMBINING: &[(u32,u8)] = &[\n");
+        for (int cp = 0; cp < LIMIT; cp++) {
+            int value = (int) combiningClass.invokeExact(cp);
+            if (value != 0) writer.write("(" + cp + "," + value + "),\n");
+        }
+        writer.write("];\npub(super) static DECOMPOSE: &[(u32,&[u32])] = &[\n");
+        Map<Long, Integer> compose = new TreeMap<>();
+        for (int cp = 0; cp < LIMIT; cp++) {
+            if (!Character.isDefined(cp)) continue;
+            String scalar = Character.toString(cp);
+            String nfd = Normalizer.normalize(scalar, Normalizer.Form.NFD);
+            if (nfd.equals(scalar)) continue;
+            int[] points = nfd.codePoints().toArray();
+            writer.write("(" + cp + ",&[");
+            for (int c : points) writer.write(c + ",");
+            writer.write("]),\n");
+            for (int split = 1; split < points.length; split++) {
+                String left = Normalizer.normalize(new String(points, 0, split), Normalizer.Form.NFC);
+                String right = Normalizer.normalize(new String(points, split, points.length - split), Normalizer.Form.NFC);
+                if (left.codePointCount(0, left.length()) == 1 && right.codePointCount(0, right.length()) == 1
+                        && Normalizer.normalize(left + right, Normalizer.Form.NFC).equals(scalar)) {
+                    compose.put(((long) left.codePointAt(0) << 21) | right.codePointAt(0), cp);
+                }
+            }
+        }
+        writer.write("];\npub(super) static COMPOSE: &[(u64,u32)] = &[\n");
+        for (var pair : compose.entrySet()) writer.write("(" + pair.getKey() + "," + pair.getValue() + "),\n");
+        writer.write("];\n");
+    }
+
+    private void write(Path output) throws Throwable {
         for (String name : CATEGORY) property(name);
         for (String name : BINARY) property("Is" + name.toUpperCase(Locale.ROOT), "\\p{Is" + name + "}");
         for (String name : POSIX) property(name);
@@ -176,6 +265,8 @@ public class ExportRegexData {
                 if (cp != upper || cp != fold) writer.write("(" + cp + "," + upper + "," + fold + "),\n");
             }
             writer.write("];\n");
+            graphemes(writer);
+            normalization(writer);
         }
         try (var writer = Files.newBufferedWriter(output.resolveSibling("regex_names.tsv"))) {
             for (int cp = 0; cp < LIMIT; cp++) {
@@ -185,7 +276,7 @@ public class ExportRegexData {
         }
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Throwable {
         new ExportRegexData().write(Path.of(args[0]));
     }
 }

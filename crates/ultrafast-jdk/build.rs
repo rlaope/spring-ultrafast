@@ -78,7 +78,14 @@ fn export(mode: &str, filename: &str) {
         }
     }
     if mode == "regex" {
-        command.arg("--add-opens=java.base/java.lang=ALL-UNNAMED");
+        for name in [
+            "java.lang",
+            "java.util.regex",
+            "jdk.internal.util.regex",
+            "jdk.internal.icu.lang",
+        ] {
+            command.arg(format!("--add-opens=java.base/{name}=ALL-UNNAMED"));
+        }
     }
     if mode == "formatter" {
         println!("cargo:rerun-if-env-changed=JAVA_TOOL_OPTIONS");

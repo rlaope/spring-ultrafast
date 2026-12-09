@@ -31,6 +31,11 @@ impl Dialect {
         }
     }
 
+    #[cfg(feature = "jdk-regex-data")]
+    pub(super) fn legacy_canonical_classes(self) -> bool {
+        self.legacy_word_boundary
+    }
+
     pub(super) fn legacy_word_boundary(self) -> bool {
         self.legacy_word_boundary
     }
@@ -49,6 +54,7 @@ pub struct Pattern {
     pub flags: i32,
     pub groups: usize,
     pub names: BTreeMap<String, usize>,
+    pub(super) codepoint_starts: bool,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -57,6 +63,8 @@ pub enum Expr {
     Seq(Vec<Expr>),
     Alt(Vec<Expr>),
     Char(Set, i32),
+    #[cfg(feature = "jdk-regex-data")]
+    CanonicalClass(Set, i32),
     Dot(i32),
     LineBreak,
     Grapheme,
@@ -133,6 +141,8 @@ pub fn parse(units: &[u16], flags: i32, dialect: Dialect) -> Parsed<Pattern> {
     let codepoints: Vec<_> = char::decode_utf16(units.iter().copied())
         .map(|cp| cp.map_or_else(|err| u32::from(err.unpaired_surrogate()), u32::from))
         .collect();
+    let supplementary = |cp| (0xd800..=0xdfff).contains(&cp) || cp > 0xffff;
+    let codepoint_starts = codepoints.iter().copied().any(supplementary);
     if flags & LITERAL != 0 {
         let root = sequence(
             codepoints
@@ -145,8 +155,15 @@ pub fn parse(units: &[u16], flags: i32, dialect: Dialect) -> Parsed<Pattern> {
             flags,
             groups: 0,
             names: BTreeMap::new(),
+            codepoint_starts,
         });
     }
+    #[cfg(feature = "jdk-regex-data")]
+    let codepoints = if flags & CANON_EQ != 0 {
+        super::canonical::pattern(&codepoints)?
+    } else {
+        codepoints
+    };
     let source = expand_quotes(&codepoints);
     let mut parser = Parser {
         source: &source,
@@ -156,6 +173,7 @@ pub fn parse(units: &[u16], flags: i32, dialect: Dialect) -> Parsed<Pattern> {
         groups: 0,
         names: BTreeMap::new(),
         dialect,
+        codepoint_starts,
     };
     let root = parser.alternative()?;
     if parser.peek().is_some() {
@@ -166,6 +184,7 @@ pub fn parse(units: &[u16], flags: i32, dialect: Dialect) -> Parsed<Pattern> {
         flags: parser.flags,
         groups: parser.groups,
         names: parser.names,
+        codepoint_starts: parser.codepoint_starts,
     })
 }
 
@@ -220,6 +239,7 @@ struct Parser<'a> {
     groups: usize,
     names: BTreeMap<String, usize>,
     dialect: Dialect,
+    codepoint_starts: bool,
 }
 
 impl Parser<'_> {
@@ -309,7 +329,13 @@ impl Parser<'_> {
         let at = self.at;
         let value = match self.next() {
             Some(40) => return self.group(),
-            Some(91) => Expr::Char(self.character_class()?, self.flags),
+            Some(91) => {
+                let set = self.character_class()?;
+                if self.flags & CANON_EQ == 0 {
+                    self.codepoint_starts |= set.may_match_non_bmp();
+                }
+                self.class_expr(set)
+            }
             Some(92) => self.escape(false)?,
             Some(46) => Expr::Dot(self.flags),
             Some(94) => Expr::Assert(Assertion::BeginLine, self.flags),
@@ -326,6 +352,14 @@ impl Parser<'_> {
             None => return Ok(None),
         };
         Ok(Some(value))
+    }
+
+    fn class_expr(&self, set: Set) -> Expr {
+        #[cfg(feature = "jdk-regex-data")]
+        if self.flags & CANON_EQ != 0 {
+            return Expr::CanonicalClass(set, self.flags);
+        }
+        Expr::Char(set, self.flags)
     }
 
     fn quantifier(&mut self, body: Expr) -> Parsed<Expr> {
@@ -705,11 +739,17 @@ impl Parser<'_> {
                     })?;
                 #[cfg(not(feature = "jdk-regex-data"))]
                 let atom = Set::Property(name);
-                if cp == 80 {
+                let set = if cp == 80 {
                     Set::Not(Box::new(atom))
                 } else {
                     atom
-                }
+                };
+                return Ok(if in_class {
+                    Expr::Char(set, self.flags)
+                } else {
+                    self.codepoint_starts |= set.may_match_non_bmp();
+                    self.class_expr(set)
+                });
             }
             78 => {
                 if !self.take(b'{') {
@@ -775,6 +815,9 @@ impl Parser<'_> {
             }
             cp => Set::One(cp),
         };
+        if !in_class {
+            self.codepoint_starts |= kind.may_match_non_bmp();
+        }
         Ok(Expr::Char(kind, self.flags))
     }
 
@@ -829,6 +872,21 @@ impl Parser<'_> {
             return Err(self.error("Unclosed hexadecimal escape sequence"));
         }
         Ok(value)
+    }
+}
+
+impl Set {
+    fn may_match_non_bmp(&self) -> bool {
+        match self {
+            Self::One(cp) | Self::Range(_, cp) => *cp >= 0xd800 && (*cp <= 0xdfff || *cp > 0xffff),
+            Self::Not(_) => true,
+            Self::Union(sets) => sets.iter().any(Self::may_match_non_bmp),
+            Self::Intersection(sets) => sets.iter().all(Self::may_match_non_bmp),
+            Self::Builtin(code) => code.is_ascii_uppercase(),
+            #[cfg(feature = "jdk-regex-data")]
+            Self::Table(id) => super::unicode::non_bmp(*id),
+            Self::Property(_) | Self::NamedChar(_) => false,
+        }
     }
 }
 

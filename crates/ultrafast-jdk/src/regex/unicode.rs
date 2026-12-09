@@ -4,6 +4,34 @@ use std::{collections::HashMap, sync::OnceLock};
 
 include!(concat!(env!("OUT_DIR"), "/regex_table.rs"));
 
+pub(super) fn grapheme(cp: u32) -> u8 {
+    GRAPHEME
+        .get(GRAPHEME.partition_point(|&(_, hi, _)| hi < cp))
+        .filter(|&&(lo, _, _)| lo <= cp)
+        .map_or(0, |&(_, _, value)| value)
+}
+
+pub(super) fn combining(cp: u32) -> u8 {
+    COMBINING
+        .binary_search_by_key(&cp, |row| row.0)
+        .map_or(0, |index| COMBINING[index].1)
+}
+
+pub(super) fn decomposition(cp: u32) -> Option<&'static [u32]> {
+    DECOMPOSE
+        .binary_search_by_key(&cp, |row| row.0)
+        .ok()
+        .map(|index| DECOMPOSE[index].1)
+}
+
+pub(super) fn composition(left: u32, right: u32) -> Option<u32> {
+    let key = (u64::from(left) << 21) | u64::from(right);
+    COMPOSE
+        .binary_search_by_key(&key, |row| row.0)
+        .ok()
+        .map(|index| COMPOSE[index].1)
+}
+
 pub(super) fn dialect() -> super::syntax::Dialect {
     super::syntax::Dialect::from_jdk_feature(JDK_FEATURE)
 }
@@ -53,6 +81,13 @@ pub(super) fn property_id(name: &str, flags: i32) -> Option<i32> {
             .or_else(|| alias(SCRIPTS, name));
     }
     property(name, flags)
+}
+
+pub(super) fn non_bmp(id: i32) -> bool {
+    id >= 0
+        && RANGES[id as usize]
+            .iter()
+            .any(|&(low, high)| high > 0xffff || low <= 0xdfff && high >= 0xd800)
 }
 
 pub(super) fn contains(id: i32, cp: u32) -> bool {

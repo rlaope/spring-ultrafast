@@ -6,6 +6,10 @@ pub mod matcher;
 pub mod syntax;
 
 #[cfg(feature = "jdk-regex-data")]
+mod canonical;
+#[cfg(feature = "jdk-regex-data")]
+mod grapheme;
+#[cfg(feature = "jdk-regex-data")]
 mod unicode;
 
 /// Regex dialect of the producing JDK.

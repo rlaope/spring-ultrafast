@@ -1,9 +1,14 @@
 //! Backtracking interpreter over UTF-16. It operates on the syntax tree and
 //! exposes only native match snapshots while the Java adapter is unregistered.
 use super::syntax::{
-    Assertion, CANON_EQ, CASE_INSENSITIVE, DOTALL, Dialect, Expr, MULTILINE, Pattern, Repetition,
-    Set, UNICODE_CASE, UNICODE_CLASSES, UNIX_LINES,
+    Assertion, CASE_INSENSITIVE, DOTALL, Dialect, Expr, MULTILINE, Pattern, Repetition, Set,
+    UNICODE_CASE, UNICODE_CLASSES, UNIX_LINES,
 };
+
+#[cfg(not(feature = "jdk-regex-data"))]
+use super::syntax::CANON_EQ;
+#[cfg(feature = "jdk-regex-data")]
+use super::{canonical, grapheme};
 
 const MAX_STEPS: usize = 1_000_000;
 const MAX_PENDING: usize = 8192;
@@ -35,6 +40,7 @@ pub struct Engine<'p> {
 
 impl<'p> Engine<'p> {
     pub fn new(pattern: &'p Pattern, dialect: Dialect) -> Run<Self> {
+        #[cfg(not(feature = "jdk-regex-data"))]
         if pattern.flags & CANON_EQ != 0 {
             return Err(RunError::Unsupported("canonical equivalence"));
         }
@@ -60,7 +66,11 @@ impl<'p> Engine<'p> {
                 // point. A following match can start on the low surrogate.
                 position = whole.end + usize::from(whole.start == whole.end);
             } else {
-                position += 1;
+                position += if self.pattern.codepoint_starts {
+                    point_at(input, position).map_or(1, |(_, width)| width)
+                } else {
+                    1
+                };
             }
         }
         Ok(results)
@@ -118,16 +128,17 @@ impl<'p> Engine<'p> {
     }
 }
 
-fn validate_flags(flags: i32) -> Run<()> {
-    if flags & CANON_EQ != 0 {
+fn validate_flags(_flags: i32) -> Run<()> {
+    #[cfg(not(feature = "jdk-regex-data"))]
+    if _flags & CANON_EQ != 0 {
         return Err(RunError::Unsupported("canonical equivalence"));
     }
     #[cfg(not(feature = "jdk-regex-data"))]
-    if flags & UNICODE_CLASSES != 0 {
+    if _flags & UNICODE_CLASSES != 0 {
         return Err(RunError::Unsupported("Unicode character classes"));
     }
     #[cfg(not(feature = "jdk-regex-data"))]
-    if flags & UNICODE_CASE != 0 && flags & CASE_INSENSITIVE != 0 {
+    if _flags & UNICODE_CASE != 0 && _flags & CASE_INSENSITIVE != 0 {
         return Err(RunError::Unsupported("Unicode case folding"));
     }
     Ok(())
@@ -150,6 +161,7 @@ fn validate(expr: &Expr) -> Run<()> {
             validate_flags(*f)?;
             validate_set(set)
         }
+        #[cfg(not(feature = "jdk-regex-data"))]
         Expr::Assert(Assertion::GraphemeBoundary, _) | Expr::Grapheme => {
             Err(RunError::Unsupported("grapheme boundaries"))
         }
@@ -297,6 +309,19 @@ impl<'i> Vm<'i> {
                             }
                             state.position += width;
                         }
+                        #[cfg(feature = "jdk-regex-data")]
+                        Expr::CanonicalClass(set, flags) => {
+                            let ends = self.canonical_ends(state.position, set, *flags)?;
+                            let Some((&longest, shorter)) = ends.split_last() else {
+                                break;
+                            };
+                            for &end in shorter {
+                                let mut alternative = state.clone();
+                                alternative.position = end;
+                                revisits.push(alternative);
+                            }
+                            state.position = longest;
+                        }
                         Expr::Dot(flags) => {
                             let Some((cp, width)) = point_at(self.input, state.position) else {
                                 break;
@@ -325,7 +350,18 @@ impl<'i> Vm<'i> {
                                 break;
                             }
                         }
-                        Expr::Grapheme => return Err(RunError::Unsupported("grapheme boundaries")),
+                        Expr::Grapheme => {
+                            #[cfg(not(feature = "jdk-regex-data"))]
+                            return Err(RunError::Unsupported("grapheme boundaries"));
+                            #[cfg(feature = "jdk-regex-data")]
+                            {
+                                let next = grapheme::next_units(self.input, state.position);
+                                if next == state.position {
+                                    break;
+                                }
+                                state.position = next;
+                            }
+                        }
                         Expr::BackRef { capture, flags } => {
                             let Some(reference) = state.captures.get(*capture).copied().flatten()
                             else {
@@ -437,6 +473,44 @@ impl<'i> Vm<'i> {
         Ok(None)
     }
 
+    #[cfg(feature = "jdk-regex-data")]
+    fn canonical_ends(&mut self, start: usize, set: &Set, flags: i32) -> Run<Vec<usize>> {
+        let Some((raw, width)) = point_at(self.input, start) else {
+            return Ok(Vec::new());
+        };
+        let end = grapheme::next_units(self.input, start);
+        let raw_end = start + width;
+        if raw_end == end {
+            return Ok(if member(set, raw, flags) {
+                vec![end]
+            } else {
+                Vec::new()
+            });
+        }
+        let legacy = self.dialect.legacy_canonical_classes();
+        let mut matches = Vec::new();
+        if !legacy && member(set, raw, flags) {
+            matches.push(raw_end);
+        }
+        // Test successively longer prefixes in encounter order; the VM tries
+        // the longest first and, on modern JDKs, can revisit shorter matches.
+        let mut cursor = raw_end;
+        while cursor < end {
+            let (_, n) = point_at(self.input, cursor).ok_or(RunError::InvalidTree)?;
+            cursor += n;
+            self.steps = self.steps.saturating_add(cursor - start);
+            if self.steps > MAX_STEPS {
+                return Err(RunError::BacktrackingLimit);
+            }
+            if let Some(cp) = canonical::single_composed(&self.input[start..cursor])
+                && member(set, cp, flags)
+            {
+                matches.push(cursor);
+            }
+        }
+        Ok(matches)
+    }
+
     fn word_boundary(&self, at: usize, _flags: i32) -> bool {
         let left = point_before(self.input, at);
         let right = point_at(self.input, at);
@@ -528,13 +602,20 @@ impl<'i> Vm<'i> {
                 boundary == (kind == Assertion::WordBoundary)
             }
             Assertion::GraphemeBoundary => {
+                #[cfg(not(feature = "jdk-regex-data"))]
                 return Err(RunError::Unsupported("grapheme boundaries"));
+                #[cfg(feature = "jdk-regex-data")]
+                {
+                    at == 0
+                        || at == len
+                        || at >= grapheme::next_units(self.input, self.previous_end)
+                }
             }
         })
     }
 }
 
-fn point_at(input: &[u16], at: usize) -> Option<(u32, usize)> {
+pub(super) fn point_at(input: &[u16], at: usize) -> Option<(u32, usize)> {
     let first = *input.get(at)?;
     if (0xd800..=0xdbff).contains(&first)
         && let Some(&last) = input

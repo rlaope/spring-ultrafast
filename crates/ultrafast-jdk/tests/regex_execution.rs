@@ -127,6 +127,34 @@ fn utf16_matcher_matches_openjdk() {
         (256, "\\b"),
         #[cfg(feature = "jdk-regex-data")]
         (256, "\\B"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "\\X"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "\\b{g}"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "(?<!^)\\X"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, ".\\b{g}"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "é+|Å|가|Ǻ|ạ́"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "é+|Å|가"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "[é-ê]|[Å]|[a-z]|[é]"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "[^é]"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "\\p{L}́"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "\\P{L}"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "\\u00e9|\\Qé\\E"),
+        #[cfg(feature = "jdk-regex-data")]
+        (0, "(?c)[é]|(?c)é"),
+        #[cfg(feature = "jdk-regex-data")]
+        (128, "(?-c)[é]|(?-c)é"),
+        #[cfg(feature = "jdk-regex-data")]
+        (144, "é"),
     ];
     let mut inputs: Vec<Vec<_>> = [
         "",
@@ -154,6 +182,28 @@ fn utf16_matcher_matches_openjdk() {
         "İıiIſKsK",
         "µΜμẞß",
         "\u{200c}١\u{2003}",
+        "e\u{301}\u{301}",
+        "éé",
+        "e\u{301}e\u{301}",
+        "e\u{302}",
+        "a\u{301}",
+        "a\u{323}\u{301}",
+        "a\u{301}\u{323}",
+        "ạ\u{301}",
+        "á\u{323}",
+        "Å",
+        "Å",
+        "A\u{30a}",
+        "A\u{30a}\u{301}",
+        "Ǻ",
+        "가",
+        "가",
+        "\u{600}A\u{300}",
+        "🇰🇷🇺🇸🇦",
+        "👩🏽‍💻",
+        "क्‍क",
+        "क्क",
+        "\r\ne\u{301}",
         "a😀b",
         "😀",
         "a\u{2028}b",
