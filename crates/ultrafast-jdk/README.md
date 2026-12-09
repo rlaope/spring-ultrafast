@@ -56,10 +56,12 @@ encounter order; it never hashes or compares a key to retrieve the value.
 with the JVM, including keys that print when their protocol methods run.
 
 The unregistered `regex` module contains a clean-room Java Pattern syntax
-reader. Its compile-time differential uses numeric UTF-16 and the actual
-build JDK's `Pattern.compile`, including error descriptions and indices.
-Unicode property/name resolution and execution are separate; no Pattern,
-Matcher, or regex-related String mapping is implied by the reader.
+reader and a UTF-16 backtracking interpreter. Separate JVM differentials
+compare compiled flags/groups and diagnostics, then ranges, captures and
+split behavior on supported pattern/input pairs. Canonical equivalence,
+Unicode property/name resolution, Unicode folding/classes, legacy Unicode
+word boundaries, and grapheme constructs still need the build JDK's data.
+No Pattern, Matcher, or regex-related String mapping is linked.
 
 `DateTimeFormatter.ofPattern(String)` is guarded at translation time: only
 constant `yyyy-MM-dd` is linked. Other patterns and runtime strings fail with

@@ -18,13 +18,21 @@ const MAX_NESTING: usize = 256;
 #[derive(Clone, Copy, Debug)]
 pub struct Dialect {
     legacy_trailing_backslash: bool,
+    legacy_word_boundary: bool,
 }
 
 impl Dialect {
     pub fn from_jdk_feature(feature: u32) -> Self {
         Self {
-            legacy_trailing_backslash: feature <= 17,
+            // The syntax diagnostic and default word boundary changed in
+            // Java 19 (JDK-8276694 and JDK-8282129 respectively).
+            legacy_trailing_backslash: feature < 19,
+            legacy_word_boundary: feature < 19,
         }
+    }
+
+    pub(super) fn legacy_word_boundary(self) -> bool {
+        self.legacy_word_boundary
     }
 }
 
