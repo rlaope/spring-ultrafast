@@ -14,14 +14,15 @@ setting aborts the native build with its resource origin and issue URL.
 
 Both goldens exercise the shipped registry. `servlet/run.py` builds an unchanged
 Boot WebMVC app with its actual Maven classpath, then compares the JVM and native
-HTTP responses to two aliases across four requests. Each request reaches the bean
-instance Java read from the context; the response observes mutations from main
-and earlier requests.
+HTTP responses across ten requests. Requests through both aliases reach the bean
+instance Java read from the context and observe mutations from main and earlier
+requests. Other requests exercise named path and query arguments, defaults,
+repeated values, escaping, and integer conversion.
 
 ```sh
 python3 crates/ultrafast-boot/tests/java/servlet/run.py
 ```
 
-The supported servlet handler in this fixture is a no-argument, text/plain
-`@GetMapping` on a translated `@RestController`. It is not MiniMVC parity or a
+The supported servlet handlers in this fixture are text/plain `@GetMapping`
+methods on a translated `@RestController`. This is not MiniMVC parity or a
 claim of form binding, Thymeleaf route rendering, or JPA support.

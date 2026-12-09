@@ -33,12 +33,23 @@ def main():
         result = subprocess.run(command, cwd=work, env=env, capture_output=True, text=True)
         if result.returncode:
             raise SystemExit(result.stderr)
-        paths = ("/probe/echo", "/probe/alias", "/probe/echo", "/probe/alias")
+        paths = (
+            "/probe/echo", "/probe/alias", "/probe/echo", "/probe/alias",
+            "/probe/item/42", "/probe/item/7?limit=&brief=yes&tag=Spring+Boot",
+            "/probe/item/9223372036854775807?limit=3&brief=1",
+            "/probe/item/-0x8000000000000000?limit=%20%231f%20&brief=ON",
+            "/probe/query?name=A%26B&name=C+%E2%98%95", "/probe/query?name%5B%5D=fallback",
+        )
         with server([java, "-jar", str(app / "target/servlet-probe-0.0.1.jar")], work, work / "jvm.log") as port:
             jvm = [exchange(port, Case(path, path), {}) for path in paths]
         with server([result.stdout.strip()], work, work / "native.log") as port:
             native = [exchange(port, Case(path, path), {}) for path in paths]
         expected = [(200, f"Hello:{i}".encode()) for i in range(10, 14)]
+        expected += [(200, value.encode()) for value in (
+            "42:10:false:null", "7:10:true:Spring Boot", "9223372036854775807:3:true:null",
+            "-9223372036854775808:31:true:null",
+            "A&B,C ☕", "fallback",
+        )]
         if [(status, body) for status, _, _, body in jvm] != expected:
             raise SystemExit(f"JVM did not observe the expected startup state: {jvm!r}")
         if native != jvm:
@@ -51,7 +62,7 @@ def main():
         rejected = subprocess.run([*command[:-1], work / "invalid-native"], cwd=work, env=env,
                                   capture_output=True, text=True)
         if rejected.returncode == 0 or not all(token in rejected.stderr for token in (
-                "UF0100 unsupported translated @GetMapping requires a String handler with no arguments",
+                "UF0100 unsupported translated handler argument needs one @PathVariable or @RequestParam",
                 "servletprobe/ServletProbe.java:", "issues/new?template=unsupported-api.yml")):
             raise SystemExit(f"unsupported servlet handler was not rejected: {rejected.stderr}")
         print("Unsupported servlet handler rejected at its annotation before final build")

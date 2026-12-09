@@ -291,9 +291,10 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult;
 one `ApplicationLaunch` in the heap using a heap-local context reference;
 the generated runner consumes that launch only on successful main return.
 The servlet handoff supplies the original host to descriptor-selected MVC
-handlers. The current HTTP golden covers no-argument, text/plain GET handlers
-and bean identity across requests; it does not establish form handling, view
-rendering from the dispatcher, transactions, or repository support.
+handlers. The current HTTP golden covers text/plain GET handlers, scalar path
+and query binding, and bean identity across requests. It does not establish
+form handling, view rendering from the dispatcher, transactions, or repository
+support.
 
 `SpelObject`/live getters use the existing generated property bridge; a
 conversion to JSON is not a substitute for the live Java object.

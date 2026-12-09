@@ -4,6 +4,7 @@
 //! Unsupported startup, bean, and handler shapes are rejected in preflight.
 #![forbid(unsafe_code)]
 
+mod arguments;
 mod beans;
 mod jdbc;
 mod servlet;

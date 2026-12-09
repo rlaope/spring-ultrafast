@@ -13,6 +13,8 @@ use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppHost, ClassMetadata, MemberId, Value,
 };
 
+use super::arguments::Argument;
+
 pub(crate) const REST: &str = "org.springframework.web.bind.annotation.RestController";
 const GET: &str = "org.springframework.web.bind.annotation.GetMapping";
 
@@ -23,10 +25,22 @@ struct Route {
     bean: String,
     member: MemberId<'static>,
     info: RequestMappingInfo,
+    arguments: Box<[Argument]>,
 }
 
-fn at(site: &AnnotationSite, message: &str) -> String {
+pub(super) fn at(site: &AnnotationSite, message: &str) -> String {
     unsupported("UF0100", message, site.file, site.line)
+}
+
+fn valid_path(path: &str) -> bool {
+    path.starts_with('/')
+        && path.split('/').all(|segment| {
+            if let Some(name) = segment.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+                !name.is_empty() && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+            } else {
+                !segment.contains(['$', '?', '#', '{', '}', '*'])
+            }
+        })
 }
 
 impl Routes {
@@ -51,14 +65,23 @@ impl Routes {
                 let Some(get) = super::beans::site(method.annotations, GET) else {
                     continue;
                 };
-                if method.id.descriptor != "()Ljava/lang/String;"
+                if !method.id.descriptor.ends_with(")Ljava/lang/String;")
                     || method.modifiers & (0x0002 | 0x0008 | 0x0400) != 0
                 {
                     return Err(at(
                         get,
-                        "translated @GetMapping requires a String handler with no arguments",
+                        "translated @GetMapping requires an accessible String handler",
                     ));
                 }
+                let arguments = method
+                    .parameters
+                    .iter()
+                    .map(|parameter| {
+                        let (argument, site) = Argument::plan(parameter, get)?;
+                        used.insert((site.target, site.name));
+                        Ok(argument)
+                    })
+                    .collect::<Result<Box<[_]>, String>>()?;
                 let mut paths = Vec::new();
                 let mut produces = Vec::new();
                 for (name, value) in get.arguments {
@@ -90,12 +113,12 @@ impl Routes {
                 if paths.is_empty()
                     || paths
                         .iter()
-                        .any(|p| !p.starts_with('/') || p.contains(['$', '?', '#', '{', '}', '*']))
+                        .any(|p| !valid_path(p) || arguments.iter().any(|arg| !arg.matches_path(p)))
                     || produces != ["text/plain"]
                 {
                     return Err(at(
                         get,
-                        "translated REST route requires absolute literal paths and produces=text/plain",
+                        "translated REST route requires an absolute path, bound simple variables and produces=text/plain",
                     ));
                 }
                 for path in paths {
@@ -111,6 +134,7 @@ impl Routes {
                         bean: bean.into(),
                         member: method.id,
                         info,
+                        arguments: arguments.clone(),
                     });
                 }
                 used.insert((get.target, get.name));
@@ -128,26 +152,48 @@ impl Routes {
         // waiting for HTTP I/O, and guest references stay inside invocation.
         let host = Arc::new(Mutex::new(host));
         let mut dispatcher = DispatcherBuilder::new();
-        for Route { bean, member, info } in self.0 {
+        for Route {
+            bean,
+            member,
+            info,
+            arguments,
+        } in self.0
+        {
             let receiver = *beans
                 .get(&bean)
                 .ok_or_else(|| format!("unregistered controller {bean}"))?;
             let execution = Arc::clone(&host);
+            let arguments = Arc::from(arguments);
             let handler = HandlerMethod {
                 name: format!("{}#{}{}", member.class, member.name, member.descriptor),
                 mapping: info.clone(),
                 response_status: None,
-                invoke: Arc::new(move |_| {
+                invoke: Arc::new(move |invocation| {
                     let execution = Arc::clone(&execution);
+                    let arguments: Arc<[Argument]> = Arc::clone(&arguments);
                     Box::pin(async move {
+                        let values = arguments
+                            .iter()
+                            .map(|arg| arg.resolve(&invocation))
+                            .collect::<Result<Vec<_>, _>>()?;
                         let mut host = execution.lock().map_err(|_| {
                             std::io::Error::other("translated application heap poisoned")
                         })?;
-                        let value = host.invoke(member, Some(receiver), &[]).map_err(|thrown| {
-                            let class =
-                                host.heap().class(thrown.0).unwrap_or("java.lang.Throwable");
-                            std::io::Error::other(format!("translated handler threw {class}"))
-                        })?;
+                        let args: Vec<_> = values
+                            .into_iter()
+                            .map(|value| value.in_heap(host.heap()))
+                            .collect();
+                        let value =
+                            host.invoke(member, Some(receiver), &args)
+                                .map_err(|thrown| {
+                                    let class = host
+                                        .heap()
+                                        .class(thrown.0)
+                                        .unwrap_or("java.lang.Throwable");
+                                    std::io::Error::other(format!(
+                                        "translated handler threw {class}"
+                                    ))
+                                })?;
                         if value == Value::Null {
                             return Ok(Reply::empty());
                         }

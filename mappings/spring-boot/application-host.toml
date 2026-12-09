@@ -106,3 +106,19 @@ crate = "ultrafast-boot-host"
 rust = "ultrafast_boot_host::bean_annotation"
 preflight = "ultrafast_boot_host::preflight"
 retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.PathVariable"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
+
+[[mapping]]
+kind = "annotation"
+symbol = "org.springframework.web.bind.annotation.RequestParam"
+crate = "ultrafast-boot-host"
+rust = "ultrafast_boot_host::bean_annotation"
+preflight = "ultrafast_boot_host::preflight"
+retention = "RUNTIME"
