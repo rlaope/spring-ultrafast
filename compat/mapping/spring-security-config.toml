@@ -7,3 +7,73 @@ status = "ported"
 spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenAnyRequestAuthenticatedConfiguredAndNoUserThenRespondsWithUnauthorized"
 rust = "ultrafast-security::chain::any_request_authenticated_with_no_user_is_unauthorized"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenAnyRequestAuthenticatedConfiguredAndUserLoggedInThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_any_request_authenticated_configured_and_user_logged_in_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenAuthorityRoleUserOrAdminRequiredAndAuthorityIsRoleAdminThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_authority_role_user_or_admin_required_and_authority_is_role_admin_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenAuthorityRoleUserOrAdminRequiredAndAuthorityIsRoleOtherThenRespondsWithForbidden"
+rust = "ultrafast-security::config_upstream::get_when_authority_role_user_or_admin_required_and_authority_is_role_other_then_responds_with_forbidden"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenDenyAllConfiguredAndNoUserThenRespondsWithUnauthorized"
+rust = "ultrafast-security::config_upstream::get_when_deny_all_configured_and_no_user_then_responds_with_unauthorized"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenDenyAllConfiguredAndUserLoggedInThenRespondsWithForbidden"
+rust = "ultrafast-security::config_upstream::get_when_deny_all_configured_and_user_logged_in_then_responds_with_forbidden"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenHasAuthorityRoleUserConfiguredAndAuthorityIsRoleAdminThenRespondsWithForbidden"
+rust = "ultrafast-security::config_upstream::get_when_has_authority_role_user_configured_and_authority_is_role_admin_then_responds_with_forbidden"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenHasAuthorityRoleUserConfiguredAndAuthorityIsRoleUserThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_has_authority_role_user_configured_and_authority_is_role_user_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenHasAuthorityRoleUserConfiguredAndNoAuthorityThenRespondsWithUnauthorized"
+rust = "ultrafast-security::config_upstream::get_when_has_authority_role_user_configured_and_no_authority_then_responds_with_unauthorized"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenHasRoleUserConfiguredAndRoleIsAdminThenRespondsWithForbidden"
+rust = "ultrafast-security::config_upstream::get_when_has_role_user_configured_and_role_is_admin_then_responds_with_forbidden"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenHasRoleUserConfiguredAndRoleIsUserThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_has_role_user_configured_and_role_is_user_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenPermitAllConfiguredAndNoUserThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_permit_all_configured_and_no_user_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenPermitAllConfiguredAndUserLoggedInThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_permit_all_configured_and_user_logged_in_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenRoleUserOrAdminConfiguredAndRoleIsAdminThenRespondsWithOk"
+rust = "ultrafast-security::config_upstream::get_when_role_user_or_admin_configured_and_role_is_admin_then_responds_with_ok"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurerTests#getWhenRoleUserOrAdminConfiguredAndRoleIsOtherThenRespondsWithForbidden"
+rust = "ultrafast-security::config_upstream::get_when_role_user_or_admin_configured_and_role_is_other_then_responds_with_forbidden"
+status = "ported"

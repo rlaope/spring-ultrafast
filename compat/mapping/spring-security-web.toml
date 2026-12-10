@@ -2,3 +2,38 @@
 spring = "org.springframework.security.web.csrf.CsrfFilterTests#doFilterDefaultRequireCsrfProtectionMatcherAllowedMethods"
 rust = "ultrafast-security::chain::csrf_protects_unsafe_methods_even_when_permit_all"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenDifferentMethodThenNoMatch"
+rust = "ultrafast-security::web_upstream::matcher_when_different_method_then_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenDifferentPathThenNoMatch"
+rust = "ultrafast-security::web_upstream::matcher_when_different_path_then_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenNoMethodThenMatches"
+rust = "ultrafast-security::web_upstream::matcher_when_no_method_then_matches"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenOnlyPathInfoMatchesThenNoMatch"
+rust = "ultrafast-security::web_upstream::matcher_when_only_path_info_matches_then_no_match"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenPatternMatchesRequestThenMatchResult"
+rust = "ultrafast-security::web_upstream::matcher_when_pattern_matches_request_then_match_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenSameMethodThenMatchResult"
+rust = "ultrafast-security::web_upstream::matcher_when_same_method_then_match_result"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcherTests#matcherWhenUriContainsServletPathThenMatch"
+rust = "ultrafast-security::web_upstream::matcher_when_uri_contains_servlet_path_then_match"
+status = "ported"

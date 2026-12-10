@@ -22,3 +22,53 @@ status = "ported"
 spring = "org.springframework.security.authorization.method.PreAuthorizeAuthorizationManagerTests#checkDoSomethingStringWhenArgIsNotGrantThenDeniedDecision"
 rust = "ultrafast-security::method_security::pre_authorize_denies_when_argument_is_not_grant"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authentication.dao.DaoAuthenticationProviderTests#testAuthenticateFailsForIncorrectPasswordCase"
+rust = "ultrafast-security::core_upstream::test_authenticate_fails_for_incorrect_password_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authentication.dao.DaoAuthenticationProviderTests#testAuthenticateFailsWithInvalidPassword"
+rust = "ultrafast-security::core_upstream::test_authenticate_fails_with_invalid_password"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthenticatedAuthorizationManagerTests#authenticatedWhenUserNotAnonymousAndAuthenticatedThenGrantedDecision"
+rust = "ultrafast-security::core_upstream::authenticated_when_user_not_anonymous_and_authenticated_then_granted_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthenticatedAuthorizationManagerTests#authenticatedWhenUserNullThenDeniedDecision"
+rust = "ultrafast-security::core_upstream::authenticated_when_user_null_then_denied_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasAnyAuthorityWhenUserHasAnyAuthorityThenGrantedDecision"
+rust = "ultrafast-security::core_upstream::has_any_authority_when_user_has_any_authority_then_granted_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasAnyAuthorityWhenUserHasNotAnyAuthorityThenDeniedDecision"
+rust = "ultrafast-security::core_upstream::has_any_authority_when_user_has_not_any_authority_then_denied_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasAnyRoleWhenUserHasAnyRoleThenGrantedDecision"
+rust = "ultrafast-security::core_upstream::has_any_role_when_user_has_any_role_then_granted_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasAnyRoleWhenUserHasNotAnyRoleThenDeniedDecision"
+rust = "ultrafast-security::core_upstream::has_any_role_when_user_has_not_any_role_then_denied_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasAuthorityWhenUserHasAuthorityThenGrantedDecision"
+rust = "ultrafast-security::core_upstream::has_authority_when_user_has_authority_then_granted_decision"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.security.authorization.AuthorityAuthorizationManagerTests#hasAuthorityWhenUserHasNotAuthorityThenDeniedDecision"
+rust = "ultrafast-security::core_upstream::has_authority_when_user_has_not_authority_then_denied_decision"
+status = "ported"
