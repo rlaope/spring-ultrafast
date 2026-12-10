@@ -9,6 +9,8 @@
 | `AuthorizeHttpRequestsConfigurerTests#configureWhenAuthorizedHttpRequestsAndNoRequestsThenException` | Asserts the message and build error, not the servlet Java bean exception wrapper. |
 | `CsrfFilterTests#doFilterDefaultRequireCsrfProtectionMatcherAllowedMethods` | HTTP-level pass-through and denial assertions replace Java mock interaction counts; does not verify request/response object identity or Mockito's no-more-interactions protocol. |
 
+The standards-test denominator is the upstream `core`, `config` and `web` modules. `BCryptPasswordEncoderTests` and `DelegatingPasswordEncoderTests` are in `crypto`; decoder tests are in `oauth2-jose` and bearer filter tests are in `oauth2-resource-server`. The native password-encoder and JWT suites still run, but are not counted in these three ledgers. The new `DaoAuthenticationProviderTests` ports use upstream's cleartext test fixture only to check password rejection through the actual native provider. The unported CSRF tests that assert concrete token exceptions and Java repository interactions are not claimed by the new path/method matcher tests.
+
 ## Runtime and integration
 
 - The native DSL is not wired to attributed Java `HttpSecurity` lambda lowering or servlet dispatch setup. No unchanged Java app is claimed to run on it. `OncePerRequestFilter` accepts a Rust callback in four filter slots; Java servlet `doFilterInternal`, nested, async/error dispatcher behavior and arbitrary filter ordering are not implemented. The native path firewall is a defensive subset, not a `StrictHttpFirewall` parity claim. Security matcher variables, regex Java semantics and user-supplied `AuthorizationManager` are not complete.

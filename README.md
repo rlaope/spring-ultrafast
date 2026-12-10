@@ -745,38 +745,46 @@ Behaviour gaps found while porting are listed per module in [`docs/compat/`](doc
 
 `cargo xtask compat` runs every ledgered test and writes
 [`compat/compat.json`](compat/compat.json). The table below is generated from that file.
-This snapshot was verified by `cargo xtask compat --check` on [`4f1611f`](https://github.com/rlaope/spring-ultrafast/commit/4f1611f0300f27301d41c7a0251613934ffc6aa0). Run `cargo xtask compat` for the current table.
+The [compatibility workflow](.github/workflows/compat.yml) checks that the ledger stays current.
 
-| Spring module | crate | Spring tests | ported and passing | ported, failing | not applicable | ported |
+| Spring module | crate | Upstream tests | ported and passing | ported, failing | not applicable | ported |
 |---|---|---:|---:|---:|---:|---:|
 | `spring-aop` | `ultrafast-aop` | 440 | 144 | 0 | 40 | 32.7% |
 | `spring-aspects` | `ultrafast-aspects` | 106 | 12 | 0 | 15 | 11.3% |
 | `spring-beans` | `ultrafast-beans` | 1,899 | 318 | 0 | 124 | 16.7% |
+| `spring-boot` | `ultrafast-boot` | 3,577 | 10 | 0 | 0 | 0.3% |
+| `spring-boot-actuator` | `ultrafast-actuator` | 587 | 6 | 0 | 0 | 1.0% |
+| `spring-boot-autoconfigure` | `ultrafast-boot` | 676 | 31 | 0 | 0 | 4.6% |
 | `spring-context` | `ultrafast-context` | 3,268 | 281 | 0 | 168 | 8.6% |
 | `spring-context-indexer` | absorbed | 26 | 0 | 0 | 0 | 0.0% |
 | `spring-context-support` | `ultrafast-context-support` | 173 | 57 | 0 | 0 | 32.9% |
 | `spring-core` | `ultrafast-core` | 3,960 | 420 | 0 | 168 | 10.6% |
 | `spring-core-test` | `ultrafast-core-test` | 189 | 9 | 0 | 3 | 4.8% |
+| `spring-data-commons` | `ultrafast-data-jpa` | 2,565 | 46 | 0 | 0 | 1.8% |
+| `spring-data-jpa` | `ultrafast-data-jpa` | 1,957 | 10 | 0 | 0 | 0.5% |
 | `spring-expression` | `ultrafast-expression` | 1,020 | 494 | 0 | 169 | 48.4% |
 | `spring-instrument` | absorbed | 0 | 0 | 0 | 0 | n/a |
-| `spring-jdbc` | `ultrafast-jdbc` | 862 | 190 | 0 | 6 | 22.0% |
+| `spring-jdbc` | `ultrafast-jdbc` | 862 | 191 | 0 | 6 | 22.2% |
 | `spring-jms` | `ultrafast-jms` | 502 | 61 | 0 | 1 | 12.2% |
 | `spring-messaging` | `ultrafast-messaging` | 907 | 201 | 0 | 175 | 22.2% |
 | `spring-orm` | `ultrafast-orm` | 229 | 40 | 0 | 182 | 17.5% |
 | `spring-oxm` | `ultrafast-oxm` | 62 | 23 | 0 | 39 | 37.1% |
 | `spring-r2dbc` | `ultrafast-r2dbc` | 209 | 68 | 0 | 0 | 32.5% |
+| `spring-security-config` | `ultrafast-security` | 3,007 | 16 | 0 | 0 | 0.5% |
+| `spring-security-core` | `ultrafast-security` | 1,392 | 15 | 0 | 0 | 1.1% |
+| `spring-security-web` | `ultrafast-security` | 2,533 | 8 | 0 | 0 | 0.3% |
 | `spring-test` | `ultrafast-test` | 3,607 | 87 | 0 | 1 | 2.4% |
 | `spring-tx` | `ultrafast-tx` | 407 | 153 | 0 | 16 | 37.6% |
 | `spring-web` | `ultrafast-web` | 3,002 | 454 | 0 | 8 | 15.1% |
 | `spring-webflux` | `ultrafast-webflux` | 1,430 | 376 | 0 | 50 | 26.3% |
 | `spring-webmvc` | `ultrafast-webmvc` | 2,086 | 280 | 0 | 0 | 13.4% |
 | `spring-websocket` | `ultrafast-websocket` | 357 | 48 | 0 | 183 | 13.4% |
-| **total** | | **24,741** | **3,716** | **0** | **1,348** | **15.0%** |
+| `thymeleaf` | `ultrafast-thymeleaf` | 1,229 | 5 | 0 | 0 | 0.4% |
+| **total** | | **42,264** | **3,864** | **0** | **1,348** | **9.1%** |
 
-"Spring tests" counts every `@Test`, `@ParameterizedTest`, `@TestFactory` and
-`@RepeatedTest` in the module's tests ([`compat/totals.json`](compat/totals.json)). "Ported
-and passing" counts ledger entries whose Rust test passes under `cargo test`. A failing or
-missing test makes `cargo xtask compat --check` fail.
+"Upstream tests" uses the [counting rules for each reference](compat/README.md#counting-rule-totals).
+"Ported and passing" counts ledger entries whose Rust test passes under `cargo test`.
+A failing, ignored or missing test makes `cargo xtask compat --check` fail.
 
 ## Roadmap
 
