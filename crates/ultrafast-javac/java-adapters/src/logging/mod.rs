@@ -102,12 +102,16 @@ fn context(heap: &mut Heap) -> JavaResult {
     let root_name = heap.intern(ROOT);
     let root = new_logger(heap, root_name, None, Some(plan.root))?;
     let instance = heap.object(CONTEXT, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         instance,
         Context {
             plan,
             root,
             loggers: BTreeMap::new(),
+        },
+        |state, visit| {
+            visit(state.root);
+            state.loggers.values().copied().for_each(visit);
         },
     )?;
     heap.set_static(CONTEXT_SLOT, instance);
@@ -121,12 +125,16 @@ fn new_logger(
     explicit: Option<Level>,
 ) -> JavaResult {
     let logger = heap.object(LOGBACK_LOGGER, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         logger,
         Logger {
             name,
             parent,
             explicit,
+        },
+        |state, visit| {
+            visit(state.name);
+            state.parent.into_iter().for_each(visit);
         },
     )?;
     Ok(logger)
@@ -213,7 +221,7 @@ fn level_object(heap: &mut Heap, level: Level) -> JavaResult {
     }
     level_type(heap);
     let value = heap.object(LEVEL, &[]);
-    heap.set_native(value, level)?;
+    heap.set_native_leaf(value, level)?;
     heap.set_static(&key, value);
     Ok(value)
 }

@@ -47,7 +47,7 @@ fn install_set(
     let state = store(heap)?;
     let context = state.transaction.as_ref().map(|_| state.context_id);
     let value = heap.object(LAZY_SET, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         value,
         LazySet {
             owner: owner.class,
@@ -56,6 +56,7 @@ fn install_set(
             context,
             backing: None,
         },
+        |state, visit| state.backing.into_iter().for_each(visit),
     )?;
     heap.app_write_field(collection.field, Some(receiver), value)
 }

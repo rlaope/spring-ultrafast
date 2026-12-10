@@ -49,7 +49,7 @@ pub fn field_error(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult 
     };
     field_error_type(heap);
     let value = heap.object(FIELD_ERROR, &[]);
-    heap.set_native(value, field)?;
+    heap.set_native_leaf(value, field)?;
     Ok(value)
 }
 
@@ -254,7 +254,7 @@ fn failure(
             return error;
         }
     }
-    if let Err(error) = heap.set_native(thrown.0, Failure { error, fields }) {
+    if let Err(error) = heap.set_native_leaf(thrown.0, Failure { error, fields }) {
         return error;
     }
     thrown

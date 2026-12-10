@@ -5,7 +5,7 @@ use ultrafast_context_support::{Cache, CacheManager};
 use ultrafast_data_host::repository;
 use ultrafast_translate::runtime::{
     AnnotationSite, AnnotationValue, AppMetadata, ClassMetadata, Heap, JavaResult, MemberId,
-    Origin, Proceed, Value,
+    Origin, Proceed, RootedValue, Value,
 };
 
 use super::{
@@ -346,7 +346,9 @@ impl Plan {
             pending: Vec::new(),
         };
         let reference = heap.object("ultrafast.boot.Advice", &[]);
-        heap.set_native(reference, state)?;
+        // Java references in this state (including published cache values)
+        // are owned by RootedValue handles, not hidden raw Values.
+        heap.set_native_leaf(reference, state)?;
         heap.set_static(STATE, reference);
         heap.register_proxy_interceptor(TRANSACTIONAL, transactional);
         heap.register_proxy_interceptor(CACHEABLE, cached);
@@ -358,7 +360,7 @@ struct State {
     methods: Vec<(MemberId<'static>, Behavior)>,
     manager: Option<Arc<dyn CacheManager>>,
     transactional: bool,
-    pending: Vec<(Arc<dyn Cache>, String, Value)>,
+    pending: Vec<(Arc<dyn Cache>, String, RootedValue)>,
 }
 
 fn state(heap: &mut Heap) -> JavaResult<&mut State> {
@@ -461,8 +463,8 @@ fn cached(
         })?;
     if let Some(value) = cache.get(&key) {
         return value
-            .downcast::<Value>()
-            .map(|value| *value)
+            .downcast::<RootedValue>()
+            .map(|value| value.value())
             .map_err(|_| heap.throw("java.lang.ClassCastException"));
     }
     let value = proceed(heap, receiver, args)?;
@@ -472,11 +474,12 @@ fn cached(
     ) {
         return Err(heap.throw("java.lang.VerifyError"));
     }
+    let rooted = heap.root(value)?;
     let state = state(heap)?;
     if state.transactional {
-        state.pending.push((cache, key, value));
+        state.pending.push((cache, key, rooted));
     } else {
-        cache.put(&key, Arc::new(value)).map_err(|e| {
+        cache.put(&key, Arc::new(rooted)).map_err(|e| {
             heap.throw_with_message("java.lang.IllegalStateException", &e.to_string())
         })?;
     }

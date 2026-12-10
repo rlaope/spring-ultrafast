@@ -1,6 +1,7 @@
 //! Metadata-selected handlers on the existing servlet dispatcher.
 use std::{
     collections::{BTreeMap, BTreeSet},
+    io::Write as _,
     sync::{Arc, Mutex},
 };
 use ultrafast_boot::{
@@ -104,6 +105,32 @@ struct Execution {
     sessions: Sessions,
     locale: Option<ultrafast_spring_adapters::mvc_locale::LocaleInterceptors>,
     formatters: Option<Value>,
+    security_roots: [Value; 2],
+    warned_about_gc: bool,
+}
+
+impl Execution {
+    fn collect_between_requests(&mut self) {
+        let Some(host) = &mut self.host else { return };
+        let heap = host.heap();
+        if heap.collection_due() {
+            let roots = self
+                .sessions
+                .roots()
+                .chain(self.formatters)
+                .chain(self.security_roots)
+                .chain(self.locale.iter().flat_map(|locale| locale.roots()));
+            if let Err(reason) = heap.collect_at_safe_point(roots)
+                && !self.warned_about_gc
+            {
+                self.warned_about_gc = true;
+                let _ = writeln!(
+                    std::io::stderr(),
+                    "Ultrafast Java heap retained: {reason:?}"
+                );
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -553,6 +580,11 @@ impl Routes {
             sessions: Sessions::new(context_path),
             locale,
             formatters,
+            warned_about_gc: false,
+            security_roots: self
+                .security
+                .as_ref()
+                .map_or([Value::Null; 2], |security| security.roots()),
         }));
         let advice = Arc::new(ExceptionHandlers::new(self.advice, beans)?);
         let mut secured = super::security::Handlers::new();
@@ -655,11 +687,15 @@ impl Routes {
                             let mut execution = execution.lock().map_err(|_| {
                                 std::io::Error::other("translated application heap poisoned")
                             })?;
+                            // The previous route has returned an owned reply and reclaimed
+                            // any view scope; no translated stack frames are live here.
+                            execution.collect_between_requests();
                             let Execution {
                                 host: owner,
                                 sessions,
                                 locale,
                                 formatters,
+                                ..
                             } = &mut *execution;
                             let host = owner.as_mut().ok_or_else(|| {
                                 std::io::Error::other("missing translated application heap")
@@ -829,6 +865,8 @@ impl Routes {
             dispatcher = dispatcher.request_dispatch(move |dispatcher, request| {
                 tokio::task::block_in_place(|| {
                     if let Ok(mut execution) = host.lock() {
+                        // Collect outside the entire synchronous filter/MVC chain.
+                        execution.collect_between_requests();
                         let Execution { host, sessions, .. } = &mut *execution;
                         if let Some(host) = host.as_mut() {
                             return security.dispatch(

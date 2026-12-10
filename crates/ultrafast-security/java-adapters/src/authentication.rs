@@ -71,12 +71,13 @@ pub fn initialize_token(heap: &mut Heap, receiver: Value, args: &[Value]) -> Jav
             authorities.push(heap.array_get(snapshot, index)?);
         }
     }
-    heap.set_native(
+    heap.set_native_traced(
         receiver,
         AuthenticationToken {
             _authorities: authorities,
             authenticated: false,
         },
+        |state, visit| state._authorities.iter().copied().for_each(visit),
     )?;
     Ok(Value::Void)
 }
@@ -120,7 +121,7 @@ pub fn holder_type(heap: &mut Heap) {
 
 fn empty_context(heap: &mut Heap) -> JavaResult {
     let context = heap.object(CONTEXT_IMPL, &[]);
-    heap.set_native(context, Value::Null)?;
+    heap.set_native_traced(context, Value::Null, |value, visit| visit(*value))?;
     Ok(context)
 }
 
@@ -194,12 +195,13 @@ pub(crate) fn install_anonymous(heap: &mut Heap) -> JavaResult<()> {
     let name = heap.intern(&"ROLE_ANONYMOUS".encode_utf16().collect::<Vec<_>>());
     crate::initialize_authority(heap, role, &[name])?;
     let token = heap.object(ANONYMOUS, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         token,
         AuthenticationToken {
             _authorities: vec![role],
             authenticated: true,
         },
+        |state, visit| state._authorities.iter().copied().for_each(visit),
     )?;
     set_authentication(heap, context, &[token])?;
     Ok(())
@@ -259,7 +261,7 @@ mod tests {
         });
         let token = heap.object("test.Token", &[]);
         let principal = heap.string("principal".encode_utf16().collect());
-        heap.set_native(token, principal)?;
+        heap.set_native_traced(token, principal, |value, visit| visit(*value))?;
         let sentinel = heap.throw("java.lang.IllegalStateException");
         let result: JavaResult<()> = with_request_context(&mut heap, |heap| {
             assert_eq!(

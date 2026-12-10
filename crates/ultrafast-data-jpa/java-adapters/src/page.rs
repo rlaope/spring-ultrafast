@@ -82,7 +82,7 @@ pub fn page_request_with_sort(
     }
     page_request_type(heap);
     let reference = heap.object(REQUEST, &[]);
-    heap.set_native(
+    heap.set_native_leaf(
         reference,
         Request {
             number,
@@ -301,6 +301,11 @@ struct Chunk {
     total: i64,
 }
 
+fn trace_chunk(chunk: &Chunk, visit: &mut dyn FnMut(Value)) {
+    visit(chunk.content);
+    visit(chunk.pageable);
+}
+
 pub(crate) fn new_list(heap: &mut Heap) -> JavaResult {
     let list = heap.object(ARRAY_LIST, &[]);
     list::initialize(heap, list, &[])?;
@@ -360,7 +365,7 @@ pub fn page_initialize(heap: &mut Heap, receiver: Value, args: &[Value]) -> Java
     heap.invoke_virtual(content, "addAll(java.util.Collection)", &[source])?;
     let count = int_slot(heap, content, "size()")?;
     let chunk = state(heap, content, count, pageable, total)?;
-    heap.set_native(receiver, chunk)?;
+    heap.set_native_traced(receiver, chunk, trace_chunk)?;
     Ok(Value::Void)
 }
 
@@ -369,7 +374,7 @@ pub fn empty(heap: &mut Heap, _: &[Value]) -> JavaResult {
     let content = new_list(heap)?;
     let pageable = unpaged(heap);
     let receiver = heap.object(IMPL, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         receiver,
         Chunk {
             content,
@@ -377,6 +382,7 @@ pub fn empty(heap: &mut Heap, _: &[Value]) -> JavaResult {
             pageable,
             total: 0,
         },
+        trace_chunk,
     )?;
     Ok(receiver)
 }
@@ -395,7 +401,7 @@ pub(crate) fn page_from_values(
     let count = i32::try_from(values.len()).map_err(|_| heap.throw("java.lang.VerifyError"))?;
     let chunk = state(heap, content, count, pageable, total)?;
     let reference = heap.object(IMPL, &[]);
-    heap.set_native(reference, chunk)?;
+    heap.set_native_traced(reference, chunk, trace_chunk)?;
     Ok(reference)
 }
 
@@ -429,7 +435,7 @@ pub fn total_pages(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult 
 pub fn content(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let list = heap.native_mut::<Chunk>(receiver)?.content;
     let wrapper = heap.object(WRAPPER, &[]);
-    heap.set_native(wrapper, list)?;
+    heap.set_native_traced(wrapper, list, |list, visit| visit(*list))?;
     Ok(wrapper)
 }
 
@@ -471,7 +477,7 @@ pub fn page_map(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult 
     }
     let chunk = state(heap, output, count, pageable, total)?;
     let result = heap.object(IMPL, &[]);
-    heap.set_native(result, chunk)?;
+    heap.set_native_traced(result, chunk, trace_chunk)?;
     Ok(result)
 }
 

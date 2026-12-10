@@ -950,7 +950,7 @@ impl Plan {
         }
         .ok_or_else(|| heap.throw("java.lang.IllegalStateException"))?;
         let reference = heap.object("ultrafast.jpa.Store", &[]);
-        heap.set_native(
+        heap.set_native_traced(
             reference,
             Store {
                 pool,
@@ -964,6 +964,10 @@ impl Plan {
                 identities: BTreeMap::new(),
                 hydrating: Default::default(),
                 audited: BTreeSet::new(),
+            },
+            |store, visit| {
+                store.identities.values().copied().for_each(&mut *visit);
+                store.hydrating.iter().map(|entry| entry.2).for_each(visit);
             },
         )?;
         heap.set_static(STORE, reference);
@@ -980,7 +984,7 @@ impl Plan {
                 heap.register_abstract_handler(repo.interface, invoke);
                 let receiver = heap.object(&proxy, &[]);
                 let advised = advised(repo.interface);
-                heap.set_native(receiver, repo)?;
+                heap.set_native_leaf(receiver, repo)?;
                 let exposed = if advised {
                     heap.proxy(receiver)?
                 } else {

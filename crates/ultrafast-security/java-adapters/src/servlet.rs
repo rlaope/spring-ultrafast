@@ -229,21 +229,21 @@ pub fn dispatch_filters(
     let request = heap.object(HOST_REQUEST, &[]);
     let response = heap.object(HOST_RESPONSE, &[]);
     let chain = heap.object(HOST_CHAIN, &[]);
-    heap.set_native(
+    heap.set_native_leaf(
         request,
         Request {
             headers: headers.into_iter().collect(),
             filtering: BTreeSet::new(),
         },
     )?;
-    heap.set_native(
+    heap.set_native_leaf(
         response,
         ResponseState {
             status: 200,
             committed: false,
         },
     )?;
-    heap.set_native(
+    heap.set_native_traced(
         chain,
         Chain {
             request,
@@ -253,13 +253,19 @@ pub fn dispatch_filters(
             terminate,
             binding,
         },
+        |state, visit| {
+            visit(state.binding);
+            visit(state.request);
+            visit(state.response);
+            state.filters.iter().copied().for_each(visit);
+        },
     )?;
     let result = super::authentication::with_request_context(heap, |heap| {
         chain_step(heap, chain, &[request, response])?;
         response_status(heap, response)
     });
-    heap.set_native(request, ())?;
-    heap.set_native(response, ())?;
-    heap.set_native(chain, ())?;
+    heap.set_native_leaf(request, ())?;
+    heap.set_native_leaf(response, ())?;
+    heap.set_native_leaf(chain, ())?;
     result
 }

@@ -201,7 +201,10 @@ pub fn from_optional(heap: &mut Heap, args: &[Value]) -> JavaResult {
         },
     )?;
     let response = heap.object(RESPONSE, &[]);
-    heap.set_native(response, Response { status, body })?;
+    heap.set_native_traced(response, Response { status, body }, |state, visit| {
+        visit(state.status);
+        visit(state.body);
+    })?;
     Ok(response)
 }
 

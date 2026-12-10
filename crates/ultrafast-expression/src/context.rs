@@ -382,15 +382,23 @@ pub type StandardEvaluationContext = EvaluationContext;
 impl EvaluationContext {
     /// Spring: `new StandardEvaluationContext()`.
     pub fn standard() -> Self {
+        Self::new(Some(TypeRegistry::standard()), true, true)
+    }
+
+    fn new(
+        types: Option<TypeRegistry>,
+        assignment_enabled: bool,
+        variable_assignment: bool,
+    ) -> Self {
         EvaluationContext {
             root: RwLock::new(Value::Null),
             variables: RwLock::new(HashMap::new()),
-            types: RwLock::new(Some(TypeRegistry::standard())),
+            types: RwLock::new(types),
             bean_resolver: RwLock::new(None),
             property_accessors: RwLock::new(Vec::new()),
             type_converter: RwLock::new(Arc::new(StandardTypeConverter)),
-            assignment_enabled: true,
-            variable_assignment: true,
+            assignment_enabled,
+            variable_assignment,
             method_invocation: true,
         }
     }
@@ -405,23 +413,13 @@ impl EvaluationContext {
     /// Spring: `SimpleEvaluationContext.forReadOnlyDataBinding().build()` — no `T(..)`,
     /// constructors, bean references or assignment.
     pub fn simple_read_only() -> Self {
-        EvaluationContext {
-            types: RwLock::new(None),
-            assignment_enabled: false,
-            variable_assignment: false,
-            ..Self::standard()
-        }
+        Self::new(None, false, false)
     }
 
     /// Spring: `SimpleEvaluationContext.forReadWriteDataBinding().build()` — property writes
     /// allowed, variable assignment not.
     pub fn simple_read_write() -> Self {
-        EvaluationContext {
-            types: RwLock::new(None),
-            assignment_enabled: true,
-            variable_assignment: false,
-            ..Self::standard()
-        }
+        Self::new(None, true, false)
     }
 
     /// Disables method invocation (Spring: `SimpleEvaluationContext` without

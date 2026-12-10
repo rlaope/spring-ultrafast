@@ -117,7 +117,18 @@ fn node(heap: &mut Heap, node: Node) -> JavaResult {
         return Ok(value);
     }
     let value = heap.object(&format!("{PREFIX}{name}"), &[]);
-    heap.set_native(value, node)?;
+    heap.set_native_traced(value, node, |state, visit| match state {
+        Node::Text(value) => visit(*value),
+        Node::Array(values) => values.iter().copied().for_each(visit),
+        Node::Object(fields) => fields.iter().map(|entry| entry.1).for_each(visit),
+        Node::Missing
+        | Node::Null
+        | Node::Boolean(_)
+        | Node::Int(_)
+        | Node::Long(_)
+        | Node::Big(_)
+        | Node::Double(_) => {}
+    })?;
     if let Some(key) = key {
         heap.set_static(&key, value);
     }

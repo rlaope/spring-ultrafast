@@ -57,7 +57,7 @@ pub fn configuration_init(heap: &mut Heap, receiver: Value, args: &[Value]) -> J
     if !args.is_empty() {
         return Err(heap.throw("java.lang.VerifyError"));
     }
-    heap.set_native(receiver, Configuration::default())?;
+    heap.set_native_leaf(receiver, Configuration::default())?;
     Ok(Value::Void)
 }
 
@@ -112,7 +112,7 @@ impl Manager {
         cache_type(heap);
         exception_type(heap);
         let reference = heap.object(MANAGER, &[]);
-        heap.set_native(reference, Arc::clone(&manager))?;
+        heap.set_native_leaf(reference, Arc::clone(&manager))?;
         Ok((manager, reference))
     }
 }
@@ -158,7 +158,7 @@ pub fn create_cache(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRes
         ));
     }
     let value = heap.object(CACHE, &[]);
-    heap.set_native(value, configuration)?;
+    heap.set_native_leaf(value, configuration)?;
     Ok(value)
 }
 
@@ -178,7 +178,7 @@ pub fn get_configuration(heap: &mut Heap, receiver: Value, args: &[Value]) -> Ja
     let configuration = *heap.native_mut::<Configuration>(receiver)?;
     heap.set_parents(SNAPSHOT, &[OBJECT, COMPLETE]);
     let value = heap.object(SNAPSHOT, &[]);
-    heap.set_native(value, configuration)?;
+    heap.set_native_leaf(value, configuration)?;
     Ok(value)
 }
 

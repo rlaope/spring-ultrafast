@@ -595,12 +595,16 @@ impl Form {
         if self.bind || self.valid {
             binder_type(heap);
             let binder = heap.object(BINDER, &[]);
-            heap.set_native(
+            heap.set_native_traced(
                 binder,
                 Binder {
                     allowed: Vec::new(),
                     target,
                     validator: None,
+                },
+                |binder, visit| {
+                    visit(binder.target);
+                    binder.validator.into_iter().for_each(visit);
                 },
             )?;
             if let Some(init) = self.initializer {
@@ -695,13 +699,14 @@ impl Form {
         }
         binding_type(heap);
         let errors = heap.object(BEAN_RESULT, &[]);
-        heap.set_native(
+        heap.set_native_traced(
             errors,
             BindingState {
                 target,
                 name: self.name.clone(),
                 result,
             },
+            |state, visit| visit(state.target),
         )?;
         if self.valid
             && let Some(validator) = validator.filter(|v| *v != Value::Null)

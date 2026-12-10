@@ -348,6 +348,7 @@ impl std::fmt::Debug for dyn NativeState {
 
 trait NativeState: Send {
     fn as_any(&mut self) -> &mut dyn Any;
+    fn type_name(&self) -> &'static str;
     fn trace(&self, visit: &mut dyn FnMut(Value)) -> bool;
 }
 
@@ -363,6 +364,10 @@ impl<T: Any + Send> NativeState for Native<T> {
         &mut self.state
     }
 
+    fn type_name(&self) -> &'static str {
+        std::any::type_name::<T>()
+    }
+
     fn trace(&self, visit: &mut dyn FnMut(Value)) -> bool {
         if let Some(trace) = self.trace {
             trace(&self.state, visit);
@@ -373,6 +378,13 @@ impl<T: Any + Send> NativeState for Native<T> {
     }
 }
 
+/// Reason the collector could not establish reachability and did not sweep.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CollectionDeferred {
+    OpaqueNative { class: String, state: &'static str },
+    StaleReference(Reference),
+}
+
 /// A single isolated Java execution. Live references keep their identity.
 /// Collection only runs at an explicit, quiescent host boundary.
 #[derive(Default, Debug)]
@@ -380,7 +392,9 @@ pub struct Heap {
     slots: Vec<Entry>,
     free: Vec<usize>,
     allocations_since_collection: usize,
+    buffer_bytes_since_collection: usize,
     host_roots: Vec<Weak<Value>>,
+    host_root_prune_at: usize,
     literals: BTreeMap<Vec<u16>, Value>,
     parents: BTreeMap<String, Vec<String>>,
     statics: BTreeMap<String, Value>,
@@ -419,31 +433,44 @@ impl Heap {
         let value = Arc::new(value);
         if matches!(*value, Value::Ref(_)) {
             self.host_roots.push(Arc::downgrade(&value));
+            if self.host_roots.len() >= self.host_root_prune_at.max(4096) {
+                // Root registration need not allocate any Java slots. Prune
+                // expired handles independently of the Java collection budget.
+                self.host_roots.retain(|root| root.strong_count() != 0);
+                self.set_root_prune_limit();
+            }
         }
         Ok(RootedValue(value))
     }
 
+    fn set_root_prune_limit(&mut self) {
+        self.host_root_prune_at = self.host_roots.len().saturating_mul(2);
+    }
+
     /// Batch allocations so the serialized request owner does not sweep after
     /// every request (or do any collection work while Java is executing).
+    /// Separately budget large Java array and string buffers.
     pub fn collection_due(&self) -> bool {
         self.allocations_since_collection >= 4096
+            || self.buffer_bytes_since_collection >= 4 * 1024 * 1024
     }
 
     /// Mark and sweep at a host safe point, with no Java frames or transient
     /// adapter borrows outstanding. `roots` must include persistent Java values
     /// in that host, except those already registered via `root`.
     ///
-    /// Returns the number of reclaimed slots, or `None` without sweeping when
-    /// a reachable native object does not expose its edges.
+    /// Returns the number of reclaimed slots, or an error without sweeping
+    /// when an edge is stale or reachable native state cannot be traced.
     pub fn collect_at_safe_point(
         &mut self,
         roots: impl IntoIterator<Item = Value>,
-    ) -> Option<usize> {
+    ) -> Result<usize, CollectionDeferred> {
         assert!(
             self.monitors.is_empty(),
             "collection during Java monitor use"
         );
         self.allocations_since_collection = 0;
+        self.buffer_bytes_since_collection = 0;
         let mut pending = Vec::new();
         pending.extend(roots);
         pending.extend(self.literals.values().copied());
@@ -460,15 +487,16 @@ impl Heap {
                 false
             }
         });
+        self.set_root_prune_limit();
 
         let mut marked = vec![false; self.slots.len()];
         while let Some(value) = pending.pop() {
-            if !matches!(value, Value::Ref(_)) {
+            let Value::Ref(reference) = value else {
                 continue;
-            }
-            let index = self.live_index(value);
-            debug_assert!(index.is_some(), "stale Java GC edge: {value:?}");
-            let index = index?;
+            };
+            let index = self
+                .live_index(value)
+                .ok_or(CollectionDeferred::StaleReference(reference))?;
             if std::mem::replace(&mut marked[index], true) {
                 continue;
             }
@@ -494,7 +522,10 @@ impl Heap {
             if let Some(native) = self.native.get(&index)
                 && !native.trace(&mut visit)
             {
-                return None;
+                return Err(CollectionDeferred::OpaqueNative {
+                    class: self.live_slot(index).class.clone(),
+                    state: native.type_name(),
+                });
             }
         }
 
@@ -511,7 +542,7 @@ impl Heap {
                 reclaimed += 1;
             }
         }
-        Some(reclaimed)
+        Ok(reclaimed)
     }
 
     /// A startup adapter may schedule one launch using its heap-local context.
@@ -1151,6 +1182,15 @@ impl Heap {
 
     fn allocate(&mut self, class: String, payload: Payload) -> Value {
         self.allocations_since_collection = self.allocations_since_collection.saturating_add(1);
+        let bytes = match &payload {
+            Payload::Array { elements, .. } => {
+                elements.capacity().saturating_mul(size_of::<Value>())
+            }
+            Payload::String(units) => units.capacity().saturating_mul(size_of::<u16>()),
+            _ => 0,
+        };
+        self.buffer_bytes_since_collection =
+            self.buffer_bytes_since_collection.saturating_add(bytes);
         let slot = Some(Slot { class, payload });
         if let Some(index) = self.free.pop() {
             let entry = &mut self.slots[index];
@@ -1502,118 +1542,6 @@ impl Heap {
     }
 }
 
-#[cfg(test)]
-mod gc_tests {
-    use super::*;
-
-    #[test]
-    fn unrooted_objects_do_not_keep_their_slots() {
-        let mut heap = Heap::default();
-        let garbage = heap.object("example.Garbage", &[]);
-        assert_eq!(heap.collect_at_safe_point([]), Some(1));
-        assert_eq!(heap.class(garbage), None);
-    }
-
-    #[test]
-    fn reusing_a_slot_rejects_the_old_reference_and_clears_side_tables() {
-        let mut heap = Heap::default();
-        let previous = heap
-            .throw_with_message("java.lang.RuntimeException", "old")
-            .0;
-        let Value::Ref(old) = previous else {
-            unreachable!()
-        };
-        assert_eq!(heap.collect_at_safe_point([]), Some(2));
-        let current = heap.throw("java.lang.RuntimeException").0;
-        let Value::Ref(new) = current else {
-            unreachable!()
-        };
-        assert_eq!(old.index(), new.index());
-        assert_ne!(previous, current);
-        assert_eq!(heap.class(previous), None);
-        let error = heap.throwable_message(previous).unwrap_err();
-        assert_eq!(heap.class(error.0), Some("java.lang.VerifyError"));
-        assert_eq!(heap.throwable_message(current), Ok(Value::Null));
-    }
-
-    #[test]
-    fn traces_statics_beans_caches_sessions_and_transitive_edges() {
-        let mut heap = Heap::default();
-        let bean = heap.object("Bean", &[Field::new("retained", "java.lang.Object")]);
-        let session = heap.object("Session", &[]);
-        let model = heap.string(vec![65]);
-        let target = heap.object("Target", &[]);
-        let cache = heap.proxy(target).unwrap();
-        let static_value = heap.object("Static", &[]);
-        let literal = heap.intern(&[66]);
-        let class = heap.class_object("Bean");
-        let boxed = heap.box_primitive(Value::Int(1)).unwrap();
-        let cause = heap.throw("java.lang.RuntimeException").0;
-        let thrown = heap
-            .throw_with_message("java.lang.RuntimeException", "message")
-            .0;
-        let message = heap.throwable_message(thrown).unwrap();
-        heap.add_suppressed(thrown, cause).unwrap();
-        heap.put(bean, "retained", thrown).unwrap();
-        heap.set_native_traced(session, Vec::<Value>::new(), |values, visit| {
-            values.iter().copied().for_each(visit);
-        })
-        .unwrap();
-        heap.native_mut::<Vec<Value>>(session).unwrap().push(model);
-        heap.set_static("static", static_value);
-        let cached = heap.root(cache).unwrap();
-        let bean_hash = heap.identity_hash(bean);
-        assert_eq!(heap.collect_at_safe_point([bean, session]), Some(0));
-        assert_eq!(heap.identity_hash(bean), bean_hash);
-        assert_eq!(heap.proxy_target(cached.value()), target);
-        for retained in [
-            bean,
-            session,
-            model,
-            cache,
-            target,
-            static_value,
-            literal,
-            class,
-            boxed,
-            cause,
-            thrown,
-            message,
-        ] {
-            assert!(heap.class(retained).is_some());
-        }
-        drop(cached);
-        assert_eq!(heap.collect_at_safe_point([bean]), Some(4));
-        for released in [session, model, cache, target] {
-            assert!(heap.class(released).is_none());
-        }
-    }
-
-    #[test]
-    fn unreachable_cycle_through_array_and_native_state_is_collected() {
-        let mut heap = Heap::default();
-        let a = heap.array("java.lang.Object", 1).unwrap();
-        let b = heap.object("Node", &[]);
-        heap.array_put(a, 0, b).unwrap();
-        heap.set_native_traced(b, a, |value, visit| visit(*value))
-            .unwrap();
-        assert_eq!(heap.collect_at_safe_point([a]), Some(0));
-        assert_eq!(heap.collect_at_safe_point([]), Some(2));
-        assert!(heap.native.is_empty());
-    }
-
-    #[test]
-    fn reachable_opaque_state_prevents_sweeping() {
-        let mut heap = Heap::default();
-        let owner = heap.object("Opaque", &[]);
-        let hidden = heap.object("Hidden", &[]);
-        heap.set_native(owner, hidden).unwrap();
-        assert_eq!(heap.collect_at_safe_point([owner]), None);
-        assert_eq!(heap.class(hidden), Some("Hidden"));
-        assert_eq!(heap.collect_at_safe_point([]), Some(2));
-    }
-}
-
 fn decode_java_utf8(mut bytes: &[u8]) -> Vec<u16> {
     let mut units = Vec::with_capacity(bytes.len());
     while !bytes.is_empty() {
@@ -1693,4 +1621,141 @@ fn builtin_parent(class: &str) -> Option<&'static str> {
         "java.lang.OutOfMemoryError" => "java.lang.VirtualMachineError",
         _ => return None,
     })
+}
+#[cfg(test)]
+mod gc_tests {
+    use super::*;
+
+    #[test]
+    fn unrooted_objects_do_not_keep_their_slots() {
+        let mut heap = Heap::default();
+        let garbage = heap.object("example.Garbage", &[]);
+        assert_eq!(heap.collect_at_safe_point([]), Ok(1));
+        assert_eq!(heap.class(garbage), None);
+    }
+
+    #[test]
+    fn reusing_a_slot_rejects_the_old_reference_and_clears_side_tables() {
+        let mut heap = Heap::default();
+        let previous = heap
+            .throw_with_message("java.lang.RuntimeException", "old")
+            .0;
+        let Value::Ref(old) = previous else {
+            unreachable!()
+        };
+        assert_eq!(heap.collect_at_safe_point([]), Ok(2));
+        let current = heap.throw("java.lang.RuntimeException").0;
+        let Value::Ref(new) = current else {
+            unreachable!()
+        };
+        assert_eq!(old.index(), new.index());
+        assert_ne!(previous, current);
+        assert_eq!(heap.class(previous), None);
+        let error = heap.throwable_message(previous).unwrap_err();
+        assert_eq!(heap.class(error.0), Some("java.lang.VerifyError"));
+        assert_eq!(heap.throwable_message(current), Ok(Value::Null));
+    }
+
+    #[test]
+    fn traces_statics_beans_caches_sessions_and_transitive_edges() {
+        let mut heap = Heap::default();
+        let bean = heap.object("Bean", &[Field::new("retained", "java.lang.Object")]);
+        let session = heap.object("Session", &[]);
+        let model = heap.string(vec![65]);
+        let target = heap.object("Target", &[]);
+        let cache = heap.proxy(target).unwrap();
+        let static_value = heap.object("Static", &[]);
+        let literal = heap.intern(&[66]);
+        let class = heap.class_object("Bean");
+        let boxed = heap.box_primitive(Value::Int(1)).unwrap();
+        let cause = heap.throw("java.lang.RuntimeException").0;
+        let thrown = heap
+            .throw_with_message("java.lang.RuntimeException", "message")
+            .0;
+        let message = heap.throwable_message(thrown).unwrap();
+        heap.add_suppressed(thrown, cause).unwrap();
+        heap.put(bean, "retained", thrown).unwrap();
+        heap.set_native_traced(session, Vec::<Value>::new(), |values, visit| {
+            values.iter().copied().for_each(visit);
+        })
+        .unwrap();
+        heap.native_mut::<Vec<Value>>(session).unwrap().push(model);
+        heap.set_static("static", static_value);
+        let cached = heap.root(cache).unwrap();
+        let bean_hash = heap.identity_hash(bean);
+        assert_eq!(heap.collect_at_safe_point([bean, session]), Ok(0));
+        assert_eq!(heap.identity_hash(bean), bean_hash);
+        assert_eq!(heap.proxy_target(cached.value()), target);
+        for retained in [
+            bean,
+            session,
+            model,
+            cache,
+            target,
+            static_value,
+            literal,
+            class,
+            boxed,
+            cause,
+            thrown,
+            message,
+        ] {
+            assert!(heap.class(retained).is_some());
+        }
+        drop(cached);
+        assert_eq!(heap.collect_at_safe_point([bean]), Ok(4));
+        for released in [session, model, cache, target] {
+            assert!(heap.class(released).is_none());
+        }
+    }
+
+    #[test]
+    fn unreachable_cycle_through_array_and_native_state_is_collected() {
+        let mut heap = Heap::default();
+        let a = heap.array("java.lang.Object", 1).unwrap();
+        let b = heap.object("Node", &[]);
+        heap.array_put(a, 0, b).unwrap();
+        heap.set_native_traced(b, a, |value, visit| visit(*value))
+            .unwrap();
+        assert_eq!(heap.collect_at_safe_point([a]), Ok(0));
+        assert_eq!(heap.collect_at_safe_point([]), Ok(2));
+        assert!(heap.native.is_empty());
+    }
+
+    #[test]
+    fn large_array_triggers_collection_without_many_allocations() {
+        let mut heap = Heap::default();
+        heap.array("byte", 512 * 1024).unwrap();
+        assert!(heap.collection_due());
+    }
+
+    #[test]
+    fn rooting_and_releasing_one_value_does_not_grow_the_registry_without_bound() {
+        let mut heap = Heap::default();
+        let object = heap.object("example.Root", &[]);
+        let always_live = heap.root(object).unwrap();
+        for _ in 0..8192 {
+            drop(heap.root(object).unwrap());
+        }
+        assert!(heap.host_roots.len() < 8192);
+        assert_eq!(heap.collect_at_safe_point([]), Ok(0));
+        assert_eq!(always_live.value(), object);
+    }
+
+    #[test]
+    fn reachable_opaque_state_prevents_sweeping() {
+        let mut heap = Heap::default();
+        let owner = heap.object("Opaque", &[]);
+        let hidden = heap.object("Hidden", &[]);
+        heap.set_native(owner, hidden).unwrap();
+        assert_eq!(
+            heap.collect_at_safe_point([owner]),
+            Err(CollectionDeferred::OpaqueNative {
+                class: "Opaque".into(),
+                state: std::any::type_name::<Value>(),
+            })
+        );
+        assert_eq!(heap.class(hidden), Some("Hidden"));
+        assert_eq!(heap.collect_at_safe_point([]), Ok(2));
+    }
 }

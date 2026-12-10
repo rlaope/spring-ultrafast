@@ -32,7 +32,13 @@ pub fn new_builder(heap: &mut Heap, _: &[Value]) -> JavaResult {
 
 pub fn build(heap: &mut Heap, _: Value, _: &[Value]) -> JavaResult {
     let cache = heap.object(LOCAL, &[]);
-    heap.set_native(cache, Cache::default())?;
+    heap.set_native_traced(cache, Cache::default(), |state, visit| {
+        for &(key, value) in state.buckets.values().flatten() {
+            visit(key);
+            visit(value);
+        }
+        state.loading.values().flatten().copied().for_each(visit);
+    })?;
     Ok(cache)
 }
 

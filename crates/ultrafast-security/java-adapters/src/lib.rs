@@ -46,7 +46,7 @@ pub fn initialize_authority(heap: &mut Heap, receiver: Value, args: &[Value]) ->
             "A granted authority textual representation is required",
         ));
     }
-    heap.set_native(receiver, role)?;
+    heap.set_native_traced(receiver, role, |value, visit| visit(*value))?;
     Ok(Value::Void)
 }
 

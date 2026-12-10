@@ -39,7 +39,7 @@ pub fn creator_init(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRes
             .text
             .extend(format!("[{short}@{hash:x}").encode_utf16());
     }
-    heap.set_native(receiver, creator)?;
+    heap.set_native_leaf(receiver, creator)?;
     Ok(Value::Void)
 }
 

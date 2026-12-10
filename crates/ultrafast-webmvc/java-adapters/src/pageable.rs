@@ -40,7 +40,7 @@ impl Resolver {
     pub fn install(heap: &mut Heap, customizer: Value) -> JavaResult<Self> {
         types(heap);
         let resolver = heap.object(RESOLVER, &[]);
-        heap.set_native(resolver, Self::default())?;
+        heap.set_native_leaf(resolver, Self::default())?;
         heap.invoke_virtual(customizer, CUSTOMIZE, &[resolver])?;
         Ok(heap.native_mut::<Self>(resolver)?.clone())
     }

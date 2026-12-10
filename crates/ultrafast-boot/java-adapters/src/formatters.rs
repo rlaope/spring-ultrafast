@@ -68,11 +68,15 @@ impl Plan {
             formatters.register(heap, plan, beans[&name])?;
         }
         let reference = heap.object("ultrafast.mvc.Formatters", &[]);
-        heap.set_native(
+        heap.set_native_traced(
             reference,
             State {
                 formatters,
                 locale: Value::Null,
+            },
+            |state, visit| {
+                visit(state.locale);
+                state.formatters.roots().for_each(visit);
             },
         )?;
         heap.set_static(STATE, reference);

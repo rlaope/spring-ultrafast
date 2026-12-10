@@ -88,6 +88,12 @@ impl Plan<'_> {
     }
 }
 
+impl Security {
+    pub fn roots(&self) -> [Value; 2] {
+        [self.chain, self.web]
+    }
+}
+
 pub(super) type Handler =
     dyn Fn(&mut Heap, &Invocation) -> Result<Result<Reply, HandlerError>, Thrown> + Send + Sync;
 pub(super) type Handlers = BTreeMap<String, Box<Handler>>;
@@ -244,7 +250,7 @@ impl Security {
             .collect::<Vec<_>>();
         let binding = heap.object("ultrafast.servlet.MvcExchange", &[]);
         if heap
-            .set_native(
+            .set_native_traced(
                 binding,
                 Exchange {
                     dispatcher: dispatcher.clone(),
@@ -254,6 +260,13 @@ impl Security {
                     unhandled: None,
                     saved_headers,
                     mvc_cors,
+                },
+                |state, visit| {
+                    state
+                        .unhandled
+                        .into_iter()
+                        .map(|error| error.0)
+                        .for_each(visit)
                 },
             )
             .is_err()
@@ -290,7 +303,7 @@ impl Security {
             .ok()
             .and_then(|(status, _)| u16::try_from(status).ok())
             .filter(|status| (100..=599).contains(status));
-        let status = match (heap.set_native(binding, ()), status) {
+        let status = match (heap.set_native_leaf(binding, ()), status) {
             (Ok(()), Some(status)) => status,
             _ => {
                 response = Response::new();

@@ -139,7 +139,9 @@ pub fn model_and_view(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaR
     } else {
         attributes(heap, model)?
     };
-    heap.set_native(receiver, View { name, model })?;
+    heap.set_native_traced(receiver, View { name, model }, |view, visit| {
+        view.model.values().copied().for_each(visit);
+    })?;
     Ok(Value::Void)
 }
 

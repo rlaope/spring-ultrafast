@@ -51,6 +51,17 @@ struct MethodHint {
 
 type Reflection = BTreeMap<String, Value>;
 
+fn trace_method_hint(hint: &MethodHint, visit: &mut dyn FnMut(Value)) {
+    visit(hint.name);
+    visit(hint.mode);
+}
+
+fn trace_hint(hint: &Hint, visit: &mut dyn FnMut(Value)) {
+    for method in hint.methods.values() {
+        trace_method_hint(method, visit);
+    }
+}
+
 pub fn hints_type(heap: &mut Heap) {
     for class in [
         HINTS,
@@ -97,10 +108,21 @@ pub fn mode_type(heap: &mut Heap) {
 
 pub fn hints_init(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let reflection = heap.object(REFLECTION, &[]);
-    heap.set_native(reflection, Reflection::new())?;
+    heap.set_native_traced(reflection, Reflection::new(), |state, visit| {
+        state.values().copied().for_each(visit);
+    })?;
     let resources = heap.object(RESOURCES, &[]);
-    heap.set_native(resources, Vec::<Value>::new())?;
-    heap.set_native(receiver, (reflection, resources))?;
+    heap.set_native_traced(resources, Vec::<Value>::new(), |state, visit| {
+        state.iter().copied().for_each(visit);
+    })?;
+    heap.set_native_traced(
+        receiver,
+        (reflection, resources),
+        |&(reflection, resources), visit| {
+            visit(reflection);
+            visit(resources);
+        },
+    )?;
     Ok(Value::Void)
 }
 
@@ -160,7 +182,7 @@ pub fn type_reference(heap: &mut Heap, args: &[Value]) -> JavaResult {
         ));
     };
     let result = heap.object(REFLECTED, &[]);
-    heap.set_native(result, kind)?;
+    heap.set_native_leaf(result, kind)?;
     Ok(result)
 }
 
@@ -224,13 +246,14 @@ fn register(heap: &mut Heap, receiver: Value, kind: TypeRef, callback: Value) ->
         saved
     } else {
         let created = heap.object(BUILDER, &[]);
-        heap.set_native(
+        heap.set_native_traced(
             created,
             Hint {
                 kind,
                 serialization: false,
                 methods: BTreeMap::new(),
             },
+            trace_hint,
         )?;
         heap.native_mut::<Reflection>(receiver)?
             .insert(key, created);
@@ -259,7 +282,7 @@ pub fn get_type_hint(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRe
     };
     let snapshot = heap.native_mut::<Hint>(builder)?.clone();
     let result = heap.object(TYPE_HINT, &[]);
-    heap.set_native(result, snapshot)?;
+    heap.set_native_traced(result, snapshot, trace_hint)?;
     Ok(result)
 }
 
@@ -354,7 +377,7 @@ pub fn hint_methods(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult
     let mut elements = Vec::new();
     for method in methods {
         let result = heap.object(EXECUTABLE, &[]);
-        heap.set_native(result, method)?;
+        heap.set_native_traced(result, method, trace_method_hint)?;
         elements.push(result);
     }
     let list = new_list(heap, elements)?;

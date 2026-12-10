@@ -91,6 +91,13 @@ struct ErrorHandlers {
     denied: Value,
 }
 
+impl ErrorHandlers {
+    fn trace(self, visit: &mut dyn FnMut(Value)) {
+        visit(self.entry_point);
+        visit(self.denied);
+    }
+}
+
 const IMPLICIT_ERRORS: ErrorHandlers = ErrorHandlers {
     entry_point: Value::Null,
     denied: Value::Null,
@@ -160,8 +167,8 @@ pub fn new_http(heap: &mut Heap) -> JavaResult {
     types(heap);
     let http = heap.object(HTTP, &[]);
     let registry = heap.object(AUTH_REGISTRY, &[]);
-    heap.set_native(registry, http)?;
-    heap.set_native(
+    heap.set_native_traced(registry, http, |value, visit| visit(*value))?;
+    heap.set_native_traced(
         http,
         Http {
             enabled: [true, false, true, false, false, false],
@@ -175,6 +182,12 @@ pub fn new_http(heap: &mut Heap) -> JavaResult {
             filters: Vec::new(),
             built: false,
         },
+        |state, visit| {
+            visit(state.registry);
+            state.errors.trace(visit);
+            state.configurers.into_iter().for_each(&mut *visit);
+            state.filters.iter().copied().for_each(visit);
+        },
     )?;
     Ok(http)
 }
@@ -183,13 +196,14 @@ pub fn new_web(heap: &mut Heap, customizer: Value) -> JavaResult {
     types(heap);
     let web = heap.object(WEB, &[]);
     let ignoring = heap.object(WEB_REGISTRY, &[]);
-    heap.set_native(ignoring, web)?;
-    heap.set_native(
+    heap.set_native_traced(ignoring, web, |value, visit| visit(*value))?;
+    heap.set_native_traced(
         web,
         Web {
             ignoring,
             ignored: Vec::new(),
         },
+        |state, visit| visit(state.ignoring),
     )?;
     if customizer != Value::Null {
         heap.invoke_virtual(customizer, WEB_CUSTOMIZE, &[web])?;
@@ -214,12 +228,13 @@ fn configure(heap: &mut Heap, receiver: Value, args: &[Value], index: usize) -> 
     let mut config = heap.native_mut::<Http>(receiver)?.configurers[index];
     if config == Value::Null {
         config = heap.object(CONFIGURERS[index], &[]);
-        heap.set_native(
+        heap.set_native_traced(
             config,
             Configurer {
                 owner: receiver,
                 index,
             },
+            |state, visit| visit(state.owner),
         )?;
         heap.native_mut::<Http>(receiver)?.configurers[index] = config;
     }
@@ -441,7 +456,9 @@ fn pending_url(
     }
     heap.native_mut::<Http>(http)?.pending = true;
     let url = heap.object(AUTH_URL, &[]);
-    heap.set_native(url, Url { registry, matchers })?;
+    heap.set_native_traced(url, Url { registry, matchers }, |state, visit| {
+        visit(state.registry)
+    })?;
     Ok(url)
 }
 
@@ -492,7 +509,10 @@ pub fn build(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         cors: state.enabled[5],
     };
     let chain = heap.object(DEFAULT_CHAIN, &[]);
-    heap.set_native(chain, policy)?;
+    heap.set_native_traced(chain, policy, |state, visit| {
+        state.errors.trace(visit);
+        state.filters.iter().copied().for_each(visit);
+    })?;
     Ok(chain)
 }
 
@@ -676,7 +696,7 @@ fn dispatch_policy(
     };
     let (errors, stateless) = (policy.errors, policy.stateless);
     let invocation = heap.object("ultrafast.servlet.RequestPolicy", &[]);
-    heap.set_native(
+    heap.set_native_traced(
         invocation,
         RequestPolicy {
             access,
@@ -686,9 +706,13 @@ fn dispatch_policy(
             cache_request: false,
             stateless,
         },
+        |state, visit| {
+            state.errors.trace(visit);
+            visit(state.binding);
+        },
     )?;
     let result = servlet::dispatch_filters(heap, &filters, headers, invocation, authorize_terminal);
     let cache_request = heap.native_mut::<RequestPolicy>(invocation)?.cache_request;
-    heap.set_native(invocation, ())?;
+    heap.set_native_leaf(invocation, ())?;
     result.map(|status| (status, cache_request))
 }

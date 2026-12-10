@@ -33,7 +33,7 @@ pub fn initialize(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
     if !args.is_empty() {
         return Err(heap.throw("java.lang.VerifyError"));
     }
-    heap.set_native(receiver, BcryptEncoder)?;
+    heap.set_native_leaf(receiver, BcryptEncoder)?;
     Ok(Value::Void)
 }
 

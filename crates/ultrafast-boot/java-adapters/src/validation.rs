@@ -151,7 +151,7 @@ fn installed_plan(heap: &mut Heap) -> JavaResult<Arc<Plan>> {
             .map_err(|error| heap.throw_with_message("java.lang.IllegalStateException", &error))?,
     );
     let reference = heap.object("ultrafast.validation.Plan", &[]);
-    heap.set_native(reference, Arc::clone(&plan))?;
+    heap.set_native_leaf(reference, Arc::clone(&plan))?;
     heap.set_static(HEAP_PLAN, reference);
     Ok(plan)
 }

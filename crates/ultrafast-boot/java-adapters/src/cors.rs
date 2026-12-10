@@ -69,7 +69,9 @@ impl Plan {
         };
         types(heap);
         let registry = heap.object(REGISTRY, &[]);
-        heap.set_native(registry, Vec::<(String, Value)>::new())?;
+        heap.set_native_traced(registry, Vec::<(String, Value)>::new(), |entries, visit| {
+            entries.iter().map(|entry| entry.1).for_each(visit);
+        })?;
         heap.app_invoke(method, Some(beans[&bean]), &[registry])?;
         let entries = std::mem::take(heap.native_mut::<Vec<(String, Value)>>(registry)?);
         let parser = PathPatternParser::default();
@@ -103,7 +105,7 @@ pub fn add_mapping(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResu
     };
     let path = super::views::string(heap, path)?;
     let registration = heap.object(REGISTRATION, &[]);
-    heap.set_native(
+    heap.set_native_leaf(
         registration,
         CorsConfiguration::new().apply_permit_default_values(),
     )?;

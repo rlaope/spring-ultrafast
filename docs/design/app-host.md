@@ -17,8 +17,8 @@ pub fn new_host() -> JavaResult<Box<dyn AppHost>>;
 pub static APP_METADATA: AppMetadata;
 ```
 
-The host owns one `Heap` and is `Send`, not `Sync`. `Value::Ref` stays valid for
-that heap's lifetime and must not cross executions. The servlet host, when
+The host owns one `Heap` and is `Send`, not `Sync`. A live `Value::Ref` keeps
+its identity and must not cross executions. The servlet host, when
 linked, takes ownership of the **same** execution after translated `main`
 returns. A successful Boot call records the pending servlet launch on that
 heap and returns its context reference to Java; it does not run a second main
@@ -55,6 +55,19 @@ reentrant property access fails rather than deadlocking. Never convert the
 controller's model to JSON to make rendering easier. A getter failure fails
 the render rather than being replaced by null. The HTTP boundary serializes
 only the final response.
+
+### Servlet heap safe point
+
+The serialized owner may collect at the start of the next translated request,
+before invoking any controller or security filter. The previous response and
+its Java frames are gone, and `AppView::into_host` has invalidated the view
+scope. The host roots the application context and its bean registry, mounted
+callbacks, and live session locale/flash values. Spring cache entries hold
+`RootedValue` handles, also through pending commits. Native state attached to
+Java objects declares its own edges; reachable opaque legacy state makes the
+runtime retain the heap rather than guess. After 4,096 slots or 4 MiB of
+array/string backing allocations, the next safe point attempts another sweep;
+there is no collection inside a request.
 
 ```rust
 pub trait AppHost: Send {

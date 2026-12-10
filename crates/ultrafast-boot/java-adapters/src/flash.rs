@@ -98,7 +98,9 @@ pub fn add_attribute(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRe
 pub(super) fn new_redirect(heap: &mut Heap) -> JavaResult {
     redirect_type(heap);
     let result = heap.object(CONCRETE, &[]);
-    heap.set_native(result, Redirect::default())?;
+    heap.set_native_traced(result, Redirect::default(), |state, visit| {
+        state.flash.values().copied().for_each(visit);
+    })?;
     Ok(result)
 }
 
@@ -186,6 +188,23 @@ impl Sessions {
             context,
             sessions: HashMap::new(),
         }
+    }
+
+    /// Enumerate only JSESSIONID attributes that can still be observed.
+    pub fn roots(&mut self) -> impl Iterator<Item = Value> + '_ {
+        let now = Instant::now();
+        self.sessions.retain(|_, session| session.expires > now);
+        for session in self.sessions.values_mut() {
+            session.targets.retain(|target| target.expires > now);
+        }
+        self.sessions.values().flat_map(|session| {
+            session.locale.into_iter().chain(
+                session
+                    .targets
+                    .iter()
+                    .flat_map(|target| target.flash.values().copied()),
+            )
+        })
     }
 
     fn session_id(request: &Request) -> Option<&str> {

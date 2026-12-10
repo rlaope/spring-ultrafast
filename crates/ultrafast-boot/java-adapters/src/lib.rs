@@ -724,13 +724,23 @@ pub fn run(heap: &mut Heap, args: &[Value]) -> JavaResult {
     if servlet.is_some() {
         heap.schedule_launch(reference, launch_servlet)?;
     }
-    heap.set_native(
+    heap.set_native_traced(
         reference,
         JavaContext {
             context: Arc::new(context),
             beans,
             servlet,
             runtime,
+        },
+        |state, visit| {
+            state.beans.values().copied().for_each(&mut *visit);
+            if let Some(security) = state
+                .servlet
+                .as_ref()
+                .and_then(|(_, routes)| routes.security.as_ref())
+            {
+                security.roots().into_iter().for_each(visit);
+            }
         },
     )?;
     Ok(reference)
@@ -744,7 +754,7 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
     let context = Arc::clone(&state.context);
     let (bound, routes) = state.servlet.take().ok_or("no prepared servlet")?;
     let runtime = state.runtime.take().ok_or("no prepared servlet runtime")?;
-    let beans = std::mem::take(&mut state.beans);
+    let beans = state.beans.clone();
     let resolver = if routes.has_views() {
         Some(
             context
@@ -778,6 +788,9 @@ fn launch_servlet(mut host: Box<dyn AppHost>, reference: Value) -> Result<(), St
         .into_iter()
         .next()
         .map(|(_, bean)| bean);
+    // The listener owns the context, including all translated singletons.
+    host.heap()
+        .set_static("ultrafast.boot.Servlet#context", reference);
     let dispatcher = routes.build(host, &beans, resolver, context_path, messages, dispatcher)?;
     if let Some(actuator) = actuator {
         actuator

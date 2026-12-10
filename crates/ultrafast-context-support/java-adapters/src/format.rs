@@ -118,6 +118,10 @@ pub fn require_mount(metadata: &AppMetadata) -> Result<(), String> {
 pub struct Formatters(BTreeMap<&'static str, (FormatterPlan, Value)>);
 
 impl Formatters {
+    pub fn roots(&self) -> impl Iterator<Item = Value> + '_ {
+        self.0.values().map(|(_, bean)| *bean)
+    }
+
     /// Bind the already-instantiated bean, preserving injected dependencies and identity.
     pub fn register(
         &mut self,

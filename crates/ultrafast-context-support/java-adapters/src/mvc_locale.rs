@@ -55,11 +55,12 @@ struct Resolver {
 }
 
 pub fn new_session_resolver(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    heap.set_native(
+    heap.set_native_traced(
         receiver,
         Resolver {
             default: Value::Null,
         },
+        |state, visit| visit(state.default),
     )?;
     Ok(Value::Void)
 }
@@ -77,7 +78,7 @@ struct Change {
 }
 
 pub fn new_locale_change(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    heap.set_native(
+    heap.set_native_leaf(
         receiver,
         Change {
             parameter: Some("locale".into()),
@@ -196,6 +197,12 @@ pub struct LocaleInterceptors {
 }
 
 impl LocaleInterceptors {
+    pub fn roots(&self) -> impl Iterator<Item = Value> + '_ {
+        self.resolver
+            .into_iter()
+            .chain(self.interceptors.iter().copied())
+    }
+
     /// `resolver` is the named `localeResolver` bean, not a new independent instance.
     /// `configurers` pairs each existing bean with its metadata-validated callback.
     pub fn configure(
@@ -207,7 +214,9 @@ impl LocaleInterceptors {
             heap.native_mut::<Resolver>(resolver)?;
         }
         let registry = heap.object(REGISTRY, &[]);
-        heap.set_native(registry, Vec::<Value>::new())?;
+        heap.set_native_traced(registry, Vec::<Value>::new(), |values, visit| {
+            values.iter().copied().for_each(visit);
+        })?;
         for &(bean, callback) in configurers {
             heap.app_invoke(callback, Some(bean), &[registry])?;
         }
