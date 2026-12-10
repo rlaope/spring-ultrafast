@@ -17,3 +17,8 @@ status = "ported"
 spring = "org.thymeleaf.linkbuilder.StandardLinkBuilderTest#testOtherLinksWithVariableTemplatesAllowed"
 rust = "ultrafast-thymeleaf::lib::link_tests::other_links_with_variable_templates_allowed"
 status = "ported"
+
+[[test]]
+spring = "org.thymeleaf.TemplateEngineTest#testStringTemplate"
+rust = "ultrafast-thymeleaf::upstream::test_string_template"
+status = "ported"

@@ -1,6 +1,8 @@
 # Thymeleaf compatibility
 
-The reference for this port is Thymeleaf `d9b7d84` (3.1.7). Every mapped `StandardLinkBuilderTest` method exercises all upstream parameter rows and asserts the same return value or exception-message fragment. No mapped assertions were omitted.
+The reference for this port is Thymeleaf `d9b7d84` (3.1.7). Every mapped `StandardLinkBuilderTest` method exercises all upstream parameter rows and asserts the same return value or exception-message fragment. `TemplateEngineTest#testStringTemplate` checks both original outputs, including the locale suffix in the missing-message marker. No mapped assertions were omitted.
+
+The upstream `AbstractWebIntegrationTest#testLinks` also asserts JavaScript inlining, and `#testFragments` tests markup selectors and the explicit `this` selector. The native PetClinic fragment and URL tests do not stand in for those full upstream methods.
 
 ## Not yet implemented
 
