@@ -1,0 +1,55 @@
+name: Compatibility ledger
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    name: cargo xtask compat --check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ultrafast
+          POSTGRES_PASSWORD: ultrafast
+          POSTGRES_DB: ultrafast
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ultrafast -d ultrafast"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:3
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://ultrafast:ultrafast@127.0.0.1:5432/ultrafast
+      AMQP_ADDR: amqp://guest:guest@127.0.0.1:5672/%2f
+      CARGO_BUILD_JOBS: '3'
+      CARGO_INCREMENTAL: '0'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install repository Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: compat
+      - name: Check the generated compatibility ledger
+        run: cargo xtask compat --check

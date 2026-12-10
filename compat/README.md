@@ -29,6 +29,12 @@ Use any subset to refresh just those projects. `--spring-src` is an alias for
 regenerate `compat/compat.json`. `--root <dir>` points the tool at another ledger root
 (used by the tests).
 
+The [Compatibility ledger workflow](../.github/workflows/compat.yml) runs `cargo xtask compat --check`
+on pull requests and pushes to `main`, with PostgreSQL 17 and RabbitMQ 3. To reproduce it locally,
+provide `DATABASE_URL` and `AMQP_ADDR` for equivalent disposable services. Regenerate and commit
+`compat/compat.json` whenever a ledger or the upstream totals change. The separate Database CI
+workflow exercises the feature-gated MySQL and MariaDB integration suites.
+
 ## Files
 
 - `totals.json` — `{ "spring-tx": 407, ... }`, generated from the reference checkouts so CI does not need them.
