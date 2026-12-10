@@ -16,10 +16,12 @@ from html import escape
 
 SPREAD_FLAG_PCT = 5.0
 LABELS = {"jvm": "Spring Boot JVM", "vt": "Spring Boot JVM + virtual threads",
-          "native": "Spring Boot GraalVM native", "ultrafast": "spring-ultrafast",
-          "starter": "Spring Boot JVM + Ultrafast starter"}
-SHORT = {"jvm": "JVM", "vt": "JVM + VT", "native": "GraalVM native", "ultrafast": "ultrafast", "starter": "Starter"}
-COLORS = {"jvm": "#6db33f", "vt": "#3d7a1f", "native": "#e8a33d", "ultrafast": "#b7410e", "starter": "#387bc4"}
+          "native": "Spring Boot GraalVM native", "ultrafast": "spring-ultrafast hand port",
+          "dropin": "spring-ultrafast Maven drop-in", "starter": "Spring Boot JVM + Ultrafast starter"}
+SHORT = {"jvm": "JVM", "vt": "JVM + VT", "native": "GraalVM native", "ultrafast": "Hand port",
+         "dropin": "Drop-in", "starter": "Starter"}
+COLORS = {"jvm": "#6db33f", "vt": "#3d7a1f", "native": "#e8a33d", "ultrafast": "#b7410e",
+          "dropin": "#7939a1", "starter": "#387bc4"}
 
 
 def get(d, path):
@@ -34,23 +36,25 @@ def metrics(doc):
     """(key, title, unit, json path inside a run result, better)."""
     out = [("startup_ms", "Startup to first HTTP 200 (hyperfine median)", "ms", ("startup", "median_ms"), "lower"),
            ("rss_idle_mb", "RSS idle (after startup)", "MB", ("rss_idle_kb",), "lower"),
+           ("rss_warm_mb", "RSS after warm-up", "MB", ("rss_after_warmup_kb",), "lower"),
            ("rss_after_load_mb", "RSS after load", "MB", ("rss_after_load_kb",), "lower")]
     for e in doc["config"]["endpoints"]:
         n = e["name"]
-        out += [(f"{n}_max_rps", f"{e['desc']}: max-rate throughput", "req/s", ("load", n, "max", "rps"), "higher"),
-                (f"{n}_max_p50", f"{e['desc']}: max-rate p50", "ms", ("load", n, "max", "p50_ms"), "lower"),
-                (f"{n}_max_p99", f"{e['desc']}: max-rate p99", "ms", ("load", n, "max", "p99_ms"), "lower"),
-                (f"{n}_fixed_p50", f"{e['desc']}: p50 at {doc['config']['fixed_rps']} req/s", "ms",
-                 ("load", n, "fixed", "p50_ms"), "lower"),
-                (f"{n}_fixed_p99", f"{e['desc']}: p99 at {doc['config']['fixed_rps']} req/s", "ms",
-                 ("load", n, "fixed", "p99_ms"), "lower")]
+        for mode, label in (("max", "max-rate"), ("fixed", f"fixed {doc['config']['fixed_rps']} req/s")):
+            out.append((f"{n}_{mode}_rps", f"{e['desc']}: {label} throughput", "req/s",
+                        ("load", n, mode, "rps"), "higher"))
+            for key, percentile in (("p50", "p50"), ("p90", "p90"), ("p99", "p99"),
+                                    ("p999", "p99.9"), ("max", "max latency")):
+                out.append((f"{n}_{mode}_{key}", f"{e['desc']}: {label} {percentile}", "ms",
+                            ("load", n, mode, f"{key}_ms"), "lower"))
     return out
 
 
 def series(doc, target, path, unit):
     vals = []
     for run in doc["runs"]:
-        v = get(run["results"].get(target, {}), path)
+        result = run["results"].get(target, {})
+        v = None if "error" in result else get(result, path)
         if v is not None:
             vals.append(v / 1024.0 if unit == "MB" else float(v))
     return vals
@@ -60,7 +64,8 @@ def stats(vals):
     if not vals:
         return None
     med = statistics.median(vals)
-    spread = (max(vals) - min(vals)) / med * 100 if med else 0.0
+    delta = max(vals) - min(vals)
+    spread = delta / med * 100 if med else (float("inf") if delta else 0.0)
     return {"values": vals, "median": med, "spread_pct": spread, "flag": len(vals) > 1 and spread > SPREAD_FLAG_PCT}
 
 
@@ -137,7 +142,7 @@ def main():
                     for q in ("quiet_before_startup", "quiet_before_load") if res.get(q) and not res[q]["quiet"])
         total = sum(1 for r in doc["runs"] for res in r["results"].values()
                     for q in ("quiet_before_startup", "quiet_before_load") if res.get(q))
-        md += [f"- Host noise: {noisy} of {total} measurement phases started on a host that was not quiet "
+        md += [f"- Host noise: {noisy} of {total} pre-measurement quiet checks failed "
                "(details under Errors and noise)."]
         md += [f"- Metadata fix: {m}" for m in doc.get("metadata_fixes", [])] + [""]
 
@@ -146,12 +151,17 @@ def main():
         info = doc["targets"][t]
         art = info.get("artifact", {})
         size = f"{art['bytes'] / 1e6:.1f} MB" if art.get("bytes") else "n/a"
-        status = info.get("blocked") or "measured"
+        expected = cfg["repeats"]
+        measured = sum(t in r["results"] and "error" not in r["results"][t] for r in doc["runs"])
+        status = info.get("blocked") or f"{measured}/{expected} repeats measured"
         errors = [f"repeat {r['repeat']}: {r['results'][t]['error']}" for r in doc["runs"]
                   if "error" in r["results"].get(t, {})]
         if errors:
-            status = "; ".join(errors)
-        md.append(f"| {LABELS[t]} | {art.get('kind', '')} | {size} | {escape(status[:400])} |")
+            status += "; " + "; ".join(errors)
+        md.append(f"| {LABELS[t]} | {art.get('kind', '')} | {size} | {escape(status[:400]).replace('|', '&#124;')} |")
+    dropin = doc["targets"].get("dropin", {}).get("artifact", {})
+    if dropin.get("sha256"):
+        md.append(f"\nDrop-in binary: SHA-256 `{dropin['sha256']}`; built from spring-ultrafast `{dropin['repo_commit']}`.")
     if "ultrafast" in doc["targets"] and doc["targets"]["ultrafast"].get("artifact", {}).get("static_dir_bytes"):
         a = doc["targets"]["ultrafast"]["artifact"]
         md.append(f"\nspring-ultrafast also serves `static/` from disk ({a['static_dir_bytes'] / 1e6:.1f} MB); "
@@ -172,6 +182,8 @@ def main():
             if s["flag"]:
                 cell += f" ⚠ {s['spread_pct']:.0f}%"
                 flagged.append((title, t, s))
+            if len(s["values"]) != cfg["repeats"]:
+                cell += f" ({len(s['values'])}/{cfg['repeats']} repeats)"
             cells.append(cell)
         md.append(f"| {title} ({unit}, {better} is better) | " + " | ".join(cells) + " |")
     md.append("")
@@ -183,10 +195,12 @@ def main():
         for title, t, s in flagged:
             vals = ", ".join(f"{v:.4g}" for v in s["values"])
             md.append(f"- {title} — {SHORT[t]}: {vals} (spread {s['spread_pct']:.1f}%)")
-    elif len(doc["runs"]) < 2:
-        md.append("Only one repeat; run-to-run spread cannot be estimated.")
+    elif not ran:
+        md.append("No completed measurements; spread cannot be estimated.")
+    elif not any(s and len(s["values"]) > 1 for by_target in table.values() for s in by_target.values()):
+        md.append("No metric has at least two measurements; spread cannot be estimated.")
     else:
-        md.append(f"No metric varies by more than {SPREAD_FLAG_PCT:.0f}% across repeats.")
+        md.append(f"No comparable metric varies by more than {SPREAD_FLAG_PCT:.0f}% across repeats.")
     md.append("")
 
     md += ["## Per-repeat values", "", "| metric | target | " +
@@ -202,13 +216,15 @@ def main():
     md.append("")
 
     errs = []
+    load_count = 0
     for r in doc["runs"]:
         for t, res in r["results"].items():
             for n, load in (res.get("load") or {}).items():
                 for mode in ("fixed", "max"):
                     x = load[mode]
+                    load_count += 1
                     non200 = {k: v for k, v in x["status"].items() if k != "200"}
-                    if x["success_rate"] < 1.0 or non200:
+                    if x["success_rate"] < 1.0 or non200 or x["errors"]:
                         errs.append(f"- repeat {r['repeat']} {SHORT[t]} {n} {mode}: success rate "
                                     f"{x['success_rate']:.4f}, non-200 {non200}, errors {x['errors']}")
             for q in ("quiet_before_startup", "quiet_before_load"):
@@ -218,9 +234,13 @@ def main():
                                 f"{res[q].get('rustc_processes', 0)} rustc processes, other java/petclinic/oha "
                                 f"processes: {res[q]['foreign'] or 'none'}")
     md += ["## Errors and noise", ""]
-    md += errs or ["All load runs returned only HTTP 200, and no foreign java/petclinic/oha process was running "
-                   "before any measurement and the load average was below the threshold. (oha counts requests cut off by the end of a timed run as "
-                   "`aborted due to deadline`; those are not server errors.)"]
+    if errs:
+        md += errs
+    elif load_count:
+        md.append(f"All {load_count} recorded load runs returned only HTTP 200 with no client errors; "
+                  "no pre-measurement quiet checks reported noise.")
+    else:
+        md.append("No load runs were recorded.")
     md.append("")
 
     charts = [("startup", "startup_ms"), ("rss-idle", "rss_idle_mb"), ("rss-after-load", "rss_after_load_mb")]

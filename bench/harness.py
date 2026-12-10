@@ -7,6 +7,7 @@ Targets
   vt         same jar + --spring.threads.virtual.enabled=true
   native     Spring Boot GraalVM native image (`./mvnw -Pnative native:compile`)
   ultrafast  apps/petclinic, `cargo build --release`
+  dropin     unchanged PetClinic, built by swapping only the Spring Boot Maven plug-in
   starter    Spring Boot packaged jar plus Ultrafast's Hyper HTTP connector
 
 Per repeat and target (targets rotate order each repeat so no target always runs first):
@@ -22,9 +23,11 @@ Every run is written to bench/results/<date>-<host>.json; bench/report.py turns 
 the markdown summary and SVG charts. No number is ever written by hand.
 """
 
+import argparse
 import atexit
 import datetime
 import glob
+import hashlib
 import json
 import os
 import platform
@@ -38,21 +41,27 @@ import time
 import urllib.parse
 import urllib.request
 
+from soak import PETCLINIC_REV
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BENCH = os.path.join(ROOT, "bench")
-WORK = os.path.join(ROOT, "target", "bench")
+WORK = os.path.abspath(os.environ.get("BENCH_WORK", os.path.join(ROOT, "target", "bench")))
+RESULTS = os.path.abspath(os.environ.get("BENCH_RESULTS_DIR", os.path.join(BENCH, "results")))
 LOGS = os.path.join(WORK, "logs")
 REF = os.environ.get("PETCLINIC_REF", os.path.join(ROOT, "..", "spring-ultrafast-ref", "spring-petclinic"))
 JAVA_DIR = os.path.join(WORK, "petclinic-java")
 NATIVE_DIR = os.path.join(WORK, "petclinic-native")
 STARTER_DIR = os.path.join(WORK, "petclinic-starter")
+REFERENCE_DIR = os.path.join(WORK, "reference")
 STARTER_BUILDER = os.path.join(ROOT, "jvm", "starter", "build-petclinic.sh")
 RUST_APP_DIR = os.path.join(ROOT, "apps", "petclinic")
 RUST_BIN = os.path.join(ROOT, "target", "release", "petclinic")
 PROBE_BIN = os.path.join(ROOT, "target", "release", "bench-startup-probe")
+DROPIN_BIN = os.path.realpath(os.environ["DROPIN_BIN"]) if os.environ.get("DROPIN_BIN") else None
+DROPIN_COMMIT = os.environ.get("DROPIN_COMMIT", "")
 PSQL = shutil.which("psql") or "/opt/homebrew/opt/postgresql@17/bin/psql"
 
-ALL_TARGETS = ["jvm", "vt", "native", "ultrafast", "starter"]
+ALL_TARGETS = ["jvm", "vt", "native", "ultrafast", "dropin", "starter"]
 TARGETS = [t for t in os.environ.get("TARGETS", ",".join(ALL_TARGETS)).split(",") if t]
 REPEATS = int(os.environ.get("REPEATS", "3"))
 STARTUP_RUNS = int(os.environ.get("STARTUP_RUNS", "10"))
@@ -181,39 +190,37 @@ def port_free(port):
 
 
 def foreign_processes():
-    """java / petclinic / oha processes that this harness did not start."""
-    out = try_sh(["pgrep", "-fl", "java|petclinic|oha|native-image"])
-    mine = set(LIVE) | {os.getpid()}
+    """Relevant workloads not started by this harness, without leaking command arguments."""
+    names = {"java", "petclinic", "spring-petclinic", "oha", "native-image", "rustc", "cargo", "gradle", "mvn"}
+    if DROPIN_BIN:
+        names.add(os.path.basename(DROPIN_BIN))
     rows = []
-    for line in out.splitlines():
-        parts = line.split(None, 1)
-        if not parts or not parts[0].isdigit() or int(parts[0]) in mine:
-            continue
-        cmd = parts[1] if len(parts) > 1 else ""
-        if "harness.py" in cmd or "pgrep" in cmd:
-            continue
-        rows.append(line[:200])
+    for line in sh(["ps", "-axo", "pid=,comm="]).splitlines():
+        pid, exe = line.split(None, 1)
+        name = os.path.basename(exe)
+        if name in names and int(pid) not in LIVE:
+            rows.append(f"{pid} {name}")
     return rows
 
 
-def compiler_count():
-    out = try_sh(["pgrep", "-x", "rustc"])
-    return len([x for x in out.splitlines() if x.strip().isdigit()])
+def host_noise():
+    rows = foreign_processes()
+    load = os.getloadavg()
+    return {"quiet": not rows and load[0] < LOAD_MAX, "foreign": rows,
+            "rustc_processes": sum(row.endswith(" rustc") for row in rows),
+            "loadavg": [round(x, 2) for x in load]}
 
 
 def wait_quiet():
-    """Waits (up to QUIET_WAIT s) until no foreign java/petclinic/oha process runs and the 1-minute
-    load average is below LOAD_MAX; records the state either way (never hidden)."""
+    """Wait up to QUIET_WAIT seconds before measuring; retain the decision in the JSON."""
     t0 = time.monotonic()
+    deadline = t0 + QUIET_WAIT
     while True:
-        rows = foreign_processes()
-        load = os.getloadavg()[0]
-        if (not rows and load < LOAD_MAX) or time.monotonic() - t0 >= QUIET_WAIT:
-            break
-        time.sleep(5)
-    return {"quiet": not rows and load < LOAD_MAX, "waited_s": round(time.monotonic() - t0, 1),
-            "foreign": rows, "rustc_processes": compiler_count(),
-            "loadavg": [round(x, 2) for x in os.getloadavg()]}
+        info = host_noise()
+        now = time.monotonic()
+        if info["quiet"] or now >= deadline:
+            return {**info, "waited_s": round(now - t0, 1)}
+        time.sleep(min(5, deadline - now))
 
 
 # ---------------------------------------------------------------- database
@@ -281,10 +288,17 @@ def target_spec(t):
         jar = java_jar()
         if not jar:
             return None
-        cmd = [os.path.join(java_home(), "bin", "java"), "-jar", jar] + spring_args("uf_bench_java")
+        jh = java_home()
+        java = os.path.join(jh, "bin", "java") if jh else "java"
+        cmd = [java, "-jar", jar] + spring_args("uf_bench_java")
         if t == "vt":
             cmd.append("--spring.threads.virtual.enabled=true")
         return cmd, JAVA_DIR, "uf_bench_java"
+    if t == "dropin":
+        if not DROPIN_BIN or not os.path.isfile(DROPIN_BIN) or not os.access(DROPIN_BIN, os.X_OK):
+            return None
+        db = "uf_bench_dropin"
+        return [DROPIN_BIN] + spring_args(db), WORK, db
     if t == "starter":
         jar = java_jar(STARTER_DIR)
         if not jar:
@@ -298,6 +312,8 @@ def target_spec(t):
         nb = native_bin()
         return ([nb] + spring_args("uf_bench_java"), NATIVE_DIR, "uf_bench_java") if nb else None
     if t == "ultrafast":
+        if not os.access(RUST_BIN, os.X_OK):
+            return None
         cmd = [RUST_BIN, f"--server.port={PORT}",
                f"--spring.datasource.url=jdbc:postgresql://{DB['host']}:{DB['port']}/uf_bench_rust",
                f"--spring.datasource.username={DB['user']}", f"--spring.datasource.password={DB['password']}",
@@ -320,67 +336,95 @@ def redact(cmd):
 
 # ---------------------------------------------------------------- builds
 
-def build(meta):
-    os.makedirs(WORK, exist_ok=True)
+def require_disk():
+    if shutil.disk_usage(ROOT).free < 4 * 2**30:
+        raise SystemExit("BLOCKED-BY-HOST: less than 4 GiB free")
+
+
+def extract_reference(dest):
+    os.makedirs(dest, exist_ok=True)
+    with subprocess.Popen(["git", "-C", REF, "archive", PETCLINIC_REV], stdout=subprocess.PIPE) as source:
+        assert source.stdout is not None
+        subprocess.run(["tar", "-xf", "-", "-C", dest], stdin=source.stdout, check=True)
+        source.stdout.close()
+        if source.wait() != 0:
+            raise RuntimeError(f"could not archive pinned PetClinic {PETCLINIC_REV}")
+
+
+def build(meta, targets):
+    os.makedirs(LOGS, exist_ok=True)
+    require_disk()
     blocked = {}
-    if SKIP_BUILD:
-        log("SKIP_BUILD=1: reusing existing builds")
-        meta["builds"] = {"skipped": True}
-    else:
+    meta["builds"] = {"skipped": SKIP_BUILD}
+    env = dict(os.environ, CARGO_INCREMENTAL="0", CARGO_BUILD_JOBS="3",
+               CARGO_TARGET_DIR=os.path.join(ROOT, "target"))
+    if jh := java_home():
+        env["JAVA_HOME"] = jh
+
+    def step(name, affected, run):
+        require_disk()
         t0 = time.monotonic()
-        log("cargo build --release -p petclinic -p bench-startup-probe")
-        subprocess.run(["cargo", "build", "--release", "-p", "petclinic", "-p", "bench-startup-probe"],
-                       cwd=ROOT, check=True)
-        rust_s = time.monotonic() - t0
-        log(f"copying {REF} -> {JAVA_DIR}; ./mvnw package")
-        mvn_flags = ["-B", "-q", "-DskipTests", "-Dcheckstyle.skip=true", "-Dspring-javaformat.skip=true",
-                     "-Djacoco.skip=true"]
-        for d in (JAVA_DIR, NATIVE_DIR):
-            os.makedirs(d, exist_ok=True)
-        subprocess.run(["rsync", "-a", "--delete", "--exclude", ".git", "--exclude", "target", REF + "/",
-                        JAVA_DIR + "/"], check=True)
-        t0 = time.monotonic()
-        subprocess.run(["./mvnw", *mvn_flags, "package"], cwd=JAVA_DIR, check=True,
-                       env=dict(os.environ, JAVA_HOME=java_home()))
-        jar_s = time.monotonic() - t0
-        meta["builds"] = {"skipped": False, "rust_release_s": round(rust_s, 1), "jar_s": round(jar_s, 1)}
-        if "native" in TARGETS:
+        log(f"building {name} (log {LOGS}/{name}-build.log)")
+        try:
+            run()
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            message = f"{name} build failed: {type(e).__name__}; see {name}-build.log"
+            if isinstance(e, subprocess.CalledProcessError):
+                message += f" (exit {e.returncode})"
+            if isinstance(e, subprocess.TimeoutExpired):
+                message += f" (limit {e.timeout}s)"
+            for t in affected:
+                blocked[t] = message
+            log(message)
+        meta["builds"][f"{name}_s"] = round(time.monotonic() - t0, 1)
+
+    def command(name, cmd, cwd=ROOT, environ=env, timeout=None):
+        with open(os.path.join(LOGS, f"{name}-build.log"), "w") as out:
+            subprocess.run(cmd, check=True, cwd=cwd, env=environ, stdout=out,
+                           stderr=subprocess.STDOUT, timeout=timeout)
+
+    def java_build(name, dest, cmd, environ, timeout=None):
+        if os.path.exists(dest):
+            # Bench build outputs only; do not reuse a previously built artifact after a failed build.
+            shutil.rmtree(dest)
+        extract_reference(dest)
+        command(name, cmd, dest, environ, timeout)
+
+    if not SKIP_BUILD:
+        step("startup-probe", [t for t in targets], lambda: command(
+            "startup-probe", ["cargo", "build", "--locked", "--release", "-p", "bench-startup-probe"]))
+        if "ultrafast" in targets:
+            step("hand-port", ["ultrafast"], lambda: command(
+                "hand-port", ["cargo", "build", "--locked", "--release", "-p", "petclinic"]))
+        mvn = ["./mvnw", "-B", "-DskipTests", "-Dcheckstyle.skip=true", "-Dspring-javaformat.skip=true",
+               "-Djacoco.skip=true"]
+        if any(t in targets for t in ("jvm", "vt")):
+            step("jvm", ["jvm", "vt"], lambda: java_build("jvm", JAVA_DIR, mvn + ["package"], env))
+        if "native" in targets:
             gh = graalvm_home()
             if not gh:
                 blocked["native"] = "BLOCKED-BY-HOST: no GraalVM CE found (set GRAALVM_HOME)"
             else:
-                subprocess.run(["rsync", "-a", "--delete", "--exclude", ".git", "--exclude", "target",
-                                REF + "/", NATIVE_DIR + "/"], check=True)
-                log(f"./mvnw -Pnative native:compile (limit {NATIVE_BUILD_LIMIT}s, log {WORK}/native-build.log)")
-                t0 = time.monotonic()
-                with open(os.path.join(WORK, "native-build.log"), "w") as lf:
-                    try:
-                        rc = subprocess.run(["./mvnw", "-B", "-DskipTests", "-Dcheckstyle.skip=true",
-                                             "-Dspring-javaformat.skip=true", "-Djacoco.skip=true", "-Pnative",
-                                             "native:compile"], cwd=NATIVE_DIR, stdout=lf, stderr=subprocess.STDOUT,
-                                            env=dict(os.environ, JAVA_HOME=gh,
-                                                     PATH=os.path.join(gh, "bin") + ":" + os.environ["PATH"]),
-                                            timeout=NATIVE_BUILD_LIMIT).returncode
-                    except subprocess.TimeoutExpired:
-                        rc = "timeout"
-                meta["builds"]["native_s"] = round(time.monotonic() - t0, 1)
-                if rc != 0:
-                    tail = open(os.path.join(WORK, "native-build.log")).read().splitlines()[-15:]
-                    blocked["native"] = f"BLOCKED-BY-HOST: native:compile exit {rc}: " + " | ".join(tail)
-        if "starter" in TARGETS:
-            log(f"building PetClinic + starter in {STARTER_DIR}")
-            t0 = time.monotonic()
-            command_env = dict(os.environ)
-            if jh := java_home():
-                command_env["JAVA_HOME"] = jh
-            subprocess.run(["bash", STARTER_BUILDER, REF, STARTER_DIR], check=True, env=command_env)
-            meta["builds"]["starter_s"] = round(time.monotonic() - t0, 1)
-    for t in TARGETS:
-        if t not in blocked and target_spec(t) is None:
-            blocked[t] = f"artifact missing for {t} (build failed or SKIP_BUILD without a build)"
-    if not os.path.isfile(PROBE_BIN):
-        raise SystemExit("bench-startup-probe not built; run without SKIP_BUILD")
-    return blocked
+                step("native", ["native"], lambda: java_build(
+                    "native", NATIVE_DIR, mvn + ["-Pnative", "native:compile"],
+                    dict(env, JAVA_HOME=gh, PATH=os.path.join(gh, "bin") + ":" + env["PATH"]),
+                    NATIVE_BUILD_LIMIT))
+        if "starter" in targets:
+            def starter_build():
+                extract_reference(REFERENCE_DIR)
+                command("starter", ["bash", STARTER_BUILDER, REFERENCE_DIR, STARTER_DIR])
+            step("starter", ["starter"], starter_build)
+    else:
+        log("SKIP_BUILD=1: reusing existing builds")
+
+    if "dropin" in targets and not re.fullmatch(r"[0-9a-f]{40}", DROPIN_COMMIT):
+        blocked["dropin"] = "set DROPIN_BIN to the pinned Maven artifact and DROPIN_COMMIT to its full build SHA"
+    for t in targets:
+        if target_spec(t) is None:
+            blocked.setdefault(t, f"artifact missing for {t} (build failed or no prebuilt artifact)")
+        if not os.access(PROBE_BIN, os.X_OK):
+            blocked.setdefault(t, "bench-startup-probe artifact is missing")
+    return {t: blocked[t] for t in targets if t in blocked}
 
 
 # ---------------------------------------------------------------- measurements
@@ -417,15 +461,20 @@ def oha(url, duration, rate=None):
             "status": d.get("statusCodeDistribution", {}), "errors": d.get("errorDistribution", {})}
 
 
-def run_target(t, cmd, cwd, db):
-    res = {"quiet_before_startup": wait_quiet()}
-    reset_db(db)
+def run_target(t, cmd, cwd, db, res):
+    require_disk()
+    res["quiet_before_startup"] = wait_quiet()
+    if not res["quiet_before_startup"]["quiet"]:
+        raise RuntimeError("host not quiet before startup; measurement skipped")
     if not port_free(PORT):
         raise RuntimeError(f"port {PORT} busy")
+    reset_db(db)
     log(f"{t}: startup x{STARTUP_RUNS} (hyperfine)")
     res["startup"] = measure_startup(t, cmd, cwd)
     log(f"{t}: startup median {res['startup']['median_ms']:.0f} ms")
     res["quiet_before_load"] = wait_quiet()
+    if not res["quiet_before_load"]["quiet"]:
+        raise RuntimeError("host not quiet before load; measurement skipped")
     p = start(cmd, cwd, f"{t}.log")
     try:
         wait_200(p, f"http://127.0.0.1:{PORT}/")
@@ -485,19 +534,30 @@ def dir_size(path):
 
 
 def main():
-    os.makedirs(LOGS, exist_ok=True)
-    os.makedirs(os.path.join(BENCH, "results"), exist_ok=True)
-    started = datetime.datetime.now().astimezone()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-only", action="store_true", help="check artifacts without measuring")
+    args = parser.parse_args()
+    if not TARGETS or set(TARGETS) - set(ALL_TARGETS) or len(TARGETS) != len(set(TARGETS)):
+        parser.error(f"TARGETS must be a nonempty unique subset of {','.join(ALL_TARGETS)}")
+    if DB["host"] not in ("localhost", "127.0.0.1"):
+        parser.error("benchmark resets dedicated databases; DATABASE_URL must point to local PostgreSQL")
+    started = datetime.datetime.now(datetime.timezone.utc)
     meta = {}
-    blocked = build(meta)
+    blocked = build(meta, TARGETS)
+    if args.build_only:
+        print(json.dumps({t: blocked.get(t) or "artifact ready" for t in TARGETS}, indent=2))
+        return 1 if blocked else 0
+    os.makedirs(RESULTS, exist_ok=True)
     host = host_meta()
     slug = re.sub(r"[^a-z0-9]+", "-", host["cpu"].lower()).strip("-") + f"-{host['ncpu']}c"
-    stem = f"{started.strftime('%Y-%m-%d')}-{slug}"
-    if "starter" in TARGETS:
-        stem += f"-with-starter-{started.strftime('%H%M%S')}"
-    out_path = os.path.join(BENCH, "results", stem + ".json")
+    stem = f"{started.strftime('%Y-%m-%d')}-{slug}-{started.strftime('%H%M%S%fZ')}"
+    out_path = os.path.join(RESULTS, stem + ".json")
+    # Reserve a new result; rolling saves may replace only this invocation's JSON.
+    with open(out_path, "x"):
+        pass
     jh, gh = java_home(), graalvm_home()
-    jvm_ergonomics = try_sh([os.path.join(jh, "bin", "java"), "-XX:+PrintCommandLineFlags", "-version"])
+    java = os.path.join(jh, "bin", "java") if jh else "java"
+    jvm_ergonomics = try_sh([java, "-XX:+PrintCommandLineFlags", "-version"])
     doc = {
         "schema": 1,
         "started": started.isoformat(timespec="seconds"),
@@ -505,7 +565,7 @@ def main():
         "tools": {
             "rustc": try_sh(["rustc", "-V"]), "cargo": try_sh(["cargo", "-V"]),
             "rust_profile": release_profile(),
-            "java": try_sh([os.path.join(jh, "bin", "java"), "-version"]),
+            "java": try_sh([java, "-version"]),
             "jvm_flags": "JVM defaults (ergonomics below); starter adds --enable-native-access=ALL-UNNAMED"
             if "starter" in TARGETS else "none (JVM defaults; ergonomics below)",
             "jvm_ergonomics": jvm_ergonomics,
@@ -517,12 +577,12 @@ def main():
         },
         "sources": {
             "repo_commit": try_sh(["git", "-C", ROOT, "rev-parse", "HEAD"]),
-            "petclinic_ref_commit": try_sh(["git", "-C", REF, "rev-parse", "HEAD"]),
+            "petclinic_ref_commit": PETCLINIC_REV,
         },
         "config": {"repeats": REPEATS, "startup_runs": STARTUP_RUNS, "startup_url": "/", "duration_s": DURATION,
                    "warmup_s_per_endpoint": WARMUP, "connections": CONNECTIONS, "fixed_rps": FIXED_RPS,
                    "pool_size": POOL_SIZE, "port": PORT, "client": "oha on the same machine, same flags for every target",
-                   "endpoints": ENDPOINTS, "targets": TARGETS},
+                   "quiet_wait_s": QUIET_WAIT, "load_max": LOAD_MAX, "endpoints": ENDPOINTS, "targets": TARGETS},
         "builds": meta.get("builds"),
         "notes": NOTES + ([
             "The starter uses the same OpenJDK as jvm/vt and adds only the starter dependency and "
@@ -537,7 +597,12 @@ def main():
         if spec:
             info["command"] = redact(spec[0])
             info["database"] = spec[2]
-        if t in ("jvm", "vt"):
+        if t == "dropin":
+            info["artifact"] = {"kind": "Rust Maven drop-in executable (resources embedded)",
+                                "bytes": size_of(DROPIN_BIN), "repo_commit": DROPIN_COMMIT or None,
+                                "sha256": hashlib.sha256(open(DROPIN_BIN, "rb").read()).hexdigest()
+                                if DROPIN_BIN and os.path.isfile(DROPIN_BIN) else None}
+        elif t in ("jvm", "vt"):
             info["artifact"] = {"kind": "Spring Boot executable jar", "bytes": size_of(java_jar())}
         elif t == "starter":
             info["artifact"] = {"kind": "Spring Boot executable jar including Hyper cdylib",
@@ -552,9 +617,11 @@ def main():
         doc["targets"][t] = info
 
     def save():
-        with open(out_path, "w") as f:
+        tmp = out_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(doc, f, indent=1)
             f.write("\n")
+        os.replace(tmp, out_path)
 
     save()
     runnable = [t for t in TARGETS if not blocked.get(t)]
@@ -566,20 +633,29 @@ def main():
         run = {"repeat": rep, "order": order, "results": {}}
         doc["runs"].append(run)
         for t in order:
-            cmd, cwd, db = target_spec(t)
+            spec = target_spec(t)
             log(f"repeat {rep}/{REPEATS}: {t}")
+            result = run["results"][t] = {}
             try:
-                run["results"][t] = run_target(t, cmd, cwd, db)
-            except Exception as e:  # recorded, never hidden
-                run["results"][t] = {"error": f"{type(e).__name__}: {e}"}
-                log(f"{t}: ERROR {e}")
+                if not spec:
+                    raise RuntimeError("artifact became unavailable after build")
+                run_target(t, *spec, result)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+                # A hyperfine command can include DB credentials; keep command arguments out of evidence.
+                result["error"] = (f"{type(e).__name__} (exit {e.returncode})" if isinstance(e, subprocess.CalledProcessError)
+                                   else f"{type(e).__name__} (limit {e.timeout}s)")
+            except (RuntimeError, OSError, ValueError) as e:
+                result["error"] = f"{type(e).__name__}: {e}"
+            if "error" in result:
+                log(f"{t}: ERROR {result['error']}")
             save()
-    doc["finished"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    doc["finished"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     doc["quiet_after"] = {"foreign": foreign_processes()}
     save()
     log(f"wrote {out_path}")
     subprocess.run([sys.executable, os.path.join(BENCH, "report.py"), out_path], check=True)
+    return 1 if blocked or any("error" in x for r in doc["runs"] for x in r["results"].values()) else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
