@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ultrafast = { path = "../../crates/ultrafast", features = ["webmvc", "web", "messaging", "websocket"] }
+ultrafast = { package = "spring-ultrafast", path = "../../crates/ultrafast", features = ["webmvc", "web", "messaging", "websocket"] }
 ultrafast-messaging = { path = "../../crates/ultrafast-messaging" }
 ultrafast-webmvc = { path = "../../crates/ultrafast-webmvc" }
 ultrafast-websocket = { path = "../../crates/ultrafast-websocket" }

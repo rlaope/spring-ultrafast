@@ -8,6 +8,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ultrafast = { path = "../../crates/ultrafast", features = ["tx", "jdbc"] }
+ultrafast = { package = "spring-ultrafast", path = "../../crates/ultrafast", features = ["tx", "jdbc"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time"] }

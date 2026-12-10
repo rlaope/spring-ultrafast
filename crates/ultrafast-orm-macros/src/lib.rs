@@ -30,7 +30,21 @@ fn runtime() -> Tokens {
             quote!(::#name)
         }
         Ok(FoundCrate::Itself) => quote!(::ultrafast_orm),
-        Err(_) => match crate_name("ultrafast") {
+        Err(_) => match crate_name("spring-ultrafast")
+            .map(|found| match found {
+                // proc-macro-crate normalizes both the package key and an underscore alias.
+                // Cargo passes the [lib] name for the former and the alias for the latter.
+                FoundCrate::Name(name)
+                    if name == "spring_ultrafast"
+                        && !std::env::args_os()
+                            .any(|arg| arg.to_string_lossy().starts_with("spring_ultrafast=")) =>
+                {
+                    FoundCrate::Name("ultrafast".into())
+                }
+                found => found,
+            })
+            .or_else(|_| crate_name("ultrafast"))
+        {
             Ok(FoundCrate::Name(name)) => {
                 let name = format_ident!("{name}");
                 quote!(::#name::orm)

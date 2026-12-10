@@ -31,7 +31,7 @@ The swap above describes the target build. It is not yet an installation path: t
 |---|---|---|
 | What you change | Add one dependency, `io.github.rlaope:ultrafast-spring-boot-starter` | Swap the Boot build plugin for the Ultrafast plugin |
 | What runs | Your application on the JVM. Hyper (Rust) owns the TCP listener and HTTP/1 parsing; Spring MVC, filters, Jackson and data access stay on the JVM. | A native executable generated from your Java sources. No JVM at run time. |
-| Status | Experimental. Built from source as `0.1.0-SNAPSHOT`. | Under construction. `ultrafast build --check-only` analyzes real projects today. |
+| Status | Experimental. Built from source as `0.1.0`. | Under construction. `ultrafast build --check-only` analyzes real projects today. |
 | Read more | [JVM starter](./getting-started/jvm-starter.md) | [How it works](./how-it-works.md), [the ultrafast CLI](./getting-started/cli.md) |
 
 The starter is the entry step: it lets a team measure a Rust HTTP engine under an unchanged JVM application. The build plugin is the project's goal.

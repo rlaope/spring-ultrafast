@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ultrafast = { path = "../../crates/ultrafast", features = ["webflux", "web"] }
+ultrafast = { package = "spring-ultrafast", path = "../../crates/ultrafast", features = ["webflux", "web"] }
 ultrafast-webflux = { path = "../../crates/ultrafast-webflux" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }

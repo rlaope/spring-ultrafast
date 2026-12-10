@@ -1,14 +1,14 @@
 # Releasing spring-ultrafast
 
 The release workflow is configured, but **do not tag this revision**. The GitHub
-repository has no publishing secrets configured, and Rust packages do not yet
-pass the complete crates.io dry-run. The coordinates below describe the intended
-publications, not working public installations. Use the [checkout instructions](../README.md#getting-started).
+repository has no publishing secrets configured. The coordinates below describe
+intended publications, not working public installations. Use the
+[checkout instructions](../README.md#getting-started).
 
 | Destination | Release artifacts |
 | --- | --- |
-| crates.io | All publishable Cargo workspace packages, including `ultrafast-cli` (the `ultrafast` executable) and the runtime libraries. Examples, the PetClinic hand port, `xtask`, and benchmark/differential runners are private. |
-| Maven Central | `io.github.rlaope:ultrafast-maven-plugin` (currently `0.0.1`) and `io.github.rlaope:ultrafast-spring-boot-starter` (currently `0.1.0-SNAPSHOT`; not a release version). |
+| crates.io | All publishable Cargo workspace packages, including `ultrafast-cli` (the `ultrafast` executable), the `spring-ultrafast` facade (Rust library name `ultrafast`), and the runtime libraries. Examples, the PetClinic hand port, `xtask`, and benchmark/differential runners are private. |
+| Maven Central | `io.github.rlaope:ultrafast-maven-plugin` (currently `0.0.1`) and `io.github.rlaope:ultrafast-spring-boot-starter` (currently `0.1.0`). |
 | Gradle Plugin Portal | Plugin ID `io.github.rlaope.ultrafast`, currently `4.1.2`; the plugin marker points to implementation `io.github.rlaope:ultrafast-gradle-plugin`. |
 
 The tag workflow builds the starter's bundled native library on Linux x86-64.
@@ -109,16 +109,16 @@ temporary directory (including the throwaway key).
 
 ### Current release blockers
 
-- `ultrafast` on crates.io is an unrelated project; `ultrafast@0.0.1` is already
-  taken. Choose an available package name or obtain ownership and a fresh version
-  before publishing the facade. Do not point installers at that other crate.
+- The facade is published as `spring-ultrafast`; `ultrafast` on crates.io is an
+  unrelated project. Re-check the sparse index for `spring-ultrafast` and the
+  other workspace package names before the first upload.
 - The first workspace upload exceeds the default [crates.io publishing limits](https://crates.io/docs/rate-limits),
   which allow a burst of five new crates and one additional new crate every ten
   minutes. Before using the single tag workflow, the owner must coordinate an
   increased limit with crates.io. A verifying dry-run does not exercise the
   server's upload limits.
-- Pick a non-snapshot starter version and verify its final signed release bundle
-  on the target Linux runner. Local macOS staging is not that gate.
+- Verify the starter’s final signed `0.1.0` release bundle on the target Linux
+  runner. Local macOS staging is not that gate.
 
 ## Credentials and tag
 

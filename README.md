@@ -803,7 +803,7 @@ follows [`apps/petclinic`](apps/petclinic/Cargo.toml):
 
 ```toml
 [dependencies]
-ultrafast = { path = "../spring-ultrafast/crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc", "orm"] }
+ultrafast = { package = "spring-ultrafast", path = "../spring-ultrafast/crates/ultrafast", features = ["webmvc", "web", "tx", "jdbc", "orm"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
 serde = { version = "1", features = ["derive"] }
 ```

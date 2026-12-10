@@ -1,5 +1,5 @@
 [package]
-name = "ultrafast"
+name = "spring-ultrafast"
 description = "The Spring Framework programming model, re-implemented in Rust"
 version.workspace = true
 edition.workspace = true
@@ -11,6 +11,9 @@ authors.workspace = true
 readme = "../../README.md"
 keywords = ["spring", "spring-boot", "dependency-injection"]
 categories = ["web-programming"]
+
+[lib]
+name = "ultrafast"
 
 [features]
 default = ["context"]

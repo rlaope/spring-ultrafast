@@ -31,7 +31,21 @@ fn tx_path() -> TokenStream2 {
         Ok(FoundCrate::Itself) => return quote!(::ultrafast_tx),
         Err(_) => {}
     }
-    match crate_name("ultrafast") {
+    match crate_name("spring-ultrafast")
+        .map(|found| match found {
+            // proc-macro-crate normalizes both the package key and an underscore alias.
+            // Cargo passes the [lib] name for the former and the alias for the latter.
+            FoundCrate::Name(name)
+                if name == "spring_ultrafast"
+                    && !std::env::args_os()
+                        .any(|arg| arg.to_string_lossy().starts_with("spring_ultrafast=")) =>
+            {
+                FoundCrate::Name("ultrafast".into())
+            }
+            found => found,
+        })
+        .or_else(|_| crate_name("ultrafast"))
+    {
         Ok(FoundCrate::Name(n)) => {
             let id = format_ident!("{}", n);
             quote!(::#id::tx)

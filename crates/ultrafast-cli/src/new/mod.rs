@@ -9,7 +9,7 @@ use std::{
 };
 
 const GIT: &str = "https://github.com/rlaope/spring-ultrafast.git";
-// Published T18 baseline: the standalone starter must not depend on the CLI being published.
+// This Git baseline predates the facade package rename.
 const REV: &str = "f9699aa8d0ecef28df8bd94d6a453d042be84d8f";
 const STARTER_FEATURES: [&str; 2] = ["context", "webmvc"];
 const FACADE_FEATURES: [&str; 21] = [
@@ -182,7 +182,9 @@ fn toml_string(value: &str) -> String {
 
 fn facade_source(path: Option<&Path>, directory: &Path) -> Result<String, Error> {
     let Some(path) = path else {
-        return Ok(format!("git = {GIT:?}, rev = {REV:?}"));
+        return Ok(format!(
+            r#"package = "ultrafast", git = {GIT:?}, rev = {REV:?}"#
+        ));
     };
     let path = directory.join(path);
     let path = io_at(&path, path.canonicalize())?;
@@ -193,7 +195,10 @@ fn facade_source(path: Option<&Path>, directory: &Path) -> Result<String, Error>
     let path = path
         .to_str()
         .ok_or_else(|| Error::NonUtf8Facade(path.clone()))?;
-    Ok(format!("path = {}", toml_string(path)))
+    Ok(format!(
+        r#"package = "spring-ultrafast", path = {}"#,
+        toml_string(path)
+    ))
 }
 
 /// Create an independent starter beneath `directory`, like Spring Initializr.

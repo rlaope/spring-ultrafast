@@ -15,13 +15,18 @@ use super::{
 };
 
 const FACADE_GIT: &str = "https://github.com/rlaope/spring-ultrafast.git";
-// T13 repair: the first published baseline with the ORM and web APIs used by this emitter.
+// This Git baseline has the required ORM and web APIs and predates the facade package rename.
 const FACADE_REV: &str = "aaa07c3a15b59e788e508d4adfc7dcecbdcbe727";
 
 pub(super) fn manifest(facade: Option<&str>) -> String {
     let dependency = facade.map_or_else(
-        || format!("git = {FACADE_GIT:?}, rev = {FACADE_REV:?}"),
-        |path| format!("path = {}", toml_string(path)),
+        || format!(r#"package = "ultrafast", git = {FACADE_GIT:?}, rev = {FACADE_REV:?}"#),
+        |path| {
+            format!(
+                r#"package = "spring-ultrafast", path = {}"#,
+                toml_string(path)
+            )
+        },
     );
     format!(
         r#"[package]

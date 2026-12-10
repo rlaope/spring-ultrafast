@@ -10,7 +10,21 @@ use syn::{Attribute, Expr, GenericArgument, LitStr, PathArguments, Token, Type};
 /// caller depends on the facade, else `::ultrafast_context`.
 pub fn context_path() -> TokenStream {
     use proc_macro_crate::{FoundCrate, crate_name};
-    if let Ok(found) = crate_name("ultrafast") {
+    if let Ok(found) = crate_name("spring-ultrafast")
+        .map(|found| match found {
+            // proc-macro-crate normalizes both the package key and an underscore alias.
+            // Cargo passes the [lib] name for the former and the alias for the latter.
+            FoundCrate::Name(name)
+                if name == "spring_ultrafast"
+                    && !std::env::args_os()
+                        .any(|arg| arg.to_string_lossy().starts_with("spring_ultrafast=")) =>
+            {
+                FoundCrate::Name("ultrafast".into())
+            }
+            found => found,
+        })
+        .or_else(|_| crate_name("ultrafast"))
+    {
         return match found {
             FoundCrate::Itself => quote!(::ultrafast::context),
             FoundCrate::Name(n) => {

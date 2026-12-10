@@ -8,6 +8,6 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ultrafast = { path = "../../crates/ultrafast" }
+ultrafast = { package = "spring-ultrafast", path = "../../crates/ultrafast" }
 hello-config-macros = { path = "macros" }
 serde = { version = "1", features = ["derive"] }

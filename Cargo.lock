@@ -438,9 +438,9 @@ dependencies = [
  "futures-util",
  "serde",
  "serde_json",
+ "spring-ultrafast",
  "tokio",
  "tokio-tungstenite",
- "ultrafast",
  "ultrafast-messaging",
  "ultrafast-webmvc",
  "ultrafast-websocket",
@@ -1163,7 +1163,7 @@ version = "0.0.1"
 dependencies = [
  "hello-config-macros",
  "serde",
- "ultrafast",
+ "spring-ultrafast",
 ]
 
 [[package]]
@@ -1179,7 +1179,7 @@ dependencies = [
 name = "hello-di"
 version = "0.0.1"
 dependencies = [
- "ultrafast",
+ "spring-ultrafast",
 ]
 
 [[package]]
@@ -1189,9 +1189,9 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "spring-ultrafast",
  "thiserror",
  "tokio",
- "ultrafast",
  "ultrafast-webmvc",
  "validator",
 ]
@@ -2038,10 +2038,10 @@ dependencies = [
  "minijinja",
  "serde",
  "serde_json",
+ "spring-ultrafast",
  "sqlx",
  "thiserror",
  "tokio",
- "ultrafast",
  "ultrafast-test",
  "ultrafast-webmvc",
  "url",
@@ -2384,8 +2384,8 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "spring-ultrafast",
  "tokio",
- "ultrafast",
  "ultrafast-webflux",
 ]
 
@@ -2817,6 +2817,38 @@ checksum = "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d"
 dependencies = [
  "base64ct",
  "der",
+]
+
+[[package]]
+name = "spring-ultrafast"
+version = "0.0.1"
+dependencies = [
+ "ultrafast-actuator",
+ "ultrafast-aop",
+ "ultrafast-aspects",
+ "ultrafast-beans",
+ "ultrafast-boot",
+ "ultrafast-context",
+ "ultrafast-context-support",
+ "ultrafast-core",
+ "ultrafast-core-test",
+ "ultrafast-data-jpa",
+ "ultrafast-expression",
+ "ultrafast-jdbc",
+ "ultrafast-jms",
+ "ultrafast-macros",
+ "ultrafast-messaging",
+ "ultrafast-orm",
+ "ultrafast-oxm",
+ "ultrafast-r2dbc",
+ "ultrafast-security",
+ "ultrafast-test",
+ "ultrafast-thymeleaf",
+ "ultrafast-tx",
+ "ultrafast-web",
+ "ultrafast-webflux",
+ "ultrafast-webmvc",
+ "ultrafast-websocket",
 ]
 
 [[package]]
@@ -3520,9 +3552,9 @@ dependencies = [
 name = "tx-demo"
 version = "0.0.1"
 dependencies = [
+ "spring-ultrafast",
  "sqlx",
  "tokio",
- "ultrafast",
 ]
 
 [[package]]
@@ -3536,38 +3568,6 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "ultrafast"
-version = "0.0.1"
-dependencies = [
- "ultrafast-actuator",
- "ultrafast-aop",
- "ultrafast-aspects",
- "ultrafast-beans",
- "ultrafast-boot",
- "ultrafast-context",
- "ultrafast-context-support",
- "ultrafast-core",
- "ultrafast-core-test",
- "ultrafast-data-jpa",
- "ultrafast-expression",
- "ultrafast-jdbc",
- "ultrafast-jms",
- "ultrafast-macros",
- "ultrafast-messaging",
- "ultrafast-orm",
- "ultrafast-oxm",
- "ultrafast-r2dbc",
- "ultrafast-security",
- "ultrafast-test",
- "ultrafast-thymeleaf",
- "ultrafast-tx",
- "ultrafast-web",
- "ultrafast-webflux",
- "ultrafast-webmvc",
- "ultrafast-websocket",
-]
 
 [[package]]
 name = "ultrafast-actuator"

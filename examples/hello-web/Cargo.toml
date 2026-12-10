@@ -8,7 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-ultrafast = { path = "../../crates/ultrafast", features = ["webmvc", "web"] }
+ultrafast = { package = "spring-ultrafast", path = "../../crates/ultrafast", features = ["webmvc", "web"] }
 ultrafast-webmvc = { path = "../../crates/ultrafast-webmvc" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

@@ -9,7 +9,7 @@
   </parent>
   <groupId>io.github.rlaope</groupId>
   <artifactId>ultrafast-spring-boot-starter</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Ultrafast Spring Boot Starter</name>
   <description>Runs unchanged Spring Boot MVC applications on the JVM with a Rust Hyper HTTP/1 connector.</description>
   <url>https://github.com/rlaope/spring-ultrafast</url>
