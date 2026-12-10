@@ -231,6 +231,11 @@ macro_rules! args {
 pub trait FromSql: Sized {
     /// Converts `v`; `NULL` is an error unless `Self` is an `Option`.
     fn from_sql(v: SqlValue) -> Result<Self, DataAccessError>;
+
+    #[doc(hidden)]
+    fn from_mysql_sql(v: SqlValue) -> Result<Self, DataAccessError> {
+        Self::from_sql(v)
+    }
 }
 
 fn mismatch(v: &SqlValue, target: &str) -> DataAccessError {
@@ -299,6 +304,18 @@ impl FromSql for String {
             other => Ok(other.to_string()),
         }
     }
+
+    fn from_mysql_sql(v: SqlValue) -> Result<Self, DataAccessError> {
+        // SQLx cannot distinguish a binary-collated VARCHAR from VARBINARY in
+        // the public type metadata. Decode only an explicit typed text request;
+        // untyped and byte reads must keep the original bytes.
+        match v {
+            SqlValue::Bytes(bytes) => String::from_utf8(bytes).map_err(|_| {
+                DataAccessError::TypeMismatch("MySQL value is not valid UTF-8 for String".into())
+            }),
+            other => Self::from_sql(other),
+        }
+    }
 }
 
 impl FromSql for Vec<u8> {
@@ -363,6 +380,13 @@ impl<T: FromSql> FromSql for Option<T> {
         match v {
             SqlValue::Null => Ok(None),
             other => T::from_sql(other).map(Some),
+        }
+    }
+
+    fn from_mysql_sql(v: SqlValue) -> Result<Self, DataAccessError> {
+        match v {
+            SqlValue::Null => Ok(None),
+            other => T::from_mysql_sql(other).map(Some),
         }
     }
 }

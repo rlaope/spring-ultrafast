@@ -121,6 +121,47 @@ async fn mysql_family_executes_dialect_statements() {
 }
 
 #[tokio::test]
+async fn mysql_binary_collation_allows_typed_text_without_altering_binary_columns() {
+    let url = target("DB_MATRIX_MYSQL_URL");
+    let source = MySqlDataSource::connect(&url, None, None, 1).await.unwrap();
+    let jdbc = JdbcTemplate::new(DataSource::from_mysql(source));
+    jdbc.execute("CREATE TEMPORARY TABLE uf_binary_collation (name VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin, note VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin, bin VARBINARY(16))").await.unwrap();
+    let name = "Zażółć 🐾";
+    let payload = vec![0, 255, 2];
+    jdbc.update(
+        "INSERT INTO uf_binary_collation VALUES (?, NULL, ?)",
+        &[name.into(), payload.clone().into()],
+    )
+    .await
+    .unwrap();
+    let actual = jdbc
+        .query(
+            "SELECT name, note, bin FROM uf_binary_collation",
+            &|row: &jdbc::Row<'_>, _| {
+                let binary: Vec<u8> = row.get(2)?;
+                assert_eq!(row.value(2)?, SqlValue::Bytes(binary.clone()));
+                assert!(matches!(
+                    row.get::<String>(2),
+                    Err(DataAccessError::TypeMismatch(_))
+                ));
+                Ok((
+                    row.get::<String>(0)?,
+                    row.get_by_name::<Option<String>>("NAME")?,
+                    row.get::<Option<String>>(1)?,
+                    binary,
+                ))
+            },
+            &[],
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        actual,
+        [(name.to_owned(), Some(name.to_owned()), None, payload)]
+    );
+}
+
+#[tokio::test]
 async fn postgres_executes_dialect_statements() {
     let url = std::env::var("DB_MATRIX_POSTGRES_URL").expect("Set DB_MATRIX_POSTGRES_URL");
     let ds = DataSource::connect(&url).await.unwrap();

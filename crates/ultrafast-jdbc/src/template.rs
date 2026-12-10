@@ -103,7 +103,11 @@ impl<'r> Row<'r> {
 
     /// Spring: `getObject(String)`; column labels match case-insensitively like JDBC.
     pub fn value_by_name(&self, name: &str) -> Result<SqlValue, DataAccessError> {
-        let idx = (0..self.column_count())
+        self.value(self.index_for_name(name)?)
+    }
+
+    fn index_for_name(&self, name: &str) -> Result<usize, DataAccessError> {
+        (0..self.column_count())
             .find(|&i| self.column_name(i) == Some(name))
             .or_else(|| {
                 (0..self.column_count()).find(|&i| {
@@ -113,18 +117,21 @@ impl<'r> Row<'r> {
             })
             .ok_or_else(|| {
                 DataAccessError::InvalidResultSetAccess(format!("Invalid column name '{name}'"))
-            })?;
-        self.value(idx)
+            })
     }
 
     /// Typed column by index (Spring: `getObject(i, Class)`).
     pub fn get<T: FromSql>(&self, idx: usize) -> Result<T, DataAccessError> {
-        T::from_sql(self.value(idx)?)
+        let value = self.value(idx)?;
+        match self.row {
+            RowRef::MySql(_) => T::from_mysql_sql(value),
+            _ => T::from_sql(value),
+        }
     }
 
     /// Typed column by name.
     pub fn get_by_name<T: FromSql>(&self, name: &str) -> Result<T, DataAccessError> {
-        T::from_sql(self.value_by_name(name)?)
+        self.get(self.index_for_name(name)?)
     }
 
     /// The row as an ordered map (Spring: `ColumnMapRowMapper`). A later column whose label
