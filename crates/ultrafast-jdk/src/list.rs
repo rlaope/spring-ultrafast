@@ -93,8 +93,12 @@ fn register(
     heap.register_virtual(iter, "next()", next);
 }
 
+fn trace_list(state: &State, visit: &mut dyn FnMut(Value)) {
+    visit(state.backing);
+}
+
 pub fn initialize(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    heap.set_native(
+    heap.set_native_traced(
         receiver,
         State {
             backing: Value::Null,
@@ -102,6 +106,7 @@ pub fn initialize(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
             len: 0,
             modifications: 0,
         },
+        trace_list,
     )?;
     Ok(Value::Void)
 }
@@ -117,7 +122,7 @@ pub fn of_two(heap: &mut Heap, args: &[Value]) -> JavaResult {
     heap.array_put(array, 0, a)?;
     heap.array_put(array, 1, b)?;
     let list = heap.object(FIXED, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         list,
         State {
             backing: array,
@@ -125,6 +130,7 @@ pub fn of_two(heap: &mut Heap, args: &[Value]) -> JavaResult {
             len: 2,
             modifications: 0,
         },
+        trace_list,
     )?;
     Ok(list)
 }
@@ -148,7 +154,7 @@ pub(super) fn unmodifiable_nullable(heap: &mut Heap, items: &[Value]) -> JavaRes
         heap.array_put(backing, i as i32, item)?;
     }
     let list = heap.object(LIST_N, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         list,
         State {
             backing,
@@ -156,6 +162,7 @@ pub(super) fn unmodifiable_nullable(heap: &mut Heap, items: &[Value]) -> JavaRes
             len,
             modifications: 0,
         },
+        trace_list,
     )?;
     if items.is_empty() {
         heap.set_static(EMPTY_NULLABLE, list);
@@ -362,13 +369,14 @@ fn iterator(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         ARRAY_ITERATOR
     };
     let value = heap.object(class, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         value,
         Cursor {
             list: receiver,
             next: 0,
             expected: current.modifications,
         },
+        |state, visit| visit(state.list),
     )?;
     Ok(value)
 }

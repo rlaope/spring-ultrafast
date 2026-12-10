@@ -78,6 +78,7 @@ struct Change {
 }
 
 pub fn new_locale_change(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
+    // The interceptor keeps only an owned query parameter name.
     heap.set_native_leaf(
         receiver,
         Change {

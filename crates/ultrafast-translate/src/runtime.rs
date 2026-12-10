@@ -1344,6 +1344,11 @@ impl Heap {
             Ok(index)
         } else if value == Value::Null {
             Err(self.throw("java.lang.NullPointerException"))
+        } else if let Value::Ref(reference) = value {
+            Err(self.throw_with_message(
+                "java.lang.VerifyError",
+                &format!("stale Java reference: {reference:?}"),
+            ))
         } else {
             Err(self.throw("java.lang.VerifyError"))
         }
@@ -1653,6 +1658,9 @@ mod gc_tests {
         assert_eq!(heap.class(previous), None);
         let error = heap.throwable_message(previous).unwrap_err();
         assert_eq!(heap.class(error.0), Some("java.lang.VerifyError"));
+        let message = heap.throwable_message(error.0).unwrap();
+        let message = String::from_utf16(heap.string_units(message).unwrap()).unwrap();
+        assert!(message.starts_with("stale Java reference:"));
         assert_eq!(heap.throwable_message(current), Ok(Value::Null));
     }
 

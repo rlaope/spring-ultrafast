@@ -33,6 +33,7 @@ pub fn initialize(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
     if !args.is_empty() {
         return Err(heap.throw("java.lang.VerifyError"));
     }
+    // The encoder is a unit marker; its work is not stored on the heap.
     heap.set_native_leaf(receiver, BcryptEncoder)?;
     Ok(Value::Void)
 }

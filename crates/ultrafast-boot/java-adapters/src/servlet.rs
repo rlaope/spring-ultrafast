@@ -12,8 +12,8 @@ use ultrafast_boot::{
     },
 };
 use ultrafast_translate::runtime::{
-    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, Heap, MemberId, Thrown,
-    Value,
+    AnnotationSite, AnnotationValue, AppHost, AppMetadata, ClassMetadata, CollectionDeferred, Heap,
+    MemberId, Thrown, Value,
 };
 
 use super::{
@@ -106,7 +106,7 @@ struct Execution {
     locale: Option<ultrafast_spring_adapters::mvc_locale::LocaleInterceptors>,
     formatters: Option<Value>,
     security_roots: [Value; 2],
-    warned_about_gc: bool,
+    reported_gc_blockers: BTreeSet<Option<&'static str>>,
 }
 
 impl Execution {
@@ -120,14 +120,17 @@ impl Execution {
                 .chain(self.formatters)
                 .chain(self.security_roots)
                 .chain(self.locale.iter().flat_map(|locale| locale.roots()));
-            if let Err(reason) = heap.collect_at_safe_point(roots)
-                && !self.warned_about_gc
-            {
-                self.warned_about_gc = true;
-                let _ = writeln!(
-                    std::io::stderr(),
-                    "Ultrafast Java heap retained: {reason:?}"
-                );
+            if let Err(reason) = heap.collect_at_safe_point(roots) {
+                let blocker = match &reason {
+                    CollectionDeferred::OpaqueNative { state, .. } => Some(*state),
+                    CollectionDeferred::StaleReference(_) => None,
+                };
+                if self.reported_gc_blockers.insert(blocker) {
+                    let _ = writeln!(
+                        std::io::stderr(),
+                        "Ultrafast Java heap retained: {reason:?}"
+                    );
+                }
             }
         }
     }
@@ -580,7 +583,7 @@ impl Routes {
             sessions: Sessions::new(context_path),
             locale,
             formatters,
-            warned_about_gc: false,
+            reported_gc_blockers: BTreeSet::new(),
             security_roots: self
                 .security
                 .as_ref()

@@ -27,7 +27,8 @@ pub fn of_pattern(heap: &mut Heap, args: &[Value]) -> JavaResult {
         return Err(heap.throw("java.lang.VerifyError"));
     }
     let formatter = heap.object(FORMATTER, &[]);
-    heap.set_native(formatter, Pattern::YearOfEraMonthDay)?;
+    // The pattern enum describes a fixed field layout, not a Java object.
+    heap.set_native_leaf(formatter, Pattern::YearOfEraMonthDay)?;
     Ok(formatter)
 }
 

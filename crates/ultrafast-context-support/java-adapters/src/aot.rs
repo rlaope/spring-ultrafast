@@ -182,6 +182,7 @@ pub fn type_reference(heap: &mut Heap, args: &[Value]) -> JavaResult {
         ));
     };
     let result = heap.object(REFLECTED, &[]);
+    // The type reference stores only the binary name, not a Java Class handle.
     heap.set_native_leaf(result, kind)?;
     Ok(result)
 }

@@ -69,7 +69,18 @@ pub fn stream_type(heap: &mut Heap) {
 
 fn create(heap: &mut Heap, class: &str, pipeline: Pipeline) -> JavaResult {
     let result = heap.object(class, &[]);
-    heap.set_native(result, Some(pipeline))?;
+    heap.set_native_traced(result, Some(pipeline), |state, visit| {
+        if let Some(Pipeline { source, stages }) = state {
+            visit(*source);
+            for &stage in stages {
+                match stage {
+                    Stage::Filter(callback) | Stage::Map(callback) | Stage::Sort(callback) => {
+                        visit(callback);
+                    }
+                }
+            }
+        }
+    })?;
     Ok(result)
 }
 
@@ -267,7 +278,8 @@ pub fn collector_to_set(heap: &mut Heap, _: &[Value]) -> JavaResult {
 fn new_collector(heap: &mut Heap, kind: CollectorKind) -> JavaResult {
     collector_type(heap);
     let collector = heap.object(COLLECTOR_IMPL, &[]);
-    heap.set_native(collector, kind)?;
+    // CollectorKind is a fieldless enum; it captures no callbacks.
+    heap.set_native_leaf(collector, kind)?;
     Ok(collector)
 }
 

@@ -89,7 +89,7 @@ pub(super) fn initialize(heap: &mut Heap, map: Value, args: &[Value]) -> JavaRes
     if !args.is_empty() {
         return Err(heap.throw("java.lang.VerifyError"));
     }
-    heap.set_native(
+    heap.set_native_traced(
         map,
         SortedMap {
             root: None,
@@ -100,6 +100,12 @@ pub(super) fn initialize(heap: &mut Heap, map: Value, args: &[Value]) -> JavaRes
             size: 0,
             entry_set: None,
             key_set: None,
+        },
+        |state, visit| {
+            // Vacant nodes are set to Null on removal.
+            state.nodes.iter().copied().for_each(&mut *visit);
+            state.entry_set.into_iter().for_each(&mut *visit);
+            state.key_set.into_iter().for_each(visit);
         },
     )?;
     Ok(Value::Void)

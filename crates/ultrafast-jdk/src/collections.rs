@@ -107,7 +107,7 @@ pub fn singleton(heap: &mut Heap, args: &[Value]) -> JavaResult {
     };
     collections_type(heap);
     let set = heap.object(SINGLETON, &[]);
-    heap.set_native(set, item)?;
+    heap.set_native_traced(set, item, |item, visit| visit(*item))?;
     Ok(set)
 }
 
@@ -149,7 +149,9 @@ fn singleton_array(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult 
 fn singleton_iterator(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let item = *heap.native_mut::<Value>(receiver)?;
     let iterator = heap.object(SINGLETON_ITERATOR, &[]);
-    heap.set_native(iterator, Some(item))?;
+    heap.set_native_traced(iterator, Some(item), |item, visit| {
+        item.iter().copied().for_each(visit);
+    })?;
     Ok(iterator)
 }
 

@@ -29,6 +29,9 @@ pub mod stream;
 pub mod throwable;
 pub mod time;
 
+#[cfg(test)]
+mod gc_tests;
+
 use ultrafast_translate::runtime::{Heap, JavaResult, Value};
 
 fn string_units(heap: &mut Heap, value: Value) -> JavaResult<&[u16]> {

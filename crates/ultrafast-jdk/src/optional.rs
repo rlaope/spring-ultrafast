@@ -18,7 +18,7 @@ pub fn no_such_element_type(heap: &mut Heap) {
 
 fn make(heap: &mut Heap, value: Value) -> JavaResult {
     let optional = heap.object(OPTIONAL, &[]);
-    heap.set_native(optional, value)?;
+    heap.set_native_traced(optional, value, |item, visit| visit(*item))?;
     Ok(optional)
 }
 

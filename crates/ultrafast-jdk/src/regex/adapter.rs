@@ -32,6 +32,12 @@ struct MatchState {
     captures: Vec<Option<Capture>>,
 }
 
+impl MatchState {
+    fn trace(&self, visit: &mut dyn FnMut(Value)) {
+        visit(self.sequence);
+    }
+}
+
 struct SyntaxFailure {
     source: Value,
     description: Value,
@@ -118,12 +124,16 @@ fn syntax_failure(
     let message = heap.string(message);
     let thrown = heap.throw(SYNTAX_EXCEPTION);
     heap.initialize_throwable(thrown.0, message, None)?;
-    heap.set_native(
+    heap.set_native_traced(
         thrown.0,
         SyntaxFailure {
             source,
             description,
             index,
+        },
+        |state, visit| {
+            visit(state.source);
+            visit(state.description);
         },
     )?;
     Ok(thrown)
@@ -173,7 +183,9 @@ pub fn compile(heap: &mut Heap, args: &[Value]) -> JavaResult {
     };
     let tree = compile_tree(heap, source, flags)?;
     let result = heap.object(PATTERN, &[]);
-    heap.set_native(result, Compiled { source, tree })?;
+    heap.set_native_traced(result, Compiled { source, tree }, |state, visit| {
+        visit(state.source)
+    })?;
     Ok(result)
 }
 
@@ -347,14 +359,14 @@ pub fn matcher(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     let tree = heap.native_mut::<Compiled>(receiver)?.tree.clone();
     let state = MatchState::new(heap, tree, sequence)?;
     let result = heap.object(MATCHER, &[]);
-    heap.set_native(result, state)?;
+    heap.set_native_traced(result, state, MatchState::trace)?;
     Ok(result)
 }
 
 pub fn matches(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let mut state = heap.native_mut::<MatchState>(receiver)?.clone();
     let result = state.search(heap, 0, true)?;
-    heap.set_native(receiver, state)?;
+    heap.set_native_traced(receiver, state, MatchState::trace)?;
     Ok(Value::Boolean(result))
 }
 
@@ -371,7 +383,7 @@ pub fn find(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
         }
         _ => return Err(verify(heap)),
     };
-    heap.set_native(receiver, state)?;
+    heap.set_native_traced(receiver, state, MatchState::trace)?;
     Ok(Value::Boolean(result))
 }
 
@@ -384,7 +396,7 @@ pub fn reset(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
     };
     let program = current.program.clone();
     let state = MatchState::new(heap, program, sequence)?;
-    heap.set_native(receiver, state)?;
+    heap.set_native_traced(receiver, state, MatchState::trace)?;
     Ok(receiver)
 }
 
@@ -574,7 +586,7 @@ pub fn matcher_replace_all(heap: &mut Heap, receiver: Value, args: &[Value]) -> 
     let (program, sequence) = (current.program.clone(), current.sequence);
     let mut state = MatchState::new(heap, program, sequence)?;
     let result = replace(heap, &mut state, template);
-    heap.set_native(receiver, state)?;
+    heap.set_native_traced(receiver, state, MatchState::trace)?;
     result
 }
 

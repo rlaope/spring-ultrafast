@@ -36,7 +36,8 @@ pub fn decoder_type(heap: &mut Heap) {
 
 fn encoder(heap: &mut Heap, padding: bool) -> JavaResult {
     let value = heap.object(ENCODER, &[]);
-    heap.set_native(value, Encoder { padding })?;
+    // The encoder stores only the padding flag.
+    heap.set_native_leaf(value, Encoder { padding })?;
     Ok(value)
 }
 

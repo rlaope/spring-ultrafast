@@ -303,6 +303,7 @@ impl Security {
             .ok()
             .and_then(|(status, _)| u16::try_from(status).ok())
             .filter(|status| (100..=599).contains(status));
+        // Clear the completed dispatch binding; the unit sentinel has no edges.
         let status = match (heap.set_native_leaf(binding, ()), status) {
             (Ok(()), Some(status)) => status,
             _ => {

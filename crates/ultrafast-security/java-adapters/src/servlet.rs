@@ -229,6 +229,7 @@ pub fn dispatch_filters(
     let request = heap.object(HOST_REQUEST, &[]);
     let response = heap.object(HOST_RESPONSE, &[]);
     let chain = heap.object(HOST_CHAIN, &[]);
+    // The request owns header text and filter names, not Java handles.
     heap.set_native_leaf(
         request,
         Request {
@@ -236,6 +237,7 @@ pub fn dispatch_filters(
             filtering: BTreeSet::new(),
         },
     )?;
+    // The response tracks only status and the commit flag.
     heap.set_native_leaf(
         response,
         ResponseState {
@@ -264,6 +266,7 @@ pub fn dispatch_filters(
         chain_step(heap, chain, &[request, response])?;
         response_status(heap, response)
     });
+    // Invalidate request-scope state with leaf sentinels that hold no handles.
     heap.set_native_leaf(request, ())?;
     heap.set_native_leaf(response, ())?;
     heap.set_native_leaf(chain, ())?;

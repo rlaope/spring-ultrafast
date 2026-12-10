@@ -63,7 +63,8 @@ fn constant(heap: &mut Heap, slot: &str, language: &[u16]) -> JavaResult {
         return Ok(value);
     }
     let value = heap.object(LOCALE, &[]);
-    heap.set_native(value, Locale::from_units([language, &[], &[], &[], &[]]))?;
+    // The locale owns copies of its UTF-16 components.
+    heap.set_native_leaf(value, Locale::from_units([language, &[], &[], &[], &[]]))?;
     heap.set_static(slot, value);
     Ok(value)
 }
@@ -101,7 +102,8 @@ pub fn initialize(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
     if let Some(replacement) = replacement {
         lang = replacement.encode_utf16().collect();
     }
-    heap.set_native(
+    // The locale owns copies of its UTF-16 components.
+    heap.set_native_leaf(
         receiver,
         Locale::from_units([&lang, &[], &region, &[], &[]]),
     )?;
@@ -147,7 +149,8 @@ fn default_for(heap: &mut Heap, category: usize) -> JavaResult {
                 default_for(heap, other)?
             } else {
                 let value = heap.object(LOCALE, &[]);
-                heap.set_native(value, Locale::from_units(locale))?;
+                // The locale owns copies of its UTF-16 components.
+                heap.set_native_leaf(value, Locale::from_units(locale))?;
                 value
             }
         }

@@ -48,7 +48,8 @@ fn integer_value(heap: &mut Heap, integer: BigInt) -> JavaResult {
         return Err(heap.throw("java.lang.ArithmeticException"));
     }
     let value = heap.object(INTEGER, &[]);
-    heap.set_native(value, integer)?;
+    // The integer payload contains only the numeric value.
+    heap.set_native_leaf(value, integer)?;
     Ok(value)
 }
 
@@ -175,13 +176,14 @@ fn decimal_value(heap: &mut Heap, unscaled: i64, scale: i32) -> JavaResult {
         return Ok(value);
     }
     let value = heap.object(DECIMAL, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         value,
         Decimal {
             unscaled,
             scale,
             text: None,
         },
+        |state, visit| state.text.into_iter().for_each(visit),
     )?;
     if let Some(key) = key {
         heap.set_static(&key, value);

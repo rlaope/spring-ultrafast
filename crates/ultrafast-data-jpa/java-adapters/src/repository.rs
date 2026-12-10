@@ -984,6 +984,7 @@ impl Plan {
                 heap.register_abstract_handler(repo.interface, invoke);
                 let receiver = heap.object(&proxy, &[]);
                 let advised = advised(repo.interface);
+                // The repository describes mappings and method plans, not managed rows.
                 heap.set_native_leaf(receiver, repo)?;
                 let exposed = if advised {
                     heap.proxy(receiver)?

@@ -105,6 +105,7 @@ pub fn add_mapping(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResu
     };
     let path = super::views::string(heap, path)?;
     let registration = heap.object(REGISTRATION, &[]);
+    // The CORS configuration holds owned patterns, methods and flags.
     heap.set_native_leaf(
         registration,
         CorsConfiguration::new().apply_permit_default_values(),

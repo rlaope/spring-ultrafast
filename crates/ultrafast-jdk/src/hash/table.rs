@@ -39,6 +39,18 @@ pub(super) struct Table {
 }
 
 impl Table {
+    pub(super) fn trace(&self, visit: &mut dyn FnMut(Value)) {
+        // Removal resets vacant entries to Null/None, so no temporary order
+        // vector or bitmap is needed to walk the table at a safe point.
+        for entry in &self.entries {
+            visit(entry.key);
+            visit(entry.value);
+            entry.view.into_iter().for_each(&mut *visit);
+        }
+        self.key_set.into_iter().for_each(&mut *visit);
+        self.entry_set.into_iter().for_each(visit);
+    }
+
     pub fn new(initial_capacity: Option<usize>, linked: bool) -> Self {
         let threshold =
             initial_capacity.map_or(0, |n| n.max(1).next_power_of_two().min(MAX_CAPACITY));

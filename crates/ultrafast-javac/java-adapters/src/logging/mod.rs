@@ -221,6 +221,7 @@ fn level_object(heap: &mut Heap, level: Level) -> JavaResult {
     }
     level_type(heap);
     let value = heap.object(LEVEL, &[]);
+    // The log level is a fieldless enum.
     heap.set_native_leaf(value, level)?;
     heap.set_static(&key, value);
     Ok(value)

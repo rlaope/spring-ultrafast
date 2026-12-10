@@ -16,7 +16,8 @@ pub fn initialize(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
         [Value::Int(n)] => n,
         _ => return Err(heap.throw("java.lang.VerifyError")),
     };
-    heap.set_native(receiver, AtomicI32::new(n))?;
+    // The atomic stores only a primitive int.
+    heap.set_native_leaf(receiver, AtomicI32::new(n))?;
     Ok(Value::Void)
 }
 

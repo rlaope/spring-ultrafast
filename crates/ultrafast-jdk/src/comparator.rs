@@ -27,11 +27,15 @@ pub fn comparing(heap: &mut Heap, args: &[Value]) -> JavaResult {
         return Err(heap.throw("java.lang.NullPointerException"));
     }
     let result = heap.object(KEY_COMPARATOR, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         result,
         KeyComparator {
             extractor,
             ordering,
+        },
+        |state, visit| {
+            visit(state.extractor);
+            state.ordering.into_iter().for_each(visit);
         },
     )?;
     Ok(result)

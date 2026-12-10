@@ -39,6 +39,7 @@ pub fn creator_init(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaRes
             .text
             .extend(format!("[{short}@{hash:x}").encode_utf16());
     }
+    // The builder keeps only its rendered UTF-16 buffer and delimiter flag.
     heap.set_native_leaf(receiver, creator)?;
     Ok(Value::Void)
 }

@@ -59,7 +59,8 @@ pub fn error_type(heap: &mut Heap) {
 
 fn date_value(heap: &mut Heap, date: Date) -> JavaResult {
     let result = heap.object(DATE, &[]);
-    heap.set_native(result, date)?;
+    // The date contains only numeric calendar fields.
+    heap.set_native_leaf(result, date)?;
     Ok(result)
 }
 
@@ -73,7 +74,8 @@ fn instant_value(heap: &mut Heap, seconds: i64, nanos: u32) -> JavaResult {
         return Ok(result);
     }
     let result = heap.object(INSTANT, &[]);
-    heap.set_native(result, Instant { seconds, nanos })?;
+    // An instant stores only numeric seconds and nanoseconds.
+    heap.set_native_leaf(result, Instant { seconds, nanos })?;
     if epoch {
         heap.set_static(INSTANT_EPOCH, result);
     }

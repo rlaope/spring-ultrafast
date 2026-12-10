@@ -58,16 +58,17 @@ only the final response.
 
 ### Servlet heap safe point
 
-The serialized owner may collect at the start of the next translated request,
+The serialized owner collects at the start of the next translated request,
 before invoking any controller or security filter. The previous response and
 its Java frames are gone, and `AppView::into_host` has invalidated the view
 scope. The host roots the application context and its bean registry, mounted
 callbacks, and live session locale/flash values. Spring cache entries hold
 `RootedValue` handles, also through pending commits. Native state attached to
-Java objects declares its own edges; reachable opaque legacy state makes the
-runtime retain the heap rather than guess. After 4,096 slots or 4 MiB of
-array/string backing allocations, the next safe point attempts another sweep;
-there is no collection inside a request.
+Java objects declares its own edges or is explicitly audited as a leaf. If a
+reachable opaque payload cannot be traced, the owner logs its Java class and
+Rust payload type once and retains the whole heap rather than guessing. After
+4,096 slots or 4 MiB of array/string backing allocations, the next safe point
+attempts another sweep; there is no collection inside a request.
 
 ```rust
 pub trait AppHost: Send {

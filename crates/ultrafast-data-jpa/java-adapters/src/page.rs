@@ -82,6 +82,7 @@ pub fn page_request_with_sort(
     }
     page_request_type(heap);
     let reference = heap.object(REQUEST, &[]);
+    // The request keeps numeric bounds and owned sort-property descriptors.
     heap.set_native_leaf(
         reference,
         Request {

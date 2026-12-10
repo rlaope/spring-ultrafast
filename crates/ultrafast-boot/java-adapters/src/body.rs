@@ -49,6 +49,7 @@ pub fn field_error(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult 
     };
     field_error_type(heap);
     let value = heap.object(FIELD_ERROR, &[]);
+    // A violation stores owned error text, not the rejected Java value.
     heap.set_native_leaf(value, field)?;
     Ok(value)
 }
@@ -254,6 +255,7 @@ fn failure(
             return error;
         }
     }
+    // Failure keeps only error details; the throwable payload traces the Java cause.
     if let Err(error) = heap.set_native_leaf(thrown.0, Failure { error, fields }) {
         return error;
     }

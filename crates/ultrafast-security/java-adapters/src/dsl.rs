@@ -713,6 +713,7 @@ fn dispatch_policy(
     )?;
     let result = servlet::dispatch_filters(heap, &filters, headers, invocation, authorize_terminal);
     let cache_request = heap.native_mut::<RequestPolicy>(invocation)?.cache_request;
+    // The invocation ended; the unit sentinel holds no request handles.
     heap.set_native_leaf(invocation, ())?;
     result.map(|status| (status, cache_request))
 }

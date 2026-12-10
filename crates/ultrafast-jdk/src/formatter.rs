@@ -88,12 +88,13 @@ pub fn initialize(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResul
         [locale] => locale,
         _ => return Err(verify(heap)),
     };
-    heap.set_native(
+    heap.set_native_traced(
         receiver,
         Formatter {
             locale,
             output: Vec::new(),
         },
+        |state, visit| visit(state.locale),
     )?;
     Ok(Value::Void)
 }

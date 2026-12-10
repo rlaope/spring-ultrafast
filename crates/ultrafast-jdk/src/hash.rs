@@ -150,12 +150,12 @@ fn single(heap: &mut Heap, args: &[Value]) -> JavaResult {
 }
 
 pub fn initialize_map(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    heap.set_native(receiver, Table::new(None, false))?;
+    heap.set_native_traced(receiver, Table::new(None, false), Table::trace)?;
     Ok(Value::Void)
 }
 
 pub fn initialize_linked_map(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
-    heap.set_native(receiver, Table::new(None, true))?;
+    heap.set_native_traced(receiver, Table::new(None, true), Table::trace)?;
     Ok(Value::Void)
 }
 
@@ -168,7 +168,11 @@ pub(super) fn new_hash_set(heap: &mut Heap) -> JavaResult {
 
 pub fn initialize_set(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
     let linked = heap.is_instance(receiver, LINKED_SET);
-    heap.set_native(receiver, Table::new(linked.then_some(16), linked))?;
+    heap.set_native_traced(
+        receiver,
+        Table::new(linked.then_some(16), linked),
+        Table::trace,
+    )?;
     Ok(Value::Void)
 }
 
@@ -186,7 +190,7 @@ pub fn initialize_set_with_collection(
     } else {
         ((size as f32 / 0.75) as i32).wrapping_add(1).max(16) as usize
     };
-    heap.set_native(receiver, Table::new(Some(capacity), false))?;
+    heap.set_native_traced(receiver, Table::new(Some(capacity), false), Table::trace)?;
     let iterator = protocol::iterator_of(heap, source)?;
     while protocol::has_next(heap, iterator)? {
         let item = protocol::next(heap, iterator)?;
@@ -240,7 +244,7 @@ fn key_set(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         KEY_SET
     };
     let view = heap.object(class, &[]);
-    heap.set_native(view, receiver)?;
+    heap.set_native_traced(view, receiver, |map, visit| visit(*map))?;
     table(heap, receiver)?.key_set = Some(view);
     Ok(view)
 }
@@ -314,7 +318,7 @@ fn iterator(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         members: t.order().into_iter(),
     };
     let iterator = heap.object(class, &[]);
-    heap.set_native(iterator, state)?;
+    heap.set_native_traced(iterator, state, |cursor, visit| visit(cursor.table))?;
     Ok(iterator)
 }
 

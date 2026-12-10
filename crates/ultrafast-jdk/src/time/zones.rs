@@ -192,7 +192,7 @@ fn parse_offset(id: &[u8]) -> Option<i32> {
 
 fn zone_value(heap: &mut Heap, class: &str, id: Value, rule: OffsetRule) -> JavaResult {
     let value = heap.object(class, &[]);
-    heap.set_native(value, Zone { id, rule })?;
+    heap.set_native_traced(value, Zone { id, rule }, |state, visit| visit(state.id))?;
     Ok(value)
 }
 
@@ -309,13 +309,14 @@ pub fn at_zone(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult {
         return Err(heap.throw(DATE_ERROR));
     }
     let value = heap.object(ZONED, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         value,
         Zoned {
             instant,
             zone,
             offset,
         },
+        |state, visit| visit(state.zone),
     )?;
     Ok(value)
 }

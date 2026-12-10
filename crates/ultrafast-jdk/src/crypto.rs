@@ -72,7 +72,8 @@ pub fn mac_instance(heap: &mut Heap, args: &[Value]) -> JavaResult {
         return Err(heap.throw("java.security.NoSuchAlgorithmException"));
     }
     let mac = heap.object(MAC, &[]);
-    heap.set_native(mac, HmacState::default())?;
+    // HMAC state contains only the native digest state.
+    heap.set_native_leaf(mac, HmacState::default())?;
     Ok(mac)
 }
 
@@ -89,7 +90,8 @@ pub fn new_secret_key(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaR
     if bytes.is_empty() {
         return Err(heap.throw_with_message("java.lang.IllegalArgumentException", "Empty key"));
     }
-    heap.set_native(receiver, SecretKeyBytes(bytes))?;
+    // The key owns a byte copy, not a Java array reference.
+    heap.set_native_leaf(receiver, SecretKeyBytes(bytes))?;
     Ok(Value::Void)
 }
 
@@ -148,7 +150,8 @@ pub fn digest_instance(heap: &mut Heap, args: &[Value]) -> JavaResult {
         return Err(heap.throw("java.security.NoSuchAlgorithmException"));
     };
     let digest = heap.object(MESSAGE_DIGEST, &[]);
-    heap.set_native(digest, state)?;
+    // The digest contains only native algorithm state.
+    heap.set_native_leaf(digest, state)?;
     Ok(digest)
 }
 

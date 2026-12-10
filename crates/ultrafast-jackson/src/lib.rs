@@ -64,7 +64,8 @@ pub fn init_mapper(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResu
     if !args.is_empty() {
         return Err(heap.throw("java.lang.VerifyError"));
     }
-    heap.set_native(receiver, Mapper)?;
+    // Mapper is a unit marker; it carries no Java references.
+    heap.set_native_leaf(receiver, Mapper)?;
     Ok(Value::Void)
 }
 
@@ -150,4 +151,46 @@ fn enum_value(heap: &mut Heap, class: &str, name: &str, ordinal: i32) -> JavaRes
     heap.put(value, "$enum_ordinal", Value::Int(ordinal))?;
     heap.set_static(&key, value);
     Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, path::Path};
+
+    #[test]
+    fn mapper_is_a_collectible_leaf() {
+        let mut heap = Heap::default();
+        let mapper = new_mapper(&mut heap).unwrap();
+        let garbage = heap.object("test.Garbage", &[]);
+        assert_eq!(heap.collect_at_safe_point([mapper]), Ok(1));
+        assert_eq!(heap.class(garbage), None);
+        assert_eq!(heap.class(mapper), Some(MAPPER));
+        assert_eq!(heap.collect_at_safe_point([]), Ok(1));
+        assert_eq!(heap.class(mapper), None);
+    }
+
+    #[test]
+    fn native_registrations_are_classified() {
+        fn check(dir: &Path) {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    check(&path);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    for (line, text) in fs::read_to_string(&path).unwrap().lines().enumerate() {
+                        assert!(
+                            !text
+                                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                                .any(|token| token == concat!("set_", "native")),
+                            "Unaudited native registration at {}:{}",
+                            path.display(),
+                            line + 1,
+                        );
+                    }
+                }
+            }
+        }
+        check(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    }
 }

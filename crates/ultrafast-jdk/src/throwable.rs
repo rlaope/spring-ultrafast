@@ -50,7 +50,8 @@ pub fn new_parse(heap: &mut Heap, receiver: Value, args: &[Value]) -> JavaResult
         return Err(heap.throw("java.lang.VerifyError"));
     };
     heap.initialize_throwable(receiver, message, None)?;
-    heap.set_native(receiver, offset)?;
+    // The parse offset is a primitive int; the heap tracks the message separately.
+    heap.set_native_leaf(receiver, offset)?;
     Ok(Value::Void)
 }
 

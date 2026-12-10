@@ -30,6 +30,18 @@ enum Entry {
     Owned(Pair),
 }
 
+impl Entry {
+    fn trace(&self, visit: &mut dyn FnMut(Value)) {
+        match *self {
+            Self::Hash { map, .. } => visit(map),
+            Self::Owned(Pair { key, value }) => {
+                visit(key);
+                visit(value);
+            }
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct View {
     map: Value,
@@ -92,12 +104,12 @@ pub(super) fn register_entries(heap: &mut Heap) {
 
 pub(super) fn new_sorted_node(heap: &mut Heap, pair: Pair) -> JavaResult {
     let value = heap.object(SORTED_ENTRY, &[]);
-    heap.set_native(value, Entry::Owned(pair))?;
+    heap.set_native_traced(value, Entry::Owned(pair), Entry::trace)?;
     Ok(value)
 }
 
 pub(super) fn replace_pair(heap: &mut Heap, node: Value, pair: Pair) -> JavaResult<()> {
-    heap.set_native(node, Entry::Owned(pair))
+    heap.set_native_traced(node, Entry::Owned(pair), Entry::trace)
 }
 
 fn expose_node(heap: &mut Heap, map: Value, id: Id) -> JavaResult {
@@ -116,7 +128,7 @@ fn expose_node(heap: &mut Heap, map: Value, id: Id) -> JavaResult {
         HASH_ENTRY
     };
     let value = heap.object(class, &[]);
-    heap.set_native(value, Entry::Hash { map, id })?;
+    heap.set_native_traced(value, Entry::Hash { map, id }, Entry::trace)?;
     table::table(heap, map)?.set_entry_view(id, value);
     Ok(value)
 }
@@ -215,7 +227,9 @@ pub(super) fn map_entries(heap: &mut Heap, map: Value, _: &[Value]) -> JavaResul
         }
         let class = if t.linked() { LINKED_SET } else { HASH_SET };
         let view = heap.object(class, &[]);
-        heap.set_native(view, View { map, keys: false })?;
+        heap.set_native_traced(view, View { map, keys: false }, |view, visit| {
+            visit(view.map)
+        })?;
         table::table(heap, map)?.entry_set = Some(view);
         Ok(view)
     }
@@ -231,7 +245,7 @@ fn sorted_view(heap: &mut Heap, map: Value, keys: bool) -> JavaResult {
         return Ok(view);
     }
     let view = heap.object(if keys { SORTED_KEYS } else { SORTED_SET }, &[]);
-    heap.set_native(view, View { map, keys })?;
+    heap.set_native_traced(view, View { map, keys }, |view, visit| visit(view.map))?;
     let state = sorted::state(heap, map)?;
     if keys {
         state.key_set = Some(view);
@@ -272,13 +286,14 @@ fn iterator(heap: &mut Heap, receiver: Value, _: &[Value]) -> JavaResult {
         HASH_ITER
     };
     let iter = heap.object(class, &[]);
-    heap.set_native(
+    heap.set_native_traced(
         iter,
         Cursor {
             view,
             revision,
             order: order.into_iter(),
         },
+        |cursor, visit| visit(cursor.view.map),
     )?;
     Ok(iter)
 }
