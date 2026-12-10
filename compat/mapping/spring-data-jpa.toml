@@ -1,4 +1,12 @@
 test = [
   { spring = "org.springframework.data.jpa.repository.query.JpqlQueryTransformerTests#removesOrderByFromCountQuery", rust = "ultrafast-data-jpa::jpql::removes_order_by_from_count_query", status = "ported" },
   { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#testFinderInvocationWithNullParameter", rust = "ultrafast-data-jpa::derived::spring_null_parameter_and_collection_binding", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#executesDerivedCountQueryToInt", rust = "ultrafast-data-jpa::derived::executes_derived_count_query_to_int", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#executesDerivedCountQueryToLong", rust = "ultrafast-data-jpa::derived::executes_derived_count_query_to_long", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#executesDerivedExistsQuery", rust = "ultrafast-data-jpa::derived::executes_derived_exists_query", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#executesLikeAndOrderByCorrectly", rust = "ultrafast-data-jpa::derived::executes_like_and_order_by_correctly", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#executesNotLikeCorrectly", rust = "ultrafast-data-jpa::derived::executes_not_like_correctly", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#executesSimpleNotCorrectly", rust = "ultrafast-data-jpa::derived::executes_simple_not_correctly", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#pageableQueryReportsTotalFromCount", rust = "ultrafast-data-jpa::derived::pageable_query_reports_total_from_count", status = "ported" },
+  { spring = "org.springframework.data.jpa.repository.UserRepositoryTests#testFindByLastname", rust = "ultrafast-data-jpa::derived::test_find_by_lastname", status = "ported" },
 ]
