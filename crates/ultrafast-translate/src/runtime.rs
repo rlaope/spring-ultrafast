@@ -2,10 +2,26 @@
 use std::{
     any::Any,
     collections::{BTreeMap, BTreeSet},
+    sync::{Arc, Weak},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Reference(usize);
+pub struct Reference(u64);
+
+impl Reference {
+    fn new(index: usize, generation: u32) -> Self {
+        let index = u32::try_from(index).expect("Java heap exceeded its slot address space");
+        Self((u64::from(generation) << 32) | u64::from(index))
+    }
+
+    fn index(self) -> usize {
+        self.0 as u32 as usize
+    }
+
+    fn generation(self) -> u32 {
+        (self.0 >> 32) as u32
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Value {
@@ -305,11 +321,66 @@ impl Default for ThrowableState {
     }
 }
 
-/// A single isolated Java execution. References are heap-local and stable for
-/// its lifetime. This implementation retains all slots, including cycles.
+/// A Java reference or primitive held by a Rust owner outside the heap graph.
+/// Dropping the last clone lets the next collection reclaim the referent.
+#[derive(Clone, Debug)]
+pub struct RootedValue(Arc<Value>);
+
+impl RootedValue {
+    pub fn value(&self) -> Value {
+        *self.0
+    }
+}
+
+#[derive(Debug)]
+struct Entry {
+    generation: u32,
+    slot: Option<Slot>,
+}
+
+// An erased payload retains its own trace function. It runs against current
+// state, so mutations through `native_mut` do not need a separate write barrier.
+impl std::fmt::Debug for dyn NativeState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<native state>")
+    }
+}
+
+trait NativeState: Send {
+    fn as_any(&mut self) -> &mut dyn Any;
+    fn trace(&self, visit: &mut dyn FnMut(Value)) -> bool;
+}
+
+type NativeTrace<T> = fn(&T, &mut dyn FnMut(Value));
+
+struct Native<T> {
+    state: T,
+    trace: Option<NativeTrace<T>>,
+}
+
+impl<T: Any + Send> NativeState for Native<T> {
+    fn as_any(&mut self) -> &mut dyn Any {
+        &mut self.state
+    }
+
+    fn trace(&self, visit: &mut dyn FnMut(Value)) -> bool {
+        if let Some(trace) = self.trace {
+            trace(&self.state, visit);
+            true
+        } else {
+            false
+        }
+    }
+}
+
+/// A single isolated Java execution. Live references keep their identity.
+/// Collection only runs at an explicit, quiescent host boundary.
 #[derive(Default, Debug)]
 pub struct Heap {
-    slots: Vec<Slot>,
+    slots: Vec<Entry>,
+    free: Vec<usize>,
+    allocations_since_collection: usize,
+    host_roots: Vec<Weak<Value>>,
     literals: BTreeMap<Vec<u16>, Value>,
     parents: BTreeMap<String, Vec<String>>,
     statics: BTreeMap<String, Value>,
@@ -322,7 +393,7 @@ pub struct Heap {
     monitors: BTreeMap<usize, u32>,
     boxed: BTreeMap<(String, i64), Value>,
     throwables: BTreeMap<usize, ThrowableState>,
-    native: BTreeMap<usize, Box<dyn Any + Send>>,
+    native: BTreeMap<usize, Box<dyn NativeState>>,
     native_virtual: BTreeMap<String, BTreeMap<String, VirtualAdapter>>,
     dispatch: Option<&'static dyn JavaDispatch>,
     app_dispatch: Option<&'static dyn HostDispatch>,
@@ -339,6 +410,110 @@ pub struct Heap {
 pub type ApplicationLaunch = fn(Box<dyn AppHost>, Value) -> Result<(), String>;
 
 impl Heap {
+    /// Keep a Java value alive across safe points while a Rust owner holds it.
+    /// Use traced edges instead for state attached to a Java heap object.
+    pub fn root(&mut self, value: Value) -> JavaResult<RootedValue> {
+        if matches!(value, Value::Ref(_)) {
+            self.checked_index(value)?;
+        }
+        let value = Arc::new(value);
+        if matches!(*value, Value::Ref(_)) {
+            self.host_roots.push(Arc::downgrade(&value));
+        }
+        Ok(RootedValue(value))
+    }
+
+    /// Batch allocations so the serialized request owner does not sweep after
+    /// every request (or do any collection work while Java is executing).
+    pub fn collection_due(&self) -> bool {
+        self.allocations_since_collection >= 4096
+    }
+
+    /// Mark and sweep at a host safe point, with no Java frames or transient
+    /// adapter borrows outstanding. `roots` must include persistent Java values
+    /// in that host, except those already registered via `root`.
+    ///
+    /// Returns the number of reclaimed slots, or `None` without sweeping when
+    /// a reachable native object does not expose its edges.
+    pub fn collect_at_safe_point(
+        &mut self,
+        roots: impl IntoIterator<Item = Value>,
+    ) -> Option<usize> {
+        assert!(
+            self.monitors.is_empty(),
+            "collection during Java monitor use"
+        );
+        self.allocations_since_collection = 0;
+        let mut pending = Vec::new();
+        pending.extend(roots);
+        pending.extend(self.literals.values().copied());
+        pending.extend(self.statics.values().copied());
+        pending.extend(self.classes.values().copied());
+        pending.extend(self.boxed.values().copied());
+        pending.extend(self.stdout);
+        pending.extend(self.application_launch.map(|(context, _)| context));
+        self.host_roots.retain(|root| {
+            if let Some(value) = root.upgrade() {
+                pending.push(*value);
+                true
+            } else {
+                false
+            }
+        });
+
+        let mut marked = vec![false; self.slots.len()];
+        while let Some(value) = pending.pop() {
+            if !matches!(value, Value::Ref(_)) {
+                continue;
+            }
+            let index = self.live_index(value);
+            debug_assert!(index.is_some(), "stale Java GC edge: {value:?}");
+            let index = index?;
+            if std::mem::replace(&mut marked[index], true) {
+                continue;
+            }
+            let mut visit = |value| {
+                if matches!(value, Value::Ref(_)) {
+                    pending.push(value);
+                }
+            };
+            match &self.live_slot(index).payload {
+                Payload::Object(fields) => fields.values().copied().for_each(&mut visit),
+                Payload::Array { elements, .. } => elements.iter().copied().for_each(&mut visit),
+                Payload::Boxed(value) => visit(*value),
+                Payload::Class(_) | Payload::String(_) => {}
+            }
+            if let Some(state) = self.throwables.get(&index) {
+                visit(state.message);
+                state.cause.into_iter().for_each(&mut visit);
+                state.suppressed.iter().copied().for_each(&mut visit);
+            }
+            if let Some(&target) = self.proxy_targets.get(&index) {
+                visit(target);
+            }
+            if let Some(native) = self.native.get(&index)
+                && !native.trace(&mut visit)
+            {
+                return None;
+            }
+        }
+
+        let mut reclaimed = 0;
+        for (index, (entry, marked)) in self.slots.iter_mut().zip(marked).enumerate() {
+            if !marked && entry.slot.take().is_some() {
+                self.throwables.remove(&index);
+                self.proxy_targets.remove(&index);
+                self.native.remove(&index);
+                // Do not wrap the generation, even for a slot reused billions of times.
+                if entry.generation < u32::MAX {
+                    self.free.push(index);
+                }
+                reclaimed += 1;
+            }
+        }
+        Some(reclaimed)
+    }
+
     /// A startup adapter may schedule one launch using its heap-local context.
     pub fn schedule_launch(&mut self, context: Value, launch: ApplicationLaunch) -> JavaResult<()> {
         self.checked_index(context)?;
@@ -531,12 +706,9 @@ impl Heap {
 
     /// Calls in a translated method body use the original receiver, not its proxy.
     pub fn proxy_target(&self, value: Value) -> Value {
-        match value {
-            Value::Ref(Reference(index)) => {
-                self.proxy_targets.get(&index).copied().unwrap_or(value)
-            }
-            _ => value,
-        }
+        self.live_index(value)
+            .and_then(|index| self.proxy_targets.get(&index).copied())
+            .unwrap_or(value)
     }
 
     #[doc(hidden)]
@@ -601,24 +773,54 @@ impl Heap {
             Err(self.throw("java.lang.NoSuchMethodError"))
         }
     }
-    /// Attach runtime crate state without replacing a Java object or its identity.
+    /// Attach opaque state. A reachable object with opaque state prevents
+    /// sweeping: there is no safe way to tell what Java values it may hold.
     pub fn set_native<T: Any + Send>(&mut self, receiver: Value, state: T) -> JavaResult<()> {
+        self.attach_native(receiver, state, None)
+    }
+
+    /// Attach state that never contains Java references, even after mutation.
+    pub fn set_native_leaf<T: Any + Send>(&mut self, receiver: Value, state: T) -> JavaResult<()> {
+        self.set_native_traced(receiver, state, |_, _| {})
+    }
+
+    /// Attach state with edges to other Java objects. At a safe point `trace`
+    /// must enumerate all retained Java values without calling back into Java.
+    pub fn set_native_traced<T: Any + Send>(
+        &mut self,
+        receiver: Value,
+        state: T,
+        trace: NativeTrace<T>,
+    ) -> JavaResult<()> {
+        self.attach_native(receiver, state, Some(trace))
+    }
+
+    fn attach_native<T: Any + Send>(
+        &mut self,
+        receiver: Value,
+        state: T,
+        trace: Option<NativeTrace<T>>,
+    ) -> JavaResult<()> {
         let index = self.checked_index(receiver)?;
-        self.native.insert(index, Box::new(state));
+        self.native.insert(index, Box::new(Native { state, trace }));
         Ok(())
     }
 
     /// Look up state created by a mapped constructor or factory.
     pub fn native_mut<T: Any>(&mut self, receiver: Value) -> JavaResult<&mut T> {
         let index = self.checked_index(receiver)?;
-        if !self.native.get(&index).is_some_and(|state| state.is::<T>()) {
+        // Check the type before returning the mutable borrow.
+        if !self
+            .native
+            .get_mut(&index)
+            .is_some_and(|state| state.as_any().is::<T>())
+        {
             return Err(self.throw("java.lang.VerifyError"));
         }
-        // The preceding test checked both the slot and the concrete type.
         Ok(self
             .native
             .get_mut(&index)
-            .and_then(|state| state.downcast_mut())
+            .and_then(|state| state.as_any().downcast_mut())
             .expect("checked native state"))
     }
 
@@ -685,7 +887,7 @@ impl Heap {
 
     pub fn object_class(&mut self, receiver: Value) -> JavaResult {
         let index = self.checked_index(receiver)?;
-        let class = self.slots[index].class.clone();
+        let class = self.live_slot(index).class.clone();
         Ok(self.class_object(&class))
     }
 
@@ -850,7 +1052,7 @@ impl Heap {
 
     pub fn throwable_to_string(&mut self, receiver: Value) -> JavaResult {
         let index = self.checked_index(receiver)?;
-        let class = self.java_class_name(&self.slots[index].class, false);
+        let class = self.java_class_name(&self.live_slot(index).class, false);
         let mut units: Vec<u16> = class.encode_utf16().collect();
         let message = if self.dispatch.is_some() {
             self.invoke_virtual(receiver, "getLocalizedMessage()", &[])?
@@ -948,9 +1150,21 @@ impl Heap {
     }
 
     fn allocate(&mut self, class: String, payload: Payload) -> Value {
-        let id = Reference(self.slots.len());
-        self.slots.push(Slot { class, payload });
-        Value::Ref(id)
+        self.allocations_since_collection = self.allocations_since_collection.saturating_add(1);
+        let slot = Some(Slot { class, payload });
+        if let Some(index) = self.free.pop() {
+            let entry = &mut self.slots[index];
+            entry.generation += 1;
+            entry.slot = slot;
+            Value::Ref(Reference::new(index, entry.generation))
+        } else {
+            let id = Reference::new(self.slots.len(), 0);
+            self.slots.push(Entry {
+                generation: 0,
+                slot,
+            });
+            Value::Ref(id)
+        }
     }
 
     pub fn object(&mut self, class: &str, fields: &[Field<'_>]) -> Value {
@@ -974,7 +1188,7 @@ impl Heap {
     /// immutable, including if it came from the literal pool.
     pub fn initialize_string(&mut self, receiver: Value, units: Vec<u16>) -> JavaResult<()> {
         let index = self.checked_index(receiver)?;
-        let slot = &mut self.slots[index];
+        let slot = self.live_slot_mut(index);
         if slot.class != "java.lang.String" || !matches!(slot.payload, Payload::Object(_)) {
             return Err(self.throw("java.lang.VerifyError"));
         }
@@ -988,7 +1202,7 @@ impl Heap {
         let Payload::Array {
             component,
             elements,
-        } = &self.slots[index].payload
+        } = &self.live_slot(index).payload
         else {
             return Err(self.throw("java.lang.VerifyError"));
         };
@@ -1013,7 +1227,7 @@ impl Heap {
         let Payload::Array {
             component,
             elements,
-        } = &self.slots[index].payload
+        } = &self.live_slot(index).payload
         else {
             return Err(self.throw("java.lang.VerifyError"));
         };
@@ -1070,18 +1284,37 @@ impl Heap {
     }
 
     fn slot(&self, value: Value) -> Option<&Slot> {
-        match value {
-            Value::Ref(Reference(index)) => self.slots.get(index),
-            _ => None,
-        }
+        let Value::Ref(reference) = value else {
+            return None;
+        };
+        let entry = self.slots.get(reference.index())?;
+        (entry.generation == reference.generation()).then_some(())?;
+        entry.slot.as_ref()
+    }
+
+    fn live_index(&self, value: Value) -> Option<usize> {
+        let Value::Ref(reference) = value else {
+            return None;
+        };
+        self.slot(value).map(|_| reference.index())
     }
 
     fn checked_index(&mut self, value: Value) -> JavaResult<usize> {
-        match value {
-            Value::Ref(Reference(index)) if index < self.slots.len() => Ok(index),
-            Value::Null => Err(self.throw("java.lang.NullPointerException")),
-            _ => Err(self.throw("java.lang.VerifyError")),
+        if let Some(index) = self.live_index(value) {
+            Ok(index)
+        } else if value == Value::Null {
+            Err(self.throw("java.lang.NullPointerException"))
+        } else {
+            Err(self.throw("java.lang.VerifyError"))
         }
+    }
+
+    fn live_slot(&self, index: usize) -> &Slot {
+        self.slots[index].slot.as_ref().expect("checked slot")
+    }
+
+    fn live_slot_mut(&mut self, index: usize) -> &mut Slot {
+        self.slots[index].slot.as_mut().expect("checked slot")
     }
 
     pub fn class(&self, value: Value) -> Option<&str> {
@@ -1090,7 +1323,13 @@ impl Heap {
 
     pub fn identity_hash(&self, value: Value) -> i32 {
         match value {
-            Value::Ref(Reference(i)) => (i as i32).wrapping_add(1),
+            Value::Ref(reference) => {
+                assert!(
+                    self.slot(value).is_some(),
+                    "stale Java reference: {reference:?}"
+                );
+                (reference.index() as i32).wrapping_add(1)
+            }
             _ => 0,
         }
     }
@@ -1169,29 +1408,27 @@ impl Heap {
     }
 
     pub fn throw(&mut self, class: &str) -> Thrown {
-        let index = self.slots.len();
-        let value = self.object(class, &[]);
-        self.throwables.insert(index, ThrowableState::default());
-        Thrown(value)
+        Thrown(self.object(class, &[]))
     }
 
     pub fn throw_with_message(&mut self, class: &str, message: &str) -> Thrown {
         let message = self.string(message.encode_utf16().collect());
-        let index = self.slots.len();
-        let value = self.object(class, &[]);
+        let Value::Ref(reference) = self.object(class, &[]) else {
+            unreachable!()
+        };
         self.throwables.insert(
-            index,
+            reference.index(),
             ThrowableState {
                 message,
                 ..ThrowableState::default()
             },
         );
-        Thrown(value)
+        Thrown(Value::Ref(reference))
     }
 
     pub fn get(&mut self, receiver: Value, id: &str) -> JavaResult {
         let index = self.checked_index(receiver)?;
-        if let Payload::Object(fields) = &self.slots[index].payload
+        if let Payload::Object(fields) = &self.live_slot(index).payload
             && let Some(&value) = fields.get(id)
         {
             return Ok(value);
@@ -1201,7 +1438,7 @@ impl Heap {
 
     pub fn put(&mut self, receiver: Value, id: &str, value: Value) -> JavaResult {
         let index = self.checked_index(receiver)?;
-        if let Payload::Object(fields) = &mut self.slots[index].payload
+        if let Payload::Object(fields) = &mut self.live_slot_mut(index).payload
             && let Some(slot) = fields.get_mut(id)
         {
             *slot = value;
@@ -1212,7 +1449,7 @@ impl Heap {
 
     pub fn array_length(&mut self, receiver: Value) -> JavaResult {
         let index = self.checked_index(receiver)?;
-        match &self.slots[index].payload {
+        match &self.live_slot(index).payload {
             Payload::Array { elements, .. } => Ok(Value::Int(elements.len() as i32)),
             _ => Err(self.throw("java.lang.VerifyError")),
         }
@@ -1220,7 +1457,7 @@ impl Heap {
 
     pub fn array_get(&mut self, receiver: Value, offset: i32) -> JavaResult {
         let index = self.checked_index(receiver)?;
-        if let Payload::Array { elements, .. } = &self.slots[index].payload {
+        if let Payload::Array { elements, .. } = &self.live_slot(index).payload {
             if let Some(&value) = elements.get(offset as usize) {
                 return Ok(value);
             }
@@ -1242,7 +1479,7 @@ impl Heap {
         let Payload::Array {
             component,
             elements,
-        } = &self.slots[index].payload
+        } = &self.live_slot(index).payload
         else {
             return Err(self.throw("java.lang.VerifyError"));
         };
@@ -1258,10 +1495,122 @@ impl Heap {
         if !valid {
             return Err(self.throw("java.lang.ArrayStoreException"));
         }
-        if let Payload::Array { elements, .. } = &mut self.slots[index].payload {
+        if let Payload::Array { elements, .. } = &mut self.live_slot_mut(index).payload {
             elements[offset as usize] = value;
         }
         Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod gc_tests {
+    use super::*;
+
+    #[test]
+    fn unrooted_objects_do_not_keep_their_slots() {
+        let mut heap = Heap::default();
+        let garbage = heap.object("example.Garbage", &[]);
+        assert_eq!(heap.collect_at_safe_point([]), Some(1));
+        assert_eq!(heap.class(garbage), None);
+    }
+
+    #[test]
+    fn reusing_a_slot_rejects_the_old_reference_and_clears_side_tables() {
+        let mut heap = Heap::default();
+        let previous = heap
+            .throw_with_message("java.lang.RuntimeException", "old")
+            .0;
+        let Value::Ref(old) = previous else {
+            unreachable!()
+        };
+        assert_eq!(heap.collect_at_safe_point([]), Some(2));
+        let current = heap.throw("java.lang.RuntimeException").0;
+        let Value::Ref(new) = current else {
+            unreachable!()
+        };
+        assert_eq!(old.index(), new.index());
+        assert_ne!(previous, current);
+        assert_eq!(heap.class(previous), None);
+        let error = heap.throwable_message(previous).unwrap_err();
+        assert_eq!(heap.class(error.0), Some("java.lang.VerifyError"));
+        assert_eq!(heap.throwable_message(current), Ok(Value::Null));
+    }
+
+    #[test]
+    fn traces_statics_beans_caches_sessions_and_transitive_edges() {
+        let mut heap = Heap::default();
+        let bean = heap.object("Bean", &[Field::new("retained", "java.lang.Object")]);
+        let session = heap.object("Session", &[]);
+        let model = heap.string(vec![65]);
+        let target = heap.object("Target", &[]);
+        let cache = heap.proxy(target).unwrap();
+        let static_value = heap.object("Static", &[]);
+        let literal = heap.intern(&[66]);
+        let class = heap.class_object("Bean");
+        let boxed = heap.box_primitive(Value::Int(1)).unwrap();
+        let cause = heap.throw("java.lang.RuntimeException").0;
+        let thrown = heap
+            .throw_with_message("java.lang.RuntimeException", "message")
+            .0;
+        let message = heap.throwable_message(thrown).unwrap();
+        heap.add_suppressed(thrown, cause).unwrap();
+        heap.put(bean, "retained", thrown).unwrap();
+        heap.set_native_traced(session, Vec::<Value>::new(), |values, visit| {
+            values.iter().copied().for_each(visit);
+        })
+        .unwrap();
+        heap.native_mut::<Vec<Value>>(session).unwrap().push(model);
+        heap.set_static("static", static_value);
+        let cached = heap.root(cache).unwrap();
+        let bean_hash = heap.identity_hash(bean);
+        assert_eq!(heap.collect_at_safe_point([bean, session]), Some(0));
+        assert_eq!(heap.identity_hash(bean), bean_hash);
+        assert_eq!(heap.proxy_target(cached.value()), target);
+        for retained in [
+            bean,
+            session,
+            model,
+            cache,
+            target,
+            static_value,
+            literal,
+            class,
+            boxed,
+            cause,
+            thrown,
+            message,
+        ] {
+            assert!(heap.class(retained).is_some());
+        }
+        drop(cached);
+        assert_eq!(heap.collect_at_safe_point([bean]), Some(4));
+        for released in [session, model, cache, target] {
+            assert!(heap.class(released).is_none());
+        }
+    }
+
+    #[test]
+    fn unreachable_cycle_through_array_and_native_state_is_collected() {
+        let mut heap = Heap::default();
+        let a = heap.array("java.lang.Object", 1).unwrap();
+        let b = heap.object("Node", &[]);
+        heap.array_put(a, 0, b).unwrap();
+        heap.set_native_traced(b, a, |value, visit| visit(*value))
+            .unwrap();
+        assert_eq!(heap.collect_at_safe_point([a]), Some(0));
+        assert_eq!(heap.collect_at_safe_point([]), Some(2));
+        assert!(heap.native.is_empty());
+    }
+
+    #[test]
+    fn reachable_opaque_state_prevents_sweeping() {
+        let mut heap = Heap::default();
+        let owner = heap.object("Opaque", &[]);
+        let hidden = heap.object("Hidden", &[]);
+        heap.set_native(owner, hidden).unwrap();
+        assert_eq!(heap.collect_at_safe_point([owner]), None);
+        assert_eq!(heap.class(hidden), Some("Hidden"));
+        assert_eq!(heap.collect_at_safe_point([]), Some(2));
     }
 }
 

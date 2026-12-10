@@ -23,7 +23,15 @@ The compiler consumes javac-attributed source HIR. The goal is to compile unchan
 
 ## Lowering boundaries
 
-Generated functions link by the owner/name/descriptor selected by javac. Java evaluations that can throw stay sequenced and propagate through an explicit Rust `Result`; exception sites are not elided for convenience. The Rust runtime owns heap state (there are no heap borrows across Java calls). Early implementations may keep slots until application teardown only where unbounded retention is not exposed as support for memory-sensitive workloads. No FFI or unsafe code is required for this representation.
+Generated functions link by the owner/name/descriptor selected by javac. Java evaluations that can throw stay sequenced and propagate through an explicit Rust `Result`; exception sites are not elided for convenience. The Rust runtime owns heap state (there are no heap borrows across Java calls). No FFI or unsafe code is required for this representation.
+
+### Heap collection
+
+The heap supports non-moving mark/sweep at an explicit host safe point. Live references keep their slot and generation; the free list only reuses empty slots, with a new generation. A stale handle cannot access a replacement object. Slots retire rather than wrap a generation.
+
+The runtime roots statics, literal/class pools, boxed caches, standard output, and a pending application launch. A host adds any references it retains outside the heap, either as explicit roots at the safe point or with `Heap::root` for a Rust-owned handle. The collector follows object fields, arrays, throwable state, proxy targets and traced native state. An adapter attaching mutable Rust state to a Java object must enumerate its current Java edges with `set_native_traced`, or use `set_native_leaf` if it contains none. Reachable legacy opaque state cancels the sweep entirely; it is not safe to guess which references it contains.
+
+Collection does not run during allocation or inside generated Java calls. A host must wait until all Java frames and request-scoped Rust borrowers are gone. Standalone executions without a host safe point retain their heap until teardown.
 
 App symbols come from source declarations. External types, methods, fields, and annotations go through the [mapping registry](mapping-registry.md). Generated `SpelObject` views resolve the property to a public Java getter or record accessor and dispatch it on the live object in its originating heap. The generated `spel` Cargo feature is enabled by default. Runtime consumers can inspect `ANNOTATIONS` for declared `RUNTIME` annotations; `CLASS` entries are build metadata, and `SOURCE` annotations are not emitted. Metadata uses attributed target IDs and preserves scalar, class, enum, array and nested values. Annotation defaults declared in source are included; bindings for external annotation types supply their library-version defaults. Dropping a behavior-changing annotation is not a valid lowering. Resources remain byte-for-byte unchanged.
 
