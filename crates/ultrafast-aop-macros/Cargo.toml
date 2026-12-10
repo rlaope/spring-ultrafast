@@ -21,3 +21,4 @@ proc-macro-crate = "3"
 quote = "1"
 rustversion = "1"
 syn = { version = "2", features = ["full", "extra-traits", "visit"] }
+ultrafast-pointcut = { version = "0.0.1", path = "pointcut" }

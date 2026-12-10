@@ -6,7 +6,8 @@ resolver = "3"
 # pattern below is anchored on a file this commit already ships. Cargo skips plain files
 # that a member glob matches, so the anchor keeps the glob non-empty and is never a member.
 members = [
-    "crates/*",                # the 22 library crates
+    "crates/*",                # library crates
+    "crates/ultrafast-aop-macros/pointcut",
     "examples/*",              # anchor: examples/.gitkeep
     "apps/*",                  # anchor: apps/.gitkeep (apps/petclinic)
     "[Rx][Et]*",               # xtask            (anchor: README.md)

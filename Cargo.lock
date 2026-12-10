@@ -3595,6 +3595,7 @@ dependencies = [
  "regex",
  "tokio",
  "ultrafast-aop-macros",
+ "ultrafast-pointcut",
 ]
 
 [[package]]
@@ -3606,6 +3607,7 @@ dependencies = [
  "quote",
  "rustversion",
  "syn 2.0.119",
+ "ultrafast-pointcut",
 ]
 
 [[package]]
@@ -3919,6 +3921,10 @@ dependencies = [
  "ultrafast-oxm",
  "ultrafast-web",
 ]
+
+[[package]]
+name = "ultrafast-pointcut"
+version = "0.0.1"
 
 [[package]]
 name = "ultrafast-r2dbc"

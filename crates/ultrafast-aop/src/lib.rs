@@ -38,12 +38,11 @@
 //! - `this(T)` and `target(T)` both mean the declaring type; `args(..)` matches declared
 //!   parameter types at compile time (no runtime type checks, no argument binding).
 
-pub mod pointcut;
-
 use std::future::Future;
 
 pub use pointcut::{MethodSignature, Pointcut, PointcutError};
 pub use ultrafast_aop_macros::{advised, aspect, tag};
+pub use ultrafast_pointcut as pointcut;
 
 /// Spring/AspectJ: the static part of a join point (`JoinPoint.StaticPart`). One `static`
 /// per advised method; advice receives `&JoinPoint`.

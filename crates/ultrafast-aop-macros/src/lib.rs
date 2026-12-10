@@ -15,11 +15,7 @@ use syn::{
     LitStr, Meta, ReturnType, Signature, Type, Visibility,
 };
 
-#[allow(dead_code)]
-#[path = "../../ultrafast-aop/src/pointcut.rs"]
-mod pointcut;
-
-use pointcut::{MethodSignature, Pointcut, normalize_type};
+use ultrafast_pointcut::{MethodSignature, Pointcut, normalize_type};
 
 const ADVICE: &[&str] = &[
     "around",

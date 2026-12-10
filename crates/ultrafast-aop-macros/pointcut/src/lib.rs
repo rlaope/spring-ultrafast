@@ -1,6 +1,5 @@
-//! The pointcut language (a Rust-flavoured subset of AspectJ's), shared by the
-//! runtime crate (`ultrafast-aop`, which owns this file) and the compile-time weaver
-//! (`ultrafast-aop-macros`, which includes it with `#[path]`).
+//! The pointcut language (a Rust-flavoured subset of AspectJ's), shared by
+//! `ultrafast-aop` and the compile-time weaver in `ultrafast-aop-macros`.
 //!
 //! Supported designators:
 //! - `execution([pub] RET DECLARING.NAME(PARAMS))`: RET is `*`, `void`/`()` or a type;

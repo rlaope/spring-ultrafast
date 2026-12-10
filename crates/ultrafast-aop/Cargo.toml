@@ -13,7 +13,8 @@ categories = ["development-tools"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-aop-macros = { path = "../ultrafast-aop-macros" }
+ultrafast-aop-macros = { version = "0.0.1", path = "../ultrafast-aop-macros" }
+ultrafast-pointcut = { version = "0.0.1", path = "../ultrafast-aop-macros/pointcut" }
 regex = "1"
 
 [dev-dependencies]
