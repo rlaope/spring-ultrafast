@@ -13,8 +13,8 @@ categories = ["development-tools"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-core = { path = "../ultrafast-core" }
-ultrafast-beans = { path = "../ultrafast-beans" }
+ultrafast-core = { version = "0.0.1", path = "../ultrafast-core" }
+ultrafast-beans = { version = "0.0.1", path = "../ultrafast-beans" }
 inventory = "0.3"
 log = "0.4"
 parking_lot = "0.12"

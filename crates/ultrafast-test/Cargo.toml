@@ -23,9 +23,9 @@ serde_json = "1"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "sync"] }
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-tx = { path = "../ultrafast-tx" }
-ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-tx = { version = "0.0.1", path = "../ultrafast-tx" }
+ultrafast-webmvc = { version = "0.0.1", path = "../ultrafast-webmvc" }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

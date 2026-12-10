@@ -13,10 +13,10 @@ categories = ["network-programming"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-macros = { path = "../ultrafast-macros" }
-ultrafast-messaging = { path = "../ultrafast-messaging" }
-ultrafast-jms-macros = { path = "../ultrafast-jms-macros" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-macros = { version = "0.0.1", path = "../ultrafast-macros" }
+ultrafast-messaging = { version = "0.0.1", path = "../ultrafast-messaging" }
+ultrafast-jms-macros = { version = "0.0.1", path = "../ultrafast-jms-macros" }
 async-trait = "0.1"
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }

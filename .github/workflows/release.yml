@@ -97,7 +97,7 @@ jobs:
       - name: Verify Rust package contents in dependency order
         shell: bash
         env:
-          ULTRAFAST_RELEASE_REGISTRY: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
         run: |
           # Cargo uses a local overlay for crates selected in this invocation.
           # Its dry-run still compiles the packaged crate contents before any upload.
@@ -106,12 +106,13 @@ jobs:
             echo 'Release contains an already-published crates.io version' >&2
             exit 1
           fi
-      - name: Require all mapped runtime crates in the release set
+      - name: Check the packaged CLI mapping tree and its release dependencies
         run: |
           cargo metadata --locked --no-deps --format-version 1 > "$RUNNER_TEMP/release-metadata.json"
           python3 - "$RUNNER_TEMP/release-metadata.json" <<'PY'
           import json
           import sys
+          import tarfile
           import tomllib
           from pathlib import Path
 
@@ -129,17 +130,27 @@ jobs:
 
           metadata = json.loads(Path(sys.argv[1]).read_text())
           release_names = {p['name'] for p in metadata['packages'] if p['publish'] != []}
-          mapped = set()
-          for path in Path('mappings').rglob('*.toml'):
-              mapped.update(packages(tomllib.loads(path.read_text())))
+          cli = next(p for p in metadata['packages'] if p['name'] == 'ultrafast-cli')
+          stem = f"{cli['name']}-{cli['version']}"
+          mapping_root = Path('mappings')
+          expected = {f'{stem}/registry/{p.relative_to(mapping_root).as_posix()}': p.read_bytes()
+                      for p in mapping_root.rglob('*.toml')}
+          archive = Path(metadata['target_directory']) / 'package' / 'tmp-registry' / f'{stem}.crate'
+          with tarfile.open(archive) as package:
+              bundled = {m.name: package.extractfile(m).read() for m in package.getmembers()
+                         if m.isfile() and m.name.startswith(f'{stem}/registry/')}
+          if not expected or bundled != expected:
+              raise SystemExit('The CLI archive must contain the exact shipped mapping TOMLs')
+          mapped = {name for data in bundled.values() for name in packages(tomllib.loads(data.decode()))}
           if missing := mapped - release_names:
               raise SystemExit('Mapped runtime crates missing from release workspace: ' + ', '.join(sorted(missing)))
+          print(f'Checked {len(bundled)} packaged mappings and {len(mapped)} mapped runtime packages')
           PY
       - name: Publish the Rust workspace
         if: github.event_name == 'push'
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-          ULTRAFAST_RELEASE_REGISTRY: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
         run: cargo publish --workspace --registry crates-io
       - name: Configure Maven Central and GPG signing
         if: github.event_name == 'push'

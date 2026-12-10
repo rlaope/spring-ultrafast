@@ -13,8 +13,8 @@ categories = ["database"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-tx-macros = { path = "../ultrafast-tx-macros" }
-ultrafast-context = { path = "../ultrafast-context" }
+ultrafast-tx-macros = { version = "0.0.1", path = "../ultrafast-tx-macros" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 inventory = "0.3"
 thiserror = "2"

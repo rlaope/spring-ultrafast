@@ -8,6 +8,7 @@ resolver = "3"
 members = [
     "crates/*",                # library crates
     "crates/ultrafast-aop-macros/pointcut",
+    "crates/*/java-adapters",  # runtime hosts loaded by translated Java applications
     "examples/*",              # anchor: examples/.gitkeep
     "apps/*",                  # anchor: apps/.gitkeep (apps/petclinic)
     "[Rx][Et]*",               # xtask            (anchor: README.md)

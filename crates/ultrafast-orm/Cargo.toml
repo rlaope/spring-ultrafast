@@ -13,9 +13,9 @@ categories = ["database"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-jdbc = { path = "../ultrafast-jdbc" }
-ultrafast-orm-macros = { path = "../ultrafast-orm-macros" }
-ultrafast-tx = { path = "../ultrafast-tx" }
+ultrafast-jdbc = { version = "0.0.1", path = "../ultrafast-jdbc" }
+ultrafast-orm-macros = { version = "0.0.1", path = "../ultrafast-orm-macros" }
+ultrafast-tx = { version = "0.0.1", path = "../ultrafast-tx" }
 
 [dev-dependencies]
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }

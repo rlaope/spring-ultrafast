@@ -1,28 +1,31 @@
-[workspace]
-
 [package]
 name = "ultrafast-boot-host"
-version = "0.0.1"
-edition = "2024"
-rust-version = "1.88"
-license = "Apache-2.0"
-publish = false
+description = "Java Spring Boot application host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../../README.md"
+keywords = ["spring", "java", "runtime"]
+include = ["/src/**"]
 
 [dependencies]
 idna = "1"
 regex = "1"
 ultrafast-jackson = { path = "../../ultrafast-jackson", version = "0.0.1" }
-ultrafast-mvc-host = { path = "../../ultrafast-webmvc/java-adapters" }
-ultrafast-oxm-host = { path = "../../ultrafast-oxm/java-adapters" }
+ultrafast-mvc-host = { version = "0.0.1", path = "../../ultrafast-webmvc/java-adapters" }
+ultrafast-oxm-host = { version = "0.0.1", path = "../../ultrafast-oxm/java-adapters" }
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
-ultrafast-actuator = { path = "../../ultrafast-actuator" }
-ultrafast-data-host = { path = "../../ultrafast-data-jpa/java-adapters" }
+ultrafast-actuator = { version = "0.0.1", path = "../../ultrafast-actuator" }
+ultrafast-data-host = { version = "0.0.1", path = "../../ultrafast-data-jpa/java-adapters" }
 uuid = { version = "1", default-features = false, features = ["v4"] }
-ultrafast-boot = { path = "..", default-features = false, features = ["jdbc", "webmvc", "cache"] }
-ultrafast-context = { path = "../../ultrafast-context" }
-ultrafast-context-support = { path = "../../ultrafast-context-support" }
-ultrafast-jdk = { path = "../../ultrafast-jdk", features = ["jdk-hash-data"] }
-ultrafast-spring-adapters = { path = "../../ultrafast-context-support/java-adapters" }
-ultrafast-security-host = { path = "../../ultrafast-security/java-adapters", features = ["dsl"] }
-ultrafast-thymeleaf = { path = "../../ultrafast-thymeleaf" }
-ultrafast-translate = { path = "../../ultrafast-translate" }
+ultrafast-boot = { version = "0.0.1", path = "..", default-features = false, features = ["jdbc", "webmvc", "cache"] }
+ultrafast-context = { version = "0.0.1", path = "../../ultrafast-context" }
+ultrafast-context-support = { version = "0.0.1", path = "../../ultrafast-context-support" }
+ultrafast-jdk = { version = "0.0.1", path = "../../ultrafast-jdk", features = ["jdk-hash-data"] }
+ultrafast-spring-adapters = { version = "0.0.1", path = "../../ultrafast-context-support/java-adapters" }
+ultrafast-security-host = { version = "0.0.1", path = "../../ultrafast-security/java-adapters", features = ["dsl"] }
+ultrafast-thymeleaf = { version = "0.0.1", path = "../../ultrafast-thymeleaf" }
+ultrafast-translate = { version = "0.0.1", path = "../../ultrafast-translate" }

@@ -20,17 +20,18 @@ fn collect(root: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
 fn main() -> io::Result<()> {
     let manifest =
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest directory"));
-    let checkout = manifest.join("../../mappings");
-    // A source distribution can stage the same mapping tree under registry/.
-    let root = if checkout.is_dir() {
-        checkout
+    let bundled = manifest.join("registry");
+    // Cargo turns the checkout's symlink into a real directory in the archive.
+    let packaged = fs::symlink_metadata(&bundled).is_ok_and(|metadata| metadata.is_dir());
+    let root = if packaged {
+        bundled
     } else {
-        manifest.join("registry")
+        manifest.join("../../mappings")
     };
     let root = root.canonicalize()?;
     println!("cargo:rerun-if-changed={}", root.display());
     println!("cargo:rerun-if-env-changed=ULTRAFAST_RELEASE_REGISTRY");
-    let release = match env::var("ULTRAFAST_RELEASE_REGISTRY").as_deref() {
+    let release_override = match env::var("ULTRAFAST_RELEASE_REGISTRY").as_deref() {
         Err(env::VarError::NotPresent) | Ok("0") => false,
         Ok("1") => true,
         _ => {
@@ -45,6 +46,7 @@ fn main() -> io::Result<()> {
     if files.is_empty() {
         return Err(io::Error::other("the shipped Java mapping tree is empty"));
     }
+    let release = packaged || release_override;
     let mut output =
         format!("const RELEASE: bool = {release};\nconst SHIPPED: &[(&str, &str)] = &[\n");
     for path in files {

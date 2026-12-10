@@ -13,12 +13,12 @@ categories = ["web-programming::websocket"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-macros = { path = "../ultrafast-macros" }
-ultrafast-messaging = { path = "../ultrafast-messaging" }
-ultrafast-messaging-macros = { path = "../ultrafast-messaging-macros" }
-ultrafast-web = { path = "../ultrafast-web" }
-ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-macros = { version = "0.0.1", path = "../ultrafast-macros" }
+ultrafast-messaging = { version = "0.0.1", path = "../ultrafast-messaging" }
+ultrafast-messaging-macros = { version = "0.0.1", path = "../ultrafast-messaging-macros" }
+ultrafast-web = { version = "0.0.1", path = "../ultrafast-web" }
+ultrafast-webmvc = { version = "0.0.1", path = "../ultrafast-webmvc" }
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
 http = "1"

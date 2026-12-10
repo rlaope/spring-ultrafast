@@ -13,8 +13,8 @@ categories = ["development-tools"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-aop = { path = "../ultrafast-aop" }
-ultrafast-tx = { path = "../ultrafast-tx" }
+ultrafast-aop = { version = "0.0.1", path = "../ultrafast-aop" }
+ultrafast-tx = { version = "0.0.1", path = "../ultrafast-tx" }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time"] }

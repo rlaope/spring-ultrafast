@@ -16,8 +16,8 @@ readme = "../../README.md"
 db-integration = []
 
 [dependencies]
-ultrafast-tx = { path = "../ultrafast-tx" }
-ultrafast-jdbc = { path = "../ultrafast-jdbc" }
+ultrafast-tx = { version = "0.0.1", path = "../ultrafast-tx" }
+ultrafast-jdbc = { version = "0.0.1", path = "../ultrafast-jdbc" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "mysql", "chrono", "json"] }
 tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }

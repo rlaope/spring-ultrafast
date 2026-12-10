@@ -1,12 +1,15 @@
-[workspace]
-
 [package]
 name = "ultrafast-security-host"
-version = "0.0.1"
-edition = "2024"
-rust-version = "1.88"
-license = "Apache-2.0"
-publish = false
+description = "Java Spring Security runtime host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../../README.md"
+keywords = ["spring", "java", "runtime"]
+include = ["/src/**"]
 
 [features]
 dsl = ["dep:ultrafast-web", "dep:ultrafast-security"]
@@ -16,6 +19,6 @@ base64 = "0.22"
 bcrypt = "0.18"
 blowfish = { version = "0.9", features = ["bcrypt"] }
 subtle = { version = "2.6", default-features = false }
-ultrafast-translate = { path = "../../ultrafast-translate" }
-ultrafast-web = { path = "../../ultrafast-web", optional = true }
-ultrafast-security = { path = "..", optional = true }
+ultrafast-translate = { version = "0.0.1", path = "../../ultrafast-translate" }
+ultrafast-web = { version = "0.0.1", path = "../../ultrafast-web", optional = true }
+ultrafast-security = { version = "0.0.1", path = "..", optional = true }

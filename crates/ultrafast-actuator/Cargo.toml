@@ -21,11 +21,11 @@ opentelemetry = { version = "0.31", default-features = false, features = ["trace
 rustix = { version = "1", features = ["fs"] }
 serde_json = "1"
 tokio = { version = "1", features = ["net", "rt", "time"] }
-ultrafast-boot = { path = "../ultrafast-boot", features = ["webmvc"] }
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-context-support = { path = "../ultrafast-context-support" }
-ultrafast-jdbc = { path = "../ultrafast-jdbc" }
-ultrafast-webmvc = { path = "../ultrafast-webmvc" }
+ultrafast-boot = { version = "0.0.1", path = "../ultrafast-boot", features = ["webmvc"] }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-context-support = { version = "0.0.1", path = "../ultrafast-context-support" }
+ultrafast-jdbc = { version = "0.0.1", path = "../ultrafast-jdbc" }
+ultrafast-webmvc = { version = "0.0.1", path = "../ultrafast-webmvc" }
 
 [dev-dependencies]
 petclinic = { path = "../../apps/petclinic" }

@@ -13,7 +13,7 @@ categories = ["database"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-orm = { path = "../ultrafast-orm" }
+ultrafast-orm = { version = "0.0.1", path = "../ultrafast-orm" }
 
 [dev-dependencies]
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres"] }

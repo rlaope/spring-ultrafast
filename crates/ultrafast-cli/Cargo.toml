@@ -10,6 +10,8 @@ authors.workspace = true
 keywords = ["spring", "spring-boot", "java", "compiler"]
 categories = ["command-line-utilities"]
 readme = "../../README.md"
+# Cargo follows registry/ into the canonical mapping tree and packages only its TOML files.
+include = ["/build.rs", "/src/**", "/templates/**", "/registry/**/*.toml"]
 
 [[bin]]
 name = "ultrafast"
@@ -22,8 +24,8 @@ serde_json = "1"
 thiserror = "2"
 tree-sitter = "0.25.10"
 tree-sitter-java = "0.23.5"
-ultrafast-javac = { path = "../ultrafast-javac" }
-ultrafast-translate = { path = "../ultrafast-translate" }
+ultrafast-javac = { version = "0.0.1", path = "../ultrafast-javac" }
+ultrafast-translate = { version = "0.0.1", path = "../ultrafast-translate" }
 
 [dev-dependencies]
 tempfile = "3"

@@ -1,18 +1,21 @@
-[workspace]
-
 [package]
 name = "ultrafast-data-host"
-version = "0.0.1"
-edition = "2024"
-rust-version = "1.88"
-license = "Apache-2.0"
-publish = false
+description = "Java Spring Data JPA runtime host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../../README.md"
+keywords = ["spring", "java", "runtime"]
+include = ["/src/**"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false }
 sqlx = { version = "0.8", default-features = false, features = ["postgres", "sqlite", "runtime-tokio"] }
 tokio = { version = "1", default-features = false, features = ["rt"] }
-ultrafast-data-jpa = { path = ".." }
-ultrafast-orm = { path = "../../ultrafast-orm" }
-ultrafast-jdk = { path = "../../ultrafast-jdk", features = ["jdk-hash-data"] }
-ultrafast-translate = { path = "../../ultrafast-translate" }
+ultrafast-data-jpa = { version = "0.0.1", path = ".." }
+ultrafast-orm = { version = "0.0.1", path = "../../ultrafast-orm" }
+ultrafast-jdk = { version = "0.0.1", path = "../../ultrafast-jdk", features = ["jdk-hash-data"] }
+ultrafast-translate = { version = "0.0.1", path = "../../ultrafast-translate" }

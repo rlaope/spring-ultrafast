@@ -3665,6 +3665,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-boot-host"
+version = "0.0.1"
+dependencies = [
+ "idna",
+ "regex",
+ "tokio",
+ "ultrafast-actuator",
+ "ultrafast-boot",
+ "ultrafast-context",
+ "ultrafast-context-support",
+ "ultrafast-data-host",
+ "ultrafast-jackson",
+ "ultrafast-jdk",
+ "ultrafast-mvc-host",
+ "ultrafast-oxm-host",
+ "ultrafast-security-host",
+ "ultrafast-spring-adapters",
+ "ultrafast-thymeleaf",
+ "ultrafast-translate",
+ "uuid",
+]
+
+[[package]]
 name = "ultrafast-boot-macros"
 version = "0.0.1"
 dependencies = [
@@ -3742,6 +3765,19 @@ dependencies = [
 [[package]]
 name = "ultrafast-core-test"
 version = "0.0.1"
+
+[[package]]
+name = "ultrafast-data-host"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "sqlx",
+ "tokio",
+ "ultrafast-data-jpa",
+ "ultrafast-jdk",
+ "ultrafast-orm",
+ "ultrafast-translate",
+]
 
 [[package]]
 name = "ultrafast-data-jpa"
@@ -3846,6 +3882,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-lib-adapters"
+version = "0.0.1"
+dependencies = [
+ "quick-xml",
+ "serde",
+ "ultrafast-translate",
+]
+
+[[package]]
 name = "ultrafast-macros"
 version = "0.0.1"
 dependencies = [
@@ -3889,6 +3934,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-mvc-host"
+version = "0.0.1"
+dependencies = [
+ "ultrafast-translate",
+ "ultrafast-webmvc",
+]
+
+[[package]]
 name = "ultrafast-orm"
 version = "0.0.1"
 dependencies = [
@@ -3897,6 +3950,13 @@ dependencies = [
  "ultrafast-jdbc",
  "ultrafast-orm-macros",
  "ultrafast-tx",
+]
+
+[[package]]
+name = "ultrafast-orm-host"
+version = "0.0.1"
+dependencies = [
+ "ultrafast-translate",
 ]
 
 [[package]]
@@ -3920,6 +3980,13 @@ dependencies = [
  "thiserror",
  "ultrafast-oxm",
  "ultrafast-web",
+]
+
+[[package]]
+name = "ultrafast-oxm-host"
+version = "0.0.1"
+dependencies = [
+ "ultrafast-translate",
 ]
 
 [[package]]
@@ -3964,6 +4031,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ultrafast-security-host"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "bcrypt",
+ "blowfish",
+ "subtle",
+ "ultrafast-security",
+ "ultrafast-translate",
+ "ultrafast-web",
+]
+
+[[package]]
 name = "ultrafast-security-macros"
 version = "0.0.1"
 dependencies = [
@@ -3971,6 +4051,15 @@ dependencies = [
  "quote",
  "syn 2.0.119",
  "ultrafast-expression",
+]
+
+[[package]]
+name = "ultrafast-spring-adapters"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "ultrafast-jdk",
+ "ultrafast-translate",
 ]
 
 [[package]]

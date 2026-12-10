@@ -13,7 +13,7 @@ categories = ["development-tools"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-core = { path = "../ultrafast-core" }
+ultrafast-core = { version = "0.0.1", path = "../ultrafast-core" }
 parking_lot = "0.12"
 thiserror = "2"
 log = "0.4"

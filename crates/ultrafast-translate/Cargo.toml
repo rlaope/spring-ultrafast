@@ -13,7 +13,7 @@ readme = "../../README.md"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 toml = { version = "0.8", default-features = false, features = ["parse"] }
-ultrafast-javac = { path = "../ultrafast-javac" }
+ultrafast-javac = { version = "0.0.1", path = "../ultrafast-javac" }
 
 [dev-dependencies]
 tempfile = "3"

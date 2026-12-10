@@ -13,10 +13,10 @@ categories = ["web-programming"]
 readme = "../../README.md"
 
 [dependencies]
-ultrafast-web = { path = "../ultrafast-web" }
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-macros = { path = "../ultrafast-macros" }
-ultrafast-webflux-macros = { path = "../ultrafast-webflux-macros" }
+ultrafast-web = { version = "0.0.1", path = "../ultrafast-web" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-macros = { version = "0.0.1", path = "../ultrafast-macros" }
+ultrafast-webflux-macros = { version = "0.0.1", path = "../ultrafast-webflux-macros" }
 base64 = "0.22"
 bytes = "1"
 erased-serde = "0.4"

@@ -16,7 +16,7 @@ readme = "../../README.md"
 quick-xml = { version = "0.42", features = ["serialize"] }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
-ultrafast-web = { path = "../ultrafast-web", optional = true }
+ultrafast-web = { version = "0.0.1", path = "../ultrafast-web", optional = true }
 erased-serde = { version = "0.4", optional = true }
 
 [features]

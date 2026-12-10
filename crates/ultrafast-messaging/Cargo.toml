@@ -12,11 +12,11 @@ keywords = ["spring", "messaging", "stomp"]
 categories = ["network-programming"]
 
 [dependencies]
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-macros = { path = "../ultrafast-macros" }
-ultrafast-expression = { path = "../ultrafast-expression", default-features = false }
-ultrafast-web = { path = "../ultrafast-web" }
-ultrafast-messaging-macros = { path = "../ultrafast-messaging-macros" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-macros = { version = "0.0.1", path = "../ultrafast-macros" }
+ultrafast-expression = { version = "0.0.1", path = "../ultrafast-expression", default-features = false }
+ultrafast-web = { version = "0.0.1", path = "../ultrafast-web" }
+ultrafast-messaging-macros = { version = "0.0.1", path = "../ultrafast-messaging-macros" }
 bytes = "1"
 erased-serde = "0.4"
 indexmap = "2"

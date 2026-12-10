@@ -18,13 +18,14 @@ keeps your application on the JVM and is not the native drop-in compiler.
 
 ## Dry-run without credentials
 
-Use a clean checkout, Cargo 1.100.1 or newer (workspace publishing), JDK 26,
-Gradle 9.9.1, and `actionlint`. The `Release packages` workflow may also be run
-manually without tags or secrets: that path only builds and stages packages.
+Use a clean checkout, Cargo 1.100.1 or newer (workspace publishing), JDK 26
+(set `JAVA_HOME` to that JDK), Gradle 9.9.1, and `actionlint`. The
+`Release packages` workflow may also be run manually without tags or secrets:
+that path only builds and stages packages.
 
 ```sh
-export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=3
-ULTRAFAST_RELEASE_REGISTRY=1 cargo publish --workspace --registry crates-io --dry-run
+export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=3 CARGO_PROFILE_DEV_DEBUG=0
+cargo publish --workspace --dry-run
 
 actionlint .github/workflows/release.yml
 ```
@@ -34,7 +35,39 @@ packages are selected in one invocation. Running single-package dry-runs in that
 order diagnoses individual failures, but does not put the verified dependencies
 on crates.io. Do not use `--no-verify` to bypass a failing package build. Treat an
 occupied crate name or immutable version as a release blocker even if the dry-run
-only warns.
+only warns. On a version bump, update the workspace version and the version
+requirements on its publishable path dependencies together. Checkout-only dev
+paths intentionally have no version when their test graph cannot be published
+(for example, tests of a proc macro that use the runtime that reexports it).
+
+The CLI archive contains the shipped mapping registry. A packaged CLI uses
+versioned runtime crates (including the eight Java adapter hosts); a CLI built
+from a checkout uses workspace paths. No release-mode environment variable is
+required when installing from crates.io. The release workflow compares the
+mapping TOMLs inside the archive to `mappings/` and checks that every mapped
+runtime package is included in the release workspace.
+
+Before publishing, build and exercise the CLI from the verified `.crate`
+archives instead of the checkout. The helper requires Python 3.12 or newer.
+Its Cargo patch configuration resolves first-release versions to extracted
+archives, while third-party crates still resolve through crates.io. The Maven
+plugin and differential harness are run from the checkout, but use that CLI
+binary and that Cargo configuration for the native build:
+
+```sh
+proof=$(mktemp -d)
+python3 crates/ultrafast-cli/tests/prepare_packaged_cli.py \
+  --packages target/package/tmp-registry --out "$proof/cli" --target-dir target
+CARGO="$proof/cli/cargo-from-packages" ULTRAFAST="$proof/cli/ultrafast" \
+  difftest/petclinic/run.sh --dropin
+```
+
+Require all 92 PetClinic comparisons to match. Also run
+`difftest/realworld/run.sh --dropin` with the checkout CLI (no package wrapper)
+and require all 31 Newman cases and 78 extra cases to match. See the
+[PetClinic](../difftest/petclinic/) and [RealWorld](../difftest/realworld/)
+harness directories for prerequisites. The archive proof is not an upload;
+after publication, repeat the consumer smoke tests against the actual registry.
 
 For signed Maven packaging, use a temporary file repository and an isolated
 throwaway GPG key. If checking artifact assembly only, omit the key generation
@@ -79,12 +112,11 @@ temporary directory (including the throwaway key).
 - `ultrafast` on crates.io is an unrelated project; `ultrafast@0.0.1` is already
   taken. Choose an available package name or obtain ownership and a fresh version
   before publishing the facade. Do not point installers at that other crate.
-- Many Rust manifests still have unversioned non-dev path dependencies. The
-  `ultrafast-aop-macros` tarball cannot compile without the sibling `pointcut.rs`.
-- The installed CLI needs its mappings bundled in the published crate, needs to
-  select registry runtime dependencies without a checkout, and needs every
-  mapped runtime adapter available in the same release. Test registry installs
-  independently of the local path-based drop-in harnesses before advertising them.
+- The first workspace upload exceeds the default [crates.io publishing limits](https://crates.io/docs/rate-limits),
+  which allow a burst of five new crates and one additional new crate every ten
+  minutes. Before using the single tag workflow, the owner must coordinate an
+  increased limit with crates.io. A verifying dry-run does not exercise the
+  server's upload limits.
 - Pick a non-snapshot starter version and verify its final signed release bundle
   on the target Linux runner. Local macOS staging is not that gate.
 

@@ -47,29 +47,29 @@ starter-security = ["starter-webmvc", "dep:ultrafast-security"]
 starter-actuator = ["boot", "dep:ultrafast-actuator"]
 
 [dependencies]
-ultrafast-boot = { path = "../ultrafast-boot", optional = true, default-features = false }
-ultrafast-data-jpa = { path = "../ultrafast-data-jpa", optional = true }
-ultrafast-thymeleaf = { path = "../ultrafast-thymeleaf", optional = true }
-ultrafast-security = { path = "../ultrafast-security", optional = true }
-ultrafast-actuator = { path = "../ultrafast-actuator", optional = true }
-ultrafast-macros = { path = "../ultrafast-macros" }
-ultrafast-core = { path = "../ultrafast-core", optional = true }
-ultrafast-beans = { path = "../ultrafast-beans", optional = true }
-ultrafast-context = { path = "../ultrafast-context", optional = true }
-ultrafast-context-support = { path = "../ultrafast-context-support", optional = true }
-ultrafast-aop = { path = "../ultrafast-aop", optional = true }
-ultrafast-aspects = { path = "../ultrafast-aspects", optional = true }
-ultrafast-expression = { path = "../ultrafast-expression", optional = true }
-ultrafast-tx = { path = "../ultrafast-tx", optional = true }
-ultrafast-jdbc = { path = "../ultrafast-jdbc", optional = true }
-ultrafast-r2dbc = { path = "../ultrafast-r2dbc", optional = true }
-ultrafast-orm = { path = "../ultrafast-orm", optional = true }
-ultrafast-oxm = { path = "../ultrafast-oxm", optional = true }
-ultrafast-jms = { path = "../ultrafast-jms", optional = true }
-ultrafast-messaging = { path = "../ultrafast-messaging", optional = true }
-ultrafast-web = { path = "../ultrafast-web", optional = true }
-ultrafast-webmvc = { path = "../ultrafast-webmvc", optional = true }
-ultrafast-webflux = { path = "../ultrafast-webflux", optional = true }
-ultrafast-websocket = { path = "../ultrafast-websocket", optional = true }
-ultrafast-test = { path = "../ultrafast-test", optional = true }
-ultrafast-core-test = { path = "../ultrafast-core-test", optional = true }
+ultrafast-boot = { version = "0.0.1", path = "../ultrafast-boot", optional = true, default-features = false }
+ultrafast-data-jpa = { version = "0.0.1", path = "../ultrafast-data-jpa", optional = true }
+ultrafast-thymeleaf = { version = "0.0.1", path = "../ultrafast-thymeleaf", optional = true }
+ultrafast-security = { version = "0.0.1", path = "../ultrafast-security", optional = true }
+ultrafast-actuator = { version = "0.0.1", path = "../ultrafast-actuator", optional = true }
+ultrafast-macros = { version = "0.0.1", path = "../ultrafast-macros" }
+ultrafast-core = { version = "0.0.1", path = "../ultrafast-core", optional = true }
+ultrafast-beans = { version = "0.0.1", path = "../ultrafast-beans", optional = true }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context", optional = true }
+ultrafast-context-support = { version = "0.0.1", path = "../ultrafast-context-support", optional = true }
+ultrafast-aop = { version = "0.0.1", path = "../ultrafast-aop", optional = true }
+ultrafast-aspects = { version = "0.0.1", path = "../ultrafast-aspects", optional = true }
+ultrafast-expression = { version = "0.0.1", path = "../ultrafast-expression", optional = true }
+ultrafast-tx = { version = "0.0.1", path = "../ultrafast-tx", optional = true }
+ultrafast-jdbc = { version = "0.0.1", path = "../ultrafast-jdbc", optional = true }
+ultrafast-r2dbc = { version = "0.0.1", path = "../ultrafast-r2dbc", optional = true }
+ultrafast-orm = { version = "0.0.1", path = "../ultrafast-orm", optional = true }
+ultrafast-oxm = { version = "0.0.1", path = "../ultrafast-oxm", optional = true }
+ultrafast-jms = { version = "0.0.1", path = "../ultrafast-jms", optional = true }
+ultrafast-messaging = { version = "0.0.1", path = "../ultrafast-messaging", optional = true }
+ultrafast-web = { version = "0.0.1", path = "../ultrafast-web", optional = true }
+ultrafast-webmvc = { version = "0.0.1", path = "../ultrafast-webmvc", optional = true }
+ultrafast-webflux = { version = "0.0.1", path = "../ultrafast-webflux", optional = true }
+ultrafast-websocket = { version = "0.0.1", path = "../ultrafast-websocket", optional = true }
+ultrafast-test = { version = "0.0.1", path = "../ultrafast-test", optional = true }
+ultrafast-core-test = { version = "0.0.1", path = "../ultrafast-core-test", optional = true }

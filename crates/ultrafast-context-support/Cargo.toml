@@ -18,10 +18,10 @@ default = []
 tls = ["lettre/rustls-tls"]
 
 [dependencies]
-ultrafast-context-support-macros = { path = "../ultrafast-context-support-macros" }
-ultrafast-context = { path = "../ultrafast-context" }
-ultrafast-expression = { path = "../ultrafast-expression" }
-ultrafast-tx = { path = "../ultrafast-tx" }
+ultrafast-context-support-macros = { version = "0.0.1", path = "../ultrafast-context-support-macros" }
+ultrafast-context = { version = "0.0.1", path = "../ultrafast-context" }
+ultrafast-expression = { version = "0.0.1", path = "../ultrafast-expression" }
+ultrafast-tx = { version = "0.0.1", path = "../ultrafast-tx" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 cron = "0.17"
 inventory = "0.3"

@@ -1,14 +1,17 @@
-[workspace]
-
 [package]
 name = "ultrafast-spring-adapters"
-version = "0.0.1"
-edition = "2024"
-rust-version = "1.88"
-license = "Apache-2.0"
-publish = false
+description = "Java Spring core and context adapters"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../../README.md"
+keywords = ["spring", "java", "runtime"]
+include = ["/src/**"]
 
 [dependencies]
 serde_json = "1"
-ultrafast-jdk = { path = "../../ultrafast-jdk", features = ["jdk-full-case"] }
-ultrafast-translate = { path = "../../ultrafast-translate" }
+ultrafast-jdk = { version = "0.0.1", path = "../../ultrafast-jdk", features = ["jdk-full-case"] }
+ultrafast-translate = { version = "0.0.1", path = "../../ultrafast-translate" }
