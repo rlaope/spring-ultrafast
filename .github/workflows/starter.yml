@@ -42,7 +42,8 @@ jobs:
         with:
           repository: spring-projects/spring-petclinic
           ref: 1a87d2987d2cb7bd4247859db286b068cad1c40c
-          path: target/starter-petclinic-reference
+          # Keep the reference outside target/: rust-cache restores and prunes target/.
+          path: .ci/starter-petclinic-reference
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -76,5 +77,5 @@ jobs:
         run: jvm/starter/mvnw -B -f jvm/starter/pom.xml test
       - name: Compare unchanged PetClinic with and without the starter
         env:
-          PETCLINIC_REF: ${{ github.workspace }}/target/starter-petclinic-reference
+          PETCLINIC_REF: ${{ github.workspace }}/.ci/starter-petclinic-reference
         run: bash jvm/starter/difftest-petclinic.sh
