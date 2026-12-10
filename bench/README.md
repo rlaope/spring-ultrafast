@@ -31,12 +31,14 @@ bench/soak.sh "$DROPIN_BIN" /path/to/new-soak-directory --repo-commit "$DROPIN_C
 Keep the host awake. The runner binds to loopback, waits for all three routes to return HTTP 200,
 then offers 300 HTTP requests/s aggregate (32 connections) to the equally weighted URL list `/`,
 `/vets`, `/owners?lastName=`. One-minute `oha` windows bound client memory; each window records
-actual response counts and drains in-flight requests. RSS is sampled once per minute from the
-same server PID. The JSON is checkpointed during the run; the terminal verdict and Markdown
+actual response counts and drains in-flight requests. Process memory is sampled once per minute
+from the same server PID: on macOS the physical footprint from `proc_pid_rusage` (the number
+Activity Monitor shows), on Linux `VmRSS`. macOS `ps` RSS is still recorded but never judged: it
+falls when the kernel compresses or swaps pages, so a server that leaked 9 GB once read 0.77 GB. The JSON is checkpointed during the run; the terminal verdict and Markdown
 report are written to the new directory. `--minutes 1` is a smoke test and cannot yield a pass.
 
-The 24-hour gate requires all 1,440 RSS/traffic slots, at least 99% of scheduled requests observed,
-zero non-200/transport errors, and RSS growth **strictly below 5%** (last-hour mean versus
+The 24-hour gate requires all 1,440 memory/traffic slots, at least 99% of scheduled requests observed,
+zero non-200/transport errors, and memory growth **strictly below 5%** (last-hour mean versus
 second-hour mean, excluding the first hour). Wall-clock jumps greater than two minutes are
 flagged and invalidate a pass. Keep the result JSON and its generated report in a new directory
 under `bench/results/`, preserving both filenames and all historical reports.

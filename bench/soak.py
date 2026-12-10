@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fixed-rate PetClinic soak driven by soak.sh (Python 3 stdlib plus oha)."""
 import argparse
+import ctypes
 import datetime as dt
 import hashlib
 import http.client
@@ -92,13 +93,53 @@ def rss_kib(pid):
     return value
 
 
+class _RusageInfoV4(ctypes.Structure):
+    # <sys/resource.h> struct rusage_info_v4; ri_phys_footprint is the 9th field.
+    _fields_ = [("ri_uuid", ctypes.c_uint8 * 16)] + [
+        (name, ctypes.c_uint64) for name in (
+            "ri_user_time", "ri_system_time", "ri_pkg_idle_wkups", "ri_interrupt_wkups",
+            "ri_pageins", "ri_wired_size", "ri_resident_size", "ri_phys_footprint",
+            "ri_proc_start_abstime", "ri_proc_exit_abstime", "ri_child_user_time",
+            "ri_child_system_time", "ri_child_pkg_idle_wkups", "ri_child_interrupt_wkups",
+            "ri_child_pageins", "ri_child_elapsed_abstime", "ri_diskio_bytesread",
+            "ri_diskio_byteswritten", "ri_cpu_time_qos_default", "ri_cpu_time_qos_maintenance",
+            "ri_cpu_time_qos_background", "ri_cpu_time_qos_utility", "ri_cpu_time_qos_legacy",
+            "ri_cpu_time_qos_user_initiated", "ri_cpu_time_qos_user_interactive",
+            "ri_billed_system_time", "ri_serviced_system_time", "ri_logical_writes",
+            "ri_lifetime_max_phys_footprint", "ri_instructions", "ri_cycles",
+            "ri_billed_energy", "ri_serviced_energy", "ri_interval_max_phys_footprint",
+            "ri_runnable_time", "ri_flags")]
+
+
+MEMORY_METRIC = ("physical footprint (proc_pid_rusage)" if platform.system() == "Darwin"
+                 else "VmRSS (/proc/<pid>/status)")
+
+
+def memory_kib(pid):
+    """Memory charged to the process. macOS `ps rss` drops when pages are compressed or
+    swapped, so a leaking server can look flat or even shrink; the physical footprint
+    (what Activity Monitor shows) keeps counting them."""
+    if platform.system() == "Darwin":
+        info = _RusageInfoV4()
+        libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True)
+        if libc.proc_pid_rusage(int(pid), 4, ctypes.byref(info)) != 0:
+            raise RuntimeError(f"proc_pid_rusage failed: errno {ctypes.get_errno()}")
+        value = info.ri_phys_footprint // 1024
+    else:
+        status = Path(f"/proc/{pid}/status").read_text(encoding="ascii")
+        value = int(re.search(r"^VmRSS:\s+(\d+) kB$", status, re.M)[1])
+    if value <= 0:
+        raise RuntimeError("process memory could not be sampled")
+    return value
+
+
 def wait_until(deadline):
     while (remaining := deadline - time.monotonic()) > 0:
         time.sleep(remaining)
 
 
 def mean_window(samples, start):
-    values = [s["rss_kib"] for s in samples if start <= s["minute"] < start + 60]
+    values = [s["memory_kib"] for s in samples if start <= s["minute"] < start + 60]
     return statistics.mean(values) if len(values) == 60 else None
 
 
@@ -118,8 +159,9 @@ def summarize(doc):
     coverage = requests / expected_requests
     complete = (doc["finished"] is not None and not doc["failure"] and not doc["clock_gaps"]
                 and len(samples) == len(intervals) == doc["config"]["minutes"])
-    return {"rss_second_hour_mean_kib": second, "rss_last_hour_mean_kib": last,
-            "rss_growth_pct": growth, "requests": requests, "errors": errors,
+    return {"memory_metric": MEMORY_METRIC,
+            "memory_second_hour_mean_kib": second, "memory_last_hour_mean_kib": last,
+            "memory_growth_pct": growth, "requests": requests, "errors": errors,
             "http_status": status, "transport_errors": transport,
             "fraction_of_scheduled_requests": coverage, "complete": complete,
             "passed": (complete and errors == 0 and coverage >= 0.99
@@ -148,13 +190,14 @@ def report(out, doc):
             f"({s['fraction_of_scheduled_requests']:.2%} of schedule).",
             f"- Errors: **{s['errors']:,}** (non-200 responses and transport errors); "
             f"HTTP status counts `{s['http_status']}`, transport counts `{s['transport_errors']}`.",
-            f"- RSS samples: {len(doc['rss_samples'])}; second-hour mean "
-            f"{number(s['rss_second_hour_mean_kib'])} KiB; last-hour mean "
-            f"{number(s['rss_last_hour_mean_kib'])} KiB; growth percent {number(s['rss_growth_pct'])}.",
+            f"- Memory ({s['memory_metric']}) samples: {len(doc['rss_samples'])}; second-hour mean "
+            f"{number(s['memory_second_hour_mean_kib'])} KiB; last-hour mean "
+            f"{number(s['memory_last_hour_mean_kib'])} KiB; growth percent "
+            f"{number(s['memory_growth_pct'])}. `ps` RSS is recorded beside it for reference only.",
             f"- Clock gaps (>120 seconds or a backwards clock): {len(doc['clock_gaps'])}.",
             f"- Runner failure: {doc['failure'] or 'none'}.", "",
             "A pass requires all 1,440 minute slots, at least 99% of scheduled requests, "
-            "no clock gaps or errors, and last-hour mean RSS growth strictly below 5% against "
+            "no clock gaps or errors, and last-hour mean memory growth strictly below 5% against "
             "the second hour. The traffic phase excludes readiness. A short run never passes."]
     (out / "soak.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
@@ -214,12 +257,13 @@ def exercise(a, out, doc):
                 if remaining <= 0:
                     raise RuntimeError(f"missed traffic/RSS slot {i}")
                 doc["rss_samples"].append({"minute": i, "utc": utc(now), "elapsed_s": round(elapsed, 3),
+                                           "memory_kib": memory_kib(server.pid),
                                            "rss_kib": rss_kib(server.pid)})
                 checkpoint(out, doc)
                 interval = load_minute(load, start + (i + 1) * MINUTE - time.monotonic())
                 doc["load_intervals"].append({"minute": i, **interval})
                 if i == 0 or (i + 1) % 10 == 0:
-                    print(f"minute {i + 1}/{a.minutes}: RSS {doc['rss_samples'][-1]['rss_kib']} KiB; "
+                    print(f"minute {i + 1}/{a.minutes}: memory {doc['rss_samples'][-1]['memory_kib']} KiB; "
                           f"HTTP {interval['http_status']}; transport {interval['transport_errors']}", flush=True)
         finally:
             if server.poll() is None:
@@ -239,7 +283,7 @@ def main():
     a = arguments()
     out = a.output.resolve()
     out.mkdir(mode=0o700)
-    doc = {"schema": 1, "repo_commit": a.repo_commit, "petclinic_commit": PETCLINIC_REV,
+    doc = {"schema": 2, "memory_metric": MEMORY_METRIC, "repo_commit": a.repo_commit, "petclinic_commit": PETCLINIC_REV,
            "binary_sha256": hashlib.sha256(a.binary.read_bytes()).hexdigest(),
            "binary_bytes": a.binary.stat().st_size, "host": platform.platform(),
            "oha": subprocess.check_output(["oha", "--version"], text=True, timeout=5).strip(),
