@@ -81,6 +81,60 @@ async fn info() {
     ctx.close_async().await;
 }
 
+// Spring Boot 4.2.0 EnvironmentInfoContributorTests; exercise the contributor through /actuator/info.
+async fn environment_info(defaults: &[(&str, &str)], system: &[(&str, &str)]) -> Value {
+    let env = BootEnvironment::new()
+        .without_system_environment()
+        .source(
+            Source::Defaults,
+            [
+                ("spring.main.banner-mode", "off"),
+                ("ultrafast.web.enabled", "false"),
+                ("management.endpoints.web.exposure.include", "info"),
+                ("management.info.env.enabled", "true"),
+            ]
+            .into_iter()
+            .chain(defaults.iter().copied()),
+        )
+        .source(Source::SystemEnvironment, system.iter().copied());
+    let ctx = SpringApplication::new(plan())
+        .environment(env)
+        .run()
+        .await
+        .unwrap();
+    let response = get(&dispatch(&ctx), "/actuator/info").await;
+    assert_eq!(response.status().value(), 200);
+    let info = body(&response);
+    ctx.close_async().await;
+    info
+}
+
+#[tokio::test]
+async fn extract_only_info_property() {
+    let actual = environment_info(
+        &[
+            ("info.app", "my app"),
+            ("info.version", "1.0.0"),
+            ("foo", "bar"),
+        ],
+        &[],
+    )
+    .await;
+    assert_eq!(actual, json!({"app": "my app", "version": "1.0.0"}));
+}
+
+#[tokio::test]
+async fn extract_no_entry() {
+    let actual = environment_info(&[("foo", "bar")], &[]).await;
+    assert_eq!(actual, json!({}));
+}
+
+#[tokio::test]
+async fn properties_from_environment_should_bind_correctly() {
+    let actual = environment_info(&[], &[("INFO_ENVIRONMENT_FOO", "green")]).await;
+    assert_eq!(actual["environment"]["foo"], "green");
+}
+
 async fn raw_get(address: std::net::SocketAddr, path: &str) -> String {
     tokio::time::timeout(std::time::Duration::from_secs(5), async {
         let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();

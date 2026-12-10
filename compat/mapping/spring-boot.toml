@@ -2,3 +2,48 @@
 spring = "org.springframework.boot.context.config.ConfigDataEnvironmentTests#processAndApplySetsActiveProfilesAndProfileGroups"
 rust = "ultrafast-boot::boot_config::process_and_apply_sets_active_profiles_and_profile_groups"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.config.ConfigDataEnvironmentTests#processAndApplyAddsImportedSourceToEnvironment"
+rust = "ultrafast-boot::config_upstream::process_and_apply_adds_imported_source_to_environment"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.config.ConfigDataEnvironmentTests#processAndApplyOnlyAddsActiveContributors"
+rust = "ultrafast-boot::config_upstream::process_and_apply_only_adds_active_contributors"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.config.ConfigDataEnvironmentTests#processAndApplySetsActiveProfiles"
+rust = "ultrafast-boot::config_upstream::process_and_apply_sets_active_profiles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.config.ConfigDataEnvironmentTests#processAndApplySetsDefaultProfiles"
+rust = "ultrafast-boot::config_upstream::process_and_apply_sets_default_profiles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolverTests#resolveIfPlaceholderAbsentAndNoDefaultUsesPlaceholder"
+rust = "ultrafast-boot::config_upstream::resolve_if_placeholder_absent_and_no_default_uses_placeholder"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolverTests#resolveIfPlaceholderAbsentUsesDefault"
+rust = "ultrafast-boot::config_upstream::resolve_if_placeholder_absent_uses_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolverTests#resolveIfPlaceholderPresentResolvesProperty"
+rust = "ultrafast-boot::config_upstream::resolve_if_placeholder_present_resolves_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.env.PropertiesPropertySourceLoaderTests#loadProperties"
+rust = "ultrafast-boot::config_upstream::load_properties"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.env.PropertiesPropertySourceLoaderTests#loadWithEmptyValues"
+rust = "ultrafast-boot::config_upstream::load_with_empty_values"
+status = "ported"

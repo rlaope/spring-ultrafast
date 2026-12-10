@@ -12,3 +12,18 @@ status = "ported"
 spring = "org.springframework.boot.actuate.web.mappings.MappingsEndpointTests#mappingsParentIdMatchesParentContextId"
 rust = "ultrafast-actuator::endpoints::mappings_parent_id_matches_parent_context_id"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.actuate.info.EnvironmentInfoContributorTests#extractNoEntry"
+rust = "ultrafast-actuator::endpoints::extract_no_entry"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.actuate.info.EnvironmentInfoContributorTests#extractOnlyInfoProperty"
+rust = "ultrafast-actuator::endpoints::extract_only_info_property"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.actuate.info.EnvironmentInfoContributorTests#propertiesFromEnvironmentShouldBindCorrectly"
+rust = "ultrafast-actuator::endpoints::properties_from_environment_should_bind_correctly"
+status = "ported"

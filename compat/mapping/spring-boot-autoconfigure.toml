@@ -27,3 +27,128 @@ status = "ported"
 spring = "org.springframework.boot.jdbc.autoconfigure.DataSourcePropertiesTests#determineUrlWithExplicitConfig"
 rust = "ultrafast-boot::lib::jdbc::tests::determine_url_with_explicit_mysql_config"
 status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureAfterDoubles"
+rust = "ultrafast-boot::auto_configuration_upstream::by_auto_configure_after_doubles"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureAfterWithCycle"
+rust = "ultrafast-boot::auto_configuration_upstream::by_auto_configure_after_with_cycle"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureAfterWithMissing"
+rust = "ultrafast-boot::auto_configuration_upstream::by_auto_configure_after_with_missing"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureBefore"
+rust = "ultrafast-boot::auto_configuration_upstream::by_auto_configure_before"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureMixedBeforeAndAfter"
+rust = "ultrafast-boot::auto_configuration_upstream::by_auto_configure_mixed_before_and_after"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byAutoConfigureMixedBeforeAndAfterWithDifferentInputOrder"
+rust = "ultrafast-boot::auto_configuration_upstream::by_auto_configure_mixed_before_and_after_with_different_input_order"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byBeforeAnnotationThenOrderAnnotation"
+rust = "ultrafast-boot::auto_configuration_upstream::by_before_annotation_then_order_annotation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.AutoConfigurationSorterTests#byOrderAnnotation"
+rust = "ultrafast-boot::auto_configuration_upstream::by_order_annotation"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#allPropertiesAreDefined"
+rust = "ultrafast-boot::auto_configuration_upstream::all_properties_are_defined"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#defaultValueIsNotSet"
+rust = "ultrafast-boot::auto_configuration_upstream::default_value_is_not_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#defaultValueIsSet"
+rust = "ultrafast-boot::auto_configuration_upstream::default_value_is_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#defaultValueIsSetDifferentValue"
+rust = "ultrafast-boot::auto_configuration_upstream::default_value_is_set_different_value"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#disableIfNotConfiguredOtherwise"
+rust = "ultrafast-boot::auto_configuration_upstream::disable_if_not_configured_otherwise"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#disableIfNotConfiguredOtherwiseWithConfig"
+rust = "ultrafast-boot::auto_configuration_upstream::disable_if_not_configured_otherwise_with_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#disableIfNotConfiguredOtherwiseWithConfigDifferentCase"
+rust = "ultrafast-boot::auto_configuration_upstream::disable_if_not_configured_otherwise_with_config_different_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#enabledIfNotConfiguredOtherwise"
+rust = "ultrafast-boot::auto_configuration_upstream::enabled_if_not_configured_otherwise"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#enabledIfNotConfiguredOtherwiseWithConfig"
+rust = "ultrafast-boot::auto_configuration_upstream::enabled_if_not_configured_otherwise_with_config"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#enabledIfNotConfiguredOtherwiseWithConfigDifferentCase"
+rust = "ultrafast-boot::auto_configuration_upstream::enabled_if_not_configured_otherwise_with_config_different_case"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#multiValuesAllSet"
+rust = "ultrafast-boot::auto_configuration_upstream::multi_values_all_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#multiValuesOnlyOneSet"
+rust = "ultrafast-boot::auto_configuration_upstream::multi_values_only_one_set"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#notAllPropertiesAreDefined"
+rust = "ultrafast-boot::auto_configuration_upstream::not_all_properties_are_defined"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#prefixWithoutPeriod"
+rust = "ultrafast-boot::auto_configuration_upstream::prefix_without_period"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#relaxedEnabledByDefault"
+rust = "ultrafast-boot::auto_configuration_upstream::relaxed_enabled_by_default"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#relaxedName"
+rust = "ultrafast-boot::auto_configuration_upstream::relaxed_name"
+status = "ported"
+
+[[test]]
+spring = "org.springframework.boot.autoconfigure.condition.ConditionalOnPropertyTests#simpleValueIsSet"
+rust = "ultrafast-boot::auto_configuration_upstream::simple_value_is_set"
+status = "ported"
