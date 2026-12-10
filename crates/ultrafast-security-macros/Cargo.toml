@@ -6,6 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Compile-time method security annotations for spring-ultrafast"
+keywords = ["spring", "proc-macro", "security"]
+categories = ["development-tools::procedural-macro-helpers"]
+readme = "../../README.md"
 
 [lib]
 proc-macro = true

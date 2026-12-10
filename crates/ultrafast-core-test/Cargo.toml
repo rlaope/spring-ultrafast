@@ -8,5 +8,8 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "testing", "core"]
+categories = ["development-tools::testing"]
+readme = "../../README.md"
 
 [dependencies]

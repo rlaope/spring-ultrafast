@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "jms", "messaging"]
+categories = ["network-programming"]
+readme = "../../README.md"
 
 [dependencies]
 ultrafast-context = { path = "../ultrafast-context" }

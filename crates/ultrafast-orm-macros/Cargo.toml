@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "proc-macro", "orm"]
+categories = ["development-tools::procedural-macro-helpers"]
+readme = "../../README.md"
 
 [lib]
 proc-macro = true

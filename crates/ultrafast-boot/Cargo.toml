@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+keywords = ["spring", "spring-boot", "autoconfiguration"]
+categories = ["web-programming"]
+readme = "../../README.md"
 
 [features]
 default = ["jdbc", "webmvc", "cache", "validation"]

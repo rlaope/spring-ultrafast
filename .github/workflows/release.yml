@@ -1,0 +1,173 @@
+name: Release packages
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-release
+  cancel-in-progress: false
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '3'
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require all publishing credentials on tag pushes
+        if: github.event_name == 'push'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        shell: bash
+        run: |
+          missing=()
+          for var in CARGO_REGISTRY_TOKEN MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD \
+              GPG_PRIVATE_KEY GPG_PASSPHRASE GRADLE_PUBLISH_KEY GRADLE_PUBLISH_SECRET; do
+            if [[ -z ${!var} ]]; then missing+=("$var"); fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "ESCALATE: publish needs ${missing[*]}" >&2
+            exit 1
+          fi
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '26'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.1'
+          cache-disabled: true
+      - name: Confirm tag and JVM release versions
+        if: github.event_name == 'push'
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import tomllib
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          tag = os.environ['RELEASE_TAG']
+          stable = r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+          if not re.fullmatch('v' + stable, tag):
+              raise SystemExit(f'Expected vMAJOR.MINOR.PATCH, got {tag!r}')
+          version = tag[1:]
+          cargo = tomllib.loads(Path('Cargo.toml').read_text())['workspace']['package']['version']
+          def maven(path):
+              return ET.parse(path).findtext('{http://maven.apache.org/POM/4.0.0}version')
+          if version != cargo or version != maven('plugins/maven/pom.xml'):
+              raise SystemExit('The tag must match both the Rust workspace and Maven plugin versions')
+          starter = maven('jvm/starter/pom.xml') or ''
+          if not re.fullmatch(stable, starter):
+              raise SystemExit(f'The starter must have a non-SNAPSHOT release version, got {starter!r}')
+          gradle = re.search(r"^version = '([^']+)'$", Path('plugins/gradle/build.gradle').read_text(), re.M)
+          if not gradle or not re.fullmatch(stable, gradle[1]):
+              raise SystemExit('The Gradle plugin must have a non-SNAPSHOT release version')
+          PY
+      - name: Stage Maven artifacts without uploading
+        run: |
+          for pom in plugins/maven/pom.xml jvm/starter/pom.xml; do
+            jvm/starter/mvnw -B -f "$pom" -Prelease,central -Dgpg.skip=true -DskipUpload=true deploy
+          done
+      - name: Validate and stage the Gradle plugin without uploading
+        run: |
+          gradle -p plugins/gradle --no-daemon -Dmaven.repo.local="$RUNNER_TEMP/gradle-m2" \
+            validatePlugins publishToMavenLocal
+          gradle -p plugins/gradle --no-daemon publishPlugins --dry-run
+      - name: Verify Rust package contents in dependency order
+        shell: bash
+        env:
+          ULTRAFAST_RELEASE_REGISTRY: '1'
+        run: |
+          # Cargo uses a local overlay for crates selected in this invocation.
+          # Its dry-run still compiles the packaged crate contents before any upload.
+          cargo publish --workspace --registry crates-io --dry-run 2>&1 | tee "$RUNNER_TEMP/cargo-publish.log"
+          if grep -q 'already exists on crates.io index' "$RUNNER_TEMP/cargo-publish.log"; then
+            echo 'Release contains an already-published crates.io version' >&2
+            exit 1
+          fi
+      - name: Require all mapped runtime crates in the release set
+        run: |
+          cargo metadata --locked --no-deps --format-version 1 > "$RUNNER_TEMP/release-metadata.json"
+          python3 - "$RUNNER_TEMP/release-metadata.json" <<'PY'
+          import json
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          from collections.abc import Iterator
+
+          def packages(value: object) -> Iterator[str]:
+              if isinstance(value, dict):
+                  if isinstance(value.get('crate'), str):
+                      yield value['crate']
+                  for item in value.values():
+                      yield from packages(item)
+              elif isinstance(value, list):
+                  for item in value:
+                      yield from packages(item)
+
+          metadata = json.loads(Path(sys.argv[1]).read_text())
+          release_names = {p['name'] for p in metadata['packages'] if p['publish'] != []}
+          mapped = set()
+          for path in Path('mappings').rglob('*.toml'):
+              mapped.update(packages(tomllib.loads(path.read_text())))
+          if missing := mapped - release_names:
+              raise SystemExit('Mapped runtime crates missing from release workspace: ' + ', '.join(sorted(missing)))
+          PY
+      - name: Publish the Rust workspace
+        if: github.event_name == 'push'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          ULTRAFAST_RELEASE_REGISTRY: '1'
+        run: cargo publish --workspace --registry crates-io
+      - name: Configure Maven Central and GPG signing
+        if: github.event_name == 'push'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '26'
+          server-id: central
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - name: Publish signed Maven Central artifacts (starter is Linux x86-64)
+        if: github.event_name == 'push'
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          for pom in plugins/maven/pom.xml jvm/starter/pom.xml; do
+            jvm/starter/mvnw -B -f "$pom" -Prelease,central clean deploy
+          done
+      - name: Publish to the Gradle Plugin Portal
+        if: github.event_name == 'push'
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        run: |
+          env "ORG_GRADLE_PROJECT_gradle.publish.key=$GRADLE_PUBLISH_KEY" \
+            "ORG_GRADLE_PROJECT_gradle.publish.secret=$GRADLE_PUBLISH_SECRET" \
+            gradle -p plugins/gradle --no-daemon publishPlugins

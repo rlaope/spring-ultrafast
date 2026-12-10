@@ -6,6 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["spring", "java", "compiler", "transpiler"]
+categories = ["compilers"]
+readme = "../../README.md"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

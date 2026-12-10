@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "orm", "persistence"]
+categories = ["database"]
+readme = "../../README.md"
 
 [dependencies]
 ultrafast-jdbc = { path = "../ultrafast-jdbc" }

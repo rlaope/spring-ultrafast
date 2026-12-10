@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Experimental Spring Security runtime for spring-ultrafast"
+keywords = ["spring", "security", "spring-security"]
+categories = ["authentication"]
 
 [dependencies]
 base64 = "0.22"

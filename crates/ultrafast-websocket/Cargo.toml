@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "websocket", "stomp"]
+categories = ["web-programming::websocket"]
+readme = "../../README.md"
 
 [dependencies]
 ultrafast-context = { path = "../ultrafast-context" }

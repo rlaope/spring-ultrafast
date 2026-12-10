@@ -8,6 +8,9 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "webflux", "reactive", "http"]
+categories = ["web-programming"]
+readme = "../../README.md"
 
 [dependencies]
 ultrafast-web = { path = "../ultrafast-web" }

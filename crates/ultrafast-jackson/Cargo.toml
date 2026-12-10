@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["spring", "java", "jackson", "json"]
+categories = ["encoding"]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["std"] }

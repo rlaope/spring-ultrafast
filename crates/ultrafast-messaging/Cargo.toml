@@ -8,6 +8,8 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
+keywords = ["spring", "messaging", "stomp"]
+categories = ["network-programming"]
 
 [dependencies]
 ultrafast-context = { path = "../ultrafast-context" }

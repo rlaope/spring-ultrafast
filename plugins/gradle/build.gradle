@@ -1,4 +1,7 @@
-plugins { id 'java-gradle-plugin' }
+plugins {
+    id 'java-gradle-plugin'
+    id 'com.gradle.plugin-publish' version '2.2.1'
+}
 
 group = 'io.github.rlaope'
 version = '4.1.2'
@@ -9,9 +12,14 @@ java {
 }
 
 gradlePlugin {
+    website = 'https://rlaope.github.io/spring-ultrafast/'
+    vcsUrl = 'https://github.com/rlaope/spring-ultrafast.git'
     plugins {
         ultrafast {
             id = 'io.github.rlaope.ultrafast'
+            displayName = 'Spring Ultrafast'
+            description = 'Builds a native Rust executable from unchanged Spring Boot Java sources.'
+            tags.set(['spring-boot', 'java', 'rust', 'native'])
             implementationClass = 'io.github.rlaope.ultrafast.gradle.UltrafastPlugin'
         }
     }
