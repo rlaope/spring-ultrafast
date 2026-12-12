@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="310" viewBox="0 0 820 310" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<rect width="820" height="310" fill="#ffffff"/>
+<text x="16" y="24" font-size="15" font-weight="600" fill="#222">GET / (HTML welcome page, no database): fixed 1000 req/s p99</text>
+<text x="16" y="42" fill="#666">ms, median of repeats; lower is better</text>
+<text x="220" y="69.7" text-anchor="end" fill="#222">JVM</text>
+<rect x="230" y="52" width="309.2" height="26" rx="3" fill="#6db33f"/>
+<text x="545.2" y="69.7" fill="#222">12.23 (spread&gt;5%)</text>
+<text x="220" y="107.7" text-anchor="end" fill="#222">JVM + VT</text>
+<rect x="230" y="90" width="420.0" height="26" rx="3" fill="#3d7a1f"/>
+<text x="656.0" y="107.7" fill="#222">16.61 (spread&gt;5%)</text>
+<text x="220" y="145.7" text-anchor="end" fill="#222">GraalVM native</text>
+<rect x="230" y="128" width="204.0" height="26" rx="3" fill="#e8a33d"/>
+<text x="440.0" y="145.7" fill="#222">8.07 (spread&gt;5%)</text>
+<text x="220" y="183.7" text-anchor="end" fill="#222">Hand port</text>
+<rect x="230" y="166" width="164.7" height="26" rx="3" fill="#b7410e"/>
+<text x="400.7" y="183.7" fill="#222">6.52 (spread&gt;5%)</text>
+<text x="220" y="221.7" text-anchor="end" fill="#222">Drop-in</text>
+<rect x="230" y="204" width="359.1" height="26" rx="3" fill="#7939a1"/>
+<text x="595.1" y="221.7" fill="#222">14.21 (spread&gt;5%)</text>
+<text x="220" y="259.7" text-anchor="end" fill="#222">Starter</text>
+<rect x="230" y="242" width="282.9" height="26" rx="3" fill="#387bc4"/>
+<text x="518.9" y="259.7" fill="#222">11.19 (spread&gt;5%)</text>
+</svg>
