@@ -47,7 +47,7 @@ impl IssueLinks<'_> {
         let library = param("library")
             .filter(|v| !v.is_empty())
             .unwrap_or_else(|| self.library(fqn, symbol));
-        let snippet = self.snippet(file, line).or_else(|| {
+        let snippet = self.snippet(file, line, &code).or_else(|| {
             // Some emitters have the real source text, e.g. a Rust macro span.
             // Legacy location-only values are not snippets.
             param("snippet").filter(|text| {
@@ -95,11 +95,18 @@ impl IssueLinks<'_> {
         }
     }
 
-    fn snippet(&self, file: &str, line: usize) -> Option<String> {
+    fn snippet(&self, file: &str, line: usize, code: &str) -> Option<String> {
         if let Some(resource) = self.resources.iter().find(|r| r.origin == file) {
             return read_line(resource.bytes.as_slice(), line, LineEndings::Lf);
         }
         let file = Path::new(file);
+        // Use the logical source name for Java diagnostics. H2 counts only LF
+        // and accepts disk scripts with any extension.
+        let endings = if code != "UF0300" && file.extension().is_some_and(|ext| ext == "java") {
+            LineEndings::Java
+        } else {
+            LineEndings::Lf
+        };
         // HIR locations are relative to the Java source root, while packed
         // resource locations are project-relative. Do not follow paths outside
         // this project or read generated/third-party files for a diagnostic.
@@ -112,15 +119,7 @@ impl IssueLinks<'_> {
                 && allowed.iter().any(|base| path.starts_with(base))
                 && path.is_file()
                 && let Ok(input) = File::open(&path)
-                && let Some(text) = read_line(
-                    input,
-                    line,
-                    if path.starts_with(&allowed[0]) {
-                        LineEndings::Java
-                    } else {
-                        LineEndings::Lf
-                    },
-                )
+                && let Some(text) = read_line(input, line, endings)
             {
                 return Some(text);
             }
@@ -468,6 +467,38 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn java_issue_excerpt_counts_cr_through_symlinked_source_root() {
+        use clap::Parser as _;
+
+        let root = tempfile::tempdir().unwrap();
+        let main = root.path().join("src/main");
+        let source = main.join("resources/java-src");
+        std::fs::create_dir_all(&source).unwrap();
+        std::os::unix::fs::symlink(&source, main.join("java")).unwrap();
+        std::fs::write(
+            source.join("Launch.java"),
+            "class Launch {\r    static native int f();\r}\r",
+        )
+        .unwrap();
+        let args = crate::build::Args::parse_from([
+            "build",
+            "--java",
+            root.path().to_str().unwrap(),
+            "--check-only",
+        ]);
+        let result = crate::build::run(args).unwrap_err().to_string();
+        assert!(
+            result.contains("UF0002 unsupported construct native method at Launch.java:2"),
+            "{result}"
+        );
+        assert!(
+            result.ends_with("&snippet=%20%20%20%20static%20native%20int%20f%28%29%3B"),
+            "{result}"
+        );
+    }
+
     #[test]
     fn blank_diagnostic_line_does_not_include_next_line() {
         for ending in ["\r\n", "\n", "\r"] {
@@ -551,6 +582,32 @@ mod tests {
         };
         let diagnostic = format!(
             "UF0300 unsupported H2 CREATE SEQUENCE at {file}:2\n{FORM}&fqn=org.h2.Driver&uf-code=UF0300\n"
+        );
+        let result = links.rewrite(&diagnostic);
+        assert!(
+            result.ends_with("&snippet=CREATE%20SEQUENCE%20test%3B\n"),
+            "{result}"
+        );
+    }
+
+    #[test]
+    fn h2_disk_issue_excerpt_counts_only_lf_inside_java_root() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path().canonicalize().unwrap();
+        let java = root.join("src/main/java");
+        std::fs::create_dir_all(&java).unwrap();
+        let file = java.join("schema.sql");
+        std::fs::write(&file, b"/* before\rmiddle */\nCREATE SEQUENCE test;\n").unwrap();
+        let links = IssueLinks {
+            root: &root,
+            release: 17,
+            declarations: &[],
+            classes: None,
+            resources: &[],
+        };
+        let diagnostic = format!(
+            "UF0300 unsupported H2 CREATE SEQUENCE at {}:2\n{FORM}&fqn=org.h2.Driver&uf-code=UF0300\n",
+            file.display()
         );
         let result = links.rewrite(&diagnostic);
         assert!(
