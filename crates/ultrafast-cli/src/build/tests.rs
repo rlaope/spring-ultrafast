@@ -22,6 +22,49 @@ fn check_only_reports_unmapped_symbols_without_creating_output() {
 }
 
 #[test]
+fn check_only_prefills_issue_for_deeply_indented_native_method() {
+    let dir = project(&format!(
+        "class Launch {{ // before\n{}static native int 漢字(); // + & %\n}} // after\n",
+        " ".repeat(2_000),
+    ));
+    let report = dir.path().join("report.json");
+    let args = Args::parse_from([
+        "build",
+        "--java",
+        dir.path().to_str().unwrap(),
+        "--check-only",
+        "--report",
+        report.to_str().unwrap(),
+    ]);
+    let failure = run(args).unwrap_err().to_string();
+    assert!(
+        failure.contains("UF0002 unsupported construct native method at Launch.java:2"),
+        "{failure}"
+    );
+    let result: serde_json::Value = serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
+    let diagnostic = &result["unsupported_constructs"][0];
+    assert_eq!(diagnostic["file"], "Launch.java");
+    assert_eq!(diagnostic["line"], 2);
+    let url = diagnostic["issue_url"]
+        .as_str()
+        .unwrap_or_else(|| panic!("expected a prefilled issue URL, got {failure}"));
+    assert!(failure.lines().any(|line| line == url), "{failure}");
+    assert!(url.len() <= 2_000, "{url}");
+    assert!(
+        url.ends_with("&snippet=static%20native%20int%20%E6%BC%A2%E5%AD%97%28%29%3B%20%2F%2F%20%2B%20%26%20%25"),
+        "{url}"
+    );
+    for field in [
+        "uf-code=UF0002",
+        "library=application",
+        "fqn=native%20method",
+    ] {
+        assert!(url.split('&').any(|pair| pair == field), "{url}");
+    }
+    assert!(!url.contains("Launch.java"), "{url}");
+}
+
+#[test]
 fn check_only_keeps_construct_and_external_symbol_failures_separate() {
     let dir = project(
         "class Launch { static native int foreign();\n public static void main(String[] a) { System.gc(); } }",
