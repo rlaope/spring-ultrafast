@@ -97,7 +97,7 @@ impl IssueLinks<'_> {
 
     fn snippet(&self, file: &str, line: usize) -> Option<String> {
         if let Some(resource) = self.resources.iter().find(|r| r.origin == file) {
-            return read_line(resource.bytes.as_slice(), line);
+            return read_line(resource.bytes.as_slice(), line, LineEndings::Lf);
         }
         let file = Path::new(file);
         // HIR locations are relative to the Java source root, while packed
@@ -111,8 +111,16 @@ impl IssueLinks<'_> {
             if let Ok(path) = base.join(file).canonicalize()
                 && allowed.iter().any(|base| path.starts_with(base))
                 && path.is_file()
-                && let Ok(input) = File::open(path)
-                && let Some(text) = read_line(input, line)
+                && let Ok(input) = File::open(&path)
+                && let Some(text) = read_line(
+                    input,
+                    line,
+                    if path.starts_with(&allowed[0]) {
+                        LineEndings::Java
+                    } else {
+                        LineEndings::Lf
+                    },
+                )
             {
                 return Some(text);
             }
@@ -167,13 +175,25 @@ fn location(text: &str) -> Option<(&str, usize)> {
     Some((file, line.parse().ok()?))
 }
 
-fn skip_source_line(reader: &mut impl BufRead) -> io::Result<bool> {
+#[derive(Clone, Copy)]
+enum LineEndings {
+    Java,
+    Lf,
+}
+
+impl LineEndings {
+    fn ends_line(self, byte: u8) -> bool {
+        byte == b'\n' || (matches!(self, Self::Java) && byte == b'\r')
+    }
+}
+
+fn skip_source_line(reader: &mut impl BufRead, endings: LineEndings) -> io::Result<bool> {
     loop {
         let chunk = reader.fill_buf()?;
         if chunk.is_empty() {
             return Ok(false);
         }
-        if let Some(end) = chunk.iter().position(|&b| matches!(b, b'\r' | b'\n')) {
+        if let Some(end) = chunk.iter().position(|&b| endings.ends_line(b)) {
             let cr = chunk[end] == b'\r';
             reader.consume(end + 1);
             // javac counts CR, LF and CRLF as one line ending, even when
@@ -188,13 +208,13 @@ fn skip_source_line(reader: &mut impl BufRead) -> io::Result<bool> {
     }
 }
 
-fn read_line(input: impl Read, line: usize) -> Option<String> {
+fn read_line(input: impl Read, line: usize, endings: LineEndings) -> Option<String> {
     if line == 0 {
         return None;
     }
     let mut reader = BufReader::new(input);
     for _ in 1..line {
-        if !skip_source_line(&mut reader).ok()? {
+        if !skip_source_line(&mut reader, endings).ok()? {
             return None;
         }
     }
@@ -207,9 +227,14 @@ fn read_line(input: impl Read, line: usize) -> Option<String> {
             .take(room as u64)
             .read_until(b'\n', &mut bytes)
             .ok()?;
-        let end = bytes.iter().position(|&b| matches!(b, b'\r' | b'\n'));
+        let end = bytes.iter().position(|&b| endings.ends_line(b));
         let at_boundary = read == room && end.is_none();
         let prefix = &bytes[..end.unwrap_or(bytes.len())];
+        let prefix = if matches!(endings, LineEndings::Lf) && !at_boundary {
+            prefix.strip_suffix(b"\r").unwrap_or(prefix)
+        } else {
+            prefix
+        };
         let source = match std::str::from_utf8(prefix) {
             Ok(text) => text,
             Err(e) if at_boundary && e.error_len().is_none() => {
@@ -420,22 +445,34 @@ mod tests {
             "class Launch {\r\n    static native int f();\r\n}",
         ] {
             assert_eq!(
-                read_line(input.as_bytes(), 2).as_deref(),
+                read_line(input.as_bytes(), 2, LineEndings::Java).as_deref(),
                 Some("    static native int f();")
             );
-            assert_eq!(read_line(input.as_bytes(), 3).as_deref(), Some("}"));
+            assert_eq!(
+                read_line(input.as_bytes(), 3, LineEndings::Java).as_deref(),
+                Some("}")
+            );
         }
         let mixed = format!("{}\r\nsecond\rthird\nfourth", "x".repeat(8_191));
-        assert_eq!(read_line(mixed.as_bytes(), 2).as_deref(), Some("second"));
-        assert_eq!(read_line(mixed.as_bytes(), 3).as_deref(), Some("third"));
-        assert_eq!(read_line(mixed.as_bytes(), 4).as_deref(), Some("fourth"));
+        assert_eq!(
+            read_line(mixed.as_bytes(), 2, LineEndings::Java).as_deref(),
+            Some("second")
+        );
+        assert_eq!(
+            read_line(mixed.as_bytes(), 3, LineEndings::Java).as_deref(),
+            Some("third")
+        );
+        assert_eq!(
+            read_line(mixed.as_bytes(), 4, LineEndings::Java).as_deref(),
+            Some("fourth")
+        );
     }
 
     #[test]
     fn blank_diagnostic_line_does_not_include_next_line() {
         for ending in ["\r\n", "\n", "\r"] {
             let source = format!("before\r\n{}{ending}after\r\n", " ".repeat(URL_LIMIT * 5));
-            assert_eq!(read_line(source.as_bytes(), 2), None);
+            assert_eq!(read_line(source.as_bytes(), 2, LineEndings::Java), None);
         }
     }
 
@@ -494,6 +531,32 @@ mod tests {
         assert!(result.contains("&library=com.h2database%3Ah2%3A2.5.252&fqn=org.h2.Driver"));
         assert!(result.contains("&snippet=CREATE%20SEQUENCE%20test%3B\nsuffix\n"));
         assert!(!result.contains("labels="));
+    }
+
+    #[test]
+    fn h2_issue_excerpt_matches_lf_line_numbers() {
+        let file = "src/main/resources/schema.sql";
+        let source = Resource {
+            path: "schema.sql".into(),
+            origin: file.into(),
+            bytes: b"/* before\rmiddle */\nCREATE SEQUENCE test;\n".to_vec(),
+        };
+        let root = tempfile::tempdir().unwrap();
+        let links = IssueLinks {
+            root: root.path(),
+            release: 17,
+            declarations: &[],
+            classes: None,
+            resources: &[source],
+        };
+        let diagnostic = format!(
+            "UF0300 unsupported H2 CREATE SEQUENCE at {file}:2\n{FORM}&fqn=org.h2.Driver&uf-code=UF0300\n"
+        );
+        let result = links.rewrite(&diagnostic);
+        assert!(
+            result.ends_with("&snippet=CREATE%20SEQUENCE%20test%3B\n"),
+            "{result}"
+        );
     }
 
     #[test]
